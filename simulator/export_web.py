@@ -14,6 +14,10 @@ import sys
 
 import pandas as pd
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from saessak_sim import valuation  # noqa: E402
+
 
 def _records(df):
     df = df.copy()
@@ -168,6 +172,9 @@ def multiyear(web, idx):
                 cum += x['cash_flow_usd']
                 x['cumulative_cash_usd'] = cum
             s[mode + '_ops'] = join_ops([x for x in rows if '_ops' in x])
+            if rows:
+                s[mode + '_value'] = valuation.layer(rows, os.path.join(HERE, 'master'))
+                s['value_basis'] = valuation.BASIS
             for x in rows:
                 x.pop('_ops', None)
             s[mode] = rows

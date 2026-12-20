@@ -84,6 +84,17 @@ tr.sel td { background: var(--grid); }
     <div class="scroll" id="myTable"></div>
   </section>
 
+  <section class="card" id="valCard" style="display:none">
+    <h2>Enterprise value – land, buildings, store chain and three valuation views (USD)</h2>
+    <p class="sub">Adds what the operating simulation does not hold: owned land, buildings and equipment at book value, and the Saessak Holdings Korea store chain with central kitchen and logistics center. Same series and planning choice as above. Values marked PLACEHOLDER in the basis have no project figure yet.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Net asset value</span><span><i style="background:var(--series-2)"></i>EBITDA multiple (10×)</span><span><i style="background:var(--series-3)"></i>Discounted cash flow</span></div>
+    <div class="chart" id="valChart"></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Cumulative cash incl. land and store chain</span></div>
+    <div class="chart" id="valCash"></div>
+    <div class="scroll" id="valTable"></div>
+    <details><summary>Basis and placeholders</summary><div class="scroll" id="valBasis"></div></details>
+  </section>
+
   <section class="card" id="opsCard" style="display:none">
     <h2>Multi-year operations – network by month and hubs by year</h2>
     <p class="sub">Same staged runs and planning choice as above. Steps in the lines are hub openings on 1 January and the yearly demand ramp-up.</p>
@@ -258,7 +269,27 @@ function operations() {
   $('opsAccBox').style.display = o.accuracy.length ? '' : 'none';
   table($('opsAcc'), acc, [['model', 'Model', 't'], ...ys.map(y => ['y' + y, String(y), 1])]);
 }
+function valuation() {
+  const s = MY.find(x => x.id === $('mySeries').value), rows = s[$('myMode').value + '_value'] || [];
+  if (!rows.length) { $('valCard').style.display = 'none'; return; }
+  $('valCard').style.display = '';
+  const yrs = rows.map(r => String(r.year));
+  lineChart($('valChart'), yrs, [
+    { name: 'Net asset value', color: 'var(--series-1)', v: rows.map(r => r.nav_usd), raw: true },
+    { name: 'EBITDA multiple', color: 'var(--series-2)', v: rows.map(r => r.ev_multiple_usd), raw: true },
+    { name: 'Discounted cash flow', color: 'var(--series-3)', v: rows.map(r => r.dcf_usd), raw: true }], null, '$', true);
+  lineChart($('valCash'), yrs, [{ name: 'Cumulative cash', color: 'var(--series-1)', v: rows.map(r => r.cumulative_cash_usd), raw: true }], null, '$', true);
+  table($('valTable'), rows.map(r => ({ ...r, stores: r.stores_general + r.stores_premium })), [['year', 'Year', 't'], ['stores', 'Stores'],
+    ['store_revenue_usd', 'Store revenue $'], ['store_ebitda_usd', 'Store chain EBITDA $'], ['operations_ebitda_usd', 'Production + direct sales EBITDA $'],
+    ['group_ebitda_usd', 'Group EBITDA $'], ['depreciation_usd', 'Depreciation $'], ['group_profit_before_tax_usd', 'Group profit before tax $'],
+    ['capex_land_usd', 'Land bought $'], ['capex_production_usd', 'Production capex $'], ['capex_korea_usd', 'Store chain capex $'],
+    ['free_cash_flow_usd', 'Free cash flow $'], ['cumulative_cash_usd', 'Cumulative cash $'],
+    ['land_value_usd', 'Land value $'], ['production_book_value_usd', 'Production book value $'], ['korea_book_value_usd', 'Store chain book value $'],
+    ['nav_usd', 'Net asset value $'], ['ev_multiple_usd', 'EBITDA multiple value $'], ['dcf_usd', 'Discounted cash flow value $']]);
+  table($('valBasis'), (s.value_basis || []).map(b => ({ item: b[0], value: b[1] })), [['item', 'Item', 't'], ['value', 'Basis', 't']]);
+}
 function multiYear() {
+  valuation();
   operations();
   const s = MY.find(x => x.id === $('mySeries').value), rows = (s[$('myMode').value] || []).map(r => ({ ...r, harvest_t: r.harvest_kg != null ? r.harvest_kg / 1000 : null }));
   const yrs = rows.map(r => String(r.year));
