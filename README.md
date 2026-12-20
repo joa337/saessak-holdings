@@ -6,8 +6,12 @@ Data and simulation work for the Saessak Holdings gravity-descent vertical farm 
 |---|---|
 | `simulator/` | 9-hub synthetic operation simulator: production LOTs, environment, quality, inventory, logistics, sales and cost, loaded into 22 OLAP (Online Analytical Processing) fact tables, with 14 validation checks and 8 scenarios. See `simulator/README.md`. |
 
+## Results page
+
+https://joa337.github.io/saessak-holdings/ shows every published simulation set: pick a set and a scenario to see key figures, daily charts, the scenario comparison, hub tables and validation results.
+
 ## Run a simulation in the browser
 
-Actions tab → **Run simulation** → **Run workflow**, then set scenario (`all` or an ID such as `SCN-B1`), days, start date and seed. When the run finishes, download the results (summary and scenario comparison workbooks) from the run page under Artifacts.
+Actions tab → **Run simulation** → **Run workflow**, then set scenario (`all` or an ID such as `SCN-B1`), days, start date and seed. When the run finishes, the results page updates by itself (about a minute later), and the summary and comparison workbooks can be downloaded from the run page under Artifacts.
 
 All simulated data is SYNTHETIC. Parameters marked PLACEHOLDER in `simulator/saessak_sim/params.py` need pilot measurements.

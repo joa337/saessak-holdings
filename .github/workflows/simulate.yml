@@ -16,6 +16,13 @@ on:
         description: 'Random seed'
         default: '1'
 
+permissions:
+  contents: write
+
+concurrency:
+  group: simulate-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   simulate:
     runs-on: ubuntu-latest
@@ -32,6 +39,15 @@ jobs:
           --start "${{ inputs.start }}" --seed "${{ inputs.seed }}" --out out --no-db
       - uses: actions/upload-artifact@v4
         with:
-          name: results-${{ inputs.scenario }}-${{ inputs.days }}d-${{ inputs.start }}-S${{ inputs.seed }}
+          name: results-${{ inputs.days }}d-${{ inputs.start }}-S${{ inputs.seed }}
           path: |
             out/**/*.xlsx
+      - name: Publish results to the web page
+        run: |
+          python simulator/export_web.py out data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898729+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git commit -m "Add simulation results ${{ inputs.start }} ${{ inputs.days }} days seed ${{ inputs.seed }}" || echo "No changes"
+          git pull --rebase origin ${{ github.ref_name }}
+          git push
