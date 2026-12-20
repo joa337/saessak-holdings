@@ -96,6 +96,9 @@ tr.sel td { background: var(--grid); }
     <div class="legend"><span><i style="background:var(--series-1)"></i>Capital in land (appreciating)</span><span><i style="background:var(--series-2)"></i>Capital in buildings and equipment (depreciating)</span></div>
     <div class="chart" id="valCap"></div>
     <div class="scroll" id="valTable"></div>
+    <h2 style="font-size:14px;margin-top:14px">By legal entity – sales as a Korea division or as a separate sales company ($)</h2>
+    <p class="sub">Production companies (Korea 90%, farmer 10%) own the hub sites, modules, poultry farm and fertilizer plant. The sales side owns the store sites, stores, central kitchen and logistics center – inside Saessak Holdings Korea (division) or in a separate sales company owned 100% by Korea. The consolidated group is the same in both; the separate company adds one more company's running cost.</p>
+    <div class="scroll" id="entValTable"></div>
     <details><summary>Basis and placeholders</summary><div class="scroll" id="valBasis"></div></details>
   </section>
 
@@ -289,12 +292,17 @@ function valuation() {
     { name: 'Capital in buildings and equipment', color: 'var(--series-2)', v: rows.map(r => r.capital_in_buildings_equipment_usd), raw: true }], null, '$');
   table($('valTable'), rows.map(r => ({ ...r, stores: r.stores_general + r.stores_premium })), [['year', 'Year', 't'], ['stores', 'Stores'],
     ['store_revenue_usd', 'Store revenue $'], ['store_ebitda_usd', 'Store chain EBITDA $'], ['operations_ebitda_usd', 'Production + direct sales EBITDA $'],
+    ['eggs_fertilizer_ebitda_usd', 'Eggs + fertilizer EBITDA $'],
     ['group_ebitda_usd', 'Group EBITDA $'], ['depreciation_usd', 'Depreciation $'], ['group_profit_before_tax_usd', 'Group profit before tax $'],
     ['capex_land_usd', 'Land bought $'], ['capex_production_usd', 'Production capex $'], ['capex_korea_usd', 'Store chain capex $'],
     ['free_cash_flow_usd', 'Free cash flow $'], ['cumulative_cash_usd', 'Cumulative cash $'],
     ['capital_in_land_usd', 'Capital in land (cum.) $'], ['capital_in_buildings_equipment_usd', 'Capital in buildings and equipment (cum.) $'],
     ['land_value_usd', 'Land value $'], ['production_book_value_usd', 'Production book value $'], ['korea_book_value_usd', 'Store chain book value $'],
     ['nav_usd', 'Net asset value $'], ['nav_plus_cash_usd', 'Asset value net of cash spent $'], ['ev_multiple_usd', 'EBITDA multiple value $'], ['dcf_usd', 'Discounted cash flow value $']]);
+  table($('entValTable'), rows, [['year', 'Year', 't'], ['apc_ebitda_usd', 'Production cos. EBITDA $'], ['apc_profit_before_tax_usd', 'Production cos. profit before tax $'],
+    ['apc_nav_usd', 'Production cos. asset value $'], ['farmer_share_nav_usd', 'of which farmer 10% $'],
+    ['sales_ebitda_usd', 'Sales side EBITDA $'], ['sales_profit_before_tax_usd', 'Sales profit before tax – Korea division $'],
+    ['salesco_profit_before_tax_usd', 'Sales profit before tax – separate company $'], ['sales_nav_usd', 'Sales side asset value $']]);
   table($('valBasis'), (s.value_basis || []).map(b => ({ item: b[0], value: b[1] })), [['item', 'Item', 't'], ['value', 'Basis', 't']]);
 }
 function multiYear() {
