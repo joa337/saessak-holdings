@@ -104,6 +104,39 @@ def main(results, web):
     print(f'{len(sets)} run set(s) exported to {web}')
 
 
+def ops(run):
+    """Operations of one staged year: monthly network totals, harvest by hub, transfers, AI accuracy."""
+    d = pd.DataFrame(run['daily'])
+    d['month'] = d['date'].astype(str).str[:7]
+    m = d.groupby('month')[['harvest_kg', 'ordered_kg', 'sold_kg', 'lost_sales_kg', 'expired_to_feed_kg', 'transfer_kg']].sum()
+    net = next((h for h in run['hubs'] if h.get('hub_id') == 'NETWORK'), {})
+    return dict(months=list(m.index), monthly={c: [round(v / 1000, 1) for v in m[c]] for c in m.columns},
+                hubs={h['hub_id']: dict(name=h.get('hub_name'), harvest_t=round((h.get('harvest_kg') or 0) / 1000, 1),
+                                        fill=h.get('fill_rate_pct'), transfer_in_t=round((h.get('transfer_in_kg') or 0) / 1000, 1))
+                      for h in run['hubs'] if h.get('hub_id') != 'NETWORK' and (h.get('harvest_kg') or 0) > 0},
+                transfers=run.get('transfers', [])[:10],
+                transfer_kg=net.get('transfer_in_kg'), transfer_cost_usd=net.get('transfer_cost_usd'),
+                accuracy=run.get('ai_accuracy', []))
+
+
+def join_ops(rows):
+    out = dict(months=[], monthly={}, hubs={}, years=[], transfers={}, transfer_totals=[], accuracy=[])
+    for x in rows:
+        o, y = x['_ops'], x['year']
+        out['years'].append(y)
+        out['months'] += o['months']
+        for c, v in o['monthly'].items():
+            out['monthly'].setdefault(c, []).extend(v)
+        for h, v in o['hubs'].items():
+            e = out['hubs'].setdefault(h, dict(name=v['name'], harvest_t={}, fill={}))
+            e['harvest_t'][y] = v['harvest_t']; e['fill'][y] = v['fill']
+        out['transfers'][y] = o['transfers']
+        out['transfer_totals'].append(dict(year=y, transfer_t=round((o['transfer_kg'] or 0) / 1000, 1), cost_usd=o['transfer_cost_usd']))
+        for a in o['accuracy']:
+            out['accuracy'].append(dict(a, year=y))
+    return out
+
+
 def multiyear(web, idx):
     """Join the staged yearly sets (same seed and events setting) into one multi-year series per planning mode."""
     series = {}
@@ -117,6 +150,7 @@ def multiyear(web, idx):
             if not sid.startswith('SCN-000') or not run.get('staged'):
                 continue
             row = dict(run['staged'][0], mode=run['mode'], set=r['id'])
+            row['_ops'] = ops(run)
             net = next((h for h in run['hubs'] if h.get('hub_id') == 'NETWORK'), {})
             for c in ('harvest_kg', 'fill_rate_pct', 'lost_sales_kg', 'expired_to_feed_kg', 'transfer_in_kg'):
                 row[c] = net.get(c)
@@ -133,6 +167,9 @@ def multiyear(web, idx):
             for x in rows:
                 cum += x['cash_flow_usd']
                 x['cumulative_cash_usd'] = cum
+            s[mode + '_ops'] = join_ops([x for x in rows if '_ops' in x])
+            for x in rows:
+                x.pop('_ops', None)
             s[mode] = rows
         del s['rows']
     json.dump(sorted(series.values(), key=lambda s: s['id']), open(os.path.join(web, 'multiyear.json'), 'w'), separators=(',', ':'))

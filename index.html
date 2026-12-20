@@ -84,6 +84,25 @@ tr.sel td { background: var(--grid); }
     <div class="scroll" id="myTable"></div>
   </section>
 
+  <section class="card" id="opsCard" style="display:none">
+    <h2>Multi-year operations – network by month and hubs by year</h2>
+    <p class="sub">Same staged runs and planning choice as above. Steps in the lines are hub openings on 1 January and the yearly demand ramp-up.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Harvest</span><span><i style="background:var(--series-2)"></i>Ordered</span><span><i style="background:var(--series-3)"></i>Sold</span></div>
+    <div class="chart" id="opsChart"></div>
+    <h2 style="font-size:14px;margin-top:14px">Harvest by hub and year (tonnes)</h2>
+    <div class="scroll" id="opsHubTable"></div>
+    <h2 style="font-size:14px;margin-top:14px">Inter-hub transfers by year</h2>
+    <div class="scroll" id="opsTrfTotals"></div>
+    <div class="controls" style="padding:0;margin:8px 0 4px"><label>Top routes in<select id="opsYear"></select></label></div>
+    <div class="scroll" id="opsTrf"></div>
+    <div id="opsAccBox">
+      <h2 style="font-size:14px;margin-top:14px">AI model accuracy by year</h2>
+      <p class="sub">Demand and yield: mean absolute percentage error (MAPE, %). Defect rate: mean absolute error in percentage points. Lower is better. Learned from synthetic data only.</p>
+      <div class="scroll" id="opsAcc"></div>
+    </div>
+  </section>
+
+  <h2 id="detailHead" style="margin:22px 2px 0;font-size:16px"></h2>
   <section class="card" id="scnInfo"></section>
   <section class="tiles" id="tiles"></section>
 
@@ -201,6 +220,7 @@ async function init() {
     $('myCard').style.display = '';
     $('mySeries').innerHTML = MY.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
     $('mySeries').onchange = () => { fillMyModes(); multiYear(); }; $('myMode').onchange = multiYear;
+    $('opsYear').onchange = opsRoutes;
     fillMyModes(); multiYear();
   }
 }
@@ -211,7 +231,35 @@ function fillMyModes() {
   $('myMode').innerHTML = opts.map(m => `<option value="${m}">${m === 'AI' ? 'AI' : 'Rules only'}</option>`).join('');
   $('myMode').value = opts.includes(cur) ? cur : opts[opts.length - 1];
 }
+function opsRoutes() {
+  const o = MY.find(x => x.id === $('mySeries').value)[$('myMode').value + '_ops'];
+  table($('opsTrf'), (o.transfers[$('opsYear').value] || []), [['from_hub', 'From', 't'], ['to_hub', 'To', 't'], ['transfer_reason', 'Reason', 't'], ['kg', 'kg'], ['cost_usd', 'Cost $']]);
+}
+function operations() {
+  const o = MY.find(x => x.id === $('mySeries').value)[$('myMode').value + '_ops'];
+  if (!o || !o.months.length) { $('opsCard').style.display = 'none'; return; }
+  $('opsCard').style.display = '';
+  const mo = o.monthly;
+  lineChart($('opsChart'), o.months, [
+    { name: 'Harvest', color: 'var(--series-1)', v: mo.harvest_kg, raw: true },
+    { name: 'Ordered', color: 'var(--series-2)', v: mo.ordered_kg, raw: true },
+    { name: 'Sold', color: 'var(--series-3)', v: mo.sold_kg, raw: true }], null, 't');
+  const ys = o.years, hubRows = Object.entries(o.hubs).map(([h, e]) => { const r = { hub: h + ' ' + (e.name || '') }; ys.forEach(y => r['y' + y] = e.harvest_t[y]); return r; });
+  const tot = { hub: 'Network' }; ys.forEach(y => tot['y' + y] = hubRows.reduce((a, r) => a + (r['y' + y] || 0), 0)); hubRows.push(tot);
+  table($('opsHubTable'), hubRows, [['hub', 'Hub', 't'], ...ys.map(y => ['y' + y, String(y)])]);
+  table($('opsTrfTotals'), o.transfer_totals, [['year', 'Year', 't'], ['transfer_t', 'Transferred t', 1], ['cost_usd', 'Freight cost $']]);
+  const cur = $('opsYear').value;
+  $('opsYear').innerHTML = ys.map(y => `<option>${y}</option>`).join('');
+  $('opsYear').value = ys.map(String).includes(cur) ? cur : String(ys[ys.length - 1]);
+  opsRoutes();
+  const pick = [['Demand forecaster', '1 day(s) ahead', 'mape_pct', 'Demand forecast, 1 day ahead (MAPE %)'], ['Demand forecaster', ' 9 day(s) ahead', 'mape_pct', 'Demand forecast, 9 days ahead = microgreen cycle (MAPE %)'],
+    ['LOT yield predictor', '', 'mape_pct', 'LOT yield (MAPE %)'], ['Defect rate predictor', '', 'mae_points', 'Defect rate (MAE, points)']];
+  const acc = pick.map(([m, t, k, lab]) => { const r = { model: lab }; ys.forEach(y => { const a = o.accuracy.find(x => x.year === y && x.model === m && x.target.includes(t)); r['y' + y] = a ? a[k] : null; }); return r; });
+  $('opsAccBox').style.display = o.accuracy.length ? '' : 'none';
+  table($('opsAcc'), acc, [['model', 'Model', 't'], ...ys.map(y => ['y' + y, String(y), 1])]);
+}
 function multiYear() {
+  operations();
   const s = MY.find(x => x.id === $('mySeries').value), rows = (s[$('myMode').value] || []).map(r => ({ ...r, harvest_t: r.harvest_kg != null ? r.harvest_kg / 1000 : null }));
   const yrs = rows.map(r => String(r.year));
   if (rows.length) $('myTitle').textContent = `Multi-year simulation, ${yrs[0]}–${yrs[yrs.length - 1]} – staged opening (USD)`;
@@ -251,6 +299,8 @@ const runKey = (id, mode) => id + (mode === 'AI' ? '-AI' : '');
 
 function render() {
   const id = $('scn').value, mode = $('mode').value, run = SET.scenarios[runKey(id, mode)], base = SET.scenarios[runKey('SCN-000', mode)];
+  const lab = (INDEX.find(x => x.id === $('set').value) || {}).label || '';
+  $('detailHead').textContent = `One-year detail: ${lab} – pick another year under Simulation set at the top`;
   const info = run.info;
   $('scnInfo').innerHTML = `<h2>${info['Scenario']}</h2><p class="sub">${info['Scenario description'] || ''}</p>
     <p class="sub">Period ${info['Period']} · Scenario window: ${info['Scenario window']} · Planning: ${info['Planning mode'] || 'Rules only'} · Random events: ${info['Random events'] || 'Off'} · Run ${info['Simulation run']} · Seed ${info['Random seed']}</p>`;
@@ -375,7 +425,8 @@ function accuracy(run) {
 function compare(sel, mode) {
   const rows = (SET.comparison || []).filter(r => r.scenario_id !== 'SCN-000' && (r.mode || 'Rules') === mode);
   const box = $('cmpChart');
-  if (!rows.length) { box.innerHTML = '<p class="sub">Run more than one scenario to see a comparison.</p>'; $('cmpTable').innerHTML = ''; return; }
+  box.closest('section').style.display = rows.length ? '' : 'none';   // only scenario sets have a comparison
+  if (!rows.length) { $('cmpTable').innerHTML = ''; return; }
   const W = Math.max(320, box.clientWidth), rowH = 34, padL = 220, padR = 60, H = rows.length * rowH + 24;
   const vals = rows.flatMap(r => [r.window_fill_rate_pct, r.baseline_window_fill_rate_pct]).filter(v => v != null);
   const lo = Math.floor((Math.min(...vals) - 1) / 5) * 5, hi = 100;
@@ -424,7 +475,7 @@ function lineChart(box, dates, series, win, unit, signed) {
   }
   for (let k = 0; k <= 4; k++) { const v = min + (max - min) * k / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${short(v)}</text>`; }
   const step = Math.ceil(n / Math.max(2, Math.floor((W - pl - pr) / 80)));
-  for (let i = 0; i < n; i += step) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${dates[i].length > 5 ? dates[i].slice(5) : dates[i]}</text>`;
+  for (let i = 0; i < n; i += step) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${dates[i].length === 10 ? dates[i].slice(5) : dates[i]}</text>`;
   series.forEach(se => { s += `<path d="${se.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('')}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`; });
   s += `<line class="xh" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="var(--text-secondary)" stroke-dasharray="3 3" style="display:none"/>`;
   series.forEach((se, k) => s += `<circle class="dot${k}" r="4" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2" style="display:none"/>`);
@@ -472,7 +523,7 @@ function table(box, rows, cols, sel) {
 }
 
 function niceMax(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
-function short(v) { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e6 ? sg + fmt(a / 1e6, 0) + 'M' : a >= 1e3 ? sg + fmt(a / 1e3, 0) + 'k' : fmt(v); }
+function short(v) { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e6 ? sg + fmt(a / 1e6, a < 1e7 && a % 1e6 ? 1 : 0) + 'M' : a >= 1e3 ? sg + fmt(a / 1e3, a < 1e4 && a % 1e3 ? 1 : 0) + 'k' : fmt(v); }
 
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => SET && render(), 150); });
 init().catch(e => { document.querySelector('main').innerHTML = `<div class="card">Could not load results: ${e}</div>`; });
