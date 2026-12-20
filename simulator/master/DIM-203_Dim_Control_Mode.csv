@@ -1,0 +1,4 @@
+control_mode_key,control_mode_code,control_mode_name,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,AUTO,Automatic,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,MANUAL,Manual,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,AI,AI control,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

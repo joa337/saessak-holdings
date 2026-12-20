@@ -1,0 +1,5 @@
+quality_grade_key,grade_code,grade_name,grade_rank,is_sellable,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,A,Premium,1,True,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,B,Standard,2,True,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,C,Processing grade,3,True,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,X,Feed use only,4,False,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

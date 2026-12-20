@@ -1,0 +1,5 @@
+prediction_type_key,prediction_type_code,prediction_type_name,target_field_id,standard_horizon_days,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,YIELD,Yield,FACT-009-F19,9,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,QUALITY,Quality grade,FACT-008-F09,9,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,DEMAND,Demand,FACT-016-F07,14,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,GROWTH,Growth,FACT-003-F11,3,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

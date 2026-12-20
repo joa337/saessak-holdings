@@ -1,0 +1,98 @@
+# Saessak 9-Hub Synthetic Operation Simulator
+
+Step 3 to step 5 of the development order: it creates synthetic production LOTs and daily operation for all 9 hubs, loads all 22 Fact tables into one OLAP (Online Analytical Processing) database together with the master data, runs the 14 validation checks, and writes a results summary. Every row it writes is marked `data_class = SYNTHETIC` and carries a `simulation_run_id`.
+
+## 1. Run it
+
+Requirements: Python 3.10 or later with pandas, numpy and openpyxl (`pip install -r requirements.txt`).
+
+Windows: double-click `run_sim.bat` (baseline, 90 days). Or from a terminal in this folder:
+
+```
+python run_sim.py                                   baseline, 90 days from 2027-01-01
+python run_sim.py --scenario SCN-B1 --days 60       one scenario
+python run_sim.py --scenario all --no-db            all 8 scenarios plus a comparison workbook
+python run_sim.py --scenario SCN-S1 --start 2027-07-01 --days 60   heatwave in summer
+python run_sim.py --list                            list scenarios
+python run_sim.py --check-repro                     also run check V-14 (reproducibility)
+```
+
+| Option | Meaning |
+|---|---|
+| `--scenario` | Scenario ID, a comma-separated list, or `all` |
+| `--days` | Days written after the warm-up (default 90) |
+| `--start` | First written day (default 2027-01-01) |
+| `--seed` | Random seed; the same seed and inputs give the same result |
+| `--out` | Output folder (default `results/`) |
+| `--no-db` | Delete the database after the summary is written. A 90-day database is about 500 MB, a 30-day one about 170 MB |
+| `--check-repro` | Re-run a 14-day copy twice and compare (V-14) |
+
+A run takes about 35 seconds per 90 days on a laptop-class processor.
+
+## 2. Output
+
+`results/<simulation run ID>/`
+
+* `saessak_olap.sqlite` — one database: 68 dimensions, 22 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 4 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
+* `summary.xlsx` — Summary, Hub KPIs (key performance indicators), Network Daily, Scenario Hubs Daily, Transfers, Quality, Recipe Comparison, Validation, Table Rows, Notes.
+
+With more than one scenario: `results/scenario_comparison_<start>_<days>d_S<seed>.xlsx` puts the network totals and the scenario hubs inside the scenario window next to the baseline for the same period and seed.
+
+## 3. What the simulation does each day
+
+1. **Plan and sow** (rules AL-01 to AL-05): columns carry varieties, the number of rows sown follows the demand the hub serves plus 10% safety stock; one production LOT per module, variety, day and recipe version. SS modules harvest 8 tiers per step, CS-03, CS-02 and CS-01 modules 3, 2 and 1 (Dim_Operating_Rule).
+2. **Environment** per shaft group (2 rows): temperature, humidity, carbon dioxide and light follow the recipe setpoints with daily variation, outside weather and random equipment faults (heating, ventilation and air conditioning or lighting).
+3. **Growth and harvest** (causal model C-03 to C-06): seed lot germination minus dark-stage temperature loss, light-stage temperature and light effects, random crate variation, humidity-driven defects. Each harvest unit is one row in Fact_Harvest.
+4. **Quality inspection** per LOT: defect rate and yield set grade A, B, C or X.
+5. **Packing** into 5 kg boxes, intercompany sale from the hub's agricultural production company to Saessak Holdings Korea, receipt at the logistics center.
+6. **Orders, deliveries and sales** to the service area's customers; stock leaves first-in first-out; unmet orders are lost sales.
+7. **Expiry**: boxes older than the 7-day shelf life go back as feed-use sales.
+8. **Inter-hub transfers** for the next day: complement hub first, then the same axis, then any hub; the freshest boxes are sent.
+9. **Weekly** regional material transfers across axes; **weekly** demand and lost sales; **monthly** cost.
+
+AI prediction and AI decision tables (Fact 17 and 18) stay empty; they are filled in step 6.
+
+## 4. Scenarios
+
+| ID | Name | What changes |
+|---|---|---|
+| SCN-000 | Baseline | Random variation only |
+| SCN-A1 | Recipe comparison | VAR-001 and VAR-003 shaft groups split across recipe v1.0, v1.1-T (+2 degC) and v1.1-L (+25% light) |
+| SCN-B1 | Gongju shortage | Days 20 to 49: GJ-01 SS 25% of rows unavailable, yield -10%; Namwon demand -10% |
+| SCN-B2 | Regional demand shift | Days 20 to 79: Gongju area demand +20%, Sangju area -20% |
+| SCN-S1 | Heatwave | 14 days from 25 July when the run covers it (otherwise days 30 to 43): outside temperature +8 degC at Namwon, Gyeongju, Miryang |
+| SCN-S2 | Production disruption | Days 30 to 34: heating, ventilation and air conditioning failure in GJ-01-F01-SS-08-01 |
+| SCN-S3 | Quality drop | Days 20 to 49: VAR-001 seed lots at GJ-01 test at 75% germination |
+| SCN-S4 | Sales surge | Days 30 to 36: Miryang area demand x 1.5 |
+
+Planning never sees a scenario in advance, so shortages and surpluses appear as they would in operation. Add a scenario by adding an entry to `saessak_sim/scenarios.py`.
+
+## 5. Validation checks
+
+V-01 harvest unit size, V-02 shaft capacity, V-03 module class match, V-04 module and LOT kept separate, V-05 mass balance, V-06 stock balance, V-07 LOT lineage closed, V-08 value classes not mixed, V-09 physical limits, V-10 synthetic flag, V-11 keys resolve, V-12 sales within stock, V-13 money consistent, V-14 reproducible. The checks run on the database, so the same checks can run on real data loaded into the same tables.
+
+## 6. Parameters and limits
+
+* All numbers are in `saessak_sim/params.py`. Project values: SS 8 crates per shaft per day, 1.3 kg per crate (to verify in the pilot), SS cash cost $4.35 per crate, supply price 7,500 KRW per kg, 1 USD = 1,350 KRW. Every other value is marked PLACEHOLDER and must be replaced by pilot measurements (germination, yield response to temperature and light, defects, failure rates, demand variation, CS costs, customer price markup).
+* Demand is 85% of network capacity split by service area population (rule P-18). It is not a market forecast.
+* Environment is written as daily averages per shaft group and growth stage (not hourly).
+* Seoul delivery-only customers are not simulated in this version.
+* Master data comes from `master/` (run MD-SYN-20261220-01). Replace those files to simulate another network layout.
+
+## 7. Files
+
+```
+run_sim.py            command line entry point
+run_sim.bat           Windows double-click launcher (baseline)
+requirements.txt
+master/               68 master dimension files (CSV)
+saessak_sim/
+  engine.py           simulation
+  params.py           parameters
+  scenarios.py        scenarios
+  writer.py           SQLite OLAP database writer and views
+  validate.py         checks V-01 to V-14
+  report.py           summary workbook and scenario comparison
+  schema.json         table and field definitions from the field dictionary
+results/              outputs
+```

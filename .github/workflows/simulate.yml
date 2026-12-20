@@ -1,0 +1,37 @@
+name: Run simulation
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: 'Scenario ID, comma list, or all'
+        default: 'all'
+      days:
+        description: 'Days to simulate'
+        default: '365'
+      start:
+        description: 'First simulated day (YYYY-MM-DD)'
+        default: '2027-01-01'
+      seed:
+        description: 'Random seed'
+        default: '1'
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r simulator/requirements.txt
+      - name: Simulate
+        run: >
+          python simulator/run_sim.py --scenario "${{ inputs.scenario }}" --days "${{ inputs.days }}"
+          --start "${{ inputs.start }}" --seed "${{ inputs.seed }}" --out out --no-db
+      - uses: actions/upload-artifact@v4
+        with:
+          name: results-${{ inputs.scenario }}-${{ inputs.days }}d-${{ inputs.start }}-S${{ inputs.seed }}
+          path: |
+            out/**/*.xlsx

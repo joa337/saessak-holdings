@@ -1,0 +1,5 @@
+crop_operating_profile_key,operating_profile_code,operating_profile_name,harvest_configuration_key,crop_size_class_key,module_class,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,MICRO,Microgreens,1,1,SS,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,SMALL_SALAD,Small salad,2,2,CS-03,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,LEAFY,Leafy greens,3,3,CS-02,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,LARGE,Large crop,4,4,CS-01,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

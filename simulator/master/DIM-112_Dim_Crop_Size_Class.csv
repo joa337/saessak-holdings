@@ -1,0 +1,5 @@
+crop_size_class_key,size_class_code,size_class_name,typical_max_height_mm,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,MICRO,Micro,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,SMALL,Small,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,STANDARD,Standard,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,LARGE,Large,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

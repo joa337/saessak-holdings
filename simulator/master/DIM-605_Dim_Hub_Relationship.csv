@@ -1,0 +1,4 @@
+hub_relationship_key,relationship_id,hub_a_key,hub_b_key,relationship_type,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,REL-GJ01-NW01,3,4,Volume complement,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,REL-GY01-MY01,8,9,Volume complement,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,REL-SJ01-YJ01,7,6,Volume complement,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

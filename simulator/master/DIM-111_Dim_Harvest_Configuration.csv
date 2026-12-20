@@ -1,0 +1,5 @@
+harvest_configuration_key,harvest_configuration_code,tiers_per_harvest,configuration_name,density_class,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,8,8,Microgreens / SS,High density,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,3,3,Small Salad,Medium density,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,2,2,Leafy Greens / CS,Standard density,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,1,1,Large Crop,Per-plant space,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

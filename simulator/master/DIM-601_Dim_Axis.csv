@@ -1,0 +1,3 @@
+axis_key,axis_id,axis_name,hub_sequence,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,AX-W,West axis,"PJ-01, HS-01, GJ-01, NW-01",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,AX-E,East axis,"PC-01, YJ-01, SJ-01, GY-01, MY-01",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

@@ -1,0 +1,2 @@
+packaging_key,packaging_id,packaging_type,net_weight_kg,material_key,is_returnable,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,PKG-5KG,5 kg paper box by variety,5.0,3,False,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

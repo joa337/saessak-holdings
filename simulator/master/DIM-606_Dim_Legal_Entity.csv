@@ -1,0 +1,12 @@
+legal_entity_key,entity_id,entity_name,entity_type,country_code,parent_entity_id,parent_ownership_pct,functional_currency,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,ENT-UK-HOLD,Saessak Holdings,Holding company,GBR,,,GBP,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,ENT-KR,Saessak Holdings Korea,Operating company (incl. sales business),KOR,ENT-UK-HOLD,100.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,ENT-APC-PJ,Agricultural Production Corporation Paju,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,ENT-APC-HS,Agricultural Production Corporation Hwaseong,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+5,ENT-APC-GJ,Agricultural Production Corporation Gongju,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+6,ENT-APC-NW,Agricultural Production Corporation Namwon,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+7,ENT-APC-PC,Agricultural Production Corporation Pocheon,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+8,ENT-APC-YJ,Agricultural Production Corporation North Yeoju,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+9,ENT-APC-SJ,Agricultural Production Corporation Sangju,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+10,ENT-APC-GY,Agricultural Production Corporation Gyeongju,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+11,ENT-APC-MY,Agricultural Production Corporation Miryang,Agricultural production corporation,KOR,ENT-KR,90.0,KRW,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

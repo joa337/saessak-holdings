@@ -1,0 +1,6 @@
+material_key,material_id,material_name,material_category,specification,supplier_key,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,MAT-CRATE-A,Growing crate type A,Crate,,7,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,MAT-CRATE-B,Growing crate type B (deeper),Crate,,7,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,MAT-BOX-5KG,5 kg paper box,Box,,5,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,MAT-LABEL,Barcode label,Label,,5,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+5,MAT-CLEAN,Cleaning agent,Cleaning,,5,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

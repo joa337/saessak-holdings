@@ -1,0 +1,5 @@
+shaft_configuration_key,shaft_configuration_id,harvest_configuration_key,tiers_per_shaft,tier_pitch_mm,crate_type,dark_tiers,irrigated_blocks,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,SHC-72T-H8,1,72,250.0,A,24,alternate 8-tier blocks after dark zone; none on floor 1,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,SHC-63T-H3,2,63,,B,9,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,SHC-70T-H2,3,70,,B,6,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,SHC-45T-H1,4,45,,B,3,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

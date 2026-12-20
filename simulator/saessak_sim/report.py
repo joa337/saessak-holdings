@@ -1,0 +1,193 @@
+"""Results summary: reads the OLAP database and writes an Excel workbook."""
+import sqlite3
+
+import pandas as pd
+from openpyxl import load_workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+from openpyxl.utils import get_column_letter
+
+from . import params as P
+
+
+def _q(con, sql):
+    return pd.read_sql_query(sql, con)
+
+
+def hub_kpis(con):
+    hubs = _q(con, 'SELECT location_key, hub_id, hub_name FROM Dim_Location')
+    harv = _q(con, 'SELECT location_key, SUM(net_weight_kg) harvest_kg, SUM(crates_harvested) crates FROM Fact_Harvest GROUP BY 1')
+    pack = _q(con, 'SELECT location_key, SUM(output_weight_kg) packed_kg, SUM(waste_kg) packing_waste_kg FROM Fact_Processing GROUP BY 1')
+    orders = _q(con, """SELECT substr(m.market_id, 8, 2) hub2, SUM(o.ordered_qty) * 5.0 ordered_kg FROM Fact_Order o
+                       JOIN Dim_Market m ON m.market_key = o.market_key GROUP BY 1""")
+    sales = _q(con, 'SELECT location_key, SUM(quantity) * 5.0 sold_kg, SUM(sales_amount_usd) sales_usd FROM Fact_Sales GROUP BY 1')
+    feed = _q(con, """SELECT substr(s.site_id, 6, 2) hub2, SUM(t.quantity_kg) expired_to_feed_kg FROM Fact_Intercompany_Transaction t
+                     JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
+                     JOIN Dim_Site s ON s.site_key = t.from_site_key WHERE y.transaction_type_code = 'FEED' GROUP BY 1""")
+    tin = _q(con, 'SELECT to_location_key location_key, SUM(shipped_boxes) * 5.0 transfer_in_kg FROM Fact_Inter_Hub_Transfer GROUP BY 1')
+    tout = _q(con, 'SELECT from_location_key location_key, SUM(shipped_boxes) * 5.0 transfer_out_kg, SUM(transfer_cost_usd) transfer_cost_usd FROM Fact_Inter_Hub_Transfer GROUP BY 1')
+    cost = _q(con, 'SELECT location_key, SUM(amount_usd) cost_usd FROM Fact_Cost GROUP BY 1')
+    df = hubs.copy()
+    df['hub2'] = df.hub_id.str[:2]
+    for x in (harv, pack, sales, tin, tout, cost):
+        df = df.merge(x, on='location_key', how='left')
+    for x in (orders, feed):
+        df = df.merge(x, on='hub2', how='left')
+    df = df.fillna(0)
+    df['lost_sales_kg'] = df.ordered_kg - df.sold_kg
+    df['fill_rate_pct'] = (100 * df.sold_kg / df.ordered_kg).where(df.ordered_kg > 0)
+    df['kg_per_crate'] = (df.harvest_kg / df.crates).where(df.crates > 0)
+    df['margin_usd'] = df.sales_usd - df.cost_usd
+    cols = ['hub_id', 'hub_name', 'crates', 'harvest_kg', 'kg_per_crate', 'packed_kg', 'packing_waste_kg', 'ordered_kg', 'sold_kg',
+            'lost_sales_kg', 'fill_rate_pct', 'expired_to_feed_kg', 'transfer_in_kg', 'transfer_out_kg', 'transfer_cost_usd',
+            'sales_usd', 'cost_usd', 'margin_usd']
+    df = df[cols]
+    tot = df.drop(columns=['hub_id', 'hub_name']).sum()
+    tot['kg_per_crate'] = tot.harvest_kg / tot.crates if tot.crates else None
+    tot['fill_rate_pct'] = 100 * tot.sold_kg / tot.ordered_kg if tot.ordered_kg else None
+    tot['hub_id'] = 'NETWORK'; tot['hub_name'] = 'All 9 hubs'
+    return pd.concat([df, tot.to_frame().T[cols]], ignore_index=True)
+
+
+def daily(con):
+    h = _q(con, 'SELECT date_key, SUM(net_weight_kg) harvest_kg FROM Fact_Harvest GROUP BY 1')
+    o = _q(con, 'SELECT date_key, SUM(ordered_qty) * 5.0 ordered_kg FROM Fact_Order GROUP BY 1')
+    s = _q(con, 'SELECT date_key, SUM(quantity) * 5.0 sold_kg, SUM(sales_amount_usd) sales_usd FROM Fact_Sales GROUP BY 1')
+    st = _q(con, "SELECT date_key, SUM(quantity_kg) closing_stock_kg FROM Fact_Inventory WHERE movement_type = 'SNAPSHOT' GROUP BY 1")
+    t = _q(con, 'SELECT date_key, SUM(shipped_boxes) * 5.0 transfer_kg FROM Fact_Inter_Hub_Transfer GROUP BY 1')
+    f = _q(con, """SELECT t.date_key, SUM(t.quantity_kg) expired_to_feed_kg FROM Fact_Intercompany_Transaction t
+                  JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key WHERE y.transaction_type_code = 'FEED' GROUP BY 1""")
+    df = h
+    for x in (o, s, st, t, f):
+        df = df.merge(x, on='date_key', how='outer')
+    df = df.fillna(0).sort_values('date_key')
+    df['lost_sales_kg'] = df.ordered_kg - df.sold_kg
+    df.insert(0, 'date', pd.to_datetime(df.date_key.astype(int).astype(str)).dt.date)
+    return df.drop(columns='date_key')
+
+
+def hub_daily(con, hubs):
+    h = _q(con, """SELECT h.date_key, l.hub_id, SUM(h.net_weight_kg) harvest_kg FROM Fact_Harvest h
+                  JOIN Dim_Location l ON l.location_key = h.location_key GROUP BY 1, 2""")
+    o = _q(con, """SELECT o.date_key, substr(m.market_id, 8, 2) || '-01' hub_id, SUM(o.ordered_qty) * 5.0 ordered_kg FROM Fact_Order o
+                  JOIN Dim_Market m ON m.market_key = o.market_key GROUP BY 1, 2""")
+    s = _q(con, """SELECT s.date_key, l.hub_id, SUM(s.quantity) * 5.0 sold_kg FROM Fact_Sales s
+                  JOIN Dim_Location l ON l.location_key = s.location_key GROUP BY 1, 2""")
+    df = h.merge(o, on=['date_key', 'hub_id'], how='outer').merge(s, on=['date_key', 'hub_id'], how='outer').fillna(0)
+    df = df[df.hub_id.isin(hubs)]
+    df['lost_sales_kg'] = df.ordered_kg - df.sold_kg
+    df.insert(0, 'date', pd.to_datetime(df.date_key.astype(int).astype(str)).dt.date)
+    return df.drop(columns='date_key').sort_values(['hub_id', 'date'])
+
+
+def quality(con):
+    return _q(con, """SELECT l.hub_id, m.module_class, g.grade_code, COUNT(*) lots, ROUND(AVG(q.defect_rate_pct), 2) avg_defect_pct
+                     FROM Fact_Quality_Inspection q JOIN Dim_Module m ON m.module_key = q.module_key
+                     JOIN Dim_Facility f ON f.facility_key = m.facility_key JOIN Dim_Location l ON l.location_key = f.location_key
+                     JOIN Dim_Quality_Grade g ON g.quality_grade_key = q.grade_key
+                     GROUP BY 1, 2, 3 ORDER BY 1, 2, 3""")
+
+
+def recipes(con):
+    return _q(con, """SELECT variety_id, recipe_version, COUNT(*) lots, SUM(crates) crates, ROUND(SUM(harvest_kg) / SUM(crates), 3) kg_per_crate,
+                     ROUND(AVG(defect_rate_pct), 2) avg_defect_pct
+                     FROM v_lot_outcome WHERE variety_id IN ('VAR-001', 'VAR-003') GROUP BY 1, 2 ORDER BY 1, 2""")
+
+
+def transfers(con):
+    return _q(con, """SELECT from_hub, to_hub, transfer_reason, SUM(boxes) boxes, SUM(boxes) * 5.0 kg, ROUND(SUM(cost_usd), 2) cost_usd
+                     FROM v_transfers GROUP BY 1, 2, 3 ORDER BY kg DESC""")
+
+
+def counts(con):
+    tm = _q(con, 'SELECT table_id, table_name FROM _Table_Map')
+    tm['rows'] = [con.execute(f'SELECT COUNT(*) FROM {t}').fetchone()[0] for t in tm.table_name]
+    return tm
+
+
+def _format(path):
+    wb = load_workbook(path)
+    hdr = PatternFill('solid', start_color='1F4E79')
+    for ws in wb.worksheets:
+        start = 1
+        for row in ws.iter_rows(min_row=1, max_row=min(ws.max_row, 30)):
+            if row[0].value in ('hub_id', 'date', 'check_id', 'table_id', 'from_hub', 'variety_id', 'Item', 'scenario_id'):
+                start = row[0].row
+                break
+        for c in ws[start]:
+            if c.value is not None:
+                c.font = Font(name='Arial', bold=True, color='FFFFFF'); c.fill = hdr
+                c.alignment = Alignment(wrap_text=True, vertical='top')
+        for row in ws.iter_rows():
+            for c in row:
+                if c.row != start:
+                    c.font = Font(name='Arial', bold=c.font.bold)
+                if isinstance(c.value, float):
+                    c.number_format = '#,##0.00' if abs(c.value) < 100 else '#,##0'
+        for i, col in enumerate(ws.columns, 1):
+            w = max(len(str(c.value)) if c.value is not None else 0 for c in list(col)[:200])
+            ws.column_dimensions[get_column_letter(i)].width = min(60, max(10, w + 2))
+        ws.freeze_panes = ws.cell(row=start + 1, column=1)
+    wb.save(path)
+
+
+def write_report(db_path, xlsx_path, run_info, checks, focus_hubs=None):
+    con = sqlite3.connect(db_path)
+    k = hub_kpis(con)
+    info = pd.DataFrame([(a, b) for a, b in run_info.items()], columns=['Item', 'Value'])
+    net = k[k.hub_id == 'NETWORK'].iloc[0]
+    head = pd.DataFrame([
+        ('Harvest (kg)', round(net.harvest_kg)), ('Average yield (kg per crate)', round(net.kg_per_crate, 3)),
+        ('Ordered (kg)', round(net.ordered_kg)), ('Sold (kg)', round(net.sold_kg)), ('Fill rate (%)', round(net.fill_rate_pct, 2)),
+        ('Lost sales (kg)', round(net.lost_sales_kg)), ('Expired, sold as feed (kg)', round(net.expired_to_feed_kg)),
+        ('Inter-hub transfers (kg)', round(net.transfer_in_kg)), ('Sales (USD)', round(net.sales_usd)),
+        ('Cost (USD)', round(net.cost_usd)), ('Sales minus cost (USD)', round(net.margin_usd)),
+        ('Validation', f"{(checks.result == 'PASS').sum()} of {len(checks)} checks passed")], columns=['Item', 'Value'])
+    with pd.ExcelWriter(xlsx_path, engine='openpyxl') as xw:
+        pd.concat([info, pd.DataFrame([('', '')], columns=['Item', 'Value']), head]).to_excel(xw, sheet_name='Summary', index=False)
+        k.round(3).to_excel(xw, sheet_name='Hub KPIs', index=False)
+        daily(con).round(2).to_excel(xw, sheet_name='Network Daily', index=False)
+        if focus_hubs:
+            hub_daily(con, focus_hubs).round(2).to_excel(xw, sheet_name='Scenario Hubs Daily', index=False)
+        transfers(con).to_excel(xw, sheet_name='Transfers', index=False)
+        quality(con).to_excel(xw, sheet_name='Quality', index=False)
+        recipes(con).to_excel(xw, sheet_name='Recipe Comparison', index=False)
+        checks.to_excel(xw, sheet_name='Validation', index=False)
+        counts(con).to_excel(xw, sheet_name='Table Rows', index=False)
+        notes = pd.DataFrame([
+            ('All rows are SYNTHETIC. Parameters marked PLACEHOLDER in saessak_sim/params.py have no project basis yet and need pilot data.',),
+            (f'Money: 1 USD = {P.FX_KRW_PER_USD} KRW. Sales use intercompany price x {P.CUSTOMER_PRICE_MARKUP} (PLACEHOLDER).',),
+            ('Cost covers production cash cost per crate (SS $4.35 from the unit cost analysis, CS PLACEHOLDER), electricity, water, maintenance and freight.',),
+            ('Demand is set at 85% of network capacity and split by service area population (rule P-18), so it is not a market forecast.',),
+            ('Seoul delivery-only customers are not simulated in this version.',)], columns=['Note'])
+        notes.to_excel(xw, sheet_name='Notes', index=False)
+    con.close()
+    _format(xlsx_path)
+    return k
+
+
+def window_kpis(db_path, hubs, d0, d1):
+    """Totals for the given hubs (all hubs if empty) between date keys d0 and d1 inclusive."""
+    con = sqlite3.connect(db_path)
+    hf = f"AND l.hub_id IN ({','.join(repr(h) for h in hubs)})" if hubs else ''
+    mf = f"AND substr(m.market_id, 8, 2) IN ({','.join(repr(h[:2]) for h in hubs)})" if hubs else ''
+    one = lambda sql: con.execute(sql).fetchone()[0] or 0.0
+    r = dict(
+        harvest_kg=one(f'SELECT SUM(net_weight_kg) FROM Fact_Harvest h JOIN Dim_Location l ON l.location_key = h.location_key WHERE date_key BETWEEN {d0} AND {d1} {hf}'),
+        ordered_kg=one(f'SELECT SUM(ordered_qty) * 5.0 FROM Fact_Order o JOIN Dim_Market m ON m.market_key = o.market_key WHERE date_key BETWEEN {d0} AND {d1} {mf}'),
+        sold_kg=one(f'SELECT SUM(quantity) * 5.0 FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key WHERE date_key BETWEEN {d0} AND {d1} {hf}'),
+        transfer_in_kg=one(f'SELECT SUM(shipped_boxes) * 5.0 FROM Fact_Inter_Hub_Transfer t JOIN Dim_Location l ON l.location_key = t.to_location_key WHERE date_key BETWEEN {d0} AND {d1} {hf}'),
+        expired_to_feed_kg=one(f"""SELECT SUM(t.quantity_kg) FROM Fact_Intercompany_Transaction t JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
+                                JOIN Dim_Site st ON st.site_key = t.from_site_key JOIN Dim_Location l ON l.location_key = st.location_key
+                                WHERE y.transaction_type_code = 'FEED' AND date_key BETWEEN {d0} AND {d1} {hf}"""))
+    con.close()
+    r['lost_sales_kg'] = r['ordered_kg'] - r['sold_kg']
+    r['fill_rate_pct'] = 100 * r['sold_kg'] / r['ordered_kg'] if r['ordered_kg'] else None
+    return r
+
+
+def compare(rows, xlsx_path):
+    df = pd.DataFrame(rows)
+    with pd.ExcelWriter(xlsx_path, engine='openpyxl') as xw:
+        df.to_excel(xw, sheet_name='Scenario Comparison', index=False)
+    _format(xlsx_path)
+    return df

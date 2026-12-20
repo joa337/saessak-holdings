@@ -1,0 +1,5 @@
+ai_model_key,model_id,model_name,prediction_type_key,algorithm,training_data_from,training_data_to,training_dataset_id,model_status,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,MDL-YIELD-v0.1,LOT yield predictor,1,Gradient boosting,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,MDL-QUAL-v0.1,Quality grade classifier,2,Gradient boosting,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,MDL-DEMAND-v0.1,Demand forecaster,3,Time-series model,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,MDL-GROWTH-v0.1,Growth curve model,4,Mixed-effects model,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

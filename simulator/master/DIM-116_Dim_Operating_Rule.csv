@@ -1,0 +1,5 @@
+operating_rule_key,operating_rule_id,operating_profile_key,harvest_configuration_key,shaft_configuration_key,module_class,crates_per_harvest_unit,harvest_steps_per_day,shaft_capacity_crates_per_day,min_tier_pitch_mm,max_plant_height_mm,changeover_days,is_allowed,rule_basis,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,OR-SS-H8,1,1,1,SS,8,1,8,250.0,100.0,,True,"Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,OR-CS03-H3,2,2,2,CS-03,3,1,3,,,,True,Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,OR-CS02-H2,3,3,3,CS-02,2,1,2,,,,True,Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,OR-CS01-H1,4,4,4,CS-01,1,1,1,,,,True,Project decision (2026-12-20): CS-01 = 1-tier harvest; cycle PLACEHOLDER,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

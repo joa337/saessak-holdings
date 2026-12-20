@@ -1,0 +1,6 @@
+environmental_parameter_key,parameter_code,parameter_name,standard_unit,physical_min,physical_max,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,TEMP,Air temperature,degC,-10,50,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,RH,Relative humidity,%,0,100,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,CO2,CO2 concentration,ppm,300,3000,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,PPFD,Photosynthetic photon flux density,umol/m2/s,0,1500,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+5,WTEMP,Irrigation water temperature,degC,0,40,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

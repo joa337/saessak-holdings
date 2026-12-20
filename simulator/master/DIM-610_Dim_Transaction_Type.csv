@@ -1,0 +1,5 @@
+transaction_type_key,transaction_type_code,transaction_type_name,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,PROD,Produce sale,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,FEED,Feed-use sale,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,MAT,Material transfer,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,SVC,Service charge,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

@@ -1,0 +1,6 @@
+growth_stage_key,stage_code,stage_name,sequence_no,light_condition,floor_level,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,SOW,Sowing and first dark day,1,Dark,5,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,DARK,Dark germination,2,Dark,4,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,GREEN,Greening,3,Light,3,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,GROW,Growing,4,Light,2,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+5,DRY,Pre-harvest drying,5,Light,1,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

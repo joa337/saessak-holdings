@@ -1,0 +1,5 @@
+harvest_specification_key,harvest_spec_id,operating_profile_key,harvest_method_key,product_form,target_unit_weight_g,product_key,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,HS-MICRO,1,1,Cut greens,1300.0,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,HS-SMALL_SALAD,2,1,Cut baby leaves,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,HS-LEAFY,3,2,Cut leaves or head,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,HS-LARGE,4,3,Whole head,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

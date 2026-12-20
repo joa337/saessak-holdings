@@ -1,0 +1,4 @@
+confidence_level_key,confidence_band_code,lower_bound_pct,upper_bound_pct,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,LOW,0,60,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,MED,60,80,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,HIGH,80,100,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

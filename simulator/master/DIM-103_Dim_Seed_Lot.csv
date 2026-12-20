@@ -1,0 +1,1 @@
+seed_lot_key,seed_lot_id,supplier_key,variety_key,tested_germination_rate_pct,received_date,expiry_date,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at

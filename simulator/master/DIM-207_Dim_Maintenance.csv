@@ -1,0 +1,6 @@
+maintenance_key,maintenance_code,maintenance_name,is_planned,standard_interval_days,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,PM-07,Weekly check,True,7.0,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,PM-30,Monthly preventive check,True,30.0,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,PM-180,Half-year overhaul,True,180.0,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,CAL,Sensor calibration,True,90.0,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+5,REPAIR,Unplanned repair,False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

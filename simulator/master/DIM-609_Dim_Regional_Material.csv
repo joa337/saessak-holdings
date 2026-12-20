@@ -1,0 +1,5 @@
+regional_material_key,regional_material_code,material_name,origin_location_key,standard_unit,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,RM-HANWOO,Hanwoo beef,6,kg,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,RM-KIMCHI,Kimchi,4,kg,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,RM-CHILI,Chili powder,7,kg,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,RM-SALMON,Salmon,2,kg,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
