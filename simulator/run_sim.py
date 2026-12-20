@@ -36,10 +36,10 @@ def scenario_hubs(sc):
     return sorted(hubs)
 
 
-def run_one(args, scn):
+def run_one(args, scn, ai=False):
     t0 = time.time()
-    print(f'\n=== {scn}: {SCENARIOS[scn]["name"]} ===')
-    sim = Sim(os.path.join(HERE, 'master'), scenario=scn, start=args.start, days=args.days, seed=args.seed)
+    print(f'\n=== {scn}: {SCENARIOS[scn]["name"]} ({"AI" if ai else "rules only"}{", random events" if args.events else ""}) ===')
+    sim = Sim(os.path.join(HERE, 'master'), scenario=scn, start=args.start, days=args.days, seed=args.seed, ai=ai, events=args.events)
     print(f'  run id {sim.run_id}; warm-up {sim.W} days (not written), then {args.days} days')
     sim.run(log=print)
     out = os.path.join(args.out, sim.run_id)
@@ -55,17 +55,24 @@ def run_one(args, scn):
             'Scenario window': (f'day {sc["start"]} to day {sc["start"] + sc["days"] - 1} ({sim.date(sc["start"])} to {sim.date(sc["start"] + sc["days"] - 1)})'
                                 if 'start' in sc else 'whole run'),
             'Period': f'{sim.date(0)} to {sim.date(args.days - 1)} ({args.days} days)', 'Random seed': args.seed,
-            'Data class': 'SYNTHETIC', 'Database': 'saessak_olap.sqlite'}
+            'Data class': 'SYNTHETIC', 'Database': 'saessak_olap.sqlite',
+            'Planning mode': 'AI (step 6 models)' if ai else 'Rules only (+10% safety stock)',
+            'Random events': f'On ({len(sim.events)} events)' if args.events else 'Off'}
     k = write_report(db, os.path.join(out, 'summary.xlsx'), info, checks, focus_hubs=scenario_hubs(sc) or None)
     net = k[k.hub_id == 'NETWORK'].iloc[0]
     print(f'  harvest {net.harvest_kg:,.0f} kg | fill rate {net.fill_rate_pct:.2f}% | lost {net.lost_sales_kg:,.0f} kg | '
           f'feed {net.expired_to_feed_kg:,.0f} kg | transfers {net.transfer_in_kg:,.0f} kg | sales ${net.sales_usd:,.0f}')
     print(f'  written to {out} in {time.time() - t0:.0f} s')
-    row = {'scenario_id': scn, 'scenario_name': sc['name'], 'run_id': sim.run_id, 'days': args.days}
+    row = {'scenario_id': scn, 'scenario_name': sc['name'], 'mode': 'AI' if ai else 'Rules', 'random_events': bool(args.events), 'run_id': sim.run_id, 'days': args.days}
     for c in ('harvest_kg', 'kg_per_crate', 'ordered_kg', 'sold_kg', 'lost_sales_kg', 'fill_rate_pct', 'expired_to_feed_kg',
               'transfer_in_kg', 'transfer_cost_usd', 'sales_usd', 'cost_usd', 'margin_usd'):
         row[c] = round(float(net[c]), 3)
     row['checks_passed'] = f"{(checks.result == 'PASS').sum()} of {len(checks)}"
+    from saessak_sim.finance import entity_pnl
+    _, kor, cons, _ = entity_pnl(db, args.days)
+    row['consolidated_revenue_usd'] = round(cons['revenue_usd'], 0)
+    row['consolidated_ebitda_usd'] = round(cons['ebitda_usd'], 0)
+    row['consolidated_profit_before_tax_usd'] = round(cons['profit_before_tax_usd'], 0)
     # scenario hubs inside the scenario window, next to the baseline run of the same period and seed
     hubs = scenario_hubs(sc)
     w0, w1 = (sc['start'], min(args.days, sc['start'] + sc['days']) - 1) if 'start' in sc else (0, args.days - 1)
@@ -73,7 +80,7 @@ def run_one(args, scn):
     row['window_hubs'] = ', '.join(hubs) if hubs else 'All'
     row['window'] = f'{sim.date(w0)} to {sim.date(w1)}'
     wk = window_kpis(db, hubs, d0, d1)
-    base_db = os.path.join(args.out, sim.run_id.replace(scn, 'SCN-000'), 'saessak_olap.sqlite')
+    base_db = os.path.join(args.out, sim.run_id.replace(scn, 'SCN-000', 1), 'saessak_olap.sqlite')
     bk = window_kpis(base_db, hubs, d0, d1) if os.path.exists(base_db) else {}
     for c in ('harvest_kg', 'ordered_kg', 'sold_kg', 'lost_sales_kg', 'fill_rate_pct', 'transfer_in_kg', 'expired_to_feed_kg'):
         row[f'window_{c}'] = round(wk[c], 2) if wk[c] is not None else None
@@ -91,6 +98,8 @@ def main():
     ap.add_argument('--out', default=os.path.join(HERE, 'results'), help='output folder')
     ap.add_argument('--check-repro', action='store_true', help='also run validation V-14 (re-runs a 14-day copy twice)')
     ap.add_argument('--no-db', dest='keep_db', action='store_false', help='delete the database after the summary is written (saves disk; a 90-day database is about 500 MB)')
+    ap.add_argument('--ai', choices=['off', 'on', 'both'], default='off', help='planning with the step 6 AI models; both = run each scenario twice and compare')
+    ap.add_argument('--events', action='store_true', help='random events at set probabilities (module outages, demand spikes, logistics disruptions, weak seed lots)')
     ap.add_argument('--list', action='store_true', help='list scenarios and exit')
     a = ap.parse_args()
     if a.list:
@@ -101,13 +110,14 @@ def main():
     for s in scns:
         if s not in SCENARIOS:
             sys.exit(f'Unknown scenario {s}. Use --list.')
-    res = [run_one(a, s) for s in scns]
+    modes = {'off': [False], 'on': [True], 'both': [False, True]}[a.ai]
+    res = [run_one(a, s, ai) for ai in modes for s in scns]
     rows = [r for r, _ in res]
     if not a.keep_db:
         for _, db in res:
             os.remove(db)
     if len(rows) > 1:
-        p = os.path.join(a.out, f'scenario_comparison_{a.start.replace("-", "")}_{a.days}d_S{a.seed}.xlsx')
+        p = os.path.join(a.out, f'scenario_comparison_{a.start.replace("-", "")}_{a.days}d{"_EV" if a.events else ""}_S{a.seed}.xlsx')
         compare(rows, p)
         print(f'\nComparison written to {p}')
 

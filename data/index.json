@@ -4,29 +4,8 @@
   "label": "2027-01-01, 365 days, seed 1",
   "scenarios": [
    "SCN-000",
-   "SCN-A1",
-   "SCN-B1",
-   "SCN-B2",
-   "SCN-S1",
-   "SCN-S2",
-   "SCN-S3",
-   "SCN-S4"
+   "SCN-000-AI"
   ],
   "file": "runs/20270101_365d_S1.json"
- },
- {
-  "id": "20270101_90d_S1",
-  "label": "2027-01-01, 90 days, seed 1",
-  "scenarios": [
-   "SCN-000",
-   "SCN-A1",
-   "SCN-B1",
-   "SCN-B2",
-   "SCN-S1",
-   "SCN-S2",
-   "SCN-S3",
-   "SCN-S4"
-  ],
-  "file": "runs/20270101_90d_S1.json"
  }
 ]

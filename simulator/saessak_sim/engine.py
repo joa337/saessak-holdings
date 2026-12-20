@@ -17,6 +17,7 @@ import pandas as pd
 
 from . import params as P
 from .scenarios import SCENARIOS, active, resolve
+from .ai import DemandForecaster, LotModel, confidence_band
 
 HERE = os.path.dirname(__file__)
 SCHEMA = json.load(open(os.path.join(HERE, 'schema.json')))
@@ -78,7 +79,7 @@ def load_master(folder):
 
 
 class Sim:
-    def __init__(self, master_dir, scenario='SCN-000', start='2027-01-01', days=90, seed=1, run_id=None):
+    def __init__(self, master_dir, scenario='SCN-000', start='2027-01-01', days=90, seed=1, run_id=None, ai=False, events=False):
         self.master_dir = master_dir
         self.M = load_master(master_dir)
         self.sc_id = scenario
@@ -87,13 +88,18 @@ class Sim:
         self.sc = resolve(SCENARIOS[scenario], self.start, days)
         self.seed = seed
         self.rng = np.random.default_rng(seed)
-        self.run_id = run_id or f'SIM-{self.start:%Y%m%d}-{scenario}-S{seed}'
+        self.rng_dem = np.random.default_rng(seed + 7919)   # demand has its own stream so rules and AI runs face the same orders
+        self.ai = ai
+        self.random_events = events
+        self.run_id = run_id or f'SIM-{self.start:%Y%m%d}-{scenario}{"-AI" if ai else ""}{"-EV" if events else ""}-S{seed}'
+        self.model_runs = []
         self.T = {tid: Table(tid) for tid in SCHEMA['fact_columns']}
         self.lots = []          # DIM-008 rows
         self.seed_lots = {}     # (hub, var, yyyymm) -> row
         self.substrates = {}
         self.lineage = []
         self._setup()
+        self.events = self._draw_events() if events else []
 
     # ------------------------------------------------------------------ setup
     def key(self, tid, nk):
@@ -253,7 +259,9 @@ class Sim:
 
     def demand_factor(self, sa_id, t):
         f = self.sc.get('demand_factor', {})
-        return f.get(sa_id, 1.0) if (f and self.sc_on(t)) else 1.0
+        x = f.get(sa_id, 1.0) if (f and self.sc_on(t)) else 1.0
+        e = self.ev_on('Demand spike', t, target=sa_id) if self.events else None
+        return x * (e['size'] if e else 1.0)
 
     def exp_demand(self, sa_id, v, t):
         return self.base[(sa_id, v)] * P.WEEKDAY_FACTOR[self.date(t).weekday()]
@@ -273,6 +281,9 @@ class Sim:
         d = self.date(t)
         sg = self.sc.get('seed_germ', {})
         bad = (h, v) in sg and self.sc_on(t)     # SCN-S3: a weak seed lot received when the window opens
+        ev = self.ev_on('Weak seed lot', t, hub=h, target=v) if getattr(self, 'events', None) else None
+        if ev and not bad:
+            sg = {(h, v): ev['size']}; bad = True
         kk = (h, v, d.strftime('%Y%m') + ('W' if bad else ''))
         if kk not in self.seed_lots:
             rate = sg[(h, v)] if bad else float(self.rng.uniform(*P.SEED_TESTED_GERM_RANGE))
@@ -318,6 +329,12 @@ class Sim:
                     L = int(rng.integers(P.FAILURE_DAYS[0], P.FAILURE_DAYS[1] + 1))
                     arr[g, t:t + L] = True
                     self.faults.append((m, int(g), kind, int(t), int(min(D, t + L))))
+            for e in getattr(self, 'events', []):
+                if e['type'] == 'Module HVAC outage' and e['target'] == m['id']:
+                    s0 = self.W + e['start']; s1 = s0 + e['days']
+                    hv[:, s0:s1] = True
+                    for g in range(G):
+                        self.faults.append((m, g, 'HVAC', s0, s1))
             if m['id'] in self.sc.get('hvac_down', []):
                 s0 = self.W + self.sc['start']; s1 = s0 + self.sc['days']
                 hv[:, s0:s1] = True
@@ -345,6 +362,93 @@ class Sim:
         return dict(germ_loss=P.GERM_LOSS_PER_DEGC_DARK * max(0.0, dark_dev - 0.25), fT=fT, fL=fL, pdef=pdef,
                     light_dev=light_dev, ratio=ratio)
 
+    # ------------------------------------------------------------- AI helpers
+    def exec_key(self, model_key, to):
+        """One Dim_Model_Execution row per model and day it runs."""
+        kk = (model_key, to)
+        if kk not in self._exec:
+            self._exec[kk] = len(self.model_runs) + 1
+            self.model_runs.append(dict(model_execution_key=self._exec[kk], run_id=f'EXE-{self.dkey(to)}-M{model_key}',
+                                        model_key=model_key, run_ts=self.ts(to, 4), input_cutoff_ts=self.ts(to - 1, 23, 59),
+                                        code_version='saessak_sim 0.2', run_status='Succeeded'))
+        return self._exec[kk]
+
+    def fc(self, sa_id, v, to):
+        return self.fcst.forecast((sa_id, v), self.date(to).weekday())
+
+    def hub_fc(self, h, v, to):
+        """Forecast kg and standard deviation of the demand a producing hub plans for (own area plus share of areas that cannot grow it)."""
+        p = self.var[v]['profile']; prods = self.producers[p]
+        if h not in prods:
+            return 0.0, 0.0
+        share = self.hub_cap[(h, p)] / sum(self.hub_cap[(x, p)] for x in prods)
+        mean = 0.0; var = 0.0
+        for a, w in [(self.hub_sa[h], 1.0)] + [(self.hub_sa[o], share) for o in self.hubs if o not in prods]:
+            f, r = self.fc(a, v, to)
+            mean += w * f; var += (w * f * r) ** 2
+        return mean, math.sqrt(var)
+
+    def lot_features(self, m, lot, s):
+        g = np.unique(m['groups'][lot['mask']])
+        dT = 2.0 if lot['ver'] == 'v1.1-T' else 0.0
+        dark = slice(s, s + m['dark'])
+        dark_dev = float(np.mean(np.abs(m['devT'][g, dark] + dT)))
+        rh = float(np.mean(np.sum(np.maximum(0, m['devRH'][g, dark] - P.RH_TOLERANCE) * 4.8, axis=1)))
+        return LotModel.features(lot['seed']['rate'], lot['ver'], dark_dev, rh, m['profile'])
+
+    def _ai_allocate(self, h, v, t, to, c, exp_harvest, ai_plan, dem_pid, write):
+        """MDL-ALLOC: forecast + z x sd - projected surplus at harvest day; returns (hub kg to plan, expected yield ratio)."""
+        vd = self.var[v]; p = vd['profile']
+        Fd, sd = self.hub_fc(h, v, to + c)
+        b = 0.0
+        for d in (range(max(t + 1, t + c - P.SHELF_LIFE_DAYS + 1), t + c) if P.AI_SURPLUS_WEIGHT > 0 else []):
+            fdd, _ = self.hub_fc(h, v, d - self.W)
+            b = max(0.0, b + exp_harvest.get((h, v, d), 0.0) - fdd)
+        need = max(0.0, Fd + P.AI_SERVICE_Z * sd - P.AI_SURPLUS_WEIGHT * b)
+        # expected yield ratio for a LOT sown today (no dark-stage data yet)
+        seed = self.seed_lot(h, v, to)
+        yr, _, _ = self.lotm.predict(LotModel.features(seed['rate'], 'v1.0', self.prior_dark_dev, 0.0, p))
+        yr = min(1.3, max(0.5, yr))
+        if write:
+            rule = self.hub_plan_kg(h, v, to + c) * (1 + P.SAFETY_STOCK_FRAC)
+            pid = dem_pid.get((self.hub_sa[h], v, to + c, c))
+            self.T['FACT-018'].add(date_key=self.dkey(to), decision_ts=self.ts(to, 4, 30), decision_id=f'DEC-ALLOC-{self.dkey(to)}-{h[:2]}-{v[4:]}',
+                                   run_key=self.exec_key(5, to), model_key=5, decision_type_key=self.k['DIM-504']['ALLOC'],
+                                   optimization_target_key=self.k['DIM-503']['LOSTSALES'], location_key=self.k['DIM-002'][h],
+                                   based_on_prediction_id=pid, decision_value=round(need, 1),
+                                   decision_payload=json.dumps(dict(variety=v, harvest_date=self.date(to + c).isoformat(), forecast_kg=round(Fd, 1),
+                                                                    buffer_kg=round(P.AI_SERVICE_Z * sd, 1), projected_surplus_kg=round(b, 1),
+                                                                    expected_yield_ratio=round(yr, 3), rule_plan_kg=round(rule, 1))),
+                                   approval_status='Auto-approved (simulation)', execution_ref=f'PLAN-{self.dkey(to)}-01')
+        return need, yr
+
+    def _draw_events(self):
+        """Random events (P-29 to P-32): drawn once from their own random stream, unknown to planning."""
+        r = np.random.default_rng(self.seed + 104729)
+        ev = []
+        for t in range(self.N):
+            if r.random() < P.EV_MODULE_OUTAGE_PER_DAY:
+                m = self.modules[int(r.integers(len(self.modules)))]
+                ev.append(dict(type='Module HVAC outage', hub=m['hub'], target=m['id'], start=t, days=int(r.integers(2, 5)), size=P.HVAC_FAULT_TEMP_RISE))
+            if r.random() < P.EV_DEMAND_SPIKE_PER_DAY:
+                h = self.hubs[int(r.integers(len(self.hubs)))]
+                ev.append(dict(type='Demand spike', hub=h, target=self.hub_sa[h], start=t, days=int(r.integers(2, 6)), size=round(float(r.uniform(1.4, 1.8)), 2)))
+            if r.random() < P.EV_LOGISTICS_PER_DAY:
+                h = self.hubs[int(r.integers(len(self.hubs)))]
+                ev.append(dict(type='Logistics disruption', hub=h, target=f'WH-{h[:2]}-LC', start=t, days=int(r.integers(1, 3)), size=P.EV_LOGISTICS_DELIVERED_SHARE))
+            if r.random() < P.EV_SEED_PROBLEM_PER_DAY:
+                h = self.hubs[int(r.integers(len(self.hubs)))]
+                vs = [v for v in self.var if h in self.producers[self.var[v]['profile']]]
+                v = vs[int(r.integers(len(vs)))]
+                ev.append(dict(type='Weak seed lot', hub=h, target=v, start=t, days=int(r.integers(7, 15)), size=round(float(r.uniform(65, 80)), 1)))
+        return ev
+
+    def ev_on(self, typ, to, **match):
+        for e in self.events:
+            if e['type'] == typ and e['start'] <= to < e['start'] + e['days'] and all(e.get(k_) == v_ for k_, v_ in match.items()):
+                return e
+        return None
+
     # ------------------------------------------------------------- main loop
     def run(self, log=print):
         self._environment()
@@ -362,10 +466,31 @@ class Sim:
         sales_doc = 0; order_no = 0; ship_no = 0; inv_no = 0; trf_no = 0
         demand_week = defaultdict(lambda: [0.0, 0.0])
         cost_month = defaultdict(float)
+        self._exec = {}
+        self.fcst = DemandForecaster(); self.lotm = LotModel()
+        ai_plan = {}; dem_pid = {}; self.prior_dark_dev = 0.3
+        kPT = k['DIM-502']; kCB = k['DIM-505']; kDT = k['DIM-504']; kOT = k['DIM-503']
 
         for t in range(D):
             to = t - W                 # day offset from start; >= 0 is written
             write = to >= 0
+            if self.ai and t % P.AI_RETRAIN_EVERY_DAYS == 0 and self.lotm.train(t):
+                self.prior_dark_dev = float(np.mean([x[4] for x in self.lotm.X[-2000:]]))
+                self.exec_key(1, to); self.exec_key(2, to)
+            if self.ai and write:
+                # demand forecasts: one day ahead (transfers) and one cycle ahead (sowing)
+                ek = self.exec_key(3, to)
+                for sa_id in sorted(set(self.hub_sa.values())):
+                    hub = [h for h in self.hubs if self.hub_sa[h] == sa_id][0]
+                    for v, vd in self.var.items():
+                        for hz in sorted({1, vd['cycle']}):
+                            f, r = self.fc(sa_id, v, to + hz)
+                            dem_pid[(sa_id, v, to + hz, hz)] = T['FACT-017'].n + 1
+                            T['FACT-017'].add(date_key=self.dkey(to), run_key=ek, model_key=3, prediction_type_key=kPT['DEMAND'],
+                                              confidence_band_key=kCB[confidence_band(r)], location_key=k['DIM-002'][hub], variety_key=vd['key'],
+                                              product_key=vd['prod'], market_key=k['DIM-408'][f'MKT-{sa_id}'], predicted_value=round(f, 2),
+                                              lower_bound=round(max(0.0, f * (1 - 1.645 * r)), 2), upper_bound=round(f * (1 + 1.645 * r), 2),
+                                              horizon_days=hz, feature_snapshot_id=f'FS-{self.dkey(to)}-{sa_id}-{v}')
             dk = self.dkey(to)
             # ---------------- plan and sow (FACT-001, FACT-002 SOW, DIM-008) ----------------
             for mi, m in enumerate(self.modules):
@@ -382,19 +507,29 @@ class Sim:
                     ncols_v = int(colmask.sum())
                     if ncols_v == 0:
                         continue
-                    plan_kg = self.hub_plan_kg(h, v, to + c) * m['ncol'] / tot_cols * (1 + P.SAFETY_STOCK_FRAC)
-                    crates = plan_kg / P.BASE_YIELD_KG_PER_CRATE[m['profile']]
+                    base_y = P.BASE_YIELD_KG_PER_CRATE[m['profile']]
+                    if self.ai:
+                        if (h, v, t) not in ai_plan:
+                            ai_plan[(h, v, t)] = self._ai_allocate(h, v, t, to, c, exp_harvest, ai_plan, dem_pid, write)
+                        hub_kg, yr = ai_plan[(h, v, t)]
+                        plan_kg = hub_kg * m['ncol'] / tot_cols
+                        crates = plan_kg / (base_y * yr)
+                    else:
+                        plan_kg = self.hub_plan_kg(h, v, to + c) * m['ncol'] / tot_cols * (1 + P.SAFETY_STOCK_FRAC)
+                        crates = plan_kg / base_y
                     rows = int(min(m['nrow'] * cap, math.ceil(crates / (ncols_v * tph))))
                     if write:
                         T['FACT-001'].add(date_key=dk, plan_version=f'PLAN-{dk}-01', location_key=k['DIM-002'][h], module_key=m['key'],
                                           crop_key=self.var[v]['crop'], variety_key=self.var[v]['key'], product_key=self.var[v]['prod'],
                                           operating_profile_key=self.profile_key[m['profile']], shaft_configuration_key=self.rule[m['cls']]['shc_key'],
                                           planned_rows=rows, planned_crates=rows * ncols_v * tph,
+                                          source_decision_id=(f'DEC-ALLOC-{dk}-{h[:2]}-{v[4:]}' if self.ai and h in self.producers[m['profile']] else None),
                                           planned_output_kg=round(rows * ncols_v * tph * P.BASE_YIELD_KG_PER_CRATE[m['profile']], 2))
                     if rows == 0:
                         continue
                     shaft_mask = np.isin(m['cols'] - 1, np.nonzero(colmask)[0]) & (m['rows'] <= rows)
-                    exp_harvest[(h, v, t + c)] += shaft_mask.sum() * tph * P.BASE_YIELD_KG_PER_CRATE[m['profile']]
+                    ratio0 = ai_plan[(h, v, t)][1] if self.ai else 1.0
+                    exp_harvest[(h, v, t + c)] += shaft_mask.sum() * tph * base_y * ratio0
                     # recipe per shaft group (SCN-A1 splits groups across recipe versions)
                     versions = ['v1.0']
                     if v in self.sc.get('recipe_split', []):
@@ -407,7 +542,8 @@ class Sim:
                         lot_seq[to] += 1
                         lot_id = f'LOT-{self.date(to):%Y%m%d}-{lot_seq[to]:04d}'
                         lot = dict(key=len(self.lots) + 1, id=lot_id, mi=mi, var=v, ver=ver, recipe=self.recipes[v][ver],
-                                   mask=gm, s=t, seed=sl, sub=sb, crates=int(gm.sum()) * tph)
+                                   mask=gm, s=t, seed=sl, sub=sb, crates=int(gm.sum()) * tph,
+                                   exp_kg=int(gm.sum()) * tph * base_y * ratio0)
                         self.lots.append(dict(production_lot_key=lot['key'], lot_id=lot_id, module_key=m['key'], crop_key=self.var[v]['crop'],
                                               variety_key=self.var[v]['key'], recipe_key=lot['recipe'], seed_lot_key=sl['key'], substrate_key=sb['key'],
                                               operating_profile_key=self.profile_key[m['profile']], shaft_configuration_key=self.rule[m['cls']]['shc_key'],
@@ -463,6 +599,9 @@ class Sim:
                     waste = w * bad / tph
                     v = lot['var']
                     harvest_kg[(h, v)] += float(w.sum()); waste_kg[(h, v)] += float(waste.sum())
+                    if self.ai:
+                        x = lot.get('feat') or self.lot_features(m, lot, s)
+                        self.lotm.add(t, x, float(w.sum()) / lot['crates'] / P.BASE_YIELD_KG_PER_CRATE[m['profile']], 100.0 * float(bad.sum()) / lot['crates'])
                     lot_out[(h, v)].append((lot['id'], float(w.sum())))
                     if write:
                         n = len(idx)
@@ -500,6 +639,26 @@ class Sim:
                                           days_after_sowing=m['cycle'], canopy_height_mm=round(float(80 * fT.mean() * fL.mean() * rng.normal(1, 0.05)), 1) if m['profile'] == 'MICRO' else None,
                                           germination_rate_pct=round(float(germ.mean()), 2), sample_fresh_weight_g=round(1000 * float(w.mean()) / tph, 1),
                                           color_index=round(float(fL.mean()), 3), observation_method='Camera')
+            # AI: yield and quality prediction for LOTs leaving the dark stage today (MDL-YIELD, MDL-QUAL)
+            if self.ai:
+                for mi, m in enumerate(self.modules):
+                    s_ = t - m['dark']
+                    for lot in sown.get((mi, s_), []):
+                        x = self.lot_features(m, lot, s_); lot['feat'] = x
+                        yr, dp, sdy = self.lotm.predict(x)
+                        base_y = P.BASE_YIELD_KG_PER_CRATE[m['profile']]
+                        new_kg = lot['crates'] * base_y * yr
+                        exp_harvest[(m['hub'], lot['var'], s_ + m['cycle'])] += new_kg - lot['exp_kg']
+                        lot['exp_kg'] = new_kg
+                        if write:
+                            vd = self.var[lot['var']]; rel = sdy / max(yr, 0.1)
+                            for mk, pt, val, lo, hi in ((1, 'YIELD', yr * base_y, (yr - 1.645 * sdy) * base_y, (yr + 1.645 * sdy) * base_y),
+                                                        (2, 'QUALITY', dp, max(0.0, dp - 2), dp + 2)):
+                                T['FACT-017'].add(date_key=dk, run_key=self.exec_key(mk, to), model_key=mk, prediction_type_key=kPT[pt],
+                                                  confidence_band_key=kCB[confidence_band(rel)], location_key=k['DIM-002'][m['hub']], module_key=m['key'],
+                                                  lot_key=lot['key'], variety_key=vd['key'], product_key=vd['prod'], predicted_value=round(val, 3),
+                                                  lower_bound=round(max(0.0, lo), 3), upper_bound=round(hi, 3), horizon_days=m['cycle'] - m['dark'],
+                                                  feature_snapshot_id=f"FS-{lot['id']}")
             # mid-cycle germination observations (day = dark days) for LOTs sown dark days ago
             if write:
                 for mi, m in enumerate(self.modules):
@@ -601,7 +760,9 @@ class Sim:
                 cl = self.customers[sa_id]
                 for v, vd in self.var.items():
                     mean = self.exp_demand(sa_id, v, to) * self.demand_factor(sa_id, to)
-                    dem_kg = mean * math.exp(rng.normal(-P.DEMAND_CV ** 2 / 2, P.DEMAND_CV))
+                    dem_kg = mean * math.exp(self.rng_dem.normal(-P.DEMAND_CV ** 2 / 2, P.DEMAND_CV))
+                    if self.ai:
+                        self.fcst.update((sa_id, v), self.date(to).weekday(), dem_kg)
                     buyers = [c for c in cl if v in self.cust_prod[c['key']]]
                     wts = np.array([self.cust_prod[c['key']][v] for c in buyers]); wts = wts / wts.sum()
                     orders = np.round(dem_kg * wts / 5).astype(int)
@@ -610,8 +771,10 @@ class Sim:
                         if o <= 0:
                             continue
                         got = 0; lots_used = []
-                        while got < o and q:
-                            take = min(o - got, q[0][1])
+                        ev_l = self.ev_on('Logistics disruption', to, hub=h) if self.events else None
+                        cap_o = int(o * ev_l['size']) if ev_l else o
+                        while got < cap_o and q:
+                            take = min(cap_o - got, q[0][1])
                             q[0][1] -= take; got += take; lots_used.append((q[0][2], take, q[0][0]))
                             if q[0][1] == 0:
                                 q.popleft()
@@ -665,32 +828,58 @@ class Sim:
 
             # ---------------- inter-hub transfers for tomorrow (AL-07, FACT-019) ----------------
             for v, vd in self.var.items():
-                bal = {}
+                bal = {}; fc1 = {}
+                min_ht = t + 1 - P.SHELF_LIFE_DAYS + P.AI_TRANSFER_MIN_LIFE_DAYS   # AI: boxes harvested before this would arrive nearly expired
                 for h in self.hubs:
-                    on_hand = sum(x[1] for x in stock[(h, v)]) * 5
-                    nxt = exp_harvest.get((h, v, t + 1), 0.0) * 0.97
-                    need = self.exp_demand(self.hub_sa[h], v, to + 1) * (1 + P.SAFETY_STOCK_FRAC)
-                    bal[h] = on_hand + nxt - need
+                    if self.ai:
+                        f1, r1 = self.fc(self.hub_sa[h], v, to + 1); fc1[h] = (f1, r1)
+                        on_hand = sum(x[1] for x in stock[(h, v)] if x[0] > t + 1 - P.SHELF_LIFE_DAYS) * 5
+                        bal[h] = on_hand + exp_harvest.get((h, v, t + 1), 0.0) - f1 * (1 + P.AI_SERVICE_Z * r1)
+                    else:
+                        on_hand = sum(x[1] for x in stock[(h, v)]) * 5
+                        nxt = exp_harvest.get((h, v, t + 1), 0.0) * 0.97
+                        need = self.exp_demand(self.hub_sa[h], v, to + 1) * (1 + P.SAFETY_STOCK_FRAC)
+                        bal[h] = on_hand + nxt - need
                 for h in sorted(self.hubs, key=lambda x: bal[x]):
                     if bal[h] >= -5:
                         continue
                     order = [self.partner.get(h)] + [x for x in self.hubs if self.hub_axis[x] == self.hub_axis[h]] + list(self.hubs)
+                    if self.ai:   # AI: largest projected surplus first, partner breaks ties
+                        order = sorted(set(order) - {None, h}, key=lambda x: (-bal[x], x != self.partner.get(h)))
                     seen = set()
                     for d_ in order:
                         if d_ is None or d_ == h or d_ in seen:
                             continue
                         seen.add(d_)
+                        q = stock[(d_, v)]
+                        avail = sum(x[1] for x in q if (x[0] >= min_ht if self.ai else True))
                         give = int(min(-bal[h], bal[d_]) // 5)
-                        give = min(give, sum(x[1] for x in stock[(d_, v)]))
+                        give = min(give, avail)
                         if give <= 0:
                             continue
-                        q = stock[(d_, v)]; moved = 0
-                        while moved < give and q:
-                            take = min(give - moved, q[-1][1])  # ship the freshest boxes
-                            q[-1][1] -= take; moved += take
-                            transfers_in[t + 1].append((h, v, take, q[-1][2], q[-1][0], d_))
-                            if q[-1][1] == 0:
-                                q.pop()
+                        moved = 0
+                        ev_l = self.ev_on('Logistics disruption', to, hub=d_) or self.ev_on('Logistics disruption', to, hub=h) if self.events else None
+                        lag = 2 if ev_l else 1
+                        if self.ai:   # ship the oldest boxes that still have enough shelf life
+                            for x in q:
+                                if moved >= give:
+                                    break
+                                if x[0] < min_ht or x[1] == 0:
+                                    continue
+                                take = min(give - moved, x[1]); x[1] -= take; moved += take
+                                transfers_in[t + lag].append((h, v, take, x[2], x[0], d_))
+                            while q and q[0][1] == 0:
+                                q.popleft()
+                            for x in list(q):
+                                if x[1] == 0:
+                                    q.remove(x)
+                        else:
+                            while moved < give and q:
+                                take = min(give - moved, q[-1][1])  # ship the freshest boxes
+                                q[-1][1] -= take; moved += take
+                                transfers_in[t + lag].append((h, v, take, q[-1][2], q[-1][0], d_))
+                                if q[-1][1] == 0:
+                                    q.pop()
                         bal[h] += moved * 5; bal[d_] -= moved * 5
                         if write and moved:
                             trf_no += 1
@@ -699,11 +888,23 @@ class Sim:
                                               product_key=vd['prod'], vehicle_key=k['DIM-404'][f'VH-{d_[:2]}-T1'],
                                               transfer_reason='Shortage' if h in self.producers[self.var[v]['profile']] else 'Not grown at hub',
                                               planned_boxes=int(moved), shipped_boxes=int(moved), received_boxes=int(moved), shipped_kg=moved * 5.0,
-                                              dispatch_ts=self.ts(to, 20), receipt_ts=self.ts(to + 1, 5),
-                                              transfer_cost_usd=round(moved * P.TRANSFER_COST_USD_PER_BOX, 2))
+                                              dispatch_ts=self.ts(to, 20), receipt_ts=self.ts(to + lag, 5),
+                                              transfer_cost_usd=round(moved * P.TRANSFER_COST_USD_PER_BOX, 2),
+                                              **({'decision_id': f'DEC-TRF-{dk}-{trf_no:05d}'} if self.ai else {}))
                             T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 20), warehouse_key=k['DIM-403'][f'WH-{d_[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
                                               product_key=vd['prod'], movement_type='ISSUE', quantity_boxes=int(moved), quantity_kg=moved * 5.0)
                             cost_month[(d_, 'LOG-FRT', self.date(to).strftime('%Y%m'))] += moved * P.TRANSFER_COST_USD_PER_BOX
+                            if self.ai:
+                                f1, r1 = fc1[h]
+                                pid = dem_pid.get((self.hub_sa[h], v, to + 1, 1))
+                                price_usd = self.price[(vd['prod'], 'Intercompany')][0] * P.CUSTOMER_PRICE_MARKUP / P.FX_KRW_PER_USD
+                                T['FACT-018'].add(date_key=dk, decision_ts=self.ts(to, 19), decision_id=f'DEC-TRF-{dk}-{trf_no:05d}', run_key=self.exec_key(6, to),
+                                                  model_key=6, decision_type_key=kDT['TRANSFER'], optimization_target_key=kOT['LOSTSALES'],
+                                                  location_key=k['DIM-002'][h], based_on_prediction_id=pid, decision_value=int(moved),
+                                                  decision_payload=json.dumps(dict(from_hub=d_, to_hub=h, variety=v, boxes=int(moved), forecast_kg=round(f1, 1),
+                                                                                   deficit_kg=round(-(bal[h] - moved * 5), 1), donor_surplus_kg=round(bal[d_] + moved * 5, 1))),
+                                                  approval_status='Auto-approved (simulation)', execution_ref=f'TRF-{dk}-{trf_no:05d}',
+                                                  expected_benefit_usd=round(moved * 5 * price_usd - moved * P.TRANSFER_COST_USD_PER_BOX, 2))
                         if bal[h] >= -5:
                             break
 

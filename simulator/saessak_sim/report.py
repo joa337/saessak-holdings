@@ -7,6 +7,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 from . import params as P
+from .finance import pnl_tables
 
 
 def _q(con, sql):
@@ -110,7 +111,7 @@ def _format(path):
     for ws in wb.worksheets:
         start = 1
         for row in ws.iter_rows(min_row=1, max_row=min(ws.max_row, 30)):
-            if row[0].value in ('hub_id', 'date', 'check_id', 'table_id', 'from_hub', 'variety_id', 'Item', 'scenario_id'):
+            if row[0].value in ('hub_id', 'date', 'check_id', 'table_id', 'from_hub', 'variety_id', 'Item', 'scenario_id', 'entity', 'year', 'model', 'event', 'item'):
                 start = row[0].row
                 break
         for c in ws[start]:
@@ -152,10 +153,22 @@ def write_report(db_path, xlsx_path, run_info, checks, focus_hubs=None):
         quality(con).to_excel(xw, sheet_name='Quality', index=False)
         recipes(con).to_excel(xw, sheet_name='Recipe Comparison', index=False)
         checks.to_excel(xw, sheet_name='Validation', index=False)
+        days = int(str(run_info.get('Period', '(0 days)')).split('(')[-1].split()[0])
+        es, el, st, eb = pnl_tables(db_path, days)
+        es.round(0).to_excel(xw, sheet_name='Entity P&L', index=False)
+        el.round(0).to_excel(xw, sheet_name='P&L Lines', index=False)
+        st.round(0).to_excel(xw, sheet_name='Staged Opening', index=False)
+        eb.to_excel(xw, sheet_name='P&L Basis', index=False)
+        acc = ai_accuracy(con)
+        if len(acc):
+            acc.to_excel(xw, sheet_name='AI Accuracy', index=False)
+        ev = events(con)
+        if len(ev):
+            ev.round(1).to_excel(xw, sheet_name='Events', index=False)
         counts(con).to_excel(xw, sheet_name='Table Rows', index=False)
         notes = pd.DataFrame([
             ('All rows are SYNTHETIC. Parameters marked PLACEHOLDER in saessak_sim/params.py have no project basis yet and need pilot data.',),
-            (f'Money: 1 USD = {P.FX_KRW_PER_USD} KRW. Sales use intercompany price x {P.CUSTOMER_PRICE_MARKUP} (PLACEHOLDER).',),
+            (f'Money: 1 USD = {P.FX_KRW_PER_USD} KRW. Sales use the wholesale price = intercompany price / 0.85 (Gongju P&L 2026-11-17).',),
             ('Cost covers production cash cost per crate (SS $4.35 from the unit cost analysis, CS PLACEHOLDER), electricity, water, maintenance and freight.',),
             ('Demand is set at 85% of network capacity and split by service area population (rule P-18), so it is not a market forecast.',),
             ('Seoul delivery-only customers are not simulated in this version.',)], columns=['Note'])
@@ -183,6 +196,65 @@ def window_kpis(db_path, hubs, d0, d1):
     r['lost_sales_kg'] = r['ordered_kg'] - r['sold_kg']
     r['fill_rate_pct'] = 100 * r['sold_kg'] / r['ordered_kg'] if r['ordered_kg'] else None
     return r
+
+
+def ai_accuracy(con):
+    out = []
+    d = _q(con, """SELECT p.date_key, p.market_key, p.product_key, p.horizon_days, p.predicted_value pv, p.lower_bound lo, p.upper_bound hi
+                   FROM Fact_AI_Prediction p JOIN Dim_Prediction_Type t ON t.prediction_type_key = p.prediction_type_key
+                   WHERE t.prediction_type_code = 'DEMAND'""")
+    if len(d):
+        o = _q(con, 'SELECT date_key, market_key, product_key, SUM(ordered_qty) * 5.0 act FROM Fact_Order GROUP BY 1, 2, 3')
+        dd = pd.to_datetime(d.date_key.astype(str)) + pd.to_timedelta(d.horizon_days, unit='D')
+        d['target'] = dd.dt.strftime('%Y%m%d').astype(int)
+        m = d.merge(o, left_on=['target', 'market_key', 'product_key'], right_on=['date_key', 'market_key', 'product_key'])
+        m = m[m.act > 0]
+        for hz, g in m.groupby('horizon_days'):
+            out.append(dict(model='Demand forecaster', target=f'Daily orders per service area and product, {hz} day(s) ahead', predictions=len(g),
+                            mape_pct=round(100 * ((g.pv - g.act).abs() / g.act).mean(), 2),
+                            bias_pct=round(100 * (g.pv.sum() / g.act.sum() - 1), 2),
+                            interval_coverage_pct=round(100 * ((g.act >= g.lo) & (g.act <= g.hi)).mean(), 1)))
+    y = _q(con, """SELECT p.lot_key, t.prediction_type_code typ, p.predicted_value pv, p.lower_bound lo, p.upper_bound hi FROM Fact_AI_Prediction p
+                   JOIN Dim_Prediction_Type t ON t.prediction_type_key = p.prediction_type_key WHERE t.prediction_type_code IN ('YIELD', 'QUALITY')""")
+    if len(y):
+        a = _q(con, 'SELECT lot_key, SUM(net_weight_kg) / SUM(crates_harvested) act FROM Fact_Harvest GROUP BY 1')
+        m = y[y.typ == 'YIELD'].merge(a, on='lot_key')
+        if len(m):
+            out.append(dict(model='LOT yield predictor', target='kg per crate, predicted at the end of the dark stage', predictions=len(m),
+                            mape_pct=round(100 * ((m.pv - m.act).abs() / m.act).mean(), 2), bias_pct=round(100 * (m.pv.mean() / m.act.mean() - 1), 2),
+                            interval_coverage_pct=round(100 * ((m.act >= m.lo) & (m.act <= m.hi)).mean(), 1)))
+        q = _q(con, 'SELECT lot_key, defect_rate_pct act FROM Fact_Quality_Inspection')
+        m = y[y.typ == 'QUALITY'].merge(q, on='lot_key')
+        if len(m):
+            out.append(dict(model='Defect rate predictor', target='Inspection defect rate %, predicted at the end of the dark stage', predictions=len(m),
+                            mape_pct=None, bias_pct=round(float((m.pv - m.act).mean()), 3), interval_coverage_pct=round(100 * ((m.act >= m.lo) & (m.act <= m.hi)).mean(), 1),
+                            mae_points=round(float((m.pv - m.act).abs().mean()), 3)))
+    dec = _q(con, """SELECT t.decision_type_code, COUNT(*) n, SUM(d.expected_benefit_usd) benefit FROM Fact_AI_Decision d
+                     JOIN Dim_Decision_Type t ON t.decision_type_key = d.decision_type_key GROUP BY 1""")
+    for r in dec.itertuples():
+        out.append(dict(model='Sowing allocation optimizer' if r.decision_type_code == 'ALLOC' else 'Inter-hub transfer optimizer',
+                        target=f'{r.decision_type_code} decisions written to Fact_AI_Decision', predictions=int(r.n)))
+    return pd.DataFrame(out)
+
+
+def events(con):
+    e = _q(con, 'SELECT entity_type, entity_id, event_name, event_ts, payload FROM Event_Log ORDER BY event_ts')
+    if not len(e):
+        return e
+    import json as _j
+    rows = []
+    for r in e.itertuples():
+        p = _j.loads(r.payload)
+        d0 = pd.Timestamp(p['start']); d1 = d0 + pd.Timedelta(days=p['days'] - 1 + (9 if r.entity_type in ('Module HVAC outage', 'Weak seed lot') else 2))
+        k0, k1 = int(d0.strftime('%Y%m%d')), int(d1.strftime('%Y%m%d'))
+        h2 = p['hub'][:2]
+        o = con.execute(f"SELECT SUM(o.ordered_qty) * 5.0 FROM Fact_Order o JOIN Dim_Market m ON m.market_key = o.market_key WHERE o.date_key BETWEEN {k0} AND {k1} AND substr(m.market_id, 8, 2) = '{h2}'").fetchone()[0] or 0
+        sd = con.execute(f"SELECT SUM(s.quantity) * 5.0 FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key WHERE s.date_key BETWEEN {k0} AND {k1} AND l.hub_id = '{p['hub']}'").fetchone()[0] or 0
+        ti = con.execute(f"SELECT SUM(t.shipped_boxes) * 5.0 FROM Fact_Inter_Hub_Transfer t JOIN Dim_Location l ON l.location_key = t.to_location_key WHERE t.date_key BETWEEN {k0} AND {k1} AND l.hub_id = '{p['hub']}'").fetchone()[0] or 0
+        rows.append(dict(event=r.entity_type, hub=p['hub'], target=r.entity_id, start=p['start'], days=p['days'], size=p['size'],
+                         impact_window=f'{d0.date()} to {d1.date()}', ordered_kg=o, sold_kg=sd, lost_kg=o - sd,
+                         fill_rate_pct=round(100 * sd / o, 2) if o else None, transfer_in_kg=ti))
+    return pd.DataFrame(rows)
 
 
 def compare(rows, xlsx_path):

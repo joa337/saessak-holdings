@@ -54,7 +54,7 @@ PRODUCTS_PER_CUSTOMER = 5          # PLACEHOLDER
 # ---- money ----
 INTERCOMPANY_KRW_PER_KG = {'MICRO': 7500, 'SMALL_SALAD': 10000, 'LEAFY': 8000, 'LARGE': 6500}  # MICRO project, others PLACEHOLDER
 FEED_KRW_PER_KG = 300                     # P-26 PLACEHOLDER
-CUSTOMER_PRICE_MARKUP = 1.35              # PLACEHOLDER customer price over intercompany price
+CUSTOMER_PRICE_MARKUP = 1 / 0.85              # wholesale price; Korea buys at about 85% of wholesale (Gongju P&L 2026-11-17)
 CS_CASH_COST_USD_PER_CRATE = 3.0          # PLACEHOLDER
 DELIVERY_COST_USD_PER_BOX = 0.30          # PLACEHOLDER
 TRANSFER_COST_USD_PER_BOX = 0.80          # PLACEHOLDER
@@ -66,3 +66,22 @@ REGIONAL_MATERIAL_KG_PER_WEEK = 500       # PLACEHOLDER
 # ---- structure ----
 SHAFT_GROUP_ROWS = 2
 STAGES = ['SOW', 'DARK', 'GREEN', 'GROW', 'DRY']
+
+# ---- step 6 AI (all PLACEHOLDER: tuned on synthetic data only) ----
+AI_DEMAND_ALPHA = 0.15          # level smoothing
+AI_DEMAND_GAMMA = 0.10          # weekday factor smoothing
+AI_ERROR_BETA = 0.05            # smoothing of the forecast error variance
+AI_SERVICE_Z = 1.0              # buffer = z x forecast standard deviation (about 84% one-day service level)
+AI_TRAIN_WINDOW_DAYS = 120      # LOT model trains on LOTs harvested in this many past days
+AI_MIN_TRAIN_LOTS = 300
+AI_RIDGE_LAMBDA = 1.0
+AI_RETRAIN_EVERY_DAYS = 7
+AI_TRANSFER_MIN_LIFE_DAYS = 2   # boxes sent must have at least this many sellable days left on arrival
+
+# ---- random events (switched on with --events; PLACEHOLDER probabilities per network day) ----
+EV_MODULE_OUTAGE_PER_DAY = 1 / 45      # P-29 whole-module HVAC outage, 2 to 4 days
+EV_DEMAND_SPIKE_PER_DAY = 1 / 20       # P-30 service area demand x 1.4 to 1.8, 2 to 5 days
+EV_LOGISTICS_PER_DAY = 1 / 30          # P-31 logistics disruption at one hub, 1 to 2 days
+EV_LOGISTICS_DELIVERED_SHARE = 0.5     # share of orders still delivered during a logistics disruption
+EV_SEED_PROBLEM_PER_DAY = 1 / 40       # P-32 weak seed lot (65-80% germination) for one hub and variety, 7 to 14 days of sowing
+AI_SURPLUS_WEIGHT = 0.5        # share of the projected surplus netted off the sowing plan (tuned on synthetic runs)

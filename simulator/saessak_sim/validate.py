@@ -120,7 +120,9 @@ def run_checks(db_path, repro=None):
             if f not in cols or rt is None or rt == t:
                 continue
             rcols = [c[1] for c in con.execute(f'PRAGMA table_info({rt})')]
-            if f == 'date_key' and ref == 'DIM-001':
+            if ref == 'FACT-018':
+                rk = 'decision_id'
+            elif f == 'date_key' and ref == 'DIM-001':
                 rk = 'date_key'
             elif f in ('dq_flag_code', 'simulation_run_id'):
                 rk = f

@@ -18,7 +18,7 @@ from .scenarios import SCENARIOS
 
 GENERATOR_VERSION = 'saessak_sim 0.1'
 DIM_NAMES = {
-    'DIM-001': 'Dim_Time', 'DIM-008': 'Dim_Production_LOT', 'DIM-103': 'Dim_Seed_Lot', 'DIM-104': 'Dim_Substrate'}
+    'DIM-506': 'Dim_Model_Execution', 'DIM-001': 'Dim_Time', 'DIM-008': 'Dim_Production_LOT', 'DIM-103': 'Dim_Seed_Lot', 'DIM-104': 'Dim_Substrate'}
 
 
 def _season(m):
@@ -72,7 +72,8 @@ def generated_dimensions(sim):
                          for r in sim.substrates.values()])
     first = sim.date(-sim.W)
     last = sim.date(sim.N + sim.W)
-    return {'DIM-001': time_dimension(M['DIM-001'], first, last), 'DIM-008': lots,
+    runs = pd.DataFrame(sim.model_runs, columns=SCHEMA['dim_columns']['DIM-506'][:7])
+    return {'DIM-001': time_dimension(M['DIM-001'], first, last), 'DIM-008': lots, 'DIM-506': _stamp(runs, run),
             'DIM-103': _stamp(seeds, run), 'DIM-104': _stamp(subs, run)}
 
 
@@ -99,7 +100,12 @@ def support_tables(sim, created):
     run_row = pd.concat([run_row, pd.DataFrame([dict(simulation_run_id=mrun, scenario_id=None, random_seed=None, sim_start_date=None,
                                                      sim_end_date=None, generator_version='master_gen.py (step 2 master data)',
                                                      calibration_set='Master data assumptions sheet', created_ts='2026-12-20T04:30:00Z')])])
-    return {'SUP-001 LOT_Lineage': _stamp(lin, run), 'SUP-003 Data_Quality_Flag': dq,
+    evs = pd.DataFrame([dict(event_log_id=i + 1, entity_type=e['type'], entity_id=e['target'], event_name=f"{e['type']} at {e['hub']}",
+                             event_ts=sim.ts(e['start'], 0), actor='Random event generator',
+                             payload=json.dumps(dict(hub=e['hub'], start=sim.date(e['start']).isoformat(), days=e['days'], size=e['size'])))
+                        for i, e in enumerate(sim.events)],
+                       columns=['event_log_id', 'entity_type', 'entity_id', 'event_name', 'event_ts', 'actor', 'payload'])
+    return {'SUP-004 Event_Log': _stamp(evs, run), 'SUP-001 LOT_Lineage': _stamp(lin, run), 'SUP-003 Data_Quality_Flag': dq,
             'SUP-005 Scenario': pd.DataFrame(scn), 'SUP-006 Simulation_Run': run_row}
 
 

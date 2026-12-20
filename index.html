@@ -68,12 +68,43 @@ tr.sel td { background: var(--grid); }
 <div class="controls">
   <label>Simulation set<select id="set"></select></label>
   <label>Scenario<select id="scn"></select></label>
+  <label>Planning<select id="mode" style="min-width:170px"></select></label>
   <label>Daily lines<select id="smooth" style="min-width:150px"><option value="7">7-day average</option><option value="1">Each day</option></select></label>
   <a class="btn" href="https://github.com/joa337/saessak-holdings/actions/workflows/simulate.yml" target="_blank" rel="noopener">Run a new simulation ↗</a>
 </div>
 <main>
   <section class="card" id="scnInfo"></section>
   <section class="tiles" id="tiles"></section>
+
+  <section class="card" id="aiCard">
+    <h2>Rules only vs AI – same scenario, same orders</h2>
+    <p class="sub">Both runs face identical customer orders (separate random stream). Rules: plan = expected demand + 10% safety stock. AI: demand forecast + uncertainty buffer − projected surplus, yield prediction, forecast-driven transfers.</p>
+    <div class="scroll" id="aiTable"></div>
+    <p class="note">The AI models learn from synthetic data produced by the simulator's own rules, so how well they do here says nothing yet about real accuracy. They must be retrained and checked on pilot data.</p>
+  </section>
+
+  <section class="card">
+    <h2>Profit by legal entity (annualised, USD)</h2>
+    <p class="sub">Agricultural production company per hub (Saessak Holdings Korea 90%, farmer 10%) sells all output to Saessak Holdings Korea at 7,500 KRW/kg; Korea sells at wholesale (purchase price ≈ 85% of wholesale). Capex and depreciation per hub; Gongju is the first and most expensive hub, later hubs follow the learning curve.</p>
+    <div class="scroll" id="entTable"></div>
+    <div class="two" style="margin-top:12px">
+      <div><h2 style="font-size:14px">P&amp;L lines</h2><div class="scroll" id="plTable"></div></div>
+      <div><h2 style="font-size:14px">Staged opening (PLACEHOLDER schedule, 10 years)</h2><div class="chart" id="stageChart"></div><div class="scroll" id="stageTable"></div></div>
+    </div>
+    <details><summary>Basis and what is not included</summary><div class="scroll" id="basisTable"></div></details>
+  </section>
+
+  <section class="card" id="evCard">
+    <h2>Random events and the response</h2>
+    <p class="sub">Events happen without warning at set probabilities. The impact window runs from the event start through the days its effect can reach sales. Compare the same event under rules and AI with the Planning selector.</p>
+    <div class="chart" id="evChart"></div>
+    <div class="scroll" id="evTable"></div>
+  </section>
+
+  <section class="card" id="accCard">
+    <h2>AI models – accuracy in this run</h2>
+    <div class="scroll" id="accTable"></div>
+  </section>
 
   <section class="card">
     <h2>Scenario comparison – scenario hubs inside the scenario window</h2>
@@ -129,7 +160,7 @@ tr.sel td { background: var(--grid); }
   </section>
 
   <section class="card note">
-    Demand is 85% of network capacity split by service area population (rule P-18), so it is not a market forecast. Money: 1 USD = 1,350 KRW; sales use the intercompany price × 1.35 (PLACEHOLDER). Cost covers production cash cost per crate (microgreens $4.35 from the unit cost analysis), electricity, water, maintenance and freight. Seoul delivery-only customers are not simulated yet. AI prediction and decision tables are filled in step 6.
+    Demand is 85% of network capacity split by service area population (rule P-18), so it is not a market forecast, and plants run below full capacity. Money: 1 USD = 1,350 KRW. Production companies sell at 7,500 KRW/kg; Saessak Holdings Korea sells at wholesale (purchase ≈ 85% of wholesale), both from the Gongju P&amp;L of 2026-11-17. Costs per hub follow the Gongju production P&amp;L; capex follows the Gongju construction cost Rev0 and the SS unit cost analysis (20-year depreciation). Stores, central kitchen, fertilizer plant and poultry farm are not included yet. Seoul delivery-only customers are not simulated. The AI uses plain statistical models running inside GitHub Actions: no paid service and no conversational AI.
   </section>
 </main>
 
@@ -144,28 +175,39 @@ async function init() {
   $('set').innerHTML = INDEX.map(r => `<option value="${r.id}">${r.label}</option>`).join('');
   const pick = INDEX.find(r => r.id.includes('365d')) || INDEX[INDEX.length - 1];
   $('set').value = pick.id;
-  $('set').onchange = loadSet; $('scn').onchange = render; $('smooth').onchange = render;
+  $('set').onchange = loadSet; $('scn').onchange = fillModes; $('mode').onchange = render; $('smooth').onchange = render;
   await loadSet();
 }
 
 async function loadSet() {
   const r = INDEX.find(x => x.id === $('set').value);
   SET = await (await fetch('data/' + r.file, { cache: 'no-store' })).json();
-  const ids = Object.keys(SET.scenarios).sort();
-  ids.forEach(id => SCN_NAMES[id] = (SET.scenarios[id].info['Scenario'] || id));
+  const ids = [...new Set(Object.keys(SET.scenarios).map(x => x.replace('-AI', '')))].sort();
+  ids.forEach(id => { const r = SET.scenarios[id] || SET.scenarios[id + '-AI']; SCN_NAMES[id] = r.info['Scenario'] || id; });
   const cur = $('scn').value;
   $('scn').innerHTML = ids.map(id => `<option value="${id}">${SCN_NAMES[id]}</option>`).join('');
   $('scn').value = ids.includes(cur) ? cur : ids[0];
-  render();
+  fillModes();
 }
 
+function fillModes() {
+  const id = $('scn').value, cur = $('mode').value, opts = [];
+  if (SET.scenarios[id]) opts.push(['Rules', 'Rules only']);
+  if (SET.scenarios[id + '-AI']) opts.push(['AI', 'AI']);
+  $('mode').innerHTML = opts.map(o => `<option value="${o[0]}">${o[1]}</option>`).join('');
+  $('mode').value = opts.some(o => o[0] === cur) ? cur : opts[opts.length - 1][0];
+  render();
+}
+const runKey = (id, mode) => id + (mode === 'AI' ? '-AI' : '');
+
 function render() {
-  const id = $('scn').value, run = SET.scenarios[id], base = SET.scenarios['SCN-000'];
+  const id = $('scn').value, mode = $('mode').value, run = SET.scenarios[runKey(id, mode)], base = SET.scenarios[runKey('SCN-000', mode)];
   const info = run.info;
   $('scnInfo').innerHTML = `<h2>${info['Scenario']}</h2><p class="sub">${info['Scenario description'] || ''}</p>
-    <p class="sub">Period ${info['Period']} · Scenario window: ${info['Scenario window']} · Run ${info['Simulation run']} · Seed ${info['Random seed']}</p>`;
+    <p class="sub">Period ${info['Period']} · Scenario window: ${info['Scenario window']} · Planning: ${info['Planning mode'] || 'Rules only'} · Random events: ${info['Random events'] || 'Off'} · Run ${info['Simulation run']} · Seed ${info['Random seed']}</p>`;
+  aiCompare(id); entity(run); eventsView(run); accuracy(run);
   tiles(run, base, id);
-  compare(id);
+  compare(id, mode);
   const win = windowDates(info['Scenario window']);
   $('winLeg').style.display = win ? '' : 'none';
   const d = run.daily;
@@ -189,7 +231,7 @@ function render() {
   table($('hubTable'), run.hubs, [['hub_id', 'Hub', 't'], ['hub_name', 'Name', 't'], ['harvest_kg', 'Harvest kg'], ['kg_per_crate', 'kg/crate', 3],
     ['ordered_kg', 'Ordered kg'], ['sold_kg', 'Sold kg'], ['fill_rate_pct', 'Fill rate %', 2], ['lost_sales_kg', 'Lost sales kg'],
     ['expired_to_feed_kg', 'Expired to feed kg'], ['transfer_in_kg', 'Transfer in kg'], ['transfer_out_kg', 'Transfer out kg'],
-    ['sales_usd', 'Sales $'], ['cost_usd', 'Cost $'], ['margin_usd', 'Sales − cost $']]);
+    ['sales_usd', 'Sales $']]);
   table($('trfTable'), run.transfers.slice(0, 15), [['from_hub', 'From', 't'], ['to_hub', 'To', 't'], ['transfer_reason', 'Reason', 't'], ['kg', 'kg'], ['cost_usd', 'Cost $']]);
   table($('rcpTable'), run.recipes, [['variety_id', 'Variety', 't'], ['recipe_version', 'Recipe', 't'], ['lots', 'LOTs'], ['crates', 'Crates'], ['kg_per_crate', 'kg/crate', 3], ['avg_defect_pct', 'Defect %', 2]]);
   const q = {}; run.quality.forEach(r => { const k = r.module_class; q[k] = q[k] || { module_class: k, A: 0, B: 0, C: 0, X: 0 }; q[k][r.grade_code] += r.lots; });
@@ -204,15 +246,73 @@ function tiles(run, base, id) {
   const t = [['Harvest', n.harvest_kg / 1000, 't', 0, b && b.harvest_kg / 1000], ['Order fill rate', n.fill_rate_pct, '%', 2, b && b.fill_rate_pct],
     ['Lost sales', n.lost_sales_kg / 1000, 't', 0, b && b.lost_sales_kg / 1000], ['Expired, sold as feed', n.expired_to_feed_kg / 1000, 't', 0, b && b.expired_to_feed_kg / 1000],
     ['Inter-hub transfers', n.transfer_in_kg / 1000, 't', 1, b && b.transfer_in_kg / 1000], ['Sales', n.sales_usd / 1e6, '$M', 1, b && b.sales_usd / 1e6],
-    ['Cost', n.cost_usd / 1e6, '$M', 1, b && b.cost_usd / 1e6], ['Sales − cost', n.margin_usd / 1e6, '$M', 1, b && b.margin_usd / 1e6]];
+    ['Consolidated EBITDA', cons(run, 'ebitda_usd') / 1e6, '$M/yr', 1, b && cons(base, 'ebitda_usd') / 1e6],
+    ['Consolidated profit before tax', cons(run, 'profit_before_tax_usd') / 1e6, '$M/yr', 1, b && cons(base, 'profit_before_tax_usd') / 1e6]];
   const passed = run.checks.filter(c => c.result === 'PASS').length;
   $('tiles').innerHTML = t.map(([k, v, u, d, bv]) => `<div class="tile"><div class="k">${k}</div><div class="v">${fmt(v, d)} <span style="font-size:13px;font-weight:400">${u}</span></div>
     <div class="d">${show ? 'Baseline ' + fmt(bv, d) + ' ' + u + ' (' + (v - bv >= 0 ? '+' : '') + fmt(v - bv, d) + ')' : 'Network, whole period'}</div></div>`).join('')
     + `<div class="tile"><div class="k">Validation</div><div class="v">${passed} / ${run.checks.length}</div><div class="d">checks passed</div></div>`;
 }
 
-function compare(sel) {
-  const rows = (SET.comparison || []).filter(r => r.scenario_id !== 'SCN-000');
+function cons(run, k) { const r = (run.entity_pnl || []).find(x => x.entity.startsWith('Consolidated')); return r ? r[k] : NaN; }
+
+function aiCompare(id) {
+  const r = SET.scenarios[id], a = SET.scenarios[id + '-AI'];
+  if (!r || !a) { $('aiCard').style.display = 'none'; return; }
+  $('aiCard').style.display = '';
+  const n = x => x.hubs.find(h => h.hub_id === 'NETWORK');
+  const rows = [['Harvest (t)', n(r).harvest_kg / 1e3, n(a).harvest_kg / 1e3, 0, -1], ['Order fill rate (%)', n(r).fill_rate_pct, n(a).fill_rate_pct, 2, 1],
+    ['Lost sales (t)', n(r).lost_sales_kg / 1e3, n(a).lost_sales_kg / 1e3, 0, -1], ['Expired, sold as feed (t)', n(r).expired_to_feed_kg / 1e3, n(a).expired_to_feed_kg / 1e3, 0, -1],
+    ['Inter-hub transfers (t)', n(r).transfer_in_kg / 1e3, n(a).transfer_in_kg / 1e3, 0, 0], ['Sales ($M)', n(r).sales_usd / 1e6, n(a).sales_usd / 1e6, 2, 1],
+    ['Consolidated EBITDA ($M/yr)', cons(r, 'ebitda_usd') / 1e6, cons(a, 'ebitda_usd') / 1e6, 2, 1],
+    ['Consolidated profit before tax ($M/yr)', cons(r, 'profit_before_tax_usd') / 1e6, cons(a, 'profit_before_tax_usd') / 1e6, 2, 1]];
+  $('aiTable').innerHTML = `<table><tr><th class="t">Measure</th><th>Rules only</th><th>AI</th><th>AI − rules</th><th class="t">Better</th></tr>${rows.map(([k, x, y, d, dir]) => {
+    const df = y - x, good = dir === 0 ? '' : (df * dir > 0 ? '<span class="pass">AI</span>' : df * dir < 0 ? '<span class="fail">Rules</span>' : '–');
+    return `<tr><td class="t">${k}</td><td>${fmt(x, d)}</td><td>${fmt(y, d)}</td><td>${df >= 0 ? '+' : ''}${fmt(df, d)}</td><td class="t">${good}</td></tr>`; }).join('')}</table>`;
+}
+
+function entity(run) {
+  const e = run.entity_pnl || [];
+  table($('entTable'), e, [['entity', 'Entity', 't'], ['build_order', 'Build order'], ['capex_factor_pct', 'Capex vs first hub %', 1], ['capex_usd', 'Capex $'],
+    ['revenue_usd', 'Revenue $/yr'], ['ebitda_usd', 'EBITDA $/yr'], ['depreciation_usd', 'Depreciation $/yr'], ['interest_usd', 'Interest $/yr'],
+    ['profit_before_tax_usd', 'Profit before tax $/yr'], ['margin_pct', 'Margin %', 1]]);
+  table($('plTable'), run.pnl_lines || [], [['entity', 'Entity', 't'], ['line', 'Line', 't'], ['usd', '$/yr']]);
+  const st = run.staged || [];
+  table($('stageTable'), st, [['year', 'Year'], ['new_capex_usd', 'New capex $'], ['ebitda_usd', 'EBITDA $'], ['depreciation_usd', 'Depreciation $'],
+    ['profit_before_tax_usd', 'Profit before tax $'], ['cumulative_cash_usd', 'Cumulative cash $']]);
+  if (st.length) lineChart($('stageChart'), st.map(r => 'Y' + String(r.year).padStart(2, '0')), [
+    { name: 'Cumulative cash (EBITDA − capex)', color: 'var(--series-1)', v: st.map(r => r.cumulative_cash_usd), raw: true }], null, '$', true);
+  table($('basisTable'), run.pnl_basis || [], [['item', 'Item', 't'], ['value', 'Basis', 't']]);
+}
+
+function eventsView(run) {
+  const ev = run.events || [];
+  if (!ev.length) { $('evCard').style.display = 'none'; return; }
+  $('evCard').style.display = '';
+  const types = ['Module HVAC outage', 'Demand spike', 'Logistics disruption', 'Weak seed lot'], cols = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', '#6a4ce2'];
+  const box = $('evChart'), W = Math.max(320, box.clientWidth), H = types.length * 28 + 30, pl = 150, pr = 10;
+  const d = run.daily.date, n = d.length, t0 = Date.parse(d[0]), x = s => pl + Math.min(n - 1, Math.max(0, (Date.parse(s) - t0) / 864e5)) / Math.max(1, n - 1) * (W - pl - pr);
+  let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
+  types.forEach((t, i) => { const y = i * 28 + 6; s += `<text x="${pl - 8}" y="${y + 13}" text-anchor="end" style="fill:var(--text-primary)">${t}</text><line x1="${pl}" x2="${W - pr}" y1="${y + 9}" y2="${y + 9}" stroke="var(--grid)"/>`;
+    ev.filter(e => e.event === t).forEach(e => { const end = new Date(Date.parse(e.start) + (e.days - 1) * 864e5).toISOString().slice(0, 10);
+      const x0 = x(e.start), x1 = Math.max(x0 + 4, x(end));
+      s += `<rect x="${x0}" y="${y + 2}" width="${x1 - x0}" height="14" rx="3" fill="${cols[i]}" data-tip="<b>${e.event}</b> ${e.hub} (${e.target})<br>${e.start}, ${e.days} days, size ${e.size}<br>Impact window fill rate ${fmt(e.fill_rate_pct, 1)}%, lost ${fmt(e.lost_kg)} kg, transfers in ${fmt(e.transfer_in_kg)} kg"/>`; }); });
+  const step = Math.ceil(n / 8); for (let i = 0; i < n; i += step) s += `<text x="${pl + i / Math.max(1, n - 1) * (W - pl - pr)}" y="${H - 4}" text-anchor="middle">${d[i].slice(5)}</text>`;
+  box.innerHTML = s + '</svg><div class="tip"></div>'; hoverRects(box);
+  table($('evTable'), ev, [['start', 'Start', 't'], ['event', 'Event', 't'], ['hub', 'Hub', 't'], ['target', 'Target', 't'], ['days', 'Days'], ['size', 'Size', 2],
+    ['impact_window', 'Impact window', 't'], ['ordered_kg', 'Ordered kg'], ['lost_kg', 'Lost kg'], ['fill_rate_pct', 'Fill rate %', 1], ['transfer_in_kg', 'Transfers in kg']]);
+}
+
+function accuracy(run) {
+  const a = run.ai_accuracy || [];
+  if (!a.length) { $('accCard').style.display = 'none'; return; }
+  $('accCard').style.display = '';
+  table($('accTable'), a, [['model', 'Model', 't'], ['target', 'Predicts', 't'], ['predictions', 'Count'], ['mape_pct', 'Mean abs. error %', 1],
+    ['bias_pct', 'Bias %', 2], ['interval_coverage_pct', '90% interval coverage %', 1], ['mae_points', 'Mean abs. error (points)', 2]]);
+}
+
+function compare(sel, mode) {
+  const rows = (SET.comparison || []).filter(r => r.scenario_id !== 'SCN-000' && (r.mode || 'Rules') === mode);
   const box = $('cmpChart');
   if (!rows.length) { box.innerHTML = '<p class="sub">Run more than one scenario to see a comparison.</p>'; $('cmpTable').innerHTML = ''; return; }
   const W = Math.max(320, box.clientWidth), rowH = 34, padL = 220, padR = 60, H = rows.length * rowH + 24;
@@ -250,11 +350,11 @@ function smooth(v) {
   return v.map((_, i) => { const a = v.slice(Math.max(0, i - k + 1), i + 1); return a.reduce((p, c) => p + c, 0) / a.length; });
 }
 
-function lineChart(box, dates, series, win, unit) {
-  series = series.map(se => ({ ...se, v: smooth(se.v) }));
-  const W = Math.max(320, box.clientWidth), H = 260, pl = 64, pr = 16, pt = 10, pb = 26;
+function lineChart(box, dates, series, win, unit, signed) {
+  series = series.map(se => ({ ...se, v: se.raw ? se.v : smooth(se.v) }));
+  const W = Math.max(320, box.clientWidth), H = signed ? 200 : 260, pl = 64, pr = 16, pt = 10, pb = 26;
   const n = dates.length, all = series.flatMap(s => s.v);
-  const max = niceMax(Math.max(...all)), min = 0;
+  const max = signed ? (Math.max(...all) > 0 ? niceMax(Math.max(...all)) : 0) : niceMax(Math.max(...all)), min = signed ? -niceMax(-Math.min(0, ...all)) : 0;
   const x = i => pl + i / Math.max(1, n - 1) * (W - pl - pr), y = v => pt + (1 - (v - min) / (max - min)) * (H - pt - pb);
   let s = `<svg viewBox="0 0 ${W} ${H}" height="${H}">`;
   if (win) {
@@ -263,7 +363,7 @@ function lineChart(box, dates, series, win, unit) {
   }
   for (let k = 0; k <= 4; k++) { const v = min + (max - min) * k / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${short(v)}</text>`; }
   const step = Math.ceil(n / Math.max(2, Math.floor((W - pl - pr) / 80)));
-  for (let i = 0; i < n; i += step) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${dates[i].slice(5)}</text>`;
+  for (let i = 0; i < n; i += step) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${dates[i].length > 5 ? dates[i].slice(5) : dates[i]}</text>`;
   series.forEach(se => { s += `<path d="${se.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('')}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`; });
   s += `<line class="xh" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="var(--text-secondary)" stroke-dasharray="3 3" style="display:none"/>`;
   series.forEach((se, k) => s += `<circle class="dot${k}" r="4" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2" style="display:none"/>`);
@@ -276,7 +376,7 @@ function lineChart(box, dates, series, win, unit) {
     const i = Math.max(0, Math.min(n - 1, Math.round((px - pl) / (W - pl - pr) * (n - 1))));
     xh.setAttribute('x1', x(i)); xh.setAttribute('x2', x(i)); xh.style.display = '';
     series.forEach((se, k) => { const c = svg.querySelector('.dot' + k); c.setAttribute('cx', x(i)); c.setAttribute('cy', y(se.v[i])); c.style.display = ''; });
-    tip.innerHTML = `<b>${dates[i]}</b>${+$('smooth').value > 1 ? ' (7-day average)' : ''}<br>` + series.map(se => `<span style="color:${se.color}">●</span> ${se.name}: <b>${fmt(se.v[i])}</b> ${unit}`).join('<br>');
+    tip.innerHTML = `<b>${dates[i]}</b>${+$('smooth').value > 1 && !series[0].raw ? ' (7-day average)' : ''}<br>` + series.map(se => `<span style="color:${se.color}">●</span> ${se.name}: <b>${fmt(se.v[i])}</b> ${unit}`).join('<br>');
     tip.style.display = 'block';
     const tx = (x(i) / W) * r.width; tip.style.left = (tx > r.width * 0.6 ? tx - tip.offsetWidth - 12 : tx + 12) + 'px'; tip.style.top = '10px';
   });
@@ -311,7 +411,7 @@ function table(box, rows, cols, sel) {
 }
 
 function niceMax(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
-function short(v) { return v >= 1e6 ? fmt(v / 1e6, 1) + 'M' : v >= 1e3 ? fmt(v / 1e3, 0) + 'k' : fmt(v); }
+function short(v) { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e6 ? sg + fmt(a / 1e6, 0) + 'M' : a >= 1e3 ? sg + fmt(a / 1e3, 0) + 'k' : fmt(v); }
 
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => SET && render(), 150); });
 init().catch(e => { document.querySelector('main').innerHTML = `<div class="card">Could not load results: ${e}</div>`; });

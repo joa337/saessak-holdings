@@ -15,6 +15,15 @@ on:
       seed:
         description: 'Random seed'
         default: '1'
+      ai:
+        description: 'Planning: off = rules only, on = AI, both = run each scenario both ways'
+        type: choice
+        options: ['both', 'on', 'off']
+        default: 'both'
+      events:
+        description: 'Random events (module outages, demand spikes, logistics disruptions, weak seed lots)'
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -36,10 +45,11 @@ jobs:
       - name: Simulate
         run: >
           python simulator/run_sim.py --scenario "${{ inputs.scenario }}" --days "${{ inputs.days }}"
-          --start "${{ inputs.start }}" --seed "${{ inputs.seed }}" --out out --no-db
+          --start "${{ inputs.start }}" --seed "${{ inputs.seed }}" --ai "${{ inputs.ai }}"
+          ${{ inputs.events && '--events' || '' }} --out out --no-db
       - uses: actions/upload-artifact@v4
         with:
-          name: results-${{ inputs.days }}d-${{ inputs.start }}-S${{ inputs.seed }}
+          name: results-${{ inputs.days }}d-${{ inputs.start }}-S${{ inputs.seed }}-ai-${{ inputs.ai }}${{ inputs.events && '-events' || '' }}
           path: |
             out/**/*.xlsx
       - name: Publish results to the web page
