@@ -68,5 +68,85 @@
    "SCN-000-AI"
   ],
   "file": "runs/20320101_366d_ST_S1.json"
+ },
+ {
+  "id": "20330101_365d_ST_S1",
+  "label": "2033 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20330101_365d_ST_S1.json"
+ },
+ {
+  "id": "20340101_365d_ST_S1",
+  "label": "2034 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20340101_365d_ST_S1.json"
+ },
+ {
+  "id": "20350101_365d_ST_S1",
+  "label": "2035 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20350101_365d_ST_S1.json"
+ },
+ {
+  "id": "20360101_366d_ST_S1",
+  "label": "2036 staged opening (366 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20360101_366d_ST_S1.json"
+ },
+ {
+  "id": "20370101_365d_ST_S1",
+  "label": "2037 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20370101_365d_ST_S1.json"
+ },
+ {
+  "id": "20380101_365d_ST_S1",
+  "label": "2038 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20380101_365d_ST_S1.json"
+ },
+ {
+  "id": "20390101_365d_ST_S1",
+  "label": "2039 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20390101_365d_ST_S1.json"
+ },
+ {
+  "id": "20400101_366d_ST_S1",
+  "label": "2040 staged opening (366 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20400101_366d_ST_S1.json"
  }
 ]

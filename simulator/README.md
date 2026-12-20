@@ -15,7 +15,7 @@ python run_sim.py --scenario all --no-db            all 8 scenarios plus a compa
 python run_sim.py --scenario SCN-S1 --start 2027-07-01 --days 60   heatwave in summer
 python run_sim.py --list                            list scenarios
 python run_sim.py --check-repro                     also run check V-14 (reproducibility)
-python run_sim.py --years 2028-2032 --ai both --no-db   staged opening: one run per calendar year with only the hubs open that year
+python run_sim.py --years 2028-2040 --ai both --no-db   staged opening: one run per calendar year with only the hubs open that year
 ```
 
 | Option | Meaning |

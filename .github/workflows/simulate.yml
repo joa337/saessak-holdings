@@ -26,7 +26,7 @@ on:
         default: false
       years:
         description: 'Staged multi-year run, e.g. 2028-2032 (each calendar year with only the hubs open that year; overrides start and days). Leave empty for one period with all 9 hubs.'
-        default: '2028-2032'
+        default: '2028-2040'
 
 permissions:
   contents: write
