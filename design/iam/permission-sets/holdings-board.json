@@ -1,0 +1,57 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AssumeGlobalReaderInAnyCountry",
+      "Effect": "Allow",
+      "Action": [
+        "sts:AssumeRole",
+        "sts:SetSourceIdentity"
+      ],
+      "Resource": "arn:aws:iam::*:role/SaessakGlobalDataReader",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceOrgID": "<ORG_ID>"
+        }
+      }
+    },
+    {
+      "Sid": "QueryTheGlobalLake",
+      "Effect": "Allow",
+      "Action": [
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "athena:GetWorkGroup",
+        "glue:GetDatabase",
+        "glue:GetDatabases",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetPartitions",
+        "lakeformation:GetDataAccess",
+        "quicksight:Describe*",
+        "quicksight:List*",
+        "quicksight:GetDashboardEmbedUrl"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadGlobalLake",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>",
+        "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>/*"
+      ]
+    },
+    {
+      "Sid": "WriteStandardsAndDecisions",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>/standards/*"
+    }
+  ]
+}

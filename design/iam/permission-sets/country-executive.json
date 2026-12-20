@@ -1,0 +1,50 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConnectToWarehouse",
+      "Effect": "Allow",
+      "Action": "rds-db:connect",
+      "Resource": "arn:aws:rds-db:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:dbuser:*/${aws:PrincipalTag/db_login}"
+    },
+    {
+      "Sid": "AllCountryDashboardsAndQueries",
+      "Effect": "Allow",
+      "Action": [
+        "quicksight:Describe*",
+        "quicksight:List*",
+        "quicksight:GetDashboardEmbedUrl",
+        "athena:StartQueryExecution",
+        "athena:GetQueryExecution",
+        "athena:GetQueryResults",
+        "glue:GetTable",
+        "glue:GetTables",
+        "glue:GetDatabase",
+        "glue:GetDatabases",
+        "glue:GetPartitions"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadCuratedData",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::saessak-<COUNTRY>-core-curated",
+        "arn:aws:s3:::saessak-<COUNTRY>-core-curated/*"
+      ]
+    },
+    {
+      "Sid": "SeeCost",
+      "Effect": "Allow",
+      "Action": [
+        "ce:Get*",
+        "budgets:ViewBudget"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

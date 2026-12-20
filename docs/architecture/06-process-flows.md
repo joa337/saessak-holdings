@@ -1,0 +1,162 @@
+# 06. Process flows
+
+The platform closes one loop: **demand decides what is sown, what is sown decides what is harvested, what is sold teaches the next forecast.** The flows below are that loop in detail. Times are Korea Standard Time.
+
+## Daily cycle
+
+| Time | Step | System | Responsible person |
+|---|---|---|---|
+| Through the day | Sales lines from stores every 15 minutes, orders from business customers as they come | POS and sales system to National API | Sales business |
+| 22:00 | Store closing: final sales, leftover produce recorded as feed-use sale (FACT-020) | POS | Store manager |
+| 23:00 | Nightly load check: every hub's outbox drained, batches validated | Loader | Platform team |
+| 00:30 | Demand forecast for the next 14 to 21 days by service area, product and day (FACT-017) | AI pipeline | |
+| 01:30 | Allocation optimisation: which hub, module, column and rows sow which variety, and which inter-hub transfers are needed (FACT-018, status PROPOSED) | AI pipeline | |
+| 02:30 | Curated export to S3 and replication to the global lake | Export job | |
+| 06:30 | Production director reviews and approves proposals on the dashboard | Approval UI to API | Production director |
+| 07:00 | Approved plans and transfer orders go to each hub's inbox | API to IoT Core | |
+| 07:00 to 18:00 | Sowing, harvest, quality inspection, packing into 5 kg barcoded boxes, shipping | Edge to API | Hub manager, quality director |
+| 08:00 to 20:00 | Delivery along service-area delivery lines | Logistics | Sales business |
+
+The cycle time of the crops (days to weeks) is longer than one day, so each night's plan only changes the rows being sown that day; rows already growing are not disturbed.
+
+## 1. Demand to sowing (production planning)
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant S as Stores and B2B
+  participant API as National API
+  participant W as Warehouse
+  participant AI as AI pipeline
+  participant PD as Production director
+  participant E as Hub edge
+  participant OP as Hub operator
+  S->>API: sales lines, orders (FACT-013, FACT-014)
+  API->>W: load
+  AI->>W: read sales, orders, stock, capacity (FACT-011, FACT-022)
+  AI->>API: demand forecast (FACT-017)
+  AI->>API: proposed allocation and transfers (FACT-018 PROPOSED)
+  PD->>API: approve, change or reject
+  API->>W: plan lines (FACT-001) with source_decision_id
+  API->>E: inbox PRODUCTION_PLAN (MQTT)
+  E->>OP: show plan on local screen
+  OP->>E: accept
+  E->>API: ack ACCEPTED
+  OP->>E: sow rows (barcode scan of shaft lid and crates)
+  E->>API: production events, new LOT (FACT-002, DIM-008)
+```
+
+The allocation follows the system's own structure: **column = variety mix, row = output volume, shaft group = environment.** The optimiser chooses rows per variety per module within the operating rules of the module class (DIM-116: SS 8-tier, CS-03, CS-02, CS-01).
+
+## 2. Seed to customer (production execution and traceability)
+
+```mermaid
+flowchart LR
+  A["Seed lot received<br/>DIM-103"] --> B["Sowing<br/>new LOT, FACT-002"]
+  B --> C["Germination and growth<br/>FACT-003 observations<br/>FACT-004 environment"]
+  C --> D["Harvest<br/>FACT-009"]
+  D --> Q["Quality inspection<br/>FACT-008"]
+  Q -->|marketable| P["Packing 5 kg box<br/>barcode, product LOT<br/>FACT-010, lineage"]
+  Q -->|not marketable| X["Feed-use sale<br/>FACT-020"]
+  P --> I["Hub shipping stock<br/>FACT-011"]
+  I --> T["Sale to sales business<br/>FACT-020"]
+  T --> L["Logistics center<br/>FACT-012"]
+  L --> S["Store, kitchen, bakery,<br/>business customer<br/>FACT-014"]
+  S -->|leftover| X
+```
+
+Every hand-over between legal entities (production corporation to sales business, sales business back for feed) is its own intercompany fact, so each entity's profit is visible. The box barcode links each sale to its product LOT, and LOT lineage (`meta.lot_lineage`) links that back to the production LOT, module, shaft group, recipe version and environment history: `GET /trace/boxes/{barcode}`.
+
+## 3. Shortage or surplus between hubs
+
+```mermaid
+sequenceDiagram
+  participant AI as AI pipeline
+  participant PD as Production director
+  participant A as Hub A (short)
+  participant B as Complement hub B
+  AI->>AI: forecast demand vs planned output + stock by hub (scenario 4)
+  AI->>PD: propose INTER_HUB_TRANSFER B to A, variety, boxes, date
+  PD->>AI: approve
+  AI->>B: inbox TRANSFER_ORDER
+  B->>B: pick and ship boxes
+  B->>A: delivery
+  B-->>AI: FACT-019 shipped
+  A-->>AI: FACT-019 received
+```
+
+Complement pairs (for example Gongju and Namwon, Gyeongju and Miryang) are the first choice; the optimiser looks at other hubs on the same axis next. If the shortage is structural (repeats for weeks), the proposal becomes a change to the sowing allocation instead of transfers.
+
+## 4. Environment: recipe, control and AI adjustment
+
+```mermaid
+sequenceDiagram
+  participant G as Holdings (UK)
+  participant C as Country platform
+  participant E as Hub edge
+  participant PLC as PLC
+  participant AI as AI pipeline
+  participant HM as Hub manager
+  G->>C: recipe release (variety, version, setpoints by stage)
+  C->>E: inbox RECIPE_RELEASE
+  E->>PLC: setpoints by shaft group and growth stage
+  loop every minute
+    PLC->>E: readings
+    E->>PLC: control commands (local loop)
+  end
+  E->>C: 1-minute aggregates (FACT-004), commands and results (FACT-005)
+  AI->>C: proposed ENVIRONMENT_ADJUSTMENT (FACT-018)
+  HM->>C: approve
+  C->>E: inbox SETPOINT_CHANGE
+  E->>PLC: apply within the recipe's allowed range
+  E->>C: ack APPLIED
+```
+
+Safety rule enforced at the edge: a setpoint change from the cloud is applied only inside the tolerance range of the recipe in force (DIM-202). Anything outside it is rejected locally, whatever the cloud says.
+
+## 5. Running without the internet
+
+```mermaid
+stateDiagram-v2
+  [*] --> Online
+  Online --> Offline: both lines and LTE lost
+  Offline --> Offline: control continues on local recipe and plan;<br/>facts queue in outbox;<br/>operator enters manual decisions locally
+  Offline --> Catching_up: link back
+  Catching_up --> Online: outbox drained in time order,<br/>inbox fetched with since=last applied
+```
+
+* The plan in force at the time of the outage keeps running. If an outage lasts past the plan horizon, the operator repeats the last approved plan or enters a manual plan, recorded with `control_mode = MANUAL`.
+* Nothing is lost: the outbox holds 14 days or more.
+* The country platform shows the hub as late, not as zero production, so forecasts are not distorted while data is in transit.
+
+## 6. AI model lifecycle
+
+```mermaid
+flowchart LR
+  S["Training snapshot<br/>POST /ai/training-views/{id}/snapshots<br/>cut-off time, REAL and/or SYNTHETIC"] --> T["Train<br/>SageMaker job"]
+  T --> R["Register version<br/>POST /ai/models"]
+  R --> SH["Shadow run<br/>predictions stored, not used"]
+  SH --> CMP{"Better than current<br/>on recent real data?"}
+  CMP -->|yes| P["Promote: used in nightly runs"]
+  CMP -->|no| D["Keep current model"]
+  P --> M["Monitor accuracy<br/>prediction vs actual daily"]
+  M -->|drift| S
+```
+
+Until pilot data exists, models are trained on simulator data (SYNTHETIC) so that the whole loop can be built and tested. From the pilot onwards, real data is added, biological responses are calibrated, and synthetic data is kept only for rare scenarios (heat wave, equipment failure, quality drop, sales spike).
+
+## 7. Standards from the holding company
+
+```mermaid
+sequenceDiagram
+  participant B as Holdings board (UK)
+  participant GL as Global lake
+  participant GA as Global API
+  participant C as Country platform
+  B->>GL: compare countries (varieties, prices, yields, margins)
+  B->>GA: publish variety approval / recipe release / price guideline
+  GA->>GA: record in decision register
+  C->>GA: pull standards (daily)
+  C->>C: new DIM-007 / DIM-102 / DIM-409 versions
+  C-->>GL: next replication shows the standard in use
+```

@@ -1,0 +1,39 @@
+{
+  "Version": "2012-10-17",
+  "Id": "saessak-country-core-key",
+  "Statement": [
+    {
+      "Sid": "CountryAccountAdministersKeyWithinGuardrails",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::<COUNTRY_ACCOUNT_ID>:root"
+      },
+      "Action": "kms:*",
+      "Resource": "*"
+    },
+    {
+      "Sid": "HoldingsReaderCanAlwaysDecrypt",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": [
+          "arn:aws:iam::<COUNTRY_ACCOUNT_ID>:role/SaessakGlobalDataReader",
+          "arn:aws:iam::<COUNTRY_ACCOUNT_ID>:role/SaessakGlobalExport"
+        ]
+      },
+      "Action": [
+        "kms:Decrypt",
+        "kms:DescribeKey"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "OrgAdminBreakGlass",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::<COUNTRY_ACCOUNT_ID>:role/SaessakOrgAdmin"
+      },
+      "Action": "kms:*",
+      "Resource": "*"
+    }
+  ]
+}

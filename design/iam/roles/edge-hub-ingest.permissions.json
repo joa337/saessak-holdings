@@ -1,0 +1,30 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "UploadLargeBatchesToOwnEdgePrefix",
+      "Effect": "Allow",
+      "Action": "s3:PutObject",
+      "Resource": "arn:aws:s3:::saessak-<COUNTRY>-core-raw/edge/${credentials-iot:ThingName}/*"
+    },
+    {
+      "Sid": "EncryptUploads",
+      "Effect": "Allow",
+      "Action": [
+        "kms:GenerateDataKey",
+        "kms:Encrypt"
+      ],
+      "Resource": "arn:aws:kms:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:key/<COUNTRY_CORE_KEY_ID>"
+    },
+    {
+      "Sid": "CallPlatformApi",
+      "Effect": "Allow",
+      "Action": "execute-api:Invoke",
+      "Resource": [
+        "arn:aws:execute-api:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:<API_ID>/prod/POST/v1/hubs/*",
+        "arn:aws:execute-api:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:<API_ID>/prod/GET/v1/hubs/*",
+        "arn:aws:execute-api:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:<API_ID>/prod/GET/v1/master/*"
+      ]
+    }
+  ]
+}

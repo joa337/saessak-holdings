@@ -1,0 +1,40 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConnectOnlyAsItsOwnThing",
+      "Effect": "Allow",
+      "Action": "iot:Connect",
+      "Resource": "arn:aws:iot:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:client/${iot:Connection.Thing.ThingName}",
+      "Condition": {
+        "Bool": {
+          "iot:Connection.Thing.IsAttached": "true"
+        }
+      }
+    },
+    {
+      "Sid": "PublishTelemetryAndAlarmsForOwnHub",
+      "Effect": "Allow",
+      "Action": "iot:Publish",
+      "Resource": [
+        "arn:aws:iot:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:topic/saessak/<COUNTRY_CODE>/hub/${iot:Connection.Thing.Attributes[hub_id]}/telemetry/*",
+        "arn:aws:iot:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:topic/saessak/<COUNTRY_CODE>/hub/${iot:Connection.Thing.Attributes[hub_id]}/alarm/*",
+        "arn:aws:iot:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:topic/saessak/<COUNTRY_CODE>/hub/${iot:Connection.Thing.Attributes[hub_id]}/ack/*"
+      ]
+    },
+    {
+      "Sid": "ReceiveCommandsForOwnHubOnly",
+      "Effect": "Allow",
+      "Action": [
+        "iot:Subscribe"
+      ],
+      "Resource": "arn:aws:iot:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:topicfilter/saessak/<COUNTRY_CODE>/hub/${iot:Connection.Thing.Attributes[hub_id]}/inbox/*"
+    },
+    {
+      "Sid": "ReceiveFromOwnInbox",
+      "Effect": "Allow",
+      "Action": "iot:Receive",
+      "Resource": "arn:aws:iot:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:topic/saessak/<COUNTRY_CODE>/hub/${iot:Connection.Thing.Attributes[hub_id]}/inbox/*"
+    }
+  ]
+}

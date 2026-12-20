@@ -1,0 +1,28 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "HoldingsGlobalAccountOnly",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::<GLOBAL_DATA_ACCOUNT_ID>:root"
+      },
+      "Action": [
+        "sts:AssumeRole",
+        "sts:SetSourceIdentity"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:PrincipalOrgID": "<ORG_ID>"
+        },
+        "ArnLike": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::<GLOBAL_DATA_ACCOUNT_ID>:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_HoldingsBoard_*",
+            "arn:aws:iam::<GLOBAL_DATA_ACCOUNT_ID>:role/aws-reserved/sso.amazonaws.com/*/AWSReservedSSO_GlobalDataTeam_*",
+            "arn:aws:iam::<GLOBAL_DATA_ACCOUNT_ID>:role/SaessakGlobalPipeline"
+          ]
+        }
+      }
+    }
+  ]
+}

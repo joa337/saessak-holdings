@@ -1,0 +1,1076 @@
+-- GENERATED FILE. Do not edit by hand.
+-- Source: Saessak_OLAP_Field_Dictionary_20261220.xlsx
+-- Generator: design/sql/tools/generate_ddl.py
+-- Target: PostgreSQL 16 (Amazon Aurora PostgreSQL-Compatible, Serverless v2)
+
+-- FACT-001 Fact_Production_Plan: One plan line per module, variety, plan date and plan version
+CREATE TABLE IF NOT EXISTS olap.fact_production_plan (
+    production_plan_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    plan_version VARCHAR(30) NOT NULL,
+    location_key BIGINT,
+    module_key BIGINT,
+    crop_key BIGINT,
+    variety_key BIGINT,
+    product_key BIGINT,
+    operating_profile_key BIGINT,
+    shaft_configuration_key BIGINT,
+    planned_rows INTEGER,
+    planned_crates INTEGER,
+    planned_output_kg NUMERIC(12,3),
+    source_decision_id BIGINT,
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_production_plan PRIMARY KEY (production_plan_sk)
+);
+
+-- FACT-002 Fact_Production_Event: One event on one LOT
+CREATE TABLE IF NOT EXISTS olap.fact_production_event (
+    production_event_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    lot_key BIGINT,
+    module_key BIGINT,
+    position_key BIGINT,
+    crop_key BIGINT,
+    variety_key BIGINT,
+    process_key BIGINT,
+    operation_key BIGINT,
+    employee_key BIGINT,
+    equipment_key BIGINT,
+    harvest_unit_id VARCHAR(40),
+    crate_barcode VARCHAR(30),
+    tier_no INTEGER,
+    crate_count INTEGER,
+    seed_input_g NUMERIC(10,2),
+    production_status_key BIGINT,
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_production_event PRIMARY KEY (production_event_sk)
+);
+
+-- FACT-003 Fact_Growth_Observation: One observation of one LOT at one time and position
+CREATE TABLE IF NOT EXISTS olap.fact_growth_observation (
+    growth_observation_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    lot_key BIGINT,
+    module_key BIGINT,
+    position_key BIGINT,
+    growth_stage_key BIGINT,
+    recipe_key BIGINT,
+    variety_key BIGINT,
+    days_after_sowing INTEGER,
+    canopy_height_mm NUMERIC(6,1),
+    germination_rate_pct NUMERIC(5,2),
+    sample_fresh_weight_g NUMERIC(8,2),
+    color_index NUMERIC(6,3),
+    observation_method VARCHAR(10),
+    image_ref VARCHAR(200),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_growth_observation PRIMARY KEY (growth_observation_sk)
+);
+
+-- FACT-004 Fact_Environment: One sensor reading of one parameter
+CREATE TABLE IF NOT EXISTS olap.fact_environment (
+    environment_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    reading_ts TIMESTAMPTZ,
+    location_key BIGINT,
+    module_key BIGINT,
+    position_key BIGINT,
+    sensor_key BIGINT,
+    parameter_key BIGINT,
+    actual_value NUMERIC(10,3),
+    unit VARCHAR(12),
+    aggregation_level VARCHAR(8),
+    sample_count INTEGER,
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_environment PRIMARY KEY (environment_sk, date_key)
+) PARTITION BY RANGE (date_key);
+
+-- FACT-005 Fact_Control_Event: One control command and its result
+CREATE TABLE IF NOT EXISTS olap.fact_control_event (
+    control_event_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    command_ts TIMESTAMPTZ,
+    module_key BIGINT,
+    position_key BIGINT,
+    parameter_key BIGINT,
+    setpoint_key BIGINT,
+    control_device_key BIGINT,
+    control_mode_key BIGINT,
+    alarm_key BIGINT,
+    decision_id BIGINT,
+    command_value NUMERIC(10,3),
+    execution_status VARCHAR(12),
+    executed_value NUMERIC(10,3),
+    response_time_s NUMERIC(8,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_control_event PRIMARY KEY (control_event_sk, date_key)
+) PARTITION BY RANGE (date_key);
+
+-- FACT-006 Fact_Resource_Consumption: One resource use per module (or LOT) per metering period
+CREATE TABLE IF NOT EXISTS olap.fact_resource_consumption (
+    resource_consumption_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    period_start_ts TIMESTAMPTZ,
+    period_end_ts TIMESTAMPTZ,
+    location_key BIGINT,
+    module_key BIGINT,
+    lot_key BIGINT,
+    resource_type_key BIGINT,
+    energy_type_key BIGINT,
+    material_key BIGINT,
+    supplier_key BIGINT,
+    cost_category_key BIGINT,
+    quantity NUMERIC(14,3),
+    unit VARCHAR(8),
+    metering_method VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_resource_consumption PRIMARY KEY (resource_consumption_sk)
+);
+
+-- FACT-007 Fact_Equipment_Status: One status period or maintenance job of one asset
+CREATE TABLE IF NOT EXISTS olap.fact_equipment_status (
+    equipment_status_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    status_start_ts TIMESTAMPTZ,
+    status_end_ts TIMESTAMPTZ,
+    equipment_key BIGINT,
+    facility_key BIGINT,
+    module_key BIGINT,
+    maintenance_key BIGINT,
+    alarm_key BIGINT,
+    status_code VARCHAR(10),
+    run_hours NUMERIC(10,2),
+    downtime_min NUMERIC(10,1),
+    failure_code VARCHAR(12),
+    maintenance_cost_usd NUMERIC(14,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_equipment_status PRIMARY KEY (equipment_status_sk)
+);
+
+-- FACT-008 Fact_Quality_Inspection: One inspection of one LOT (one defect per row when defects are found)
+CREATE TABLE IF NOT EXISTS olap.fact_quality_inspection (
+    quality_inspection_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    lot_key BIGINT,
+    module_key BIGINT,
+    crop_key BIGINT,
+    variety_key BIGINT,
+    quality_standard_key BIGINT,
+    grade_key BIGINT,
+    defect_type_key BIGINT,
+    inspector_key BIGINT,
+    sample_count INTEGER,
+    sample_weight_g NUMERIC(10,2),
+    defect_count INTEGER,
+    defect_rate_pct NUMERIC(5,2),
+    is_marketable BOOLEAN,
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_quality_inspection PRIMARY KEY (quality_inspection_sk)
+);
+
+-- FACT-009 Fact_Harvest: One harvest unit (8, 3, 2 or 1 crates of one shaft at one harvest step)
+CREATE TABLE IF NOT EXISTS olap.fact_harvest (
+    harvest_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    harvest_start_ts TIMESTAMPTZ,
+    harvest_end_ts TIMESTAMPTZ,
+    location_key BIGINT,
+    lot_key BIGINT,
+    module_key BIGINT,
+    position_key BIGINT,
+    harvest_unit_id VARCHAR(40),
+    operating_rule_key BIGINT,
+    crop_key BIGINT,
+    variety_key BIGINT,
+    harvest_method_key BIGINT,
+    product_key BIGINT,
+    harvest_configuration_key BIGINT,
+    harvest_spec_key BIGINT,
+    tiers_harvested INTEGER,
+    crates_harvested INTEGER,
+    net_weight_kg NUMERIC(12,3),
+    yield_per_crate_kg NUMERIC(8,3),
+    labour_min NUMERIC(8,1),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_harvest PRIMARY KEY (harvest_sk)
+);
+
+-- FACT-010 Fact_Processing: One processing run
+CREATE TABLE IF NOT EXISTS olap.fact_processing (
+    processing_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    processing_run_id VARCHAR(30) NOT NULL,
+    location_key BIGINT,
+    processing_op_key BIGINT,
+    packaging_key BIGINT,
+    product_key BIGINT,
+    input_lot_key BIGINT,
+    output_product_lot_id VARCHAR(25),
+    input_weight_kg NUMERIC(12,3),
+    output_weight_kg NUMERIC(12,3),
+    waste_kg NUMERIC(12,3),
+    boxes_packed INTEGER,
+    processing_yield_pct NUMERIC(5,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_processing PRIMARY KEY (processing_sk)
+);
+
+-- FACT-011 Fact_Inventory: One stock movement, or one daily snapshot, per warehouse and product LOT
+CREATE TABLE IF NOT EXISTS olap.fact_inventory (
+    inventory_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    warehouse_key BIGINT,
+    legal_entity_key BIGINT,
+    product_key BIGINT,
+    lot_key BIGINT,
+    product_lot_id VARCHAR(25),
+    movement_type VARCHAR(10),
+    quantity_boxes INTEGER,
+    quantity_kg NUMERIC(12,3),
+    storage_days INTEGER,
+    storage_temp_c NUMERIC(5,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_inventory PRIMARY KEY (inventory_sk)
+);
+
+-- FACT-012 Fact_Logistics: One shipment line
+CREATE TABLE IF NOT EXISTS olap.fact_logistics (
+    logistics_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    shipment_id VARCHAR(30) NOT NULL,
+    line_no INTEGER,
+    from_warehouse_key BIGINT,
+    to_site_key BIGINT,
+    customer_key BIGINT,
+    vehicle_key BIGINT,
+    delivery_line_key BIGINT,
+    distribution_channel_key BIGINT,
+    product_key BIGINT,
+    lot_key BIGINT,
+    dispatch_ts TIMESTAMPTZ,
+    arrival_ts TIMESTAMPTZ,
+    boxes INTEGER,
+    weight_kg NUMERIC(12,3),
+    transit_min NUMERIC(8,1),
+    cargo_temp_avg_c NUMERIC(5,2),
+    cargo_temp_max_c NUMERIC(5,2),
+    freight_cost_usd NUMERIC(14,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_logistics PRIMARY KEY (logistics_sk)
+);
+
+-- FACT-013 Fact_Order: One order line
+CREATE TABLE IF NOT EXISTS olap.fact_order (
+    order_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    order_ts TIMESTAMPTZ,
+    order_id VARCHAR(30) NOT NULL,
+    line_no INTEGER,
+    customer_key BIGINT,
+    product_key BIGINT,
+    sales_channel_key BIGINT,
+    market_key BIGINT,
+    order_type_key BIGINT,
+    requested_delivery_date DATE,
+    ordered_qty NUMERIC(12,3),
+    unit VARCHAR(8),
+    order_status VARCHAR(12),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_order PRIMARY KEY (order_sk)
+);
+
+-- FACT-014 Fact_Sales: One sales line
+CREATE TABLE IF NOT EXISTS olap.fact_sales (
+    sales_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    sales_doc_id VARCHAR(30) NOT NULL,
+    line_no INTEGER,
+    legal_entity_key BIGINT,
+    customer_key BIGINT,
+    store_key BIGINT,
+    product_key BIGINT,
+    sales_channel_key BIGINT,
+    location_key BIGINT,
+    lot_key BIGINT,
+    price_key BIGINT,
+    quantity NUMERIC(12,3),
+    unit_price_local NUMERIC(14,2),
+    currency_code CHAR(3),
+    sales_amount_local NUMERIC(16,2),
+    fx_rate_to_usd NUMERIC(14,6),
+    sales_amount_usd NUMERIC(16,2),
+    returned_qty NUMERIC(12,3),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_sales PRIMARY KEY (sales_sk)
+);
+
+-- FACT-015 Fact_Cost: One cost entry per entity, cost category and period
+CREATE TABLE IF NOT EXISTS olap.fact_cost (
+    cost_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    cost_entry_id VARCHAR(30) NOT NULL,
+    legal_entity_key BIGINT,
+    location_key BIGINT,
+    module_key BIGINT,
+    lot_key BIGINT,
+    cost_category_key BIGINT,
+    amount_local NUMERIC(16,2),
+    currency_code CHAR(3),
+    amount_usd NUMERIC(16,2),
+    allocation_basis VARCHAR(30),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_cost PRIMARY KEY (cost_sk)
+);
+
+-- FACT-016 Fact_Market_Demand: One actual demand figure per market, product and period
+CREATE TABLE IF NOT EXISTS olap.fact_market_demand (
+    market_demand_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    market_key BIGINT,
+    customer_key BIGINT,
+    product_key BIGINT,
+    sales_channel_key BIGINT,
+    actual_demand_qty NUMERIC(14,3),
+    lost_sales_qty NUMERIC(14,3),
+    unit VARCHAR(8),
+    data_source VARCHAR(30),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_market_demand PRIMARY KEY (market_demand_sk)
+);
+
+-- FACT-017 Fact_AI_Prediction: One prediction per model run and target
+CREATE TABLE IF NOT EXISTS olap.fact_ai_prediction (
+    ai_prediction_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    run_key BIGINT,
+    model_key BIGINT,
+    prediction_type_key BIGINT,
+    confidence_band_key BIGINT,
+    location_key BIGINT,
+    module_key BIGINT,
+    lot_key BIGINT,
+    variety_key BIGINT,
+    product_key BIGINT,
+    market_key BIGINT,
+    predicted_value NUMERIC(14,4),
+    lower_bound NUMERIC(14,4),
+    upper_bound NUMERIC(14,4),
+    horizon_days INTEGER,
+    feature_snapshot_id VARCHAR(40),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_ai_prediction PRIMARY KEY (ai_prediction_sk)
+);
+
+-- FACT-018 Fact_AI_Decision: One decision and its execution status
+CREATE TABLE IF NOT EXISTS olap.fact_ai_decision (
+    ai_decision_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    decision_ts TIMESTAMPTZ,
+    decision_id VARCHAR(30) NOT NULL,
+    run_key BIGINT,
+    model_key BIGINT,
+    decision_type_key BIGINT,
+    optimization_target_key BIGINT,
+    location_key BIGINT,
+    module_key BIGINT,
+    position_key BIGINT,
+    based_on_prediction_id BIGINT,
+    decision_value NUMERIC(14,4),
+    decision_payload JSONB,
+    approval_status VARCHAR(12),
+    approved_by_key BIGINT,
+    execution_ref VARCHAR(30),
+    expected_benefit_usd NUMERIC(14,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_ai_decision PRIMARY KEY (ai_decision_sk)
+);
+
+-- FACT-019 Fact_Inter_Hub_Transfer: One transfer line per variety between two hubs
+CREATE TABLE IF NOT EXISTS olap.fact_inter_hub_transfer (
+    inter_hub_transfer_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    transfer_id VARCHAR(30) NOT NULL,
+    from_location_key BIGINT,
+    to_location_key BIGINT,
+    hub_relationship_key BIGINT,
+    axis_key BIGINT,
+    variety_key BIGINT,
+    product_key BIGINT,
+    lot_key BIGINT,
+    vehicle_key BIGINT,
+    transfer_reason VARCHAR(12),
+    decision_id BIGINT,
+    planned_boxes INTEGER,
+    shipped_boxes INTEGER,
+    received_boxes INTEGER,
+    shipped_kg NUMERIC(12,3),
+    dispatch_ts TIMESTAMPTZ,
+    receipt_ts TIMESTAMPTZ,
+    transfer_cost_usd NUMERIC(14,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_inter_hub_transfer PRIMARY KEY (inter_hub_transfer_sk)
+);
+
+-- FACT-020 Fact_Intercompany_Transaction: One invoice line between two legal entities
+CREATE TABLE IF NOT EXISTS olap.fact_intercompany_transaction (
+    intercompany_transaction_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    invoice_id VARCHAR(30) NOT NULL,
+    line_no INTEGER,
+    transaction_type_key BIGINT,
+    seller_entity_key BIGINT,
+    buyer_entity_key BIGINT,
+    from_site_key BIGINT,
+    to_site_key BIGINT,
+    product_key BIGINT,
+    lot_key BIGINT,
+    price_key BIGINT,
+    quantity_boxes INTEGER,
+    quantity_kg NUMERIC(12,3),
+    unit_price_local NUMERIC(14,2),
+    currency_code CHAR(3),
+    amount_local NUMERIC(16,2),
+    amount_usd NUMERIC(16,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_intercompany_transaction PRIMARY KEY (intercompany_transaction_sk)
+);
+
+-- FACT-021 Fact_Cross_Axis_Material_Transfer: One bulk transfer line of a regional material
+CREATE TABLE IF NOT EXISTS olap.fact_cross_axis_material_transfer (
+    cross_axis_material_transfer_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    transfer_id VARCHAR(30) NOT NULL,
+    from_axis_key BIGINT,
+    to_axis_key BIGINT,
+    origin_location_key BIGINT,
+    receiving_location_key BIGINT,
+    regional_material_key BIGINT,
+    supplier_key BIGINT,
+    vehicle_key BIGINT,
+    quantity NUMERIC(14,3),
+    unit VARCHAR(8),
+    onward_split_count INTEGER,
+    transfer_cost_usd NUMERIC(14,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_cross_axis_material_transfer PRIMARY KEY (cross_axis_material_transfer_sk)
+);
+
+-- FACT-022 Fact_Hub_Capacity: One snapshot per hub, module and day
+CREATE TABLE IF NOT EXISTS olap.fact_hub_capacity (
+    hub_capacity_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    location_key BIGINT,
+    hub_grade_key BIGINT,
+    module_key BIGINT,
+    service_area_key BIGINT,
+    operating_profile_key BIGINT,
+    installed_rows INTEGER,
+    active_rows INTEGER,
+    active_shafts INTEGER,
+    planned_output_kg NUMERIC(12,3),
+    actual_output_kg NUMERIC(12,3),
+    row_utilization_pct NUMERIC(5,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_hub_capacity PRIMARY KEY (hub_capacity_sk)
+);
+
+-- Monthly partitions for olap.fact_environment. Create next month's partition ahead of time (pg_partman or a scheduled job).
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_01 PARTITION OF olap.fact_environment FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_default PARTITION OF olap.fact_environment DEFAULT;
+
+-- Monthly partitions for olap.fact_control_event. Create next month's partition ahead of time (pg_partman or a scheduled job).
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_01 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_default PARTITION OF olap.fact_control_event DEFAULT;
+
+COMMENT ON TABLE olap.fact_production_plan IS 'FACT-001. Grain: One plan line per module, variety, plan date and plan version';
+COMMENT ON COLUMN olap.fact_production_plan.production_plan_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_production_plan.date_key IS 'Planned production date';
+COMMENT ON COLUMN olap.fact_production_plan.plan_version IS 'Plan version; earlier versions are kept';
+COMMENT ON COLUMN olap.fact_production_plan.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_production_plan.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_production_plan.crop_key IS 'Crop';
+COMMENT ON COLUMN olap.fact_production_plan.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_production_plan.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_production_plan.operating_profile_key IS 'Operating profile';
+COMMENT ON COLUMN olap.fact_production_plan.shaft_configuration_key IS 'Shaft set-up planned';
+COMMENT ON COLUMN olap.fact_production_plan.planned_rows IS 'Rows allocated to the variety [unit: row]';
+COMMENT ON COLUMN olap.fact_production_plan.planned_crates IS 'Crates to sow [unit: crate]';
+COMMENT ON COLUMN olap.fact_production_plan.planned_output_kg IS 'Planned harvest weight [unit: kg]';
+COMMENT ON COLUMN olap.fact_production_plan.source_decision_id IS 'AI decision the plan came from, if any';
+COMMENT ON COLUMN olap.fact_production_plan.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_production_plan.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_production_plan.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_production_plan.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_production_plan.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_production_event IS 'FACT-002. Grain: One event on one LOT';
+COMMENT ON COLUMN olap.fact_production_event.production_event_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_production_event.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_production_event.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_production_event.lot_key IS 'Production LOT';
+COMMENT ON COLUMN olap.fact_production_event.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_production_event.position_key IS 'Position (column, row, shaft)';
+COMMENT ON COLUMN olap.fact_production_event.crop_key IS 'Crop';
+COMMENT ON COLUMN olap.fact_production_event.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_production_event.process_key IS 'Process step';
+COMMENT ON COLUMN olap.fact_production_event.operation_key IS 'Work operation';
+COMMENT ON COLUMN olap.fact_production_event.employee_key IS 'Operator';
+COMMENT ON COLUMN olap.fact_production_event.equipment_key IS 'Equipment used';
+COMMENT ON COLUMN olap.fact_production_event.harvest_unit_id IS 'Harvest unit: the 8, 3, 2 or 1 crates that move and are harvested together (shaft + date + step)';
+COMMENT ON COLUMN olap.fact_production_event.crate_barcode IS 'Crate (tray) barcode; crates move, so they are recorded here, not in a dimension';
+COMMENT ON COLUMN olap.fact_production_event.tier_no IS 'Tier the crate is on at the event';
+COMMENT ON COLUMN olap.fact_production_event.crate_count IS 'Crates handled in the event [unit: crate]';
+COMMENT ON COLUMN olap.fact_production_event.seed_input_g IS 'Seed weight put in (seed input events only) [unit: g]';
+COMMENT ON COLUMN olap.fact_production_event.production_status_key IS 'LOT status after the event';
+COMMENT ON COLUMN olap.fact_production_event.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_production_event.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_production_event.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_production_event.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_production_event.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_growth_observation IS 'FACT-003. Grain: One observation of one LOT at one time and position';
+COMMENT ON COLUMN olap.fact_growth_observation.growth_observation_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_growth_observation.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_growth_observation.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_growth_observation.lot_key IS 'Production LOT';
+COMMENT ON COLUMN olap.fact_growth_observation.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_growth_observation.position_key IS 'Position observed';
+COMMENT ON COLUMN olap.fact_growth_observation.growth_stage_key IS 'Growth stage';
+COMMENT ON COLUMN olap.fact_growth_observation.recipe_key IS 'Recipe version';
+COMMENT ON COLUMN olap.fact_growth_observation.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_growth_observation.days_after_sowing IS 'Days since sowing [unit: day]';
+COMMENT ON COLUMN olap.fact_growth_observation.canopy_height_mm IS 'Average plant height [unit: mm]';
+COMMENT ON COLUMN olap.fact_growth_observation.germination_rate_pct IS 'Share of seeds germinated [unit: %]';
+COMMENT ON COLUMN olap.fact_growth_observation.sample_fresh_weight_g IS 'Fresh weight of a standard sample [unit: g]';
+COMMENT ON COLUMN olap.fact_growth_observation.color_index IS 'Colour index from image analysis [unit: index]';
+COMMENT ON COLUMN olap.fact_growth_observation.observation_method IS 'Camera or manual';
+COMMENT ON COLUMN olap.fact_growth_observation.image_ref IS 'Link to the stored image';
+COMMENT ON COLUMN olap.fact_growth_observation.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_growth_observation.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_growth_observation.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_growth_observation.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_growth_observation.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_environment IS 'FACT-004. Grain: One sensor reading of one parameter';
+COMMENT ON COLUMN olap.fact_environment.environment_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_environment.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_environment.reading_ts IS 'Time of the reading (UTC)';
+COMMENT ON COLUMN olap.fact_environment.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_environment.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_environment.position_key IS 'Position (carries the shaft group)';
+COMMENT ON COLUMN olap.fact_environment.sensor_key IS 'Sensor';
+COMMENT ON COLUMN olap.fact_environment.parameter_key IS 'Parameter';
+COMMENT ON COLUMN olap.fact_environment.actual_value IS 'Measured value only; setpoints are never stored here [unit: by parameter]';
+COMMENT ON COLUMN olap.fact_environment.unit IS 'Unit of the value (must match the parameter standard unit)';
+COMMENT ON COLUMN olap.fact_environment.aggregation_level IS 'RAW, HOUR or DAY';
+COMMENT ON COLUMN olap.fact_environment.sample_count IS 'Readings behind an aggregate row [unit: count]';
+COMMENT ON COLUMN olap.fact_environment.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_environment.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_environment.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_environment.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_environment.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_control_event IS 'FACT-005. Grain: One control command and its result';
+COMMENT ON COLUMN olap.fact_control_event.control_event_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_control_event.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_control_event.command_ts IS 'Time the command was sent';
+COMMENT ON COLUMN olap.fact_control_event.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_control_event.position_key IS 'Shaft group controlled';
+COMMENT ON COLUMN olap.fact_control_event.parameter_key IS 'Parameter';
+COMMENT ON COLUMN olap.fact_control_event.setpoint_key IS 'Setpoint in force; the value itself stays in DIM-202';
+COMMENT ON COLUMN olap.fact_control_event.control_device_key IS 'Device';
+COMMENT ON COLUMN olap.fact_control_event.control_mode_key IS 'Auto, manual or AI';
+COMMENT ON COLUMN olap.fact_control_event.alarm_key IS 'Alarm that triggered the command, if any';
+COMMENT ON COLUMN olap.fact_control_event.decision_id IS 'AI decision behind the command, if any';
+COMMENT ON COLUMN olap.fact_control_event.command_value IS 'Value sent to the device (for example fan speed %) [unit: by device]';
+COMMENT ON COLUMN olap.fact_control_event.execution_status IS 'Executed, rejected, failed, timed out';
+COMMENT ON COLUMN olap.fact_control_event.executed_value IS 'Value the device reports it reached [unit: by device]';
+COMMENT ON COLUMN olap.fact_control_event.response_time_s IS 'Time from command to execution [unit: s]';
+COMMENT ON COLUMN olap.fact_control_event.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_control_event.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_control_event.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_control_event.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_control_event.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_resource_consumption IS 'FACT-006. Grain: One resource use per module (or LOT) per metering period';
+COMMENT ON COLUMN olap.fact_resource_consumption.resource_consumption_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_resource_consumption.date_key IS 'Day of the period';
+COMMENT ON COLUMN olap.fact_resource_consumption.period_start_ts IS 'Start of the metering period';
+COMMENT ON COLUMN olap.fact_resource_consumption.period_end_ts IS 'End of the metering period';
+COMMENT ON COLUMN olap.fact_resource_consumption.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_resource_consumption.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_resource_consumption.lot_key IS 'LOT, when use can be tied to one';
+COMMENT ON COLUMN olap.fact_resource_consumption.resource_type_key IS 'Resource';
+COMMENT ON COLUMN olap.fact_resource_consumption.energy_type_key IS 'Energy type (energy rows)';
+COMMENT ON COLUMN olap.fact_resource_consumption.material_key IS 'Material (material rows)';
+COMMENT ON COLUMN olap.fact_resource_consumption.supplier_key IS 'Supplier';
+COMMENT ON COLUMN olap.fact_resource_consumption.cost_category_key IS 'Cost category';
+COMMENT ON COLUMN olap.fact_resource_consumption.quantity IS 'Quantity used [unit: by resource]';
+COMMENT ON COLUMN olap.fact_resource_consumption.unit IS 'Unit of the quantity';
+COMMENT ON COLUMN olap.fact_resource_consumption.metering_method IS 'METERED or ALLOCATED';
+COMMENT ON COLUMN olap.fact_resource_consumption.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_resource_consumption.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_resource_consumption.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_resource_consumption.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_resource_consumption.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_equipment_status IS 'FACT-007. Grain: One status period or maintenance job of one asset';
+COMMENT ON COLUMN olap.fact_equipment_status.equipment_status_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_equipment_status.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_equipment_status.status_start_ts IS 'Status start';
+COMMENT ON COLUMN olap.fact_equipment_status.status_end_ts IS 'Status end';
+COMMENT ON COLUMN olap.fact_equipment_status.equipment_key IS 'Asset';
+COMMENT ON COLUMN olap.fact_equipment_status.facility_key IS 'Facility';
+COMMENT ON COLUMN olap.fact_equipment_status.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_equipment_status.maintenance_key IS 'Maintenance type, if a maintenance job';
+COMMENT ON COLUMN olap.fact_equipment_status.alarm_key IS 'Alarm, if any';
+COMMENT ON COLUMN olap.fact_equipment_status.status_code IS 'Running, idle, fault, maintenance';
+COMMENT ON COLUMN olap.fact_equipment_status.run_hours IS 'Operating hours in the period [unit: h]';
+COMMENT ON COLUMN olap.fact_equipment_status.downtime_min IS 'Unplanned downtime [unit: min]';
+COMMENT ON COLUMN olap.fact_equipment_status.failure_code IS 'Failure code, if any';
+COMMENT ON COLUMN olap.fact_equipment_status.maintenance_cost_usd IS 'Cost of the job [unit: USD]';
+COMMENT ON COLUMN olap.fact_equipment_status.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_equipment_status.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_equipment_status.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_equipment_status.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_equipment_status.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_quality_inspection IS 'FACT-008. Grain: One inspection of one LOT (one defect per row when defects are found)';
+COMMENT ON COLUMN olap.fact_quality_inspection.quality_inspection_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_quality_inspection.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_quality_inspection.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_quality_inspection.lot_key IS 'LOT';
+COMMENT ON COLUMN olap.fact_quality_inspection.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_quality_inspection.crop_key IS 'Crop';
+COMMENT ON COLUMN olap.fact_quality_inspection.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_quality_inspection.quality_standard_key IS 'Standard version';
+COMMENT ON COLUMN olap.fact_quality_inspection.grade_key IS 'Grade given';
+COMMENT ON COLUMN olap.fact_quality_inspection.defect_type_key IS 'Defect found, if any';
+COMMENT ON COLUMN olap.fact_quality_inspection.inspector_key IS 'Inspector';
+COMMENT ON COLUMN olap.fact_quality_inspection.sample_count IS 'Crates sampled [unit: crate]';
+COMMENT ON COLUMN olap.fact_quality_inspection.sample_weight_g IS 'Weight of the sample [unit: g]';
+COMMENT ON COLUMN olap.fact_quality_inspection.defect_count IS 'Defective units found [unit: count]';
+COMMENT ON COLUMN olap.fact_quality_inspection.defect_rate_pct IS 'Defect count over sample [unit: %]';
+COMMENT ON COLUMN olap.fact_quality_inspection.is_marketable IS 'Passed for sale';
+COMMENT ON COLUMN olap.fact_quality_inspection.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_quality_inspection.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_quality_inspection.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_quality_inspection.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_quality_inspection.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_harvest IS 'FACT-009. Grain: One harvest unit (8, 3, 2 or 1 crates of one shaft at one harvest step)';
+COMMENT ON COLUMN olap.fact_harvest.harvest_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_harvest.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_harvest.harvest_start_ts IS 'Harvest start';
+COMMENT ON COLUMN olap.fact_harvest.harvest_end_ts IS 'Harvest end';
+COMMENT ON COLUMN olap.fact_harvest.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_harvest.lot_key IS 'LOT';
+COMMENT ON COLUMN olap.fact_harvest.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_harvest.position_key IS 'Shaft harvested';
+COMMENT ON COLUMN olap.fact_harvest.harvest_unit_id IS 'Harvest unit harvested (one row per harvest unit)';
+COMMENT ON COLUMN olap.fact_harvest.operating_rule_key IS 'Operating rule in force';
+COMMENT ON COLUMN olap.fact_harvest.crop_key IS 'Crop';
+COMMENT ON COLUMN olap.fact_harvest.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_harvest.harvest_method_key IS 'Harvest method';
+COMMENT ON COLUMN olap.fact_harvest.product_key IS 'Product made';
+COMMENT ON COLUMN olap.fact_harvest.harvest_configuration_key IS 'Harvest configuration (8, 3, 2 or 1)';
+COMMENT ON COLUMN olap.fact_harvest.harvest_spec_key IS 'Harvest specification';
+COMMENT ON COLUMN olap.fact_harvest.tiers_harvested IS 'Tiers harvested in the operation [unit: tier]';
+COMMENT ON COLUMN olap.fact_harvest.crates_harvested IS 'Crates harvested [unit: crate]';
+COMMENT ON COLUMN olap.fact_harvest.net_weight_kg IS 'Harvested weight after trimming [unit: kg]';
+COMMENT ON COLUMN olap.fact_harvest.yield_per_crate_kg IS 'Net weight over crates [unit: kg]';
+COMMENT ON COLUMN olap.fact_harvest.labour_min IS 'Labour time [unit: min]';
+COMMENT ON COLUMN olap.fact_harvest.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_harvest.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_harvest.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_harvest.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_harvest.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_processing IS 'FACT-010. Grain: One processing run';
+COMMENT ON COLUMN olap.fact_processing.processing_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_processing.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_processing.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_processing.processing_run_id IS 'Processing run identifier';
+COMMENT ON COLUMN olap.fact_processing.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_processing.processing_op_key IS 'Operation';
+COMMENT ON COLUMN olap.fact_processing.packaging_key IS 'Packaging';
+COMMENT ON COLUMN olap.fact_processing.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_processing.input_lot_key IS 'Main input LOT (all inputs in LOT lineage)';
+COMMENT ON COLUMN olap.fact_processing.output_product_lot_id IS 'Product LOT created';
+COMMENT ON COLUMN olap.fact_processing.input_weight_kg IS 'Input weight [unit: kg]';
+COMMENT ON COLUMN olap.fact_processing.output_weight_kg IS 'Output weight [unit: kg]';
+COMMENT ON COLUMN olap.fact_processing.waste_kg IS 'Waste weight [unit: kg]';
+COMMENT ON COLUMN olap.fact_processing.boxes_packed IS '5 kg boxes packed [unit: box]';
+COMMENT ON COLUMN olap.fact_processing.processing_yield_pct IS 'Output over input [unit: %]';
+COMMENT ON COLUMN olap.fact_processing.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_processing.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_processing.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_processing.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_processing.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_inventory IS 'FACT-011. Grain: One stock movement, or one daily snapshot, per warehouse and product LOT';
+COMMENT ON COLUMN olap.fact_inventory.inventory_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_inventory.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_inventory.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_inventory.warehouse_key IS 'Warehouse';
+COMMENT ON COLUMN olap.fact_inventory.legal_entity_key IS 'Owner of the stock';
+COMMENT ON COLUMN olap.fact_inventory.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_inventory.lot_key IS 'Production LOT';
+COMMENT ON COLUMN olap.fact_inventory.product_lot_id IS 'Product LOT on the box barcode';
+COMMENT ON COLUMN olap.fact_inventory.movement_type IS 'RECEIPT, ISSUE, ADJUST or SNAPSHOT';
+COMMENT ON COLUMN olap.fact_inventory.quantity_boxes IS 'Boxes moved or on hand [unit: box]';
+COMMENT ON COLUMN olap.fact_inventory.quantity_kg IS 'Weight moved or on hand [unit: kg]';
+COMMENT ON COLUMN olap.fact_inventory.storage_days IS 'Days since harvest [unit: day]';
+COMMENT ON COLUMN olap.fact_inventory.storage_temp_c IS 'Store temperature at the snapshot [unit: degC]';
+COMMENT ON COLUMN olap.fact_inventory.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_inventory.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_inventory.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_inventory.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_inventory.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_logistics IS 'FACT-012. Grain: One shipment line';
+COMMENT ON COLUMN olap.fact_logistics.logistics_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_logistics.date_key IS 'Dispatch date';
+COMMENT ON COLUMN olap.fact_logistics.shipment_id IS 'Shipment identifier';
+COMMENT ON COLUMN olap.fact_logistics.line_no IS 'Line within the shipment';
+COMMENT ON COLUMN olap.fact_logistics.from_warehouse_key IS 'Warehouse shipped from';
+COMMENT ON COLUMN olap.fact_logistics.to_site_key IS 'Site delivered to';
+COMMENT ON COLUMN olap.fact_logistics.customer_key IS 'Customer, if external';
+COMMENT ON COLUMN olap.fact_logistics.vehicle_key IS 'Vehicle';
+COMMENT ON COLUMN olap.fact_logistics.delivery_line_key IS 'Delivery line';
+COMMENT ON COLUMN olap.fact_logistics.distribution_channel_key IS 'Distribution channel';
+COMMENT ON COLUMN olap.fact_logistics.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_logistics.lot_key IS 'Production LOT (from box barcode)';
+COMMENT ON COLUMN olap.fact_logistics.dispatch_ts IS 'Dispatch time';
+COMMENT ON COLUMN olap.fact_logistics.arrival_ts IS 'Arrival time';
+COMMENT ON COLUMN olap.fact_logistics.boxes IS 'Boxes shipped [unit: box]';
+COMMENT ON COLUMN olap.fact_logistics.weight_kg IS 'Weight shipped [unit: kg]';
+COMMENT ON COLUMN olap.fact_logistics.transit_min IS 'Arrival minus dispatch [unit: min]';
+COMMENT ON COLUMN olap.fact_logistics.cargo_temp_avg_c IS 'Average cargo temperature [unit: degC]';
+COMMENT ON COLUMN olap.fact_logistics.cargo_temp_max_c IS 'Highest cargo temperature [unit: degC]';
+COMMENT ON COLUMN olap.fact_logistics.freight_cost_usd IS 'Freight cost allocated to the line [unit: USD]';
+COMMENT ON COLUMN olap.fact_logistics.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_logistics.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_logistics.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_logistics.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_logistics.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_order IS 'FACT-013. Grain: One order line';
+COMMENT ON COLUMN olap.fact_order.order_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_order.date_key IS 'Order date';
+COMMENT ON COLUMN olap.fact_order.order_ts IS 'Order time';
+COMMENT ON COLUMN olap.fact_order.order_id IS 'Order identifier';
+COMMENT ON COLUMN olap.fact_order.line_no IS 'Line number';
+COMMENT ON COLUMN olap.fact_order.customer_key IS 'Customer';
+COMMENT ON COLUMN olap.fact_order.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_order.sales_channel_key IS 'Sales channel';
+COMMENT ON COLUMN olap.fact_order.market_key IS 'Market';
+COMMENT ON COLUMN olap.fact_order.order_type_key IS 'Order type';
+COMMENT ON COLUMN olap.fact_order.requested_delivery_date IS 'Requested delivery date';
+COMMENT ON COLUMN olap.fact_order.ordered_qty IS 'Quantity ordered [unit: by unit]';
+COMMENT ON COLUMN olap.fact_order.unit IS 'Order unit';
+COMMENT ON COLUMN olap.fact_order.order_status IS 'Open, confirmed, delivered, cancelled';
+COMMENT ON COLUMN olap.fact_order.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_order.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_order.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_order.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_order.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_sales IS 'FACT-014. Grain: One sales line';
+COMMENT ON COLUMN olap.fact_sales.sales_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_sales.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_sales.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_sales.sales_doc_id IS 'Receipt or invoice number';
+COMMENT ON COLUMN olap.fact_sales.line_no IS 'Line number';
+COMMENT ON COLUMN olap.fact_sales.legal_entity_key IS 'Selling entity';
+COMMENT ON COLUMN olap.fact_sales.customer_key IS 'Customer';
+COMMENT ON COLUMN olap.fact_sales.store_key IS 'Store, if store sale';
+COMMENT ON COLUMN olap.fact_sales.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_sales.sales_channel_key IS 'Sales channel';
+COMMENT ON COLUMN olap.fact_sales.location_key IS 'Hub that supplied the product';
+COMMENT ON COLUMN olap.fact_sales.lot_key IS 'Production LOT (traced through the box barcode)';
+COMMENT ON COLUMN olap.fact_sales.price_key IS 'Price list entry used';
+COMMENT ON COLUMN olap.fact_sales.quantity IS 'Quantity sold [unit: by unit]';
+COMMENT ON COLUMN olap.fact_sales.unit_price_local IS 'Unit price charged [unit: local currency]';
+COMMENT ON COLUMN olap.fact_sales.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_sales.sales_amount_local IS 'Net sales amount [unit: local currency]';
+COMMENT ON COLUMN olap.fact_sales.fx_rate_to_usd IS 'Exchange rate used [unit: rate]';
+COMMENT ON COLUMN olap.fact_sales.sales_amount_usd IS 'Net sales in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_sales.returned_qty IS 'Quantity returned by the customer [unit: by unit]';
+COMMENT ON COLUMN olap.fact_sales.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_sales.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_sales.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_sales.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_sales.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_cost IS 'FACT-015. Grain: One cost entry per entity, cost category and period';
+COMMENT ON COLUMN olap.fact_cost.cost_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_cost.date_key IS 'Last day of the period';
+COMMENT ON COLUMN olap.fact_cost.cost_entry_id IS 'Cost entry identifier';
+COMMENT ON COLUMN olap.fact_cost.legal_entity_key IS 'Entity';
+COMMENT ON COLUMN olap.fact_cost.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_cost.module_key IS 'Module, if allocated';
+COMMENT ON COLUMN olap.fact_cost.lot_key IS 'LOT, if allocated';
+COMMENT ON COLUMN olap.fact_cost.cost_category_key IS 'Cost category';
+COMMENT ON COLUMN olap.fact_cost.amount_local IS 'Cost amount [unit: local currency]';
+COMMENT ON COLUMN olap.fact_cost.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_cost.amount_usd IS 'Cost amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_cost.allocation_basis IS 'Direct, by crate, by kWh, by labour hour';
+COMMENT ON COLUMN olap.fact_cost.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_cost.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_cost.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_cost.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_cost.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_market_demand IS 'FACT-016. Grain: One actual demand figure per market, product and period';
+COMMENT ON COLUMN olap.fact_market_demand.market_demand_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_market_demand.date_key IS 'Last day of the period';
+COMMENT ON COLUMN olap.fact_market_demand.market_key IS 'Market';
+COMMENT ON COLUMN olap.fact_market_demand.customer_key IS 'Customer, if customer level';
+COMMENT ON COLUMN olap.fact_market_demand.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_market_demand.sales_channel_key IS 'Sales channel';
+COMMENT ON COLUMN olap.fact_market_demand.actual_demand_qty IS 'Demand that occurred (orders plus measured lost sales); forecasts go to FACT-017 [unit: by unit]';
+COMMENT ON COLUMN olap.fact_market_demand.lost_sales_qty IS 'Demand not served (stock-outs) [unit: by unit]';
+COMMENT ON COLUMN olap.fact_market_demand.unit IS 'Unit';
+COMMENT ON COLUMN olap.fact_market_demand.data_source IS 'Orders, POS, market survey';
+COMMENT ON COLUMN olap.fact_market_demand.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_market_demand.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_market_demand.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_market_demand.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_market_demand.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_ai_prediction IS 'FACT-017. Grain: One prediction per model run and target';
+COMMENT ON COLUMN olap.fact_ai_prediction.ai_prediction_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_ai_prediction.date_key IS 'Date the prediction is for';
+COMMENT ON COLUMN olap.fact_ai_prediction.run_key IS 'Model run';
+COMMENT ON COLUMN olap.fact_ai_prediction.model_key IS 'Model version';
+COMMENT ON COLUMN olap.fact_ai_prediction.prediction_type_key IS 'Prediction type';
+COMMENT ON COLUMN olap.fact_ai_prediction.confidence_band_key IS 'Confidence band';
+COMMENT ON COLUMN olap.fact_ai_prediction.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_ai_prediction.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_ai_prediction.lot_key IS 'LOT';
+COMMENT ON COLUMN olap.fact_ai_prediction.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_ai_prediction.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_ai_prediction.market_key IS 'Market';
+COMMENT ON COLUMN olap.fact_ai_prediction.predicted_value IS 'Predicted value; never written back into measured fields [unit: by target]';
+COMMENT ON COLUMN olap.fact_ai_prediction.lower_bound IS 'Lower bound of the interval [unit: by target]';
+COMMENT ON COLUMN olap.fact_ai_prediction.upper_bound IS 'Upper bound of the interval [unit: by target]';
+COMMENT ON COLUMN olap.fact_ai_prediction.horizon_days IS 'Days between run and target date [unit: day]';
+COMMENT ON COLUMN olap.fact_ai_prediction.feature_snapshot_id IS 'Frozen inputs used, for audit and retraining';
+COMMENT ON COLUMN olap.fact_ai_prediction.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_ai_prediction.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_ai_prediction.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_ai_prediction.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_ai_prediction.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_ai_decision IS 'FACT-018. Grain: One decision and its execution status';
+COMMENT ON COLUMN olap.fact_ai_decision.ai_decision_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_ai_decision.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_ai_decision.decision_ts IS 'Decision time';
+COMMENT ON COLUMN olap.fact_ai_decision.decision_id IS 'Decision identifier';
+COMMENT ON COLUMN olap.fact_ai_decision.run_key IS 'Model run';
+COMMENT ON COLUMN olap.fact_ai_decision.model_key IS 'Model version';
+COMMENT ON COLUMN olap.fact_ai_decision.decision_type_key IS 'Decision type';
+COMMENT ON COLUMN olap.fact_ai_decision.optimization_target_key IS 'Optimization target';
+COMMENT ON COLUMN olap.fact_ai_decision.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_ai_decision.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_ai_decision.position_key IS 'Shaft group, if any';
+COMMENT ON COLUMN olap.fact_ai_decision.based_on_prediction_id IS 'Prediction the decision used';
+COMMENT ON COLUMN olap.fact_ai_decision.decision_value IS 'Decided quantity or value (for example rows to allocate) [unit: by decision]';
+COMMENT ON COLUMN olap.fact_ai_decision.decision_payload IS 'Full decision detail';
+COMMENT ON COLUMN olap.fact_ai_decision.approval_status IS 'Auto-approved, approved, rejected, pending';
+COMMENT ON COLUMN olap.fact_ai_decision.approved_by_key IS 'Person who approved';
+COMMENT ON COLUMN olap.fact_ai_decision.execution_ref IS 'ID of the plan line, control event or transfer that executed it';
+COMMENT ON COLUMN olap.fact_ai_decision.expected_benefit_usd IS 'Benefit the model expected [unit: USD]';
+COMMENT ON COLUMN olap.fact_ai_decision.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_ai_decision.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_ai_decision.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_ai_decision.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_ai_decision.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_inter_hub_transfer IS 'FACT-019. Grain: One transfer line per variety between two hubs';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.inter_hub_transfer_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.date_key IS 'Dispatch date';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.transfer_id IS 'Transfer identifier';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.from_location_key IS 'Sending hub';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.to_location_key IS 'Receiving hub';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.hub_relationship_key IS 'Complement relationship used';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.axis_key IS 'Axis';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.lot_key IS 'Production LOT';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.vehicle_key IS 'Vehicle';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.transfer_reason IS 'Shortage, surplus, backup production';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.decision_id IS 'AI decision behind the transfer, if any';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.planned_boxes IS 'Boxes planned [unit: box]';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.shipped_boxes IS 'Boxes shipped [unit: box]';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.received_boxes IS 'Boxes received [unit: box]';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.shipped_kg IS 'Weight shipped [unit: kg]';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.dispatch_ts IS 'Dispatch time';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.receipt_ts IS 'Receipt time';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.transfer_cost_usd IS 'Transport cost [unit: USD]';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_intercompany_transaction IS 'FACT-020. Grain: One invoice line between two legal entities';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.intercompany_transaction_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.date_key IS 'Invoice date';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.invoice_id IS 'Invoice identifier';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.line_no IS 'Line number';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.transaction_type_key IS 'Produce sale or feed-use sale';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.seller_entity_key IS 'Seller';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.buyer_entity_key IS 'Buyer';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.from_site_key IS 'Site handed over from';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.to_site_key IS 'Site handed over to';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.lot_key IS 'Production LOT';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.price_key IS 'Price entry';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.quantity_boxes IS 'Boxes [unit: box]';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.quantity_kg IS 'Weight [unit: kg]';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.unit_price_local IS 'Unit price [unit: local currency]';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.amount_local IS 'Line amount [unit: local currency]';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.amount_usd IS 'Line amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_cross_axis_material_transfer IS 'FACT-021. Grain: One bulk transfer line of a regional material';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.cross_axis_material_transfer_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.date_key IS 'Dispatch date';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.transfer_id IS 'Transfer identifier';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.from_axis_key IS 'Sending axis';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.to_axis_key IS 'Receiving axis';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.origin_location_key IS 'Origin hub';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.receiving_location_key IS 'Receiving hub';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.regional_material_key IS 'Regional material';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.supplier_key IS 'Supplier';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.vehicle_key IS 'Vehicle';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.quantity IS 'Quantity moved [unit: by material]';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.unit IS 'Unit';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.onward_split_count IS 'Hubs it is split to along the receiving axis [unit: hub]';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.transfer_cost_usd IS 'Transport cost [unit: USD]';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_hub_capacity IS 'FACT-022. Grain: One snapshot per hub, module and day';
+COMMENT ON COLUMN olap.fact_hub_capacity.hub_capacity_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_hub_capacity.date_key IS 'Snapshot date';
+COMMENT ON COLUMN olap.fact_hub_capacity.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_hub_capacity.hub_grade_key IS 'Grade at the date';
+COMMENT ON COLUMN olap.fact_hub_capacity.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_hub_capacity.service_area_key IS 'Service area';
+COMMENT ON COLUMN olap.fact_hub_capacity.operating_profile_key IS 'Operating profile, one row per profile in use';
+COMMENT ON COLUMN olap.fact_hub_capacity.installed_rows IS 'Rows installed [unit: row]';
+COMMENT ON COLUMN olap.fact_hub_capacity.active_rows IS 'Rows in production [unit: row]';
+COMMENT ON COLUMN olap.fact_hub_capacity.active_shafts IS 'Shafts in production [unit: shaft]';
+COMMENT ON COLUMN olap.fact_hub_capacity.planned_output_kg IS 'Planned output for the day [unit: kg]';
+COMMENT ON COLUMN olap.fact_hub_capacity.actual_output_kg IS 'Harvested output for the day (sum of FACT-009) [unit: kg]';
+COMMENT ON COLUMN olap.fact_hub_capacity.row_utilization_pct IS 'Active over installed rows [unit: %]';
+COMMENT ON COLUMN olap.fact_hub_capacity.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_hub_capacity.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_hub_capacity.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_hub_capacity.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_hub_capacity.loaded_at IS 'Load time into the warehouse (UTC)';

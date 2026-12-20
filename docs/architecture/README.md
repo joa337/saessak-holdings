@@ -1,0 +1,48 @@
+# Saessak Data Platform Architecture
+
+Architecture of the data platform that links production to sales across every Saessak hub, first in Korea and then in other countries, with the data owned by Saessak Holdings Ltd (UK).
+
+**Status:** draft for review, version 0.1 (2026-12-20). Hub codes, service areas and names marked as proposals in the data model are not final.
+
+## In one page
+
+* **Three layers.** Each hub runs on its own edge server and keeps working offline. Each country's operating company runs a national platform on AWS in its own country (Korea: Saessak Holdings Korea, Seoul). Saessak Holdings Ltd runs the global layer in London.
+* **All Korean hub data in one place.** Production, environment, quality, harvest, inventory, logistics, orders, sales and cost from all 9 hubs, the logistics centers and the stores load into one national warehouse built from the OLAP field dictionary (68 dimensions, 22 facts).
+* **The UK owns the data.** The UK company owns the AWS organization; every country account carries read and export roles for the holding company that country administrators cannot remove; every country's full detail is replicated daily to the global lake; an intercompany data licence states the ownership.
+* **Production linked to sales.** Each night demand is forecast, an optimiser proposes what each hub should sow and which hubs should cover each other, a director approves, and the plan goes to the hubs. Box barcodes trace every sale back to its LOT.
+* **AI through APIs.** Prediction and optimisation models are clients of the National Platform API: they read frozen training data, write predictions and propose decisions. People approve; hubs report what they did. No conversational AI, no token cost.
+* **Repeatable.** A new country is the same templates with a new region, currency and hub network.
+
+## Documents
+
+| No. | Document | Covers |
+|---|---|---|
+| 01 | [Overview](01-overview.md) | Purpose, responsibilities, three layers, principles |
+| 02 | [Data sovereignty and AWS accounts](02-data-sovereignty-and-accounts.md) | Organization structure, guardrails, how the UK reads everything, data licence |
+| 03 | [Network](03-network.md) | Hub to AWS links, hub VLANs, edge server, IP plan |
+| 04 | [OLAP data model](04-olap-data-model.md) | Identifiers, dimensions, facts, star schema, analysis scenarios (moved from the earlier Claude Doc) |
+| 05 | [Database design](05-database-design.md) | Stores by layer, warehouse schemas, loading, backup |
+| 06 | [Process flows](06-process-flows.md) | Daily cycle, demand to sowing, seed to customer, transfers, environment, offline, AI lifecycle, standards |
+| 07 | [API integration](07-api-integration.md) | National and Global APIs, contract rules, AI integration, push channel, authentication |
+| 08 | [Access control](08-access-control.md) | Roles, machine identities, permission matrix, enforcement |
+| 09 | [Country roll-out](09-country-rollout.md) | Steps to add a country, global identifiers |
+| 10 | [Cost and build plan](10-cost-and-roadmap.md) | Monthly AWS cost range in USD, hub hardware, phases |
+
+## Implementation files
+
+| Folder | Content |
+|---|---|
+| [`design/dictionary/`](../../design/dictionary/) | OLAP field dictionary workbook (source of truth for the schema) |
+| [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, edge database, global lake (Athena/Iceberg) tables and views |
+| [`design/api/`](../../design/api/) | OpenAPI 3.1 specs: National Platform API, Global Platform API |
+| [`design/iam/`](../../design/iam/) | SCPs, IAM role and permission-set policies, KMS and bucket policies, CloudFormation StackSet for the holdings roles |
+
+## Open decisions
+
+| Decision | Options | Proposed |
+|---|---|---|
+| Global region | London (`eu-west-2`) or another | London, next to the holding company |
+| Hub link at the start | Virtual Private Gateway per VPC, or Transit Gateway from day one | VGW for the pilot, Transit Gateway from the third hub |
+| Approval rules | Which AI decisions can be auto-approved within limits | All manual until models have three months of real accuracy |
+| Edge hardware vendor | | To choose at the Gongju pilot |
+| Domain names | `*.platform.saessak.example` are placeholders | |

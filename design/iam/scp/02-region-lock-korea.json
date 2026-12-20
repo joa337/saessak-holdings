@@ -1,0 +1,48 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "KeepKoreaWorkloadsInSeoul",
+      "Effect": "Deny",
+      "NotAction": [
+        "iam:*",
+        "organizations:*",
+        "sts:*",
+        "support:*",
+        "budgets:*",
+        "ce:*",
+        "cur:*",
+        "account:*",
+        "health:*",
+        "route53:*",
+        "route53domains:*",
+        "cloudfront:*",
+        "waf:*",
+        "wafv2:*",
+        "shield:*",
+        "acm:*",
+        "kms:*",
+        "s3:GetBucketLocation",
+        "s3:ListAllMyBuckets",
+        "sso:*",
+        "identitystore:*",
+        "trustedadvisor:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:RequestedRegion": [
+            "ap-northeast-2"
+          ]
+        },
+        "ArnNotLike": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::*:role/SaessakOrgAdmin",
+            "arn:aws:iam::*:role/SaessakGlobalDataReader",
+            "arn:aws:iam::*:role/SaessakGlobalExport"
+          ]
+        }
+      }
+    }
+  ]
+}
