@@ -79,7 +79,7 @@ def load_master(folder):
 
 
 class Sim:
-    def __init__(self, master_dir, scenario='SCN-000', start='2027-01-01', days=90, seed=1, run_id=None, ai=False, events=False):
+    def __init__(self, master_dir, scenario='SCN-000', start='2027-01-01', days=90, seed=1, run_id=None, ai=False, events=False, staged=False):
         self.master_dir = master_dir
         self.M = load_master(master_dir)
         self.sc_id = scenario
@@ -91,7 +91,8 @@ class Sim:
         self.rng_dem = np.random.default_rng(seed + 7919)   # demand has its own stream so rules and AI runs face the same orders
         self.ai = ai
         self.random_events = events
-        self.run_id = run_id or f'SIM-{self.start:%Y%m%d}-{scenario}{"-AI" if ai else ""}{"-EV" if events else ""}-S{seed}'
+        self.staged = staged
+        self.run_id = run_id or f'SIM-{self.start:%Y%m%d}-{scenario}{"-AI" if ai else ""}{"-EV" if events else ""}{"-ST" if staged else ""}-S{seed}'
         self.model_runs = []
         self.T = {tid: Table(tid) for tid in SCHEMA['fact_columns']}
         self.lots = []          # DIM-008 rows
@@ -238,11 +239,28 @@ class Sim:
             for v in allv:
                 if not any(v in self.cust_prod[c['key']] for c in cl):
                     self.cust_prod[cl[self.rng.integers(len(cl))]['key']][v] = 1.0
+        if self.staged:
+            self._stage_hubs()
         # prices
         pr = M['DIM-409']
         self.price = {}
         for _, r in pr.iterrows():
             self.price[(int(r.product_key), r.price_type)] = (float(r.unit_price_local), int(r.iloc[0]))
+
+    def _stage_hubs(self):
+        """Staged opening: only hubs open in this calendar year run. Demand per area keeps its full-network base
+        (population share of 85% of all-hub capacity) and is scaled by the ramp-up of the area's hub."""
+        y = self.start.year
+        op = [h for h in self.hubs if P.OPENING_YEAR.get(h, 0) <= y]
+        self.new_hubs = {h for h in op if P.OPENING_YEAR.get(h) == y}
+        self.sa_new = {self.hub_sa[h] for h in self.new_hubs}
+        self.area_ramp = {self.hub_sa[h]: P.RAMP_UP[min(y - P.OPENING_YEAR[h], len(P.RAMP_UP) - 1)] for h in op}
+        self.hubs = op
+        self.hub_sa = {h: self.hub_sa[h] for h in op}
+        self.modules = [m for m in self.modules if m['hub'] in op]
+        self.partner = {a: b for a, b in self.partner.items() if a in op and b in op}
+        self.hub_cap = defaultdict(float, {k_: v_ for k_, v_ in self.hub_cap.items() if k_[0] in op})
+        self.producers = defaultdict(list, {p: [h for h in hs if h in op] for p, hs in self.producers.items()})
 
     # ------------------------------------------------------------- helpers
     def date(self, t):
@@ -264,7 +282,14 @@ class Sim:
         return x * (e['size'] if e else 1.0)
 
     def exp_demand(self, sa_id, v, t):
-        return self.base[(sa_id, v)] * P.WEEKDAY_FACTOR[self.date(t).weekday()]
+        b = self.base[(sa_id, v)] * P.WEEKDAY_FACTOR[self.date(t).weekday()]
+        if self.staged:
+            if not self.producers[self.var[v]['profile']]:
+                return 0.0           # no open hub grows this profile yet
+            if sa_id in self.sa_new and t < self.var[v]['cycle']:
+                return 0.0           # a new hub sells from its first harvest
+            b *= self.area_ramp.get(sa_id, 0.0)
+        return b
 
     def hub_plan_kg(self, h, v, t):
         """Demand a hub plans for: own area (if it grows the profile) plus a capacity share of areas that cannot."""
@@ -374,6 +399,8 @@ class Sim:
         return self._exec[kk]
 
     def fc(self, sa_id, v, to):
+        if (sa_id, v) not in self.fcst.level:     # no sales history yet (new hub): start from the sales plan
+            return self.exp_demand(sa_id, v, to), P.DEMAND_CV
         return self.fcst.forecast((sa_id, v), self.date(to).weekday())
 
     def hub_fc(self, h, v, to):
@@ -495,6 +522,8 @@ class Sim:
             # ---------------- plan and sow (FACT-001, FACT-002 SOW, DIM-008) ----------------
             for mi, m in enumerate(self.modules):
                 h = m['hub']; c = m['cycle']; tph = m['tph']
+                if self.staged and to < 0 and h in self.new_hubs:
+                    continue         # a hub opening this year starts empty on 1 January
                 cap = 1.0
                 rc = self.sc.get('row_cap', {})
                 if h in rc and m['cls'] == 'SS' and self.sc_on(to):
@@ -761,7 +790,7 @@ class Sim:
                 for v, vd in self.var.items():
                     mean = self.exp_demand(sa_id, v, to) * self.demand_factor(sa_id, to)
                     dem_kg = mean * math.exp(self.rng_dem.normal(-P.DEMAND_CV ** 2 / 2, P.DEMAND_CV))
-                    if self.ai:
+                    if self.ai and mean > 0:   # no learning from days before an area starts selling
                         self.fcst.update((sa_id, v), self.date(to).weekday(), dem_kg)
                     buyers = [c for c in cl if v in self.cust_prod[c['key']]]
                     wts = np.array([self.cust_prod[c['key']][v] for c in buyers]); wts = wts / wts.sum()
@@ -923,6 +952,8 @@ class Sim:
                         o = inv_l[int(r.origin_location_key)]
                         other = 'AX-E' if self.hub_axis[o] == 'AX-W' else 'AX-W'
                         recv = [x for x in self.hubs if self.hub_axis[x] == other]
+                        if o not in self.hubs or not recv:
+                            continue     # staged opening: both axes need an open hub
                         T['FACT-021'].add(date_key=dk, transfer_id=f'XAX-{dk}-{r.regional_material_code[3:]}', from_axis_key=k['DIM-601'][self.hub_axis[o]],
                                           to_axis_key=k['DIM-601'][other], origin_location_key=k['DIM-002'][o], receiving_location_key=k['DIM-002'][recv[len(recv) // 2]],
                                           regional_material_key=int(r.iloc[0]), vehicle_key=k['DIM-404'][f'VH-{o[:2]}-T1'], quantity=P.REGIONAL_MATERIAL_KG_PER_WEEK,

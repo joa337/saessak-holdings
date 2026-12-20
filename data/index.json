@@ -1,20 +1,72 @@
 [
  {
   "id": "20270101_365d_EV_S1",
-  "label": "2027-01-01, 365 days, seed 1, random events",
+  "label": "2027-01-01, 365 days, all 9 hubs, seed 1, random events",
   "scenarios": [
    "SCN-000",
    "SCN-000-AI"
   ],
-  "file": "runs/20270101_365d_EV_S1.json"
+  "file": "runs/20270101_365d_EV_S1.json",
+  "staged": false
  },
  {
   "id": "20270101_365d_S1",
-  "label": "2027-01-01, 365 days, seed 1",
+  "label": "2027-01-01, 365 days, all 9 hubs, seed 1",
   "scenarios": [
    "SCN-000",
    "SCN-000-AI"
   ],
-  "file": "runs/20270101_365d_S1.json"
+  "file": "runs/20270101_365d_S1.json",
+  "staged": false
+ },
+ {
+  "id": "20280101_366d_ST_S1",
+  "label": "2028 staged opening (366 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20280101_366d_ST_S1.json"
+ },
+ {
+  "id": "20290101_365d_ST_S1",
+  "label": "2029 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20290101_365d_ST_S1.json"
+ },
+ {
+  "id": "20300101_365d_ST_S1",
+  "label": "2030 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20300101_365d_ST_S1.json"
+ },
+ {
+  "id": "20310101_365d_ST_S1",
+  "label": "2031 staged opening (365 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20310101_365d_ST_S1.json"
+ },
+ {
+  "id": "20320101_366d_ST_S1",
+  "label": "2032 staged opening (366 days), seed 1",
+  "staged": true,
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20320101_366d_ST_S1.json"
  }
 ]

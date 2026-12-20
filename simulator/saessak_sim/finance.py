@@ -51,8 +51,13 @@ KR_MARKETING_SHARE = 0.01                            # 1% of revenue
 # Stores, central kitchen, bakery: the KR-PNL store model is for bibimbap stores; the network's buffet and bread
 # store formats have no P&L yet, so store operations are left out here.
 
-# ---- staged opening (PLACEHOLDER schedule: year a hub starts operating) ----
-OPENING_YEAR = {'GJ-01': 1, 'SJ-01': 2, 'GY-01': 2, 'NW-01': 2, 'MY-01': 3, 'PJ-01': 3, 'HS-01': 3, 'PC-01': 4, 'YJ-01': 4}
+# ---- staged opening (2026-12-20 decision: Gongju 2028, Namwon and Miryang 2029, Sangju, Gyeongju and North Yeoju 2030;
+#      the Gyeonggi and Gangwon hubs 2031 are a PLACEHOLDER following the same pattern) ----
+OPENING_YEAR = P.OPENING_YEAR
+CONSTRUCTION_LEAD_YEARS = 1          # PLACEHOLDER: capex paid in the year before opening
+RAMP_UP = P.RAMP_UP
+PROJECTION_YEARS = range(2027, 2038)
+VARIABLE_LINES = ('Revenue', 'Seed', 'Growing medium', 'Packaging', 'CS materials', 'Feed buy-back')
 
 
 def learning_factor(n):
@@ -63,7 +68,7 @@ def learning_factor(n):
 
 
 def build_order():
-    return sorted(OPENING_YEAR, key=lambda h: (OPENING_YEAR[h], h != 'GJ-01', h))
+    return sorted(OPENING_YEAR, key=lambda h: (OPENING_YEAR[h], ['GJ-01', 'NW-01', 'MY-01', 'SJ-01', 'GY-01', 'YJ-01'].index(h) if h in ['GJ-01', 'NW-01', 'MY-01', 'SJ-01', 'GY-01', 'YJ-01'] else 9, h))
 
 
 def _q(con, sql):
@@ -84,7 +89,12 @@ def entity_pnl(db_path, days):
                    JOIN Dim_Site s ON s.site_key = CASE WHEN y.transaction_type_code = 'PROD' THEN t.from_site_key ELSE t.to_site_key END GROUP BY 1, 2""")
     sales = _q(con, 'SELECT l.hub_id, SUM(s.sales_amount_usd) usd, SUM(s.quantity) * 5.0 kg FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key GROUP BY 1')
     trf = _q(con, 'SELECT l.hub_id, SUM(t.transfer_cost_usd) usd FROM Fact_Inter_Hub_Transfer t JOIN Dim_Location l ON l.location_key = t.from_location_key GROUP BY 1')
+    rid = con.execute('SELECT simulation_run_id FROM Fact_Harvest LIMIT 1').fetchone()
     con.close()
+    staged_year = int(rid[0][4:8]) if rid and '-ST-' in rid[0] else None
+    all_hubs = list(hubs.hub_id)
+    if staged_year:
+        hubs = hubs[hubs.hub_id.map(lambda h: OPENING_YEAR.get(h, 0) <= staged_year)]
 
     rows = []
     for h in hubs.hub_id:
@@ -114,7 +124,7 @@ def entity_pnl(db_path, days):
         dep = capex / DEPRECIATION_YEARS
         interest = capex * INTEREST_RATE
         pbt = ebitda - dep - interest
-        rows.append(dict(entity=f'APC {h}', hub_id=h, ss_sets=ss, cs_modules=cs, build_order=(order.index(h) + 1 if h in order else None),
+        rows.append(dict(entity=f'APC {h}', hub_id=h, opening_year=OPENING_YEAR.get(h), ss_sets=ss, cs_modules=cs, build_order=(order.index(h) + 1 if h in order else None),
                          capex_factor=lf, capex_usd=capex, revenue_usd=rev,
                          cash_cost_usd=rev - ebitda, ebitda_usd=ebitda, depreciation_usd=dep, interest_usd=interest,
                          profit_before_tax_usd=pbt, farmer_share_usd=pbt * APC_FARMER_SHARE, lines=lines,
@@ -146,20 +156,68 @@ def entity_pnl(db_path, days):
                 interest_usd=apc.interest_usd.sum(), profit_before_tax_usd=cons_pbt, capex_usd=apc.capex_usd.sum(),
                 minority_share_usd=minority, group_share_usd=cons_pbt - minority)
 
-    # staged opening: steady-state hub results placed on the PLACEHOLDER opening schedule (10 years)
-    stage = []
+    if staged_year:
+        def hub_capex(h):
+            ss = int(mods.loc[h].get('SS', 0)); cs = int(mods.loc[h].get('CS', 0))
+            order = build_order()
+            return ((CAPEX_FIRST_SS_SET + (ss - 1) * CAPEX_EXTRA_SS_SET if ss else 0) + cs * CAPEX_CS_MODULE) * learning_factor(order.index(h) + 1)
+        nxt = [h for h in all_hubs if OPENING_YEAR.get(h) == staged_year + 1]
+        new = [h for h in all_hubs if OPENING_YEAR.get(h) == staged_year]
+        stage = pd.DataFrame([dict(
+            year=staged_year, hubs_operating=', '.join(sorted(apc.hub_id, key=build_order().index)),
+            hubs_opened=', '.join(sorted(new, key=build_order().index)) or '–',
+            hubs_under_construction=', '.join(sorted(nxt, key=build_order().index)) or '–',
+            capex_usd=sum(hub_capex(h) for h in nxt), opening_hubs_capex_usd=sum(hub_capex(h) for h in new),
+            production_revenue_usd=apc.revenue_usd.sum(), production_ebitda_usd=apc.ebitda_usd.sum(),
+            production_profit_before_tax_usd=apc.profit_before_tax_usd.sum(),
+            korea_revenue_usd=korea['revenue_usd'], korea_profit_before_tax_usd=korea['profit_before_tax_usd'],
+            consolidated_revenue_usd=cons['revenue_usd'], consolidated_ebitda_usd=cons['ebitda_usd'],
+            consolidated_depreciation_usd=cons['depreciation_usd'], consolidated_profit_before_tax_usd=cons['profit_before_tax_usd'],
+            cash_flow_usd=cons['ebitda_usd'] - sum(hub_capex(h) for h in nxt))])
+    else:
+        stage = projection(apc, korea)
+    return apc, korea, cons, stage
+
+
+def ramp(y, h):
+    o = OPENING_YEAR.get(h, PROJECTION_YEARS[0])
+    return 0.0 if y < o else RAMP_UP[min(y - o, len(RAMP_UP) - 1)]
+
+
+def projection(apc, korea):
+    """Multi-year P&L by entity: each hub opens on the schedule, ramps up, and reaches this run's steady state."""
+    out = []
     cum = 0.0
-    for y in range(1, 11):
-        op = apc[[OPENING_YEAR.get(h, 1) <= y for h in apc.hub_id]]
-        new = apc[[OPENING_YEAR.get(h, 1) == y for h in apc.hub_id]]
-        share = len(op) / len(apc) if len(apc) else 0
-        e = op.ebitda_usd.sum() + share * (k_ebitda + KR_HQ_USD) - (KR_HQ_USD if len(op) else 0)
-        capex_y = new.capex_usd.sum()
-        dep = op.depreciation_usd.sum()
-        cum += e - capex_y
-        stage.append(dict(year=y, hubs_operating=', '.join(op.hub_id), new_capex_usd=capex_y, ebitda_usd=e, depreciation_usd=dep,
-                          profit_before_tax_usd=e - dep, cumulative_cash_usd=cum))
-    return apc, korea, cons, pd.DataFrame(stage)
+    for y in PROJECTION_YEARS:
+        p_rev = p_e = p_dep = p_capex = 0.0
+        k_sales = k_feed = k_purch = k_trf = 0.0
+        open_hubs = []
+        for r in apc.itertuples():
+            f = ramp(y, r.hub_id)
+            o = OPENING_YEAR.get(r.hub_id, PROJECTION_YEARS[0])
+            if y == o - CONSTRUCTION_LEAD_YEARS:
+                p_capex += r.capex_usd
+            if f == 0:
+                continue
+            open_hubs.append(r.hub_id)
+            var = sum(v for k, v in r.lines.items() if k.startswith(VARIABLE_LINES))
+            fixed = sum(v for k, v in r.lines.items() if not k.startswith(VARIABLE_LINES))
+            p_rev += r.revenue_usd * f
+            p_e += var * f + fixed
+            p_dep += r.depreciation_usd
+            k_sales += r.sales_ext_usd * f; k_feed += r.feed_rev_usd * f; k_purch += r.revenue_usd * f; k_trf += r.transfer_cost_usd * f
+        k_rev = k_sales + k_feed
+        k_e = (k_rev - k_purch - KR_LOGISTICS_PER_AREA_USD * len(open_hubs) - (KR_HQ_USD if open_hubs else 0)
+               - KR_MARKETING_SHARE * k_rev - k_trf)
+        c_e = p_e + k_e
+        cum += c_e - p_capex
+        open_hubs.sort(key=lambda h: (OPENING_YEAR.get(h, 0), build_order().index(h) if h in build_order() else 99))
+        out.append(dict(year=y, hubs_operating=', '.join(open_hubs) or '–', production_revenue_usd=p_rev, production_ebitda_usd=p_e,
+                        production_depreciation_usd=p_dep, production_profit_before_tax_usd=p_e - p_dep,
+                        korea_revenue_usd=k_rev, korea_profit_before_tax_usd=k_e,
+                        consolidated_revenue_usd=k_rev, consolidated_ebitda_usd=c_e, consolidated_depreciation_usd=p_dep,
+                        consolidated_profit_before_tax_usd=c_e - p_dep, capex_usd=p_capex, cumulative_cash_usd=cum))
+    return pd.DataFrame(out)
 
 
 def pnl_tables(db_path, days):
@@ -204,6 +262,10 @@ def pnl_tables(db_path, days):
         ('Interest', 'None: no debt assumed (PLACEHOLDER)'),
         ('Not included', 'Stores and central kitchen (no P&L for buffet and bread formats yet), fertilizer plant, poultry farm, '
                          'technical-support fee (eliminates on consolidation), store and logistics-center buildings, corporate tax'),
-        ('Staged opening', 'Opening years are a PLACEHOLDER; each hub is placed at its steady-state result from this run')],
+        ('Opening schedule', 'Gongju 2028; Namwon, Miryang 2029; Sangju, Gyeongju, North Yeoju 2030 (decided 2026-12-20); Paju, Hwaseong, Pocheon 2031 (PLACEHOLDER)'),
+        ('Ramp-up (PLACEHOLDER)', 'Demand, and so output, is 50%, 75%, 90%, then 100% of steady state in the calendar years after opening; '
+                                  'a new hub sells from its first harvest; fixed costs and depreciation in full from opening; capex paid in the year before opening'),
+        ('Staged multi-year runs (run id with -ST)', 'Each calendar year is simulated with only the hubs open that year, at that year ramp-up; no price change, no inflation'),
+        ('Projection (full-network runs only)', 'Each hub reaches the run steady state; no price change, no inflation, no demand growth beyond ramp-up')],
         columns=['item', 'value'])
     return summary, pd.DataFrame(lines), stage, basis

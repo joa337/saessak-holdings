@@ -85,3 +85,9 @@ EV_LOGISTICS_PER_DAY = 1 / 30          # P-31 logistics disruption at one hub, 1
 EV_LOGISTICS_DELIVERED_SHARE = 0.5     # share of orders still delivered during a logistics disruption
 EV_SEED_PROBLEM_PER_DAY = 1 / 40       # P-32 weak seed lot (65-80% germination) for one hub and variety, 7 to 14 days of sowing
 AI_SURPLUS_WEIGHT = 0.5        # share of the projected surplus netted off the sowing plan (tuned on synthetic runs)
+
+# ---- staged opening (decided 2026-12-20: Gongju 2028; Namwon, Miryang 2029; Sangju, Gyeongju, North Yeoju 2030).
+#      The Gyeonggi and Gangwon hubs in 2031 are a PLACEHOLDER following the same pattern. Hubs open on 1 January.
+OPENING_YEAR = {'GJ-01': 2028, 'NW-01': 2029, 'MY-01': 2029, 'SJ-01': 2030, 'GY-01': 2030, 'YJ-01': 2030,
+                'PJ-01': 2031, 'HS-01': 2031, 'PC-01': 2031}
+RAMP_UP = [0.50, 0.75, 0.90, 1.00]   # PLACEHOLDER: demand as a share of steady state in calendar years 1, 2, 3, 4+ after opening

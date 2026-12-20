@@ -73,6 +73,17 @@ tr.sel td { background: var(--grid); }
   <a class="btn" href="https://github.com/joa337/saessak-holdings/actions/workflows/simulate.yml" target="_blank" rel="noopener">Run a new simulation ↗</a>
 </div>
 <main>
+  <section class="card" id="myCard" style="display:none">
+    <h2>Multi-year simulation, 2027–2032 – staged opening (USD)</h2>
+    <p class="sub">Each calendar year is simulated day by day with only the hubs open that year: Gongju 2028 · Namwon, Miryang 2029 · Sangju, Gyeongju, North Yeoju 2030 · Paju, Hwaseong, Pocheon 2031 (PLACEHOLDER). Demand in a hub's area is 50% → 75% → 90% → 100% of steady state in its 1st to 4th calendar year (PLACEHOLDER); a new hub sells from its first harvest. Capex is paid the year before opening; 2027 is Gongju construction only.</p>
+    <div class="controls" style="padding:0;margin:6px 0 4px"><label>Series<select id="mySeries"></select></label><label>Planning<select id="myMode"></select></label></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Consolidated revenue</span><span><i style="background:var(--series-2)"></i>Consolidated EBITDA</span><span><i style="background:var(--series-3)"></i>Consolidated profit before tax</span></div>
+    <div class="chart" id="myChart"></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Cumulative cash (EBITDA − capex)</span></div>
+    <div class="chart" id="myCash"></div>
+    <div class="scroll" id="myTable"></div>
+  </section>
+
   <section class="card" id="scnInfo"></section>
   <section class="tiles" id="tiles"></section>
 
@@ -87,10 +98,17 @@ tr.sel td { background: var(--grid); }
     <h2>Profit by legal entity (annualised, USD)</h2>
     <p class="sub">Agricultural production company per hub (Saessak Holdings Korea 90%, farmer 10%) sells all output to Saessak Holdings Korea at 7,500 KRW/kg; Korea sells at wholesale (purchase price ≈ 85% of wholesale). Capex and depreciation per hub; Gongju is the first and most expensive hub, later hubs follow the learning curve.</p>
     <div class="scroll" id="entTable"></div>
-    <div class="two" style="margin-top:12px">
-      <div><h2 style="font-size:14px">P&amp;L lines</h2><div class="scroll" id="plTable"></div></div>
-      <div><h2 style="font-size:14px">Staged opening (PLACEHOLDER schedule, 10 years)</h2><div class="chart" id="stageChart"></div><div class="scroll" id="stageTable"></div></div>
+    <div id="projBox">
+    <h2 style="font-size:14px;margin-top:14px">Steady-state projection from this run, 2027–2037 ($)</h2>
+    <p class="sub">This run has all 9 hubs at full volume; the projection applies the opening schedule and ramp-up to it. The staged multi-year simulation at the top of the page simulates each year instead.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Consolidated revenue</span><span><i style="background:var(--series-2)"></i>Consolidated EBITDA</span><span><i style="background:var(--series-3)"></i>Consolidated profit before tax</span></div>
+    <div class="chart" id="stageChart"></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Cumulative cash (EBITDA − capex)</span></div>
+    <div class="chart" id="cashChart"></div>
     </div>
+    <div class="scroll" id="stageTable"></div>
+    <h2 style="font-size:14px;margin-top:14px">P&amp;L lines (steady state, all hubs open)</h2>
+    <div class="scroll" id="plTable"></div>
     <details><summary>Basis and what is not included</summary><div class="scroll" id="basisTable"></div></details>
   </section>
 
@@ -173,10 +191,40 @@ let INDEX = [], SET = null;
 async function init() {
   INDEX = await (await fetch('data/index.json', { cache: 'no-store' })).json();
   $('set').innerHTML = INDEX.map(r => `<option value="${r.id}">${r.label}</option>`).join('');
-  const pick = INDEX.find(r => r.id.includes('365d')) || INDEX[INDEX.length - 1];
+  const stg = INDEX.filter(r => r.staged);
+  const pick = stg.length ? stg[stg.length - 1] : (INDEX.find(r => r.id.includes('365d')) || INDEX[INDEX.length - 1]);
   $('set').value = pick.id;
   $('set').onchange = loadSet; $('scn').onchange = fillModes; $('mode').onchange = render; $('smooth').onchange = render;
   await loadSet();
+  try { MY = await (await fetch('data/multiyear.json', { cache: 'no-store' })).json(); } catch (e) { MY = []; }
+  if (MY.length) {
+    $('myCard').style.display = '';
+    $('mySeries').innerHTML = MY.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
+    $('mySeries').onchange = () => { fillMyModes(); multiYear(); }; $('myMode').onchange = multiYear;
+    fillMyModes(); multiYear();
+  }
+}
+let MY = [];
+function fillMyModes() {
+  const s = MY.find(x => x.id === $('mySeries').value), cur = $('myMode').value;
+  const opts = ['Rules', 'AI'].filter(m => (s[m] || []).length);
+  $('myMode').innerHTML = opts.map(m => `<option value="${m}">${m === 'AI' ? 'AI' : 'Rules only'}</option>`).join('');
+  $('myMode').value = opts.includes(cur) ? cur : opts[opts.length - 1];
+}
+function multiYear() {
+  const s = MY.find(x => x.id === $('mySeries').value), rows = (s[$('myMode').value] || []).map(r => ({ ...r, harvest_t: r.harvest_kg != null ? r.harvest_kg / 1000 : null }));
+  const yrs = rows.map(r => String(r.year));
+  lineChart($('myChart'), yrs, [
+    { name: 'Revenue', color: 'var(--series-1)', v: rows.map(r => r.consolidated_revenue_usd || 0), raw: true },
+    { name: 'EBITDA', color: 'var(--series-2)', v: rows.map(r => r.consolidated_ebitda_usd || 0), raw: true },
+    { name: 'Profit before tax', color: 'var(--series-3)', v: rows.map(r => r.consolidated_profit_before_tax_usd || 0), raw: true }], null, '$', true);
+  lineChart($('myCash'), yrs, [{ name: 'Cumulative cash', color: 'var(--series-1)', v: rows.map(r => r.cumulative_cash_usd), raw: true }], null, '$', true);
+  table($('myTable'), rows, [['year', 'Year', 't'], ['hubs_operating', 'Hubs operating', 't'], ['hubs_opened', 'Opened', 't'], ['hubs_under_construction', 'Under construction', 't'],
+    ['harvest_t', 'Harvest t'], ['fill_rate_pct', 'Fill rate %', 1], ['capex_usd', 'Capex $'],
+    ['production_revenue_usd', 'Production cos. revenue $'], ['production_profit_before_tax_usd', 'Production cos. profit before tax $'],
+    ['korea_revenue_usd', 'Korea revenue $'], ['korea_profit_before_tax_usd', 'Korea profit before tax $'],
+    ['consolidated_ebitda_usd', 'Consolidated EBITDA $'], ['consolidated_depreciation_usd', 'Depreciation $'],
+    ['consolidated_profit_before_tax_usd', 'Consolidated profit before tax $'], ['cash_flow_usd', 'Cash flow (EBITDA − capex) $'], ['cumulative_cash_usd', 'Cumulative cash $']]);
 }
 
 async function loadSet() {
@@ -278,10 +326,20 @@ function entity(run) {
     ['profit_before_tax_usd', 'Profit before tax $/yr'], ['margin_pct', 'Margin %', 1]]);
   table($('plTable'), run.pnl_lines || [], [['entity', 'Entity', 't'], ['line', 'Line', 't'], ['usd', '$/yr']]);
   const st = run.staged || [];
-  table($('stageTable'), st, [['year', 'Year'], ['new_capex_usd', 'New capex $'], ['ebitda_usd', 'EBITDA $'], ['depreciation_usd', 'Depreciation $'],
-    ['profit_before_tax_usd', 'Profit before tax $'], ['cumulative_cash_usd', 'Cumulative cash $']]);
-  if (st.length) lineChart($('stageChart'), st.map(r => 'Y' + String(r.year).padStart(2, '0')), [
-    { name: 'Cumulative cash (EBITDA − capex)', color: 'var(--series-1)', v: st.map(r => r.cumulative_cash_usd), raw: true }], null, '$', true);
+  table($('stageTable'), st, [['year', 'Year', 't'], ['hubs_operating', 'Hubs operating', 't'], ['capex_usd', 'Capex $'],
+    ['production_revenue_usd', 'Production cos. revenue $'], ['production_profit_before_tax_usd', 'Production cos. profit before tax $'],
+    ['korea_revenue_usd', 'Korea revenue $'], ['korea_profit_before_tax_usd', 'Korea profit before tax $'],
+    ['consolidated_ebitda_usd', 'Consolidated EBITDA $'], ['consolidated_depreciation_usd', 'Depreciation $'],
+    ['consolidated_profit_before_tax_usd', 'Consolidated profit before tax $'], ['cumulative_cash_usd', 'Cumulative cash $']]);
+  $('projBox').style.display = st.length > 1 ? '' : 'none';
+  if (st.length > 1 && st[0].consolidated_revenue_usd !== undefined) {
+    const yrs = st.map(r => String(r.year));
+    lineChart($('stageChart'), yrs, [
+      { name: 'Revenue', color: 'var(--series-1)', v: st.map(r => r.consolidated_revenue_usd), raw: true },
+      { name: 'EBITDA', color: 'var(--series-2)', v: st.map(r => r.consolidated_ebitda_usd), raw: true },
+      { name: 'Profit before tax', color: 'var(--series-3)', v: st.map(r => r.consolidated_profit_before_tax_usd), raw: true }], null, '$', true);
+    lineChart($('cashChart'), yrs, [{ name: 'Cumulative cash', color: 'var(--series-1)', v: st.map(r => r.cumulative_cash_usd), raw: true }], null, '$', true);
+  }
   table($('basisTable'), run.pnl_basis || [], [['item', 'Item', 't'], ['value', 'Basis', 't']]);
 }
 

@@ -64,14 +64,15 @@ def main(results, web):
     sets = {}
     for p in sorted(glob.glob(os.path.join(results, '*', 'summary.xlsx'))):
         rid = os.path.basename(os.path.dirname(p))
-        m = re.match(r'SIM-(\d{8})-(SCN-[A-Z0-9]+)(-AI)?(-EV)?-S(\d+)$', rid)
+        m = re.match(r'SIM-(\d{8})-(SCN-[A-Z0-9]+)(-AI)?(-EV)?(-ST)?-S(\d+)$', rid)
         if not m:
             continue
         run = read_run(p)
         days = re.search(r'\((\d+) days\)', run['info'].get('Period', '')).group(1)
         ev = bool(m.group(4))
-        key = f'{m.group(1)}_{days}d{"_EV" if ev else ""}_S{m.group(5)}'
-        sets.setdefault(key, dict(start=m.group(1), days=int(days), seed=int(m.group(5)), events=ev, scenarios={}))
+        stg = bool(m.group(5))
+        key = f'{m.group(1)}_{days}d{"_EV" if ev else ""}{"_ST" if stg else ""}_S{m.group(6)}'
+        sets.setdefault(key, dict(start=m.group(1), days=int(days), seed=int(m.group(6)), events=ev, staged=stg, scenarios={}))
         run['mode'] = 'AI' if m.group(3) else 'Rules'
         sets[key]['scenarios'][m.group(2) + (m.group(3) or '')] = run
     for key, st in sets.items():
@@ -94,11 +95,47 @@ def main(results, web):
     for key, st in sets.items():
         idx = [r for r in idx if r['id'] != key]
         d = st['start']
-        idx.append(dict(id=key, label=f'{d[:4]}-{d[4:6]}-{d[6:]}, {st["days"]} days, seed {st["seed"]}{", random events" if st["events"] else ""}',
+        lab = (f'{d[:4]} staged opening ({st["days"]} days)' if st.get('staged') else f'{d[:4]}-{d[4:6]}-{d[6:]}, {st["days"]} days, all 9 hubs')
+        idx.append(dict(id=key, label=f'{lab}, seed {st["seed"]}{", random events" if st["events"] else ""}', staged=bool(st.get('staged')),
                         scenarios=sorted(st['scenarios']), file=f'runs/{key}.json'))
     idx.sort(key=lambda r: r['id'])
     json.dump(idx, open(ip, 'w'), indent=1)
+    multiyear(web, idx)
     print(f'{len(sets)} run set(s) exported to {web}')
+
+
+def multiyear(web, idx):
+    """Join the staged yearly sets (same seed and events setting) into one multi-year series per planning mode."""
+    series = {}
+    for r in idx:
+        if not r.get('staged'):
+            continue
+        st = json.load(open(os.path.join(web, r['file'])))
+        sk = f'{"EV_" if st["events"] else ""}S{st["seed"]}'
+        s = series.setdefault(sk, dict(id=sk, label=f'Seed {st["seed"]}{", random events" if st["events"] else ""}', rows=[]))
+        for sid, run in st['scenarios'].items():
+            if not sid.startswith('SCN-000') or not run.get('staged'):
+                continue
+            row = dict(run['staged'][0], mode=run['mode'], set=r['id'])
+            net = next((h for h in run['hubs'] if h.get('hub_id') == 'NETWORK'), {})
+            for c in ('harvest_kg', 'fill_rate_pct', 'lost_sales_kg', 'expired_to_feed_kg', 'transfer_in_kg'):
+                row[c] = net.get(c)
+            s['rows'].append(row)
+    for s in series.values():
+        for mode in ('Rules', 'AI'):
+            rows = sorted([x for x in s['rows'] if x['mode'] == mode], key=lambda x: x['year'])
+            if rows and rows[0]['year'] - 1 not in [x['year'] for x in rows]:
+                rows.insert(0, dict(year=rows[0]['year'] - 1, mode=mode, hubs_operating='–', hubs_opened='–',
+                                    hubs_under_construction=rows[0]['hubs_opened'], capex_usd=rows[0]['opening_hubs_capex_usd'],
+                                    consolidated_revenue_usd=0, consolidated_ebitda_usd=0, consolidated_profit_before_tax_usd=0,
+                                    cash_flow_usd=-rows[0]['opening_hubs_capex_usd']))
+            cum = 0.0
+            for x in rows:
+                cum += x['cash_flow_usd']
+                x['cumulative_cash_usd'] = cum
+            s[mode] = rows
+        del s['rows']
+    json.dump(sorted(series.values(), key=lambda s: s['id']), open(os.path.join(web, 'multiyear.json'), 'w'), separators=(',', ':'))
 
 
 if __name__ == '__main__':
