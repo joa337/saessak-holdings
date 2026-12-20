@@ -84,9 +84,16 @@ tr.sel td { background: var(--grid); }
     <div class="scroll" id="myTable"></div>
   </section>
 
+  <section class="card" id="netCard" style="display:none">
+    <h2>Six networks – what is simulated and what is calculated</h2>
+    <p class="sub">The page has two kinds of numbers. <b>Simulated</b>: day-by-day runs of the 9-hub network (production, wholesale sales, transfers between hubs, AI planning). <b>Annual model</b>: yearly figures built on the simulated years from reference P&amp;Ls and placeholders (stores and food service, eggs and fertilizer, land, buildings and rent) – not simulated day by day yet. Asset values are valuations, not operating revenue. Same series and planning choice as above.</p>
+    <div class="controls" style="padding:0;margin:6px 0 4px"><label>Year<select id="netYear"></select></label></div>
+    <div class="scroll" id="netTable"></div>
+  </section>
+
   <section class="card" id="valCard" style="display:none">
     <h2>Enterprise value – land, buildings, store chain and three valuation views (USD)</h2>
-    <p class="sub">Adds what the operating simulation does not hold: owned land, buildings and equipment at book value, and the Saessak Holdings Korea store chain with central kitchen and logistics center. Same series and planning choice as above. Values marked PLACEHOLDER in the basis have no project figure yet.</p>
+    <p class="sub"><b>Networks 2 to 4, annual model and valuation.</b> Adds what the operating simulation does not hold: owned land, buildings and equipment at book value, and the Saessak Holdings Korea store chain with central kitchen and logistics center. Same series and planning choice as above. Values marked PLACEHOLDER in the basis have no project figure yet.</p>
     <div class="legend"><span><i style="background:var(--series-1)"></i>Net asset value</span><span><i style="background:var(--series-2)"></i>EBITDA multiple (10×)</span><span><i style="background:var(--series-3)"></i>Discounted cash flow</span></div>
     <div class="chart" id="valChart"></div>
     <h2 style="font-size:14px;margin-top:14px">Asset value against the cash spent ($)</h2>
@@ -100,6 +107,21 @@ tr.sel td { background: var(--grid); }
     <p class="sub">Production companies (Korea 90%, farmer 10%) own the hub sites, modules, poultry farm and fertilizer plant. The sales side owns the store sites, stores, central kitchen and logistics center – inside Saessak Holdings Korea (division) or in a separate sales company owned 100% by Korea. The consolidated group is the same in both; the separate company adds one more company's running cost.</p>
     <div class="scroll" id="entValTable"></div>
     <details><summary>Basis and placeholders</summary><div class="scroll" id="valBasis"></div></details>
+  </section>
+
+  <section class="card" id="reCard" style="display:none">
+    <h2>Real-estate asset model – what the owned property earns apart from sales (USD)</h2>
+    <p class="sub"><b>Network 5, annual model.</b> Saessak buys its hub sites, store sites and store buildings instead of renting. This section values that property on its own: the market rent it would earn (from Saessak's own businesses, and from outside tenants on spare store space), land appreciation, and what the operating businesses earn once they pay market rent. Same series and planning choice as above.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Store property</span><span><i style="background:var(--series-2)"></i>Korea property (plot, logistics center, kitchen, bakery)</span><span><i style="background:var(--series-3)"></i>Hub, poultry and fertilizer sites</span></div>
+    <div class="chart" id="reValue"></div>
+    <h2 style="font-size:14px;margin-top:14px">Real-estate return and the split of group EBITDA ($ per year)</h2>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Real-estate return (rent + appreciation − building wear)</span><span><i style="background:var(--series-2)"></i>Market rent on owned property</span><span><i style="background:var(--series-3)"></i>Operating businesses after rent</span></div>
+    <div class="chart" id="reReturn"></div>
+    <h2 style="font-size:14px;margin-top:14px">Sum of the parts ($)</h2>
+    <p class="sub">Operating businesses paying market rent, valued on EBITDA, plus the property valued on its rent – compared with the single EBITDA multiple above.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Sum of the parts</span><span><i style="background:var(--series-2)"></i>of which property (income value)</span><span><i style="background:var(--series-3)"></i>EBITDA multiple (10×, one business)</span></div>
+    <div class="chart" id="reSotp"></div>
+    <div class="scroll" id="reTable"></div>
   </section>
 
   <section class="card" id="opsCard" style="display:none">
@@ -215,7 +237,7 @@ tr.sel td { background: var(--grid); }
   </section>
 
   <section class="card note">
-    Demand is 85% of network capacity split by service area population (rule P-18), so it is not a market forecast, and plants run below full capacity. Money: 1 USD = 1,350 KRW. Production companies sell at 7,500 KRW/kg; Saessak Holdings Korea sells at wholesale (purchase ≈ 85% of wholesale), both from the Gongju P&amp;L of 2026-11-17. Costs per hub follow the Gongju production P&amp;L; capex follows the Gongju construction cost Rev0 and the SS unit cost analysis (20-year depreciation). Stores, central kitchen, fertilizer plant and poultry farm are not included yet. Seoul delivery-only customers are not simulated. The AI uses plain statistical models running inside GitHub Actions: no paid service and no conversational AI.
+    Demand is 85% of network capacity split by service area population (rule P-18), so it is not a market forecast, and plants run below full capacity. Money: 1 USD = 1,350 KRW. Production companies sell at 7,500 KRW/kg; Saessak Holdings Korea sells at wholesale (purchase ≈ 85% of wholesale), both from the Gongju P&amp;L of 2026-11-17. Costs per hub follow the Gongju production P&amp;L; capex follows the Gongju construction cost Rev0 and the SS unit cost analysis (20-year depreciation). This daily simulation covers production, wholesale sales to Saessak Holdings Korea's customers, transfers between hubs and AI planning. Stores and food service, the central kitchen, eggs and fertilizer, land, buildings and rent are added year by year in the annual model (see "Six networks" and "Enterprise value" above), not simulated day by day yet. Seoul delivery-only customers are not simulated. The AI uses plain statistical models running inside GitHub Actions: no paid service and no conversational AI.
   </section>
 </main>
 
@@ -304,9 +326,60 @@ function valuation() {
     ['sales_ebitda_usd', 'Sales side EBITDA $'], ['sales_profit_before_tax_usd', 'Sales profit before tax – Korea division $'],
     ['salesco_profit_before_tax_usd', 'Sales profit before tax – separate company $'], ['sales_nav_usd', 'Sales side asset value $']]);
   table($('valBasis'), (s.value_basis || []).map(b => ({ item: b[0], value: b[1] })), [['item', 'Item', 't'], ['value', 'Basis', 't']]);
+  realEstate(rows, yrs);
+}
+function networks() {
+  const s = MY.find(x => x.id === $('mySeries').value), m = $('myMode').value;
+  const ops = s[m] || [], val = s[m + '_value'] || [], acc = (s[m + '_ops'] || {}).accuracy || [], other = s[m === 'AI' ? 'Rules' : 'AI'] || [];
+  if (!ops.length || !val.length) { $('netCard').style.display = 'none'; return; }
+  $('netCard').style.display = '';
+  const ys = val.map(r => String(r.year)), cur = $('netYear').value;
+  if ($('netYear').options.length !== ys.length) { $('netYear').innerHTML = ys.map(y => `<option>${y}</option>`).join(''); $('netYear').onchange = networks; }
+  $('netYear').value = ys.includes(cur) ? cur : (ys.includes('2034') ? '2034' : ys[ys.length - 1]);
+  const y = +$('netYear').value, o = ops.find(r => r.year === y) || {}, v = val.find(r => r.year === y) || {}, x = other.find(r => r.year === y);
+  const d = m1 => m1 == null ? '–' : '$' + short(m1), t = k => k == null ? '–' : fmt(k / 1000) + ' t';
+  const fc = acc.find(a => a.year === y && a.model === 'Demand forecaster' && a.target.includes(' 9 day'));
+  const aiGain = x ? (m === 'AI' ? o.consolidated_ebitda_usd - x.consolidated_ebitda_usd : x.consolidated_ebitda_usd - o.consolidated_ebitda_usd) : null;
+  const rowsN = [
+    { n: '1 Production', what: 'Hub harvest, production cost, production companies selling at 7,500 KRW/kg', how: 'Simulated',
+      fig: `Harvest ${t(o.harvest_kg)} · production EBITDA ${d(o.production_ebitda_usd)} · hubs operating ${Array.isArray(o.hubs_operating) ? o.hubs_operating.length : (o.hubs_operating ?? "–")}` },
+    { n: '2 Sales', what: 'Wholesale by Saessak Holdings Korea; own stores and buffet / premium stores', how: 'Simulated (wholesale) + annual model (stores)',
+      fig: `Wholesale profit ${d(o.korea_profit_before_tax_usd)} · stores ${(v.stores_general || 0) + (v.stores_premium || 0)}, store revenue ${d(v.store_revenue_usd)}, store EBITDA ${d(v.store_ebitda_usd)}` },
+    { n: '3 Assets', what: 'Land, production buildings and equipment, store sites and buildings, depreciation', how: 'Valuation (not revenue)',
+      fig: `Net asset value ${d(v.nav_usd)} · land ${d(v.land_value_usd)} · depreciation ${d(v.depreciation_usd)} · cumulative cash ${d(v.cumulative_cash_usd)}` },
+    { n: '4 Resource cycle', what: 'Free-range eggs from spent substrate and feed; fertilizer plant', how: 'Annual model',
+      fig: `Hens ${fmt(v.hens)} · eggs ${fmt((v.eggs || 0) / 1e6, 1)}M · fertilizer ${fmt(v.fertilizer_t)} t · egg revenue ${d(v.egg_revenue_usd)} · fertilizer revenue ${d(v.fertilizer_revenue_usd)} · EBITDA ${d(v.eggs_fertilizer_ebitda_usd)}` },
+    { n: '5 Value-add', what: 'Rent from owned property, food processing and food service in stores', how: 'Annual model',
+      fig: `Market rent on own property ${d(v.rent_imputed_usd)} · outside tenants ${d(v.rent_third_party_usd)} · stores and food service after rent ${d(v.store_ebitda_after_rent_usd)}` },
+    { n: '6 AI operations', what: 'Demand forecast, sowing plan, LOT yield and defects, transfers between hubs', how: 'Simulated (both planning modes)',
+      fig: `EBITDA with AI vs rules ${aiGain == null ? '–' : (aiGain >= 0 ? '+' : '−') + '$' + short(Math.abs(aiGain))} · 9-day demand forecast error ${fc ? fmt(fc.mape_pct, 1) + '%' : '–'}` },
+    { n: 'Group', what: 'All networks together', how: 'Simulated + annual model',
+      fig: `Group EBITDA ${d(v.group_ebitda_usd)}, of which simulated ${d(v.operations_ebitda_usd)} and annual model ${d(v.group_ebitda_usd - v.operations_ebitda_usd)}` }];
+  table($('netTable'), rowsN, [['n', 'Network', 't'], ['what', 'Covers', 't'], ['how', 'How it is computed', 't'], ['fig', y + ' (' + (m === 'AI' ? 'AI' : 'rules only') + ')', 't']]);
+}
+function realEstate(rows, yrs) {
+  if (!rows.length || rows[0].re_value_usd == null) { $('reCard').style.display = 'none'; return; }
+  $('reCard').style.display = '';
+  lineChart($('reValue'), yrs, [{ name: 'Store property', color: 'var(--series-1)', v: rows.map(r => r.re_store_value_usd), raw: true },
+    { name: 'Korea property', color: 'var(--series-2)', v: rows.map(r => r.re_korea_value_usd), raw: true },
+    { name: 'Hub, poultry and fertilizer sites', color: 'var(--series-3)', v: rows.map(r => r.re_sites_value_usd), raw: true }], null, '$');
+  lineChart($('reReturn'), yrs, [{ name: 'Real-estate return', color: 'var(--series-1)', v: rows.map(r => r.re_total_return_usd), raw: true },
+    { name: 'Market rent on owned property', color: 'var(--series-2)', v: rows.map(r => r.rent_imputed_usd), raw: true },
+    { name: 'Operating businesses after rent', color: 'var(--series-3)', v: rows.map(r => r.opco_ebitda_after_rent_usd), raw: true }], null, '$', true);
+  lineChart($('reSotp'), yrs, [{ name: 'Sum of the parts', color: 'var(--series-1)', v: rows.map(r => r.sotp_usd), raw: true },
+    { name: 'of which property', color: 'var(--series-2)', v: rows.map(r => r.re_value_income_usd), raw: true },
+    { name: 'EBITDA multiple', color: 'var(--series-3)', v: rows.map(r => r.ev_multiple_usd), raw: true }], null, '$', true);
+  table($('reTable'), rows, [['year', 'Year', 't'], ['re_value_usd', 'Property value $'], ['re_store_value_usd', 'Store property $'],
+    ['re_korea_value_usd', 'Korea property $'], ['re_sites_value_usd', 'Hub and farm sites $'],
+    ['rent_store_usd', 'Market rent, stores $'], ['rent_korea_usd', 'Market rent, Korea property $'], ['rent_sites_usd', 'Land rent, sites $'],
+    ['rent_third_party_usd', 'Outside tenants rent $'], ['re_appreciation_usd', 'Land appreciation $'], ['re_building_depreciation_usd', 'Building wear $'],
+    ['re_total_return_usd', 'Real-estate return $'], ['group_ebitda_usd', 'Group EBITDA $'], ['opco_ebitda_after_rent_usd', 'Operating businesses after rent $'],
+    ['production_ebitda_after_rent_usd', 'Production + eggs + fertilizer after rent $'], ['store_ebitda_after_rent_usd', 'Stores and food service after rent (value-add) $'],
+    ['sotp_opco_usd', 'Operating businesses value $'], ['re_value_income_usd', 'Property income value $'], ['sotp_usd', 'Sum of the parts $']]);
 }
 function multiYear() {
   valuation();
+  networks();
   operations();
   const s = MY.find(x => x.id === $('mySeries').value), rows = (s[$('myMode').value] || []).map(r => ({ ...r, harvest_t: r.harvest_kg != null ? r.harvest_kg / 1000 : null }));
   const yrs = rows.map(r => String(r.year));
