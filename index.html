@@ -297,8 +297,10 @@ function tiles(run, base, id) {
     ['Consolidated EBITDA', cons(run, 'ebitda_usd') / 1e6, '$M/yr', 1, b && cons(base, 'ebitda_usd') / 1e6],
     ['Consolidated profit before tax', cons(run, 'profit_before_tax_usd') / 1e6, '$M/yr', 1, b && cons(base, 'profit_before_tax_usd') / 1e6]];
   const passed = run.checks.filter(c => c.result === 'PASS').length;
+  const yr = String(SET.start).slice(0, 4), nh = run.hubs.filter(h => h.hub_id !== 'NETWORK' && (h.harvest_kg || 0) > 0).length;
+  const scope = SET.staged ? `Year ${yr} · all Korea · ${nh} of 9 hubs open` : `Year ${yr} · all Korea · all 9 hubs at full volume`;
   $('tiles').innerHTML = t.map(([k, v, u, d, bv]) => `<div class="tile"><div class="k">${k}</div><div class="v">${fmt(v, d)} <span style="font-size:13px;font-weight:400">${u}</span></div>
-    <div class="d">${show ? 'Baseline ' + fmt(bv, d) + ' ' + u + ' (' + (v - bv >= 0 ? '+' : '') + fmt(v - bv, d) + ')' : 'Network, whole period'}</div></div>`).join('')
+    <div class="d">${show ? 'Baseline ' + fmt(bv, d) + ' ' + u + ' (' + (v - bv >= 0 ? '+' : '') + fmt(v - bv, d) + ')' : scope}</div></div>`).join('')
     + `<div class="tile"><div class="k">Validation</div><div class="v">${passed} / ${run.checks.length}</div><div class="d">checks passed</div></div>`;
 }
 
