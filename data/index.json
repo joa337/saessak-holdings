@@ -1,5 +1,14 @@
 [
  {
+  "id": "20270101_365d_EV_S1",
+  "label": "2027-01-01, 365 days, seed 1, random events",
+  "scenarios": [
+   "SCN-000",
+   "SCN-000-AI"
+  ],
+  "file": "runs/20270101_365d_EV_S1.json"
+ },
+ {
   "id": "20270101_365d_S1",
   "label": "2027-01-01, 365 days, seed 1",
   "scenarios": [
