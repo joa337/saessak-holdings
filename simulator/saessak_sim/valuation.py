@@ -29,7 +29,8 @@ KOREA_SITE_PYEONG = 5_000               # PLACEHOLDER: sales and head-office plo
 # ---- Korea sales chain buildings ----
 LOGISTICS_CENTER_USD = 13 * EOK          # HUB-PLAN: logistics center share of the shared warehouse, about 1.3 billion KRW
 CENTRAL_KITCHEN_BAKERY_USD = 50 * EOK    # PLACEHOLDER (no basis, quote needed): central kitchen and bakery factory per area
-STORE_BUILDING_USD = {'General': 10 * EOK, 'Premium': 20 * EOK}   # PLACEHOLDER (no basis, quote needed): stores are bought, not rented
+STORE_LAND_USD = {'General': 5 * EOK, 'Premium': 10 * EOK}       # PLACEHOLDER (no basis, quote needed): store site, bought; appreciates, not depreciated
+STORE_BUILDING_USD = {'General': 5 * EOK, 'Premium': 10 * EOK}   # PLACEHOLDER (no basis, quote needed): store building, bought; depreciated (no rent)
 BUILDING_LIFE_YEARS = 40                 # PLACEHOLDER: store, kitchen and logistics buildings
 # ---- stores (KR-PNL, thousand KRW per store per year, before building cost) ----
 STORES_PER_AREA_BASE = (20, 5)           # general, premium for the Gongju area
@@ -80,6 +81,7 @@ def layer(rows, master_dir):
     ebitda_sim = {r['year']: r.get('consolidated_ebitda_usd') or 0.0 for r in rows}
     out = []
     for y in years:
+        store_land_val = store_land_capex = 0.0
         land_val = land_capex = prod_capex = prod_book = kr_capex = kr_book = 0.0
         st_n = {'General': 0, 'Premium': 0}; st_rev = st_e = 0.0; kr_dep = prod_dep = 0.0
         for h, d in hubs.items():
@@ -108,6 +110,10 @@ def layer(rows, master_dir):
                 new = {k: round(v * share_now) - round(v * share_before) for k, v in full.items()}
                 fac = (LOGISTICS_CENTER_USD + CENTRAL_KITCHEN_BAKERY_USD) if (share_now > 0 and share_before == 0) else 0.0
                 spend = fac + sum(new[k] * STORE_BUILDING_USD[k] for k in new)
+                sl = sum(new[k] * STORE_LAND_USD[k] for k in new)
+                store_land_val += sl * (1 + LAND_APPRECIATION) ** (y - yy)
+                if yy == y:
+                    store_land_capex += sl
                 age = y - yy
                 kr_book += spend * max(0.0, 1 - age / BUILDING_LIFE_YEARS)
                 if yy == y:
@@ -124,20 +130,26 @@ def layer(rows, master_dir):
                 st_e -= AREA_STORE_OVERHEAD_USD
         st_e -= STORE_MARKETING_SHARE * st_rev
         ebitda = ebitda_sim[y] + st_e
+        land_val += store_land_val; land_capex += store_land_capex
         capex = prod_capex + land_capex + kr_capex
         dep = prod_dep + kr_dep
         out.append(dict(year=y, stores_general=st_n['General'], stores_premium=st_n['Premium'], store_revenue_usd=st_rev,
                         store_ebitda_usd=st_e, operations_ebitda_usd=ebitda_sim[y], group_ebitda_usd=ebitda,
                         depreciation_usd=dep, group_profit_before_tax_usd=ebitda - dep,
                         capex_production_usd=prod_capex, capex_land_usd=land_capex, capex_korea_usd=kr_capex, capex_total_usd=capex,
+                        store_land_value_usd=store_land_val,
                         free_cash_flow_usd=ebitda - capex, land_value_usd=land_val, production_book_value_usd=prod_book,
                         korea_book_value_usd=kr_book))
-    cum = 0.0
+    cum = land_in = bld_in = 0.0
     for r in out:
         cum += r['free_cash_flow_usd']
         r['cumulative_cash_usd'] = cum
+        land_in += r['capex_land_usd']; bld_in += r['capex_production_usd'] + r['capex_korea_usd']
+        r['capital_in_land_usd'] = land_in                  # appreciating real assets (hub sites, Korea plots, store sites)
+        r['capital_in_buildings_equipment_usd'] = bld_in    # depreciating: production modules, warehouses, store buildings, kitchens
         r['nav_usd'] = r['land_value_usd'] + r['production_book_value_usd'] + r['korea_book_value_usd']
         r['ev_multiple_usd'] = EBITDA_MULTIPLE * r['group_ebitda_usd']
+        r['nav_plus_cash_usd'] = r['nav_usd'] + r['cumulative_cash_usd']   # asset value net of the cash spent to buy and run it
     # DCF: free cash flow after the valuation year to the last year, then a terminal value on steady cash flow
     last = out[-1]
     steady = last['group_ebitda_usd'] - last['depreciation_usd']          # maintenance capex taken as depreciation
@@ -156,7 +168,11 @@ BASIS = [
     ('Production buildings and equipment', 'Hub capex as in the profit model (Gongju 51.0 billion KRW SS-only basis, learning curve), 20-year straight line, shown at book value'),
     ('Logistics center', 'About 1.3 billion KRW per area (hub layout concept: half of the shared warehouse)'),
     ('Central kitchen and bakery factory', '5.0 billion KRW per area: no basis, quote needed (PLACEHOLDER)'),
-    ('Store buildings', 'Bought, not rented (project decision): general 1.0 billion KRW, premium 2.0 billion KRW: no basis, quote needed (PLACEHOLDER); 40-year life'),
+    ('Store sites and buildings', 'Bought, not rented (project decision), so no rent in store costs. Per store: land general 0.5 / premium 1.0 billion KRW (appreciates, '
+                                  'not depreciated) + building general 0.5 / premium 1.0 billion KRW (40-year life): no basis, quote needed (PLACEHOLDER)'),
+    ('Capital in land vs buildings and equipment', 'Cumulative capex split into appreciating real assets (hub sites, Korea plots, store sites) and depreciating '
+                                                   'buildings and equipment (production modules, warehouses, store buildings, kitchen, bakery, logistics center)'),
+    ('Asset value net of cash spent', 'Net asset value + cumulative cash: whether the assets bought still cover the cash put in (no debt assumed)'),
     ('Stores per area', '20 general + 5 premium for the Gongju area (2.04 million people, Korea sales P&L 2026-11-17), scaled by area population; '
                         'Gyeonggi and Gangwon area populations are still placeholders of 2.0 million each'),
     ('Store opening', 'Series B: one third of the area stores open the year after the hub, two thirds the next year, all from the third year (PLACEHOLDER)'),
@@ -164,7 +180,7 @@ BASIS = [
                      'sprouts used in stores are taken out of the simulated wholesale sales so they are not counted twice'),
     ('Store overhead per area', 'Store manager, hygiene 3, central kitchen 8 and running cost: 783.5 million KRW (same P&L); marketing 1% of store revenue'),
     ('Not included', 'Buffet and bread stores (no P&L yet), kimchi sales outside own stores, fertilizer plant, poultry farm, corporate tax, debt'),
-    ('Net asset value', 'Land at appreciated value + book value of production and Korea buildings and equipment; no debt assumed'),
+    ('Net asset value', 'Land (hub sites, Korea plots, store sites) at appreciated value + book value of production and Korea buildings and equipment; no debt assumed'),
     ('EBITDA multiple', '10 x group EBITDA (PLACEHOLDER)'),
     ('Discounted cash flow', 'Pre-tax free cash flow (EBITDA - capex incl. land) after the valuation year, discount rate 10%, '
                              'terminal value on last-year EBITDA - depreciation, growing 2% a year (all PLACEHOLDER)'),
