@@ -340,7 +340,7 @@ Modules are classified by harvest operation: SS runs 8-tier harvest only, and th
 
 ### 4.9 Control segment, seed, substrate and hygiene dimensions
 
-Six dimensions were added on 2026-12-21, so the model now has 74. Environment control gets a floor level, and contamination control reuses existing dimensions wherever one already fits.
+Six dimensions were added on 2026-12-21, bringing the model to 74 (82 after section 4.10). Environment control gets a floor level, and contamination control reuses existing dimensions wherever one already fits.
 
 | Dimension ID | Dimension | One row per | Key fields |
 |---|---|---|---|
@@ -686,7 +686,7 @@ The field dictionary (version 0.4, 2026-12-21) is in [`design/dictionary/Saessak
 |---|---|
 | Gravity-driven cultivation | Saessak production method: crates stacked in a vertical shaft descend tier by tier under gravity, with mechanical load transfer and controlled step-by-step lowering; input at the top, harvest at the bottom, empty crates returned |
 | Integrated Control Motherboard | Architecture concept at the centre of the control system: it connects equipment and operating systems and manages the state of the whole facility. It joins the OLAP warehouse, events and real-time state, LOT lineage, and operating rules and recipes. It is not a device and does not replace individual equipment |
-| AMR | Autonomous mobile robot; on floor 5 five AMRs place stacked bundles into five rows of one column at the same time |
+| AMR | Autonomous mobile robot; each module has 11 (5 working, 5 charging in rotation, 1 spare), and on floor 5 five AMRs place stacked bundles into five rows of one column at the same time |
 | PLC | Programmable logic controller: the dedicated controller that runs real-time device control |
 | Safety interlock | Controller logic, independent of AI, that blocks an unsafe action (emergency stop, overload, collision) and rejects commands outside the allowed range |
 | Control segment | One floor x shaft group in a module (DIM-016), the unit environmental control and readings are recorded by |
