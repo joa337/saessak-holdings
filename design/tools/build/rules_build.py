@@ -198,10 +198,10 @@ sheet('Validation',['Check ID','Check','Rule','Applies to'],[
  ('V-08','Value classes not mixed','FACT-004 holds no setpoints; predictions only in FACT-017; decisions only in FACT-018','All facts'),
  ('V-09','Physical limits','Environment values inside DIM-201 physical_min and physical_max','FACT-004'),
  ('V-10','Synthetic flag','Every row has data_class = SYNTHETIC and a simulation_run_id that exists in SUP-006','All tables'),
- ('V-11','Keys resolve','Every foreign key value exists in its dimension','All facts'),
+ ('V-11','Keys resolve','Every foreign key value exists in its dimension; runs on every simulation run','All facts'),
  ('V-12','Sales within stock','Sales quantity never exceeds available stock at the time of sale','FACT-014, FACT-011'),
  ('V-13','Money consistent','amount_usd = amount_local / exchange rate (P-25) within 0.01','FACT-014, FACT-015, FACT-020'),
- ('V-14','Reproducible','Same seed and inputs give identical row counts and totals','SUP-006'),
+ ('V-14','Reproducible','Same seed and inputs give identical row counts and totals. Needs two extra runs, so it is SKIPPED unless run_sim.py --check-repro is given','SUP-006'),
 ],[9,28,80,32])
 
 sheet('Volumes',['Table','Rows per day (all 9 hubs, full use)','Rows per year','Basis'],[
