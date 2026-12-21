@@ -18,6 +18,7 @@ import pandas as pd
 from . import params as P
 from .scenarios import SCENARIOS, active, resolve
 from .ai import DemandForecaster, LotModel, confidence_band
+from .hygiene import Hygiene
 
 HERE = os.path.dirname(__file__)
 SCHEMA = json.load(open(os.path.join(HERE, 'schema.json')))
@@ -101,6 +102,7 @@ class Sim:
         self.substrates = {}
         self.lineage = []
         self._setup()
+        self.hy = Hygiene(self, seed)    # seed, substrate and hygiene records on their own random stream
         self.events = self._draw_events() if events else []
 
     # ------------------------------------------------------------------ setup
@@ -564,18 +566,21 @@ class Sim:
                     versions = ['v1.0']
                     if v in self.sc.get('recipe_split', []):
                         versions = ['v1.0', 'v1.1-T', 'v1.1-L']
-                    sl = self.seed_lot(h, v, to); sb = self.substrate(h, to)
+                    sl = self.seed_lot(h, v, to)
                     for ver in versions:
                         gm = shaft_mask & ((m['groups'] % len(versions)) == versions.index(ver))
                         if not gm.any():
                             continue
                         lot_seq[to] += 1
                         lot_id = f'LOT-{self.date(to):%Y%m%d}-{lot_seq[to]:04d}'
+                        hx = self.hy.on_sow(h, v, m, sl, int(gm.sum()) * tph, to)
                         lot = dict(key=len(self.lots) + 1, id=lot_id, mi=mi, var=v, ver=ver, recipe=self.recipes[v][ver],
-                                   mask=gm, s=t, seed=sl, sub=sb, crates=int(gm.sum()) * tph,
+                                   mask=gm, s=t, seed=sl, crates=int(gm.sum()) * tph,
                                    exp_kg=int(gm.sum()) * tph * base_y * ratio0)
                         self.lots.append(dict(production_lot_key=lot['key'], lot_id=lot_id, module_key=m['key'], crop_key=self.var[v]['crop'],
-                                              variety_key=self.var[v]['key'], recipe_key=lot['recipe'], seed_lot_key=sl['key'], substrate_key=sb['key'],
+                                              variety_key=self.var[v]['key'], recipe_key=lot['recipe'], seed_lot_key=sl['key'], seed_treatment_batch_key=hx['seed_treatment_batch_key'],
+                                              substrate_key=hx['substrate_key'], substrate_mix_key=hx['substrate_mix_key'],
+                                              substrate_treatment_batch_key=hx['substrate_treatment_batch_key'],
                                               operating_profile_key=self.profile_key[m['profile']], shaft_configuration_key=self.rule[m['cls']]['shc_key'],
                                               harvest_spec_key=self.hspec[m['profile']][0], operating_rule_key=self.rule[m['cls']]['key'],
                                               sowing_date=self.date(to).isoformat(), planned_harvest_date=self.date(to + c).isoformat(),
@@ -635,7 +640,7 @@ class Sim:
                         cost_month[(h, 'ENE-ELEC' if res == 'ELEC' else 'ENE-WATER', self.date(to).strftime('%Y%m'))] += kwh * P.ELEC_USD_PER_KWH if res == 'ELEC' else q * 1.0
 
             # ---------------- harvest (FACT-009, FACT-008, FACT-003, FACT-002 HARV) ----------------
-            harvest_kg = defaultdict(float); waste_kg = defaultdict(float); lot_out = defaultdict(list)
+            harvest_kg = defaultdict(float); waste_kg = defaultdict(float); lot_out = defaultdict(list); harvested = []
             for mi, m in enumerate(self.modules):
                 s = t - m['cycle']
                 if (mi, s) not in sown:
@@ -658,6 +663,7 @@ class Sim:
                         x = lot.get('feat') or self.lot_features(m, lot, s)
                         self.lotm.add(t, x, float(w.sum()) / lot['crates'] / P.BASE_YIELD_KG_PER_CRATE[m['profile']], 100.0 * float(bad.sum()) / lot['crates'])
                     lot_out[(h, v)].append((lot['id'], float(w.sum())))
+                    harvested.append((m, lot, lot['crates']))
                     if write:
                         n = len(idx)
                         sd = self.date(to - m['cycle']).strftime('%Y%m%d')
@@ -984,6 +990,11 @@ class Sim:
                                           to_axis_key=k['DIM-601'][other], origin_location_key=k['DIM-002'][o], receiving_location_key=k['DIM-002'][recv[len(recv) // 2]],
                                           regional_material_key=int(r.iloc[0]), vehicle_key=k['DIM-404'][f'VH-{o[:2]}-T1'], quantity=P.REGIONAL_MATERIAL_KG_PER_WEEK,
                                           unit='kg', onward_split_count=len(recv), transfer_cost_usd=round(P.REGIONAL_MATERIAL_KG_PER_WEEK / 5 * P.TRANSFER_COST_USD_PER_BOX, 2))
+            # ---------------- seed, substrate and hygiene (FACT-024 to FACT-028) ----------------
+            hub_mods = defaultdict(list)
+            for m in self.modules:
+                hub_mods[m['hub']].append(m)
+            self.hy.end_of_day(t, to, write, harvested, hub_mods)
             if t % 15 == 0:
                 log(f'  day {to:4d} ({self.date(to)})')
 

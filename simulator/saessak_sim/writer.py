@@ -18,7 +18,7 @@ from .scenarios import SCENARIOS
 
 GENERATOR_VERSION = 'saessak_sim 0.1'
 DIM_NAMES = {
-    'DIM-506': 'Dim_Model_Execution', 'DIM-001': 'Dim_Time', 'DIM-008': 'Dim_Production_LOT', 'DIM-103': 'Dim_Seed_Lot', 'DIM-104': 'Dim_Substrate'}
+    'DIM-506': 'Dim_Model_Execution', 'DIM-001': 'Dim_Time', 'DIM-008': 'Dim_Production_LOT', 'DIM-103': 'Dim_Seed_Lot', 'DIM-104': 'Dim_Substrate', 'DIM-118': 'Dim_Treatment_Batch'}
 
 
 def _season(m):
@@ -62,19 +62,33 @@ def generated_dimensions(sim):
     seed_sup = int(M['DIM-012'].loc[M['DIM-012'].supplier_category == 'Seed'].iloc[0, 0])
     sub_sup = int(M['DIM-012'].loc[M['DIM-012'].supplier_category == 'Substrate'].iloc[0, 0])
     lots = _stamp(pd.DataFrame(sim.lots), run)
-    seeds = pd.DataFrame([dict(seed_lot_key=r['key'], seed_lot_id=r['id'], supplier_key=seed_sup, variety_key=r['var'],
-                               tested_germination_rate_pct=r['rate'], received_date=r['received'],
+    hy = sim.hy
+    mat_name = dict(zip(M['DIM-305'].material_id, M['DIM-305'].material_name))
+    seeds = pd.DataFrame([dict(seed_lot_key=r['key'], seed_lot_id=r['id'], supplier_key=hy.lot_attr.get(r['key'], {}).get('supplier', seed_sup),
+                               variety_key=r['var'], supplier_lot_no=hy.lot_attr.get(r['key'], {}).get('supplier_lot_no'),
+                               tested_germination_rate_pct=r['rate'], thousand_seed_weight_g=hy.lot_attr.get(r['key'], {}).get('tsw'),
+                               seed_size_grade=hy.lot_attr.get(r['key'], {}).get('grade'), supplier_pretreated=False, received_date=r['received'],
                                expiry_date=(dt.date.fromisoformat(r['received']) + dt.timedelta(days=365)).isoformat(),
                                valid_from=r['received'], valid_to='9999-12-31', is_current=True)
                           for r in sim.seed_lots.values()])
-    subs = pd.DataFrame([dict(substrate_key=r['key'], substrate_batch_id=r['id'], substrate_type='Coco peat (PLACEHOLDER, pilot to decide)',
-                              supplier_key=sub_sup, received_date=r['received'], valid_from=r['received'], valid_to='9999-12-31', is_current=True)
+    subs = pd.DataFrame([dict(substrate_key=r['key'], substrate_batch_id=r['id'], material_key=sim.k['DIM-305'][r['mat']],
+                              substrate_type=mat_name[r['mat']], supplier_key=sub_sup, supplier_batch_no=f"SB-{r['key']:06d}",
+                              received_date=r['received'], valid_from=r['received'], valid_to='9999-12-31', is_current=True)
                          for r in sim.substrates.values()])
+    batches = pd.DataFrame([dict(treatment_batch_key=b['key'], treatment_batch_id=b['id'], target_type=b['target'], seed_lot_key=b['seed_lot'],
+                                 substrate_key=b['sub'], method_key=sim.k['DIM-117'][b['method']], location_key=sim.k['DIM-002'][b['hub']],
+                                 treatment_date=b['date']) for b in hy.batches],
+                           columns=['treatment_batch_key', 'treatment_batch_id', 'target_type', 'seed_lot_key', 'substrate_key', 'method_key',
+                                    'location_key', 'treatment_date'])
     first = sim.date(-sim.W)
     last = sim.date(sim.N + sim.W)
     runs = pd.DataFrame(sim.model_runs, columns=SCHEMA['dim_columns']['DIM-506'][:7])
-    return {'DIM-001': time_dimension(M['DIM-001'], first, last), 'DIM-008': lots, 'DIM-506': _stamp(runs, run),
-            'DIM-103': _stamp(seeds, run), 'DIM-104': _stamp(subs, run)}
+    out = {'DIM-001': time_dimension(M['DIM-001'], first, last), 'DIM-008': lots, 'DIM-506': _stamp(runs, run),
+            'DIM-103': _stamp(seeds, run), 'DIM-104': _stamp(subs, run), 'DIM-118': _stamp(batches, run)}
+    for tid, df in list(out.items()):
+        cols = [c for c in SCHEMA['dim_columns'][tid] if c in df.columns]
+        out[tid] = df[cols + [c for c in df.columns if c not in cols]]
+    return out
 
 
 def support_tables(sim, created):
@@ -110,6 +124,54 @@ def support_tables(sim, created):
 
 
 VIEWS = {
+    'v_lot_trace': """
+        SELECT lot.lot_id, l.hub_id, v.variety_name, lot.sowing_date, sl.seed_lot_id, sl.supplier_lot_no, sl.thousand_seed_weight_g,
+               stb.treatment_batch_id AS seed_treatment_batch, sm.method_code AS seed_method, mx.mix_id AS substrate_mix,
+               sb.substrate_batch_id, sbt.treatment_batch_id AS substrate_treatment_batch,
+               MAX(CASE WHEN hz.defect_code = 'APC' THEN t.result_value END) AS product_apc_log,
+               MAX(CASE WHEN hz.hazard_group = 'Pathogen' AND t.is_detected THEN 1 ELSE 0 END) AS pathogen_detected
+        FROM Dim_Production_LOT lot
+        JOIN Dim_Module m ON m.module_key = lot.module_key JOIN Dim_Facility f ON f.facility_key = m.facility_key
+        JOIN Dim_Location l ON l.location_key = f.location_key JOIN Dim_Variety v ON v.variety_key = lot.variety_key
+        JOIN Dim_Seed_Lot sl ON sl.seed_lot_key = lot.seed_lot_key
+        LEFT JOIN Dim_Treatment_Batch stb ON stb.treatment_batch_key = lot.seed_treatment_batch_key
+        LEFT JOIN Dim_Sanitation_Method sm ON sm.sanitation_method_key = stb.method_key
+        LEFT JOIN Dim_Substrate_Mix mx ON mx.substrate_mix_key = lot.substrate_mix_key
+        LEFT JOIN Dim_Substrate sb ON sb.substrate_key = lot.substrate_key
+        LEFT JOIN Dim_Treatment_Batch sbt ON sbt.treatment_batch_key = lot.substrate_treatment_batch_key
+        LEFT JOIN Fact_Hygiene_Test t ON t.lot_key = lot.production_lot_key
+        LEFT JOIN Dim_Defect_Type hz ON hz.defect_type_key = t.hazard_key
+        GROUP BY lot.production_lot_key""",
+    'v_seed_lot_cross_check': """
+        SELECT sl.seed_lot_id, COUNT(DISTINCT lot.production_lot_key) AS lots_sown, COUNT(DISTINCT lot.module_key) AS modules,
+               ROUND(AVG(CASE WHEN hz.defect_code = 'APC' THEN t.result_value END), 2) AS avg_product_apc_log,
+               SUM(CASE WHEN t.exceeds_limit THEN 1 ELSE 0 END) AS samples_over_limit
+        FROM Dim_Seed_Lot sl JOIN Dim_Production_LOT lot ON lot.seed_lot_key = sl.seed_lot_key
+        LEFT JOIN Fact_Hygiene_Test t ON t.lot_key = lot.production_lot_key
+        LEFT JOIN Dim_Defect_Type hz ON hz.defect_type_key = t.hazard_key
+        GROUP BY sl.seed_lot_id""",
+    'v_sanitation_verification': """
+        SELECT e.target_type, sm.method_code, COUNT(*) AS after_samples, ROUND(AVG(t.log_reduction), 2) AS avg_log_reduction,
+               SUM(CASE WHEN t.exceeds_limit THEN 1 ELSE 0 END) AS after_over_limit,
+               SUM(CASE WHEN e.result_code = 'RETREAT' THEN 1 ELSE 0 END) AS retreat_jobs
+        FROM Fact_Hygiene_Test t JOIN Fact_Sanitation_Event e ON e.sanitation_event_id = t.sanitation_event_id
+        JOIN Dim_Sanitation_Method sm ON sm.sanitation_method_key = e.method_key
+        WHERE t.sample_stage = 'AFTER'
+        GROUP BY e.target_type, sm.method_code""",
+    'v_zone_hygiene_timeline': """
+        SELECT t.date_key, l.hub_id, z.zone_id, z.floor_level, z.hygiene_class, t.sample_type, hz.defect_code AS hazard,
+               t.result_value, t.exceeds_limit
+        FROM Fact_Hygiene_Test t JOIN Dim_Hygiene_Zone z ON z.hygiene_zone_key = t.zone_key
+        JOIN Dim_Location l ON l.location_key = t.location_key JOIN Dim_Defect_Type hz ON hz.defect_type_key = t.hazard_key""",
+    'v_back_calculated_use': """
+        SELECT l.hub_id, s.date_key / 100 AS yyyymm, s.item_type, COALESCE(v.variety_name, mt.material_name) AS item, s.unit,
+               ROUND(SUM(s.consumed_qty), 2) AS consumed, SUM(s.crates_sown) AS crates,
+               ROUND(SUM(s.consumed_qty) * (CASE WHEN s.item_type = 'SEED' THEN 1000 ELSE 1 END) / SUM(s.crates_sown), 3) AS use_per_crate,
+               ROUND(AVG(s.standard_use_per_crate), 3) AS standard_per_crate
+        FROM Fact_Material_Stock s JOIN Dim_Location l ON l.location_key = s.location_key
+        LEFT JOIN Dim_Variety v ON v.variety_key = s.variety_key LEFT JOIN Dim_Material mt ON mt.material_key = s.material_key
+        WHERE s.crates_sown > 0
+        GROUP BY l.hub_id, yyyymm, s.item_type, item, s.unit""",
     'v_hub_daily_kpi': """
         SELECT h.date_key, l.hub_id,
                ROUND(SUM(h.net_weight_kg),1) AS harvest_kg, SUM(h.crates_harvested) AS crates,

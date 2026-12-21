@@ -34,7 +34,7 @@ A run takes about 35 seconds per 90 days on a laptop-class processor.
 
 `results/<simulation run ID>/`
 
-* `saessak_olap.sqlite` — one database: 68 dimensions, 22 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 4 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
+* `saessak_olap.sqlite` — one database: 73 dimensions, 28 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 9 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`, and for seed, substrate and hygiene: `v_lot_trace` (quality back-trace of a LOT to seed lot, treatment batch, substrate mix and batch), `v_seed_lot_cross_check` (LOTs that share a seed lot), `v_sanitation_verification` (log reduction after each sanitation method), `v_zone_hygiene_timeline` (results by zone, floor and date, to follow spread) and `v_back_calculated_use` (seed g and substrate L per crate back-calculated from receipts and stock)). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
 * `summary.xlsx` — Summary, Hub KPIs (key performance indicators), Network Daily, Scenario Hubs Daily, Transfers, Quality, Recipe Comparison, Validation, Table Rows, Notes.
 
 With more than one scenario: `results/scenario_comparison_<start>_<days>d_S<seed>.xlsx` puts the network totals and the scenario hubs inside the scenario window next to the baseline for the same period and seed.

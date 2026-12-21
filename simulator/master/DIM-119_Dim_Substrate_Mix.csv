@@ -1,0 +1,6 @@
+substrate_mix_key,mix_id,mix_name,module_type,module_class,depth_mm,volume_l_per_crate,nutrient_preloaded,sterilization_method_key,mix_basis,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,MIX-SS-20,Microgreens 20 mm,SS,SS,20,12.0,False,6,"Depth from project notes (20 and 30 mm); 600 x 1,000 mm crate",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,MIX-SS-30,Microgreens 30 mm (large seeds),SS,SS,30,18.0,False,6,"Depth from project notes (20 and 30 mm); 600 x 1,000 mm crate",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,MIX-CS03-90,Small salad 90 mm,CS,CS-03,90,54.0,True,7,"Depth 90 mm, 54 L per crate and nutrient at sowing from project notes",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,MIX-CS02-90,Leafy greens 90 mm,CS,CS-02,90,54.0,True,7,"Depth 90 mm, 54 L per crate and nutrient at sowing from project notes",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+5,MIX-CS01-90,Large crop 90 mm,CS,CS-01,90,54.0,True,7,"Depth 90 mm, 54 L per crate and nutrient at sowing from project notes",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
