@@ -32,7 +32,9 @@ Architecture of the data platform that links production to sales across every Sa
 
 | Folder | Content |
 |---|---|
-| [`design/dictionary/`](../../design/dictionary/) | OLAP field dictionary workbook (source of truth for the schema) |
+| [`design/dictionary/`](../../design/dictionary/) | OLAP field dictionary v0.3 (source of truth for the schema: 74 dimensions, 28 facts, 6 support structures, 1,667 fields), synthetic data generation rules, synthetic master data workbook |
+| [`design/diagrams/`](../../design/diagrams/) | Dimension map: how the 74 dimensions and 28 facts connect ([HTML](../../design/diagrams/OLAP_Dimension_Map_20261221.html), [PDF](../../design/diagrams/OLAP_Dimension_Map_20261221.pdf)) |
+| [`design/tools/build/`](../../design/tools/build/) | Scripts that build the dictionary, master data, rules workbook and diagram, and `cross_check.py`, which checks that dictionary, SQL, master data, simulator output and documents agree |
 | [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, edge database, global lake (Athena/Iceberg) tables and views |
 | [`design/api/`](../../design/api/) | OpenAPI 3.1 specs: National Platform API, Global Platform API |
 | [`design/iam/`](../../design/iam/) | SCPs, IAM role and permission-set policies, KMS and bucket policies, CloudFormation StackSet for the holdings roles |
