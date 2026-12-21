@@ -1,6 +1,6 @@
 # Saessak 9-Hub Synthetic Operation Simulator
 
-Step 3 to step 5 of the development order: it creates synthetic production LOTs and daily operation for all 9 hubs, loads all 22 Fact tables into one OLAP (Online Analytical Processing) database together with the master data, runs the 14 validation checks, and writes a results summary. Every row it writes is marked `data_class = SYNTHETIC` and carries a `simulation_run_id`.
+Step 3 to step 5 of the development order: it creates synthetic production LOTs and daily operation for all 9 hubs, loads all 28 Fact tables into one OLAP (Online Analytical Processing) database together with the master data, runs the 14 validation checks, and writes a results summary. Every row it writes is marked `data_class = SYNTHETIC` and carries a `simulation_run_id`.
 
 ## 1. Run it
 
@@ -86,7 +86,7 @@ V-01 harvest unit size, V-02 shaft capacity, V-03 module class match, V-04 modul
 run_sim.py            command line entry point
 run_sim.bat           Windows double-click launcher (baseline)
 requirements.txt
-master/               68 master dimension files (CSV)
+master/               74 master dimension files (CSV; LOT, seed lot, substrate, treatment batch and model run are filled by each run)
 saessak_sim/
   engine.py           simulation
   params.py           parameters
