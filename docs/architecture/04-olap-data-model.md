@@ -104,7 +104,7 @@ Hub grade follows service-area population (plus or minus 15%): A about 2 million
 
 ## 4. Dimension catalog
 
-Sixteen conformed dimensions (DIM-001 to DIM-016) are shared by every domain; DIM-016 Control Segment, added 2026-12-21, is in the field dictionary; domain dimensions add the detail each business area needs. Time, Location, Module, LOT, Crop and Variety are referenced by almost every fact.
+Sixteen conformed dimensions (DIM-001 to DIM-016) are shared by every domain; DIM-016 Control Segment, added 2026-12-21, is described in section 4.9; domain dimensions add the detail each business area needs. Time, Location, Module, LOT, Crop and Variety are referenced by almost every fact.
 
 ### 4.1 Conformed dimensions (shared by all domains)
 
@@ -228,6 +228,44 @@ Modules are classified by harvest operation: SS runs 8-tier harvest only, and th
 | DIM-114 | Growth Cycle | Variety, profile, cycle days, dark days |
 | DIM-115 | Harvest Specification | Product form, harvest method, target weight, product |
 
+### 4.9 Control segment, seed, substrate and hygiene dimensions
+
+Six dimensions were added on 2026-12-21, so the model now has 74. Environment control gets a floor level, and contamination control reuses existing dimensions wherever one already fits.
+
+| Dimension ID | Dimension | One row per | Key fields |
+|---|---|---|---|
+| DIM-016 | Control Segment | Floor x shaft group in a module (floor 3 of SS in two 8-tier blocks) | floor_level, tier_block_no, tier_from, tier_to, shaft_group_id, growth_stage_key, hvac / lighting / irrigation served |
+| DIM-117 | Sanitation Method | Selectable method for seed, substrate, water, crate, frame, surface, pipe, air or waste | target_type, agent material, standard concentration, temperature, contact time, soak time, basis |
+| DIM-118 | Treatment Batch | One seed disinfection or substrate sterilization batch | target_type, seed lot or substrate batch, method, hub, date |
+| DIM-119 | Substrate Mix | Mix per module class | depth_mm, volume_l_per_crate, nutrient preloaded, sterilization method |
+| DIM-120 | Substrate Mix Component | Material share in a mix (bridge) | mix, material (coco peat, perlite, peat moss), share_pct |
+| DIM-121 | Hygiene Zone | Zone of a production building (11 per building) | zone function, floor, hygiene class (CLEAN, INTERMEDIATE, DIRTY), gowning required |
+
+Existing dimensions were extended instead of adding new ones:
+
+* **Variety (DIM-007):** standard thousand-seed weight, default disinfection method and substrate mix.
+* **Production LOT (DIM-008):** seed treatment batch, substrate mix and substrate treatment batch keys.
+* **Seed Lot (DIM-103):** supplier lot number, thousand-seed weight, size grade and supplier pre-treatment.
+* **Substrate (DIM-104):** the material received and the supplier batch number.
+* **Defect Type (DIM-303):** widened to defects and hazards, covering indicator organisms, pathogens, airborne spores and pests, each with an action limit.
+* **Material (DIM-305):** coco peat, perlite, peat moss and disinfectants.
+* **Environmental Parameter (DIM-201):** water pH, EC (electrical conductivity), free chlorine, turbidity and PM2.5 (fine particulate matter).
+* **Equipment (DIM-015):** disinfection tank, steam sterilizer, water tanks, chlorinator, air filters, crate and frame washers, and pipe sections.
+* **Production Process (DIM-101):** receipt, disinfection and soaking steps before seed input.
+* **Prediction Type (DIM-502):** contamination risk.
+
+Sensors (DIM-204) and control devices (DIM-205) now point to a control segment, so readings are separated by floor and not only by shaft group. Floors follow the shaft design:
+
+| Floor | Stage | Tiers (SS, 72 total) | Controlled |
+|---|---|---|---|
+| 5 | Sowing input, first dark day | 1-8 | none (watered at sowing) |
+| 4 | Dark germination | 9-24 | mist on the bottom 8 tiers |
+| 3 | Greening, light timing per 8-tier block | 25-32, 33-40 | HVAC, lighting, nozzles |
+| 2 | Growing | 41-56 | HVAC, lighting, nozzles |
+| 1 | Drying and harvest | 57-72 | HVAC |
+
+CS modules use the same five floors, with the tiers split in the same proportion (placeholder). Substrate mixes: SS 100% coco peat at 20 or 30 mm (12 or 18 L per crate). CS uses 90 mm (54 L per crate) of peat moss 80% and perlite 20%. Both mixes are placeholders.
+
 ## 5. Fact catalog
 
 Eighteen fact tables hold what actually happened; each has a fixed grain, so that one sensor reading is never mixed with one harvest record. The grain column below is a proposed starting point to confirm in the Fact Dictionary.
@@ -289,9 +327,24 @@ _Every move of produce between hubs and entities is its own fact. FACT-014 recor
 
 FACT-019 and FACT-022 together let AI decide which hub fills a shortage before any product is short in a store.
 
+### 5.2 Floor-5 input, materials and hygiene facts
+
+Six more facts bring the total to 28. Use of seed and substrate per crate is not measured directly; it is back-calculated from receipts and stock.
+
+| Fact ID | Fact | Grain | Main measures |
+|---|---|---|---|
+| FACT-023 | Bundle Transfer | One AMR (autonomous mobile robot) dispatch: bundles for up to 5 rows of one column | bundles, tiers per bundle (SS 8, CS-03 3, CS-02 2, CS-01 1), lift start, ready and placed times, wait, result |
+| FACT-024 | Material Receipt | One receipt of a seed lot or substrate batch | quantity; germination, thousand-seed weight, purity; pH, EC, moisture; result |
+| FACT-025 | Material Stock | One day per hub and seed lot or substrate batch | opening, received, adjustment, closing, consumed; crates sown; use per crate (back-calculated) and its variance from standard |
+| FACT-026 | Sanitation Event | One sanitation job | method, batch, zone, equipment, item count and reuse count, actual concentration, temperature, contact, soak and dry times, result |
+| FACT-027 | Hygiene Test | One sample tested for one hazard | sample type, BEFORE / AFTER / ROUTINE stage, linked sanitation job, result, limit exceeded, log reduction |
+| FACT-028 | Zone Movement | One move of one person between hygiene zones | from and to zone, hand wash, gowning, allowed route |
+
+FACT-004 (environment) and FACT-005 (control) also carry the control segment key.
+
 ## 6. Fact and dimension links
 
-Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in the field dictionary (28 facts in all).
+Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2 (28 facts in all).
 
 ```mermaid
 erDiagram
@@ -351,6 +404,18 @@ Scenario 2 is the core input for AI growth-recipe optimisation. Scenario 3 is th
 | 7. Intercompany margin by entity | Legal Entity, Transaction Type, Hub, Product, Time | Intercompany sales, feed-use sales, cost, margin in USD | Profit of each entity and of the group, consolidated nationwide |
 
 Because quality standards, crates, 5 kg boxes and barcodes are the same at every hub, these comparisons are like-for-like from the first day of each new hub.
+
+### 7.2 Contamination tracing
+
+The goal is to trace where contamination starts and how it spreads, and later to let AI predict it. No extra tables are needed: the keys above, plus five views in the simulator database, do the tracing.
+
+| Question | How it is answered | View |
+|---|---|---|
+| Did the treatment actually work? | Before and after samples of the same job, log reduction per method | v_sanitation_verification |
+| Which LOTs share a source? | LOTs grouped by seed lot, treatment batch, substrate batch or crate | v_seed_lot_cross_check |
+| Did it spread to other shafts or floors? | Results by zone, floor and date | v_zone_hygiene_timeline |
+| Where did a quality loss come from? | A LOT traced back to seed lot, treatment batch, substrate mix and batch, and product tests | v_lot_trace |
+| How much seed and substrate does a crate really use? | Stock consumed divided by crates sown, against standard | v_back_calculated_use |
 
 ## 8. Physical storage pattern
 
