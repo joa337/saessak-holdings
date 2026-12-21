@@ -112,6 +112,30 @@ CREATE TABLE IF NOT EXISTS olap.dim_physical_position (
     CONSTRAINT pk_dim_physical_position PRIMARY KEY (physical_position_key)
 );
 
+-- DIM-016 Dim_Control_Segment: One row per control segment = floor x shaft group (x 8-tier block on floor 3) inside a module version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_control_segment (
+    control_segment_key BIGINT NOT NULL,
+    segment_id VARCHAR(40) NOT NULL,
+    module_key BIGINT,
+    floor_level INTEGER,
+    tier_block_no INTEGER,
+    tier_from INTEGER,
+    tier_to INTEGER,
+    shaft_group_id VARCHAR(8),
+    growth_stage_key BIGINT,
+    hvac_served BOOLEAN,
+    lighting_served BOOLEAN,
+    irrigation_served BOOLEAN,
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_control_segment PRIMARY KEY (control_segment_key)
+);
+
 -- DIM-006 Dim_Crop: One row per crop version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_crop (
     crop_key BIGINT NOT NULL,
@@ -139,6 +163,9 @@ CREATE TABLE IF NOT EXISTS olap.dim_variety (
     standard_cycle_days INTEGER,
     standard_dark_days INTEGER,
     seed_rate_g_per_crate NUMERIC(8,2),
+    standard_tsw_g NUMERIC(8,2),
+    default_seed_method_key BIGINT,
+    default_substrate_mix_key BIGINT,
     operating_profile_key BIGINT,
     growth_cycle_key BIGINT,
     valid_from DATE,
@@ -160,7 +187,10 @@ CREATE TABLE IF NOT EXISTS olap.dim_production_lot (
     variety_key BIGINT,
     recipe_key BIGINT,
     seed_lot_key BIGINT,
+    seed_treatment_batch_key BIGINT,
     substrate_key BIGINT,
+    substrate_mix_key BIGINT,
+    substrate_treatment_batch_key BIGINT,
     operating_profile_key BIGINT,
     shaft_configuration_key BIGINT,
     harvest_spec_key BIGINT,
@@ -277,6 +307,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_employee (
     employee_id VARCHAR(12) NOT NULL,
     org_unit_key BIGINT,
     job_role VARCHAR(30),
+    home_zone_key BIGINT,
     skill_level VARCHAR(10),
     employment_type VARCHAR(20),
     valid_from DATE,
@@ -314,7 +345,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_equipment (
 CREATE TABLE IF NOT EXISTS olap.dim_production_process (
     production_process_key BIGINT NOT NULL,
     process_code VARCHAR(10) NOT NULL,
-    process_name VARCHAR(30),
+    process_name VARCHAR(40),
     sequence_no INTEGER,
     valid_from DATE,
     valid_to DATE,
@@ -353,7 +384,11 @@ CREATE TABLE IF NOT EXISTS olap.dim_seed_lot (
     seed_lot_id VARCHAR(20) NOT NULL,
     supplier_key BIGINT,
     variety_key BIGINT,
+    supplier_lot_no VARCHAR(30),
     tested_germination_rate_pct NUMERIC(5,2),
+    thousand_seed_weight_g NUMERIC(8,2),
+    seed_size_grade VARCHAR(10),
+    supplier_pretreated BOOLEAN,
     received_date DATE,
     expiry_date DATE,
     valid_from DATE,
@@ -370,7 +405,9 @@ CREATE TABLE IF NOT EXISTS olap.dim_seed_lot (
 CREATE TABLE IF NOT EXISTS olap.dim_substrate (
     substrate_key BIGINT NOT NULL,
     substrate_batch_id VARCHAR(20) NOT NULL,
+    material_key BIGINT,
     substrate_type VARCHAR(30),
+    supplier_batch_no VARCHAR(30),
     supplier_key BIGINT,
     received_date DATE,
     valid_from DATE,
@@ -567,6 +604,107 @@ CREATE TABLE IF NOT EXISTS olap.dim_operating_rule (
     CONSTRAINT pk_dim_operating_rule PRIMARY KEY (operating_rule_key)
 );
 
+-- DIM-117 Dim_Sanitation_Method: One row per sanitation method (selectable; seed, substrate, water, crate, frame, surface, pipe, air, waste) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_sanitation_method (
+    sanitation_method_key BIGINT NOT NULL,
+    method_code VARCHAR(12) NOT NULL,
+    method_name VARCHAR(50),
+    target_type VARCHAR(10),
+    method_category VARCHAR(12),
+    agent_material_key BIGINT,
+    standard_concentration_ppm NUMERIC(10,1),
+    standard_temp_c NUMERIC(5,1),
+    standard_duration_min NUMERIC(6,1),
+    rinse_required BOOLEAN,
+    dry_required BOOLEAN,
+    standard_soak_min NUMERIC(6,1),
+    method_basis VARCHAR(120),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_sanitation_method PRIMARY KEY (sanitation_method_key)
+);
+
+-- DIM-118 Dim_Treatment_Batch: One row per treatment batch of seed or substrate
+CREATE TABLE IF NOT EXISTS olap.dim_treatment_batch (
+    treatment_batch_key BIGINT NOT NULL,
+    treatment_batch_id VARCHAR(30) NOT NULL,
+    target_type VARCHAR(10),
+    seed_lot_key BIGINT,
+    substrate_key BIGINT,
+    method_key BIGINT,
+    location_key BIGINT,
+    treatment_date DATE,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_treatment_batch PRIMARY KEY (treatment_batch_key)
+);
+
+-- DIM-119 Dim_Substrate_Mix: One row per substrate mix (materials, depth and volume per crate) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_substrate_mix (
+    substrate_mix_key BIGINT NOT NULL,
+    mix_id VARCHAR(15) NOT NULL,
+    mix_name VARCHAR(50),
+    module_type CHAR(2),
+    module_class VARCHAR(5),
+    depth_mm NUMERIC(5,1),
+    volume_l_per_crate NUMERIC(6,2),
+    nutrient_preloaded BOOLEAN,
+    sterilization_method_key BIGINT,
+    mix_basis VARCHAR(120),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_substrate_mix PRIMARY KEY (substrate_mix_key)
+);
+
+-- DIM-120 Dim_Substrate_Mix_Component: One row per material share in a substrate mix (bridge) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_substrate_mix_component (
+    substrate_mix_component_key BIGINT NOT NULL,
+    mix_component_id VARCHAR(25) NOT NULL,
+    mix_key BIGINT,
+    material_key BIGINT,
+    share_pct NUMERIC(5,1),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_substrate_mix_component PRIMARY KEY (substrate_mix_component_key)
+);
+
+-- DIM-121 Dim_Hygiene_Zone: One row per hygiene zone version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_hygiene_zone (
+    hygiene_zone_key BIGINT NOT NULL,
+    zone_id VARCHAR(20) NOT NULL,
+    facility_key BIGINT,
+    zone_name VARCHAR(40),
+    zone_function VARCHAR(16),
+    floor_level INTEGER,
+    hygiene_class VARCHAR(12),
+    gowning_required BOOLEAN,
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_hygiene_zone PRIMARY KEY (hygiene_zone_key)
+);
+
 -- DIM-201 Dim_Environmental_Parameter: One row per environmental parameter version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_environmental_parameter (
     environmental_parameter_key BIGINT NOT NULL,
@@ -627,6 +765,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_sensor (
     equipment_key BIGINT,
     parameter_key BIGINT,
     position_key BIGINT,
+    segment_key BIGINT,
     accuracy NUMERIC(8,3),
     sampling_interval_s INTEGER,
     last_calibration_date DATE,
@@ -647,7 +786,8 @@ CREATE TABLE IF NOT EXISTS olap.dim_control_device (
     control_device_id VARCHAR(20) NOT NULL,
     equipment_key BIGINT,
     device_type VARCHAR(20),
-    controlled_zone VARCHAR(12),
+    segment_key BIGINT,
+    controlled_zone VARCHAR(20),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -735,6 +875,9 @@ CREATE TABLE IF NOT EXISTS olap.dim_defect_type (
     defect_name VARCHAR(40),
     defect_category VARCHAR(20),
     severity VARCHAR(8),
+    hazard_group VARCHAR(12),
+    action_limit NUMERIC(10,2),
+    limit_unit VARCHAR(16),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -1341,6 +1484,27 @@ COMMENT ON COLUMN olap.dim_physical_position.simulation_run_id IS 'Simulation ru
 COMMENT ON COLUMN olap.dim_physical_position.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.dim_physical_position.loaded_at IS 'Load time into the warehouse (UTC)';
 
+COMMENT ON TABLE olap.dim_control_segment IS 'DIM-016. Grain: One row per control segment = floor x shaft group (x 8-tier block on floor 3) inside a module version (history kept)';
+COMMENT ON COLUMN olap.dim_control_segment.control_segment_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_control_segment.segment_id IS 'Segment identifier = module + floor + block + shaft group';
+COMMENT ON COLUMN olap.dim_control_segment.module_key IS 'Module';
+COMMENT ON COLUMN olap.dim_control_segment.floor_level IS 'Building floor (5 sowing input and first dark day, 4 dark, 3 greening, 2 growing, 1 drying and harvest)';
+COMMENT ON COLUMN olap.dim_control_segment.tier_block_no IS '8-tier block inside the floor where light timing is set per block (floor 3); 1 elsewhere';
+COMMENT ON COLUMN olap.dim_control_segment.tier_from IS 'First tier of the segment (counted from the top)';
+COMMENT ON COLUMN olap.dim_control_segment.tier_to IS 'Last tier of the segment';
+COMMENT ON COLUMN olap.dim_control_segment.shaft_group_id IS 'Shaft group (rows controlled together)';
+COMMENT ON COLUMN olap.dim_control_segment.growth_stage_key IS 'Growth stage the crates are in on this floor';
+COMMENT ON COLUMN olap.dim_control_segment.hvac_served IS 'Air handling controlled in this segment';
+COMMENT ON COLUMN olap.dim_control_segment.lighting_served IS 'Lighting controlled in this segment';
+COMMENT ON COLUMN olap.dim_control_segment.irrigation_served IS 'Nozzles or mist controlled in this segment';
+COMMENT ON COLUMN olap.dim_control_segment.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_control_segment.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_control_segment.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_control_segment.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_control_segment.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_control_segment.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_control_segment.loaded_at IS 'Load time into the warehouse (UTC)';
+
 COMMENT ON TABLE olap.dim_crop IS 'DIM-006. Grain: One row per crop version (history kept)';
 COMMENT ON COLUMN olap.dim_crop.crop_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_crop.crop_id IS 'Crop identifier';
@@ -1363,7 +1527,10 @@ COMMENT ON COLUMN olap.dim_variety.variety_name IS 'Variety name';
 COMMENT ON COLUMN olap.dim_variety.variety_code IS 'Supplier or internal variety code';
 COMMENT ON COLUMN olap.dim_variety.standard_cycle_days IS 'Standard days from sowing to harvest [unit: day]';
 COMMENT ON COLUMN olap.dim_variety.standard_dark_days IS 'Standard days in darkness [unit: day]';
-COMMENT ON COLUMN olap.dim_variety.seed_rate_g_per_crate IS 'Standard seed weight per crate [unit: g]';
+COMMENT ON COLUMN olap.dim_variety.seed_rate_g_per_crate IS 'Standard seed weight per crate (empty for transplanted crops) [unit: g]';
+COMMENT ON COLUMN olap.dim_variety.standard_tsw_g IS 'Standard thousand-seed weight (seed size) [unit: g]';
+COMMENT ON COLUMN olap.dim_variety.default_seed_method_key IS 'Seed disinfection method chosen for the variety (selectable; a batch may use another)';
+COMMENT ON COLUMN olap.dim_variety.default_substrate_mix_key IS 'Substrate mix used for the variety';
 COMMENT ON COLUMN olap.dim_variety.operating_profile_key IS 'Crop operating profile (8, 3, 2 or 1 harvest configuration)';
 COMMENT ON COLUMN olap.dim_variety.growth_cycle_key IS 'Standard growth cycle';
 COMMENT ON COLUMN olap.dim_variety.valid_from IS 'Version valid from';
@@ -1382,7 +1549,10 @@ COMMENT ON COLUMN olap.dim_production_lot.crop_key IS 'Crop';
 COMMENT ON COLUMN olap.dim_production_lot.variety_key IS 'Variety';
 COMMENT ON COLUMN olap.dim_production_lot.recipe_key IS 'Recipe version the LOT is grown under';
 COMMENT ON COLUMN olap.dim_production_lot.seed_lot_key IS 'Seed lot used';
-COMMENT ON COLUMN olap.dim_production_lot.substrate_key IS 'Substrate batch used';
+COMMENT ON COLUMN olap.dim_production_lot.seed_treatment_batch_key IS 'Seed disinfection batch the sown seed came from';
+COMMENT ON COLUMN olap.dim_production_lot.substrate_key IS 'Main substrate batch used (other component batches through the stock records of the day)';
+COMMENT ON COLUMN olap.dim_production_lot.substrate_mix_key IS 'Substrate mix used';
+COMMENT ON COLUMN olap.dim_production_lot.substrate_treatment_batch_key IS 'Substrate sterilization batch (CS mixes)';
 COMMENT ON COLUMN olap.dim_production_lot.operating_profile_key IS 'Operating profile of the LOT';
 COMMENT ON COLUMN olap.dim_production_lot.shaft_configuration_key IS 'Shaft set-up the LOT runs in';
 COMMENT ON COLUMN olap.dim_production_lot.harvest_spec_key IS 'Harvest specification';
@@ -1481,6 +1651,7 @@ COMMENT ON COLUMN olap.dim_employee.employee_key IS 'Surrogate key used by every
 COMMENT ON COLUMN olap.dim_employee.employee_id IS 'Pseudonymised employee identifier; no names stored';
 COMMENT ON COLUMN olap.dim_employee.org_unit_key IS 'Organization unit';
 COMMENT ON COLUMN olap.dim_employee.job_role IS 'Operator, inspector, driver, manager';
+COMMENT ON COLUMN olap.dim_employee.home_zone_key IS 'Hygiene zone the person normally works in';
 COMMENT ON COLUMN olap.dim_employee.skill_level IS 'Skill level';
 COMMENT ON COLUMN olap.dim_employee.employment_type IS 'Full-time, part-time, contract';
 COMMENT ON COLUMN olap.dim_employee.valid_from IS 'Version valid from';
@@ -1494,7 +1665,7 @@ COMMENT ON COLUMN olap.dim_employee.loaded_at IS 'Load time into the warehouse (
 COMMENT ON TABLE olap.dim_equipment IS 'DIM-015. Grain: One row per equipment, device or sensor asset version (history kept)';
 COMMENT ON COLUMN olap.dim_equipment.equipment_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_equipment.equipment_id IS 'Equipment identifier';
-COMMENT ON COLUMN olap.dim_equipment.equipment_type IS 'HVAC, LED lighting, nozzle, lift, sensor, washer';
+COMMENT ON COLUMN olap.dim_equipment.equipment_type IS 'HVAC, LED lighting, nozzle, lift, inter-floor lift, stacking station, AMR, sensor, washer';
 COMMENT ON COLUMN olap.dim_equipment.manufacturer IS 'Manufacturer';
 COMMENT ON COLUMN olap.dim_equipment.model IS 'Model';
 COMMENT ON COLUMN olap.dim_equipment.facility_key IS 'Facility';
@@ -1512,7 +1683,7 @@ COMMENT ON COLUMN olap.dim_equipment.loaded_at IS 'Load time into the warehouse 
 COMMENT ON TABLE olap.dim_production_process IS 'DIM-101. Grain: One row per production process step version (history kept)';
 COMMENT ON COLUMN olap.dim_production_process.production_process_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_production_process.process_code IS 'Process code';
-COMMENT ON COLUMN olap.dim_production_process.process_name IS 'Seed input, sowing, germination, placement, descent, harvest';
+COMMENT ON COLUMN olap.dim_production_process.process_name IS 'Seed receipt, seed disinfection, seed soaking, seed input, sowing, frame fixing, inter-floor lift, bundle stacking, AMR transfer, placement, germination, descent, harvest';
 COMMENT ON COLUMN olap.dim_production_process.sequence_no IS 'Order in the cycle';
 COMMENT ON COLUMN olap.dim_production_process.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_production_process.valid_to IS 'Version valid to (9999-12-31 if current)';
@@ -1545,7 +1716,11 @@ COMMENT ON COLUMN olap.dim_seed_lot.seed_lot_key IS 'Surrogate key used by every
 COMMENT ON COLUMN olap.dim_seed_lot.seed_lot_id IS 'Seed lot identifier';
 COMMENT ON COLUMN olap.dim_seed_lot.supplier_key IS 'Seed supplier';
 COMMENT ON COLUMN olap.dim_seed_lot.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.dim_seed_lot.supplier_lot_no IS 'Lot number printed by the seed supplier';
 COMMENT ON COLUMN olap.dim_seed_lot.tested_germination_rate_pct IS 'Germination rate tested on receipt [unit: %]';
+COMMENT ON COLUMN olap.dim_seed_lot.thousand_seed_weight_g IS 'Thousand-seed weight of the lot (seed size) [unit: g]';
+COMMENT ON COLUMN olap.dim_seed_lot.seed_size_grade IS 'Seed size grade from the supplier certificate (S, M, L)';
+COMMENT ON COLUMN olap.dim_seed_lot.supplier_pretreated IS 'Seed already treated by the supplier';
 COMMENT ON COLUMN olap.dim_seed_lot.received_date IS 'Date received';
 COMMENT ON COLUMN olap.dim_seed_lot.expiry_date IS 'Expiry date';
 COMMENT ON COLUMN olap.dim_seed_lot.valid_from IS 'Version valid from';
@@ -1558,8 +1733,10 @@ COMMENT ON COLUMN olap.dim_seed_lot.loaded_at IS 'Load time into the warehouse (
 
 COMMENT ON TABLE olap.dim_substrate IS 'DIM-104. Grain: One row per substrate batch version (history kept)';
 COMMENT ON COLUMN olap.dim_substrate.substrate_key IS 'Surrogate key used by every fact';
-COMMENT ON COLUMN olap.dim_substrate.substrate_batch_id IS 'Substrate batch identifier';
+COMMENT ON COLUMN olap.dim_substrate.substrate_batch_id IS 'Substrate batch identifier (one received batch of one material)';
+COMMENT ON COLUMN olap.dim_substrate.material_key IS 'Substrate material received (coco peat, perlite, peat moss)';
 COMMENT ON COLUMN olap.dim_substrate.substrate_type IS 'Substrate type';
+COMMENT ON COLUMN olap.dim_substrate.supplier_batch_no IS 'Batch number printed by the supplier';
 COMMENT ON COLUMN olap.dim_substrate.supplier_key IS 'Supplier';
 COMMENT ON COLUMN olap.dim_substrate.received_date IS 'Date received';
 COMMENT ON COLUMN olap.dim_substrate.valid_from IS 'Version valid from';
@@ -1724,10 +1901,96 @@ COMMENT ON COLUMN olap.dim_operating_rule.simulation_run_id IS 'Simulation run t
 COMMENT ON COLUMN olap.dim_operating_rule.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.dim_operating_rule.loaded_at IS 'Load time into the warehouse (UTC)';
 
+COMMENT ON TABLE olap.dim_sanitation_method IS 'DIM-117. Grain: One row per sanitation method (selectable; seed, substrate, water, crate, frame, surface, pipe, air, waste) version (history kept)';
+COMMENT ON COLUMN olap.dim_sanitation_method.sanitation_method_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_sanitation_method.method_code IS 'Method code';
+COMMENT ON COLUMN olap.dim_sanitation_method.method_name IS 'Method name';
+COMMENT ON COLUMN olap.dim_sanitation_method.target_type IS 'What is treated: SEED, SUBSTRATE, WATER, CRATE, FRAME, SURFACE, PIPE, AIR, WASTE';
+COMMENT ON COLUMN olap.dim_sanitation_method.method_category IS 'Chemical, thermal, physical, filtration, disposal, none';
+COMMENT ON COLUMN olap.dim_sanitation_method.agent_material_key IS 'Disinfectant or cleaning agent (empty for thermal, physical or none)';
+COMMENT ON COLUMN olap.dim_sanitation_method.standard_concentration_ppm IS 'Standard concentration (SETPOINT) [unit: ppm]';
+COMMENT ON COLUMN olap.dim_sanitation_method.standard_temp_c IS 'Standard solution, water or steam temperature (SETPOINT) [unit: degC]';
+COMMENT ON COLUMN olap.dim_sanitation_method.standard_duration_min IS 'Standard contact time (SETPOINT) [unit: min]';
+COMMENT ON COLUMN olap.dim_sanitation_method.rinse_required IS 'Rinse with clean water after treatment';
+COMMENT ON COLUMN olap.dim_sanitation_method.dry_required IS 'Drying required before reuse';
+COMMENT ON COLUMN olap.dim_sanitation_method.standard_soak_min IS 'Seed soaking time after treatment, 0 = sown dry (SETPOINT) [unit: min]';
+COMMENT ON COLUMN olap.dim_sanitation_method.method_basis IS 'Source of the standard values or PLACEHOLDER';
+COMMENT ON COLUMN olap.dim_sanitation_method.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_sanitation_method.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_sanitation_method.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_sanitation_method.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_sanitation_method.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_sanitation_method.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_sanitation_method.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_treatment_batch IS 'DIM-118. Grain: One row per treatment batch of seed or substrate';
+COMMENT ON COLUMN olap.dim_treatment_batch.treatment_batch_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_treatment_batch.treatment_batch_id IS 'Batch identifier (target + hub + item + date + serial)';
+COMMENT ON COLUMN olap.dim_treatment_batch.target_type IS 'SEED or SUBSTRATE';
+COMMENT ON COLUMN olap.dim_treatment_batch.seed_lot_key IS 'Seed lot treated (seed batches)';
+COMMENT ON COLUMN olap.dim_treatment_batch.substrate_key IS 'Substrate batch treated (substrate batches)';
+COMMENT ON COLUMN olap.dim_treatment_batch.method_key IS 'Method used for this batch (selected)';
+COMMENT ON COLUMN olap.dim_treatment_batch.location_key IS 'Hub that treated the batch';
+COMMENT ON COLUMN olap.dim_treatment_batch.treatment_date IS 'Treatment date';
+COMMENT ON COLUMN olap.dim_treatment_batch.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_treatment_batch.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_treatment_batch.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_treatment_batch.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_substrate_mix IS 'DIM-119. Grain: One row per substrate mix (materials, depth and volume per crate) version (history kept)';
+COMMENT ON COLUMN olap.dim_substrate_mix.substrate_mix_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_substrate_mix.mix_id IS 'Mix identifier';
+COMMENT ON COLUMN olap.dim_substrate_mix.mix_name IS 'Mix name';
+COMMENT ON COLUMN olap.dim_substrate_mix.module_type IS 'Module family the mix is for (SS or CS)';
+COMMENT ON COLUMN olap.dim_substrate_mix.module_class IS 'Module class the mix is for (SS, CS-03, CS-02, CS-01)';
+COMMENT ON COLUMN olap.dim_substrate_mix.depth_mm IS 'Substrate depth in the crate [unit: mm]';
+COMMENT ON COLUMN olap.dim_substrate_mix.volume_l_per_crate IS 'Standard substrate volume per crate [unit: L]';
+COMMENT ON COLUMN olap.dim_substrate_mix.nutrient_preloaded IS 'Nutrient for the cycle mixed into the substrate at sowing (CS)';
+COMMENT ON COLUMN olap.dim_substrate_mix.sterilization_method_key IS 'Substrate sterilization method (selectable)';
+COMMENT ON COLUMN olap.dim_substrate_mix.mix_basis IS 'Source of the values or PLACEHOLDER';
+COMMENT ON COLUMN olap.dim_substrate_mix.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_substrate_mix.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_substrate_mix.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_substrate_mix.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_substrate_mix.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_substrate_mix.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_substrate_mix.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_substrate_mix_component IS 'DIM-120. Grain: One row per material share in a substrate mix (bridge) version (history kept)';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.substrate_mix_component_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.mix_component_id IS 'Component identifier = mix + material';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.mix_key IS 'Substrate mix';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.material_key IS 'Substrate material (coco peat, perlite, peat moss)';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.share_pct IS 'Share of the mix by volume (components add to 100) [unit: %]';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_substrate_mix_component.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_hygiene_zone IS 'DIM-121. Grain: One row per hygiene zone version (history kept)';
+COMMENT ON COLUMN olap.dim_hygiene_zone.hygiene_zone_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_hygiene_zone.zone_id IS 'Zone identifier (facility + zone code)';
+COMMENT ON COLUMN olap.dim_hygiene_zone.facility_key IS 'Facility';
+COMMENT ON COLUMN olap.dim_hygiene_zone.zone_name IS 'Zone name';
+COMMENT ON COLUMN olap.dim_hygiene_zone.zone_function IS 'Receipt, pre-treatment, sowing, growing, harvest, washing, packing, waste';
+COMMENT ON COLUMN olap.dim_hygiene_zone.floor_level IS 'Floor';
+COMMENT ON COLUMN olap.dim_hygiene_zone.hygiene_class IS 'CLEAN, INTERMEDIATE or DIRTY; people and items move only from clean to dirty without a hygiene step';
+COMMENT ON COLUMN olap.dim_hygiene_zone.gowning_required IS 'Gowning and hand wash required to enter';
+COMMENT ON COLUMN olap.dim_hygiene_zone.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_hygiene_zone.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_hygiene_zone.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_hygiene_zone.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_hygiene_zone.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_hygiene_zone.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_hygiene_zone.loaded_at IS 'Load time into the warehouse (UTC)';
+
 COMMENT ON TABLE olap.dim_environmental_parameter IS 'DIM-201. Grain: One row per environmental parameter version (history kept)';
 COMMENT ON COLUMN olap.dim_environmental_parameter.environmental_parameter_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_environmental_parameter.parameter_code IS 'Parameter code';
-COMMENT ON COLUMN olap.dim_environmental_parameter.parameter_name IS 'Temperature, relative humidity, CO2, PPFD, airflow, water temperature';
+COMMENT ON COLUMN olap.dim_environmental_parameter.parameter_name IS 'Temperature, relative humidity, CO2, PPFD, airflow, water temperature; water quality (pH, EC, free chlorine, turbidity); air quality (particulate matter, airborne spores)';
 COMMENT ON COLUMN olap.dim_environmental_parameter.standard_unit IS 'Standard unit for all readings';
 COMMENT ON COLUMN olap.dim_environmental_parameter.physical_min IS 'Lowest physically possible value (outlier check)';
 COMMENT ON COLUMN olap.dim_environmental_parameter.physical_max IS 'Highest physically possible value (outlier check)';
@@ -1774,6 +2037,7 @@ COMMENT ON COLUMN olap.dim_sensor.sensor_id IS 'Sensor identifier';
 COMMENT ON COLUMN olap.dim_sensor.equipment_key IS 'Asset record of the sensor';
 COMMENT ON COLUMN olap.dim_sensor.parameter_key IS 'Parameter measured';
 COMMENT ON COLUMN olap.dim_sensor.position_key IS 'Position where it is mounted';
+COMMENT ON COLUMN olap.dim_sensor.segment_key IS 'Control segment (floor x shaft group) the sensor reads';
 COMMENT ON COLUMN olap.dim_sensor.accuracy IS 'Stated accuracy in the parameter unit';
 COMMENT ON COLUMN olap.dim_sensor.sampling_interval_s IS 'Sampling interval [unit: s]';
 COMMENT ON COLUMN olap.dim_sensor.last_calibration_date IS 'Last calibration';
@@ -1791,7 +2055,8 @@ COMMENT ON COLUMN olap.dim_control_device.control_device_key IS 'Surrogate key u
 COMMENT ON COLUMN olap.dim_control_device.control_device_id IS 'Control device identifier';
 COMMENT ON COLUMN olap.dim_control_device.equipment_key IS 'Asset record';
 COMMENT ON COLUMN olap.dim_control_device.device_type IS 'HVAC, lighting, nozzle, mist, curtain, lift';
-COMMENT ON COLUMN olap.dim_control_device.controlled_zone IS 'Shaft group or zone controlled';
+COMMENT ON COLUMN olap.dim_control_device.segment_key IS 'Control segment (floor x shaft group) the device controls';
+COMMENT ON COLUMN olap.dim_control_device.controlled_zone IS 'Floor, block and shaft group controlled';
 COMMENT ON COLUMN olap.dim_control_device.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_control_device.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_control_device.is_current IS 'Current version flag';
@@ -1817,7 +2082,7 @@ COMMENT ON COLUMN olap.dim_alarm.loaded_at IS 'Load time into the warehouse (UTC
 COMMENT ON TABLE olap.dim_maintenance IS 'DIM-207. Grain: One row per maintenance type version (history kept)';
 COMMENT ON COLUMN olap.dim_maintenance.maintenance_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_maintenance.maintenance_code IS 'Maintenance code';
-COMMENT ON COLUMN olap.dim_maintenance.maintenance_name IS 'Maintenance name';
+COMMENT ON COLUMN olap.dim_maintenance.maintenance_name IS 'Maintenance name, incl. air filter change and pipe flushing';
 COMMENT ON COLUMN olap.dim_maintenance.is_planned IS 'Planned (preventive) or unplanned (repair)';
 COMMENT ON COLUMN olap.dim_maintenance.standard_interval_days IS 'Standard interval [unit: day]';
 COMMENT ON COLUMN olap.dim_maintenance.valid_from IS 'Version valid from';
@@ -1860,10 +2125,13 @@ COMMENT ON COLUMN olap.dim_quality_grade.loaded_at IS 'Load time into the wareho
 
 COMMENT ON TABLE olap.dim_defect_type IS 'DIM-303. Grain: One row per defect type version (history kept)';
 COMMENT ON COLUMN olap.dim_defect_type.defect_type_key IS 'Surrogate key used by every fact';
-COMMENT ON COLUMN olap.dim_defect_type.defect_code IS 'Defect code';
-COMMENT ON COLUMN olap.dim_defect_type.defect_name IS 'Defect name';
+COMMENT ON COLUMN olap.dim_defect_type.defect_code IS 'Defect or hazard code';
+COMMENT ON COLUMN olap.dim_defect_type.defect_name IS 'Defect or hazard name';
 COMMENT ON COLUMN olap.dim_defect_type.defect_category IS 'Disease, discoloration, physical, foreign matter';
 COMMENT ON COLUMN olap.dim_defect_type.severity IS 'Minor, major, critical';
+COMMENT ON COLUMN olap.dim_defect_type.hazard_group IS 'Produce defect, indicator organism, pathogen, airborne, pest, physical';
+COMMENT ON COLUMN olap.dim_defect_type.action_limit IS 'Result at or above which action is taken (PLACEHOLDER; quality director sets)';
+COMMENT ON COLUMN olap.dim_defect_type.limit_unit IS 'Unit of the limit (log CFU/g, CFU/m3, count, detected)';
 COMMENT ON COLUMN olap.dim_defect_type.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_defect_type.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_defect_type.is_current IS 'Current version flag';
@@ -1889,7 +2157,7 @@ COMMENT ON TABLE olap.dim_material IS 'DIM-305. Grain: One row per material vers
 COMMENT ON COLUMN olap.dim_material.material_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_material.material_id IS 'Material identifier';
 COMMENT ON COLUMN olap.dim_material.material_name IS 'Material name';
-COMMENT ON COLUMN olap.dim_material.material_category IS 'Crate, box, label, cleaning, spare part';
+COMMENT ON COLUMN olap.dim_material.material_category IS 'Crate, box, label, cleaning, substrate, disinfectant, spare part';
 COMMENT ON COLUMN olap.dim_material.specification IS 'Specification';
 COMMENT ON COLUMN olap.dim_material.supplier_key IS 'Main supplier';
 COMMENT ON COLUMN olap.dim_material.valid_from IS 'Version valid from';
@@ -2077,7 +2345,7 @@ COMMENT ON COLUMN olap.dim_ai_model.loaded_at IS 'Load time into the warehouse (
 COMMENT ON TABLE olap.dim_prediction_type IS 'DIM-502. Grain: One row per prediction type version (history kept)';
 COMMENT ON COLUMN olap.dim_prediction_type.prediction_type_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_prediction_type.prediction_type_code IS 'Prediction type code';
-COMMENT ON COLUMN olap.dim_prediction_type.prediction_type_name IS 'Demand, growth, quality, yield';
+COMMENT ON COLUMN olap.dim_prediction_type.prediction_type_name IS 'Demand, growth, quality, yield, contamination risk';
 COMMENT ON COLUMN olap.dim_prediction_type.target_field_id IS 'Field ID of the actual value the prediction is compared with';
 COMMENT ON COLUMN olap.dim_prediction_type.standard_horizon_days IS 'Usual forecast horizon [unit: day]';
 COMMENT ON COLUMN olap.dim_prediction_type.valid_from IS 'Version valid from';

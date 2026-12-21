@@ -7,7 +7,7 @@ Architecture of the data platform that links production to sales across every Sa
 ## In one page
 
 * **Three layers.** Each hub runs on its own edge server and keeps working offline. Each country's operating company runs a national platform on AWS in its own country (Korea: Saessak Holdings Korea, Seoul). Saessak Holdings Ltd runs the global layer in London.
-* **All Korean hub data in one place.** Production, environment, quality, harvest, inventory, logistics, orders, sales and cost from all 9 hubs, the logistics centers and the stores load into one national warehouse built from the OLAP field dictionary (68 dimensions, 22 facts).
+* **All Korean hub data in one place.** Production, environment, quality, harvest, inventory, logistics, orders, sales and cost from all 9 hubs, the logistics centers and the stores load into one national warehouse built from the OLAP field dictionary (74 dimensions, 28 facts).
 * **The UK owns the data.** The UK company owns the AWS organization; every country account carries read and export roles for the holding company that country administrators cannot remove; every country's full detail is replicated daily to the global lake; an intercompany data licence states the ownership.
 * **Production linked to sales.** Each night demand is forecast, an optimiser proposes what each hub should sow and which hubs should cover each other, a director approves, and the plan goes to the hubs. Box barcodes trace every sale back to its LOT.
 * **AI through APIs.** Prediction and optimisation models are clients of the National Platform API: they read frozen training data, write predictions and propose decisions. People approve; hubs report what they did. No conversational AI, no token cost.

@@ -22,7 +22,7 @@ flowchart TB
   end
   subgraph K["Country layer: Saessak Holdings Korea, AWS Seoul ap-northeast-2"]
     API["National Platform API"]
-    WH[("National warehouse<br/>68 dimensions, 22 facts")]
+    WH[("National warehouse<br/>74 dimensions, 28 facts")]
     LK[("Country data lake<br/>raw, curated, ML")]
     AI["AI pipeline<br/>prediction and optimisation"]
     SALES["Sales systems<br/>stores, B2B orders, logistics"]

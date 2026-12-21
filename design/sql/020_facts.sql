@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_environment (
     location_key BIGINT,
     module_key BIGINT,
     position_key BIGINT,
+    segment_key BIGINT,
     sensor_key BIGINT,
     parameter_key BIGINT,
     actual_value NUMERIC(10,3),
@@ -110,6 +111,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_control_event (
     command_ts TIMESTAMPTZ,
     module_key BIGINT,
     position_key BIGINT,
+    segment_key BIGINT,
     parameter_key BIGINT,
     setpoint_key BIGINT,
     control_device_key BIGINT,
@@ -568,6 +570,187 @@ CREATE TABLE IF NOT EXISTS olap.fact_hub_capacity (
     CONSTRAINT pk_fact_hub_capacity PRIMARY KEY (hub_capacity_sk)
 );
 
+-- FACT-023 Fact_Bundle_Transfer: One AMR dispatch: the bundles for up to 5 rows of one column, placed at the same time on floor 5
+CREATE TABLE IF NOT EXISTS olap.fact_bundle_transfer (
+    bundle_transfer_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    transfer_id VARCHAR(30) NOT NULL,
+    location_key BIGINT,
+    facility_key BIGINT,
+    module_key BIGINT,
+    lot_key BIGINT,
+    variety_key BIGINT,
+    lift_equipment_key BIGINT,
+    column_no INTEGER,
+    row_from INTEGER,
+    row_to INTEGER,
+    bundle_count INTEGER,
+    tiers_per_bundle INTEGER,
+    frame_count INTEGER,
+    lift_start_ts TIMESTAMPTZ,
+    group_ready_ts TIMESTAMPTZ,
+    placed_ts TIMESTAMPTZ,
+    wait_min NUMERIC(8,2),
+    amr_cycle_min NUMERIC(8,2),
+    result_code VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_bundle_transfer PRIMARY KEY (bundle_transfer_sk)
+);
+
+-- FACT-024 Fact_Material_Receipt: One receipt of one seed lot or one substrate batch at one hub, with the receiving inspection
+CREATE TABLE IF NOT EXISTS olap.fact_material_receipt (
+    material_receipt_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    receipt_id VARCHAR(30) NOT NULL,
+    item_type VARCHAR(10),
+    location_key BIGINT,
+    seed_lot_key BIGINT,
+    substrate_key BIGINT,
+    material_key BIGINT,
+    variety_key BIGINT,
+    supplier_key BIGINT,
+    inspector_key BIGINT,
+    received_qty NUMERIC(12,3),
+    unit VARCHAR(4),
+    germination_test_pct NUMERIC(5,2),
+    thousand_seed_weight_g NUMERIC(8,2),
+    purity_pct NUMERIC(5,2),
+    ph NUMERIC(4,2),
+    ec_ds_m NUMERIC(5,2),
+    moisture_pct NUMERIC(5,2),
+    amount_usd NUMERIC(12,2),
+    result_code VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_material_receipt PRIMARY KEY (material_receipt_sk)
+);
+
+-- FACT-025 Fact_Material_Stock: One daily stock line per hub and seed lot or substrate batch; use per crate is back-calculated from stock
+CREATE TABLE IF NOT EXISTS olap.fact_material_stock (
+    material_stock_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    item_type VARCHAR(10),
+    location_key BIGINT,
+    seed_lot_key BIGINT,
+    substrate_key BIGINT,
+    material_key BIGINT,
+    variety_key BIGINT,
+    unit VARCHAR(4),
+    opening_qty NUMERIC(14,3),
+    received_qty NUMERIC(14,3),
+    closing_qty NUMERIC(14,3),
+    adjustment_qty NUMERIC(14,3),
+    consumed_qty NUMERIC(14,3),
+    crates_sown INTEGER,
+    use_per_crate NUMERIC(10,3),
+    seed_count_per_crate INTEGER,
+    standard_use_per_crate NUMERIC(10,3),
+    variance_pct NUMERIC(6,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_material_stock PRIMARY KEY (material_stock_sk)
+);
+
+-- FACT-026 Fact_Sanitation_Event: One sanitation job: seed disinfection, substrate sterilization, water treatment, crate or frame washing, surface or pipe cleaning, waste disposal
+CREATE TABLE IF NOT EXISTS olap.fact_sanitation_event (
+    sanitation_event_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    sanitation_event_id VARCHAR(30) NOT NULL,
+    start_ts TIMESTAMPTZ,
+    end_ts TIMESTAMPTZ,
+    target_type VARCHAR(10),
+    method_key BIGINT,
+    location_key BIGINT,
+    facility_key BIGINT,
+    zone_key BIGINT,
+    module_key BIGINT,
+    treatment_batch_key BIGINT,
+    seed_lot_key BIGINT,
+    substrate_key BIGINT,
+    equipment_key BIGINT,
+    employee_key BIGINT,
+    item_id VARCHAR(30),
+    item_count INTEGER,
+    avg_reuse_count NUMERIC(8,1),
+    quantity NUMERIC(12,3),
+    unit VARCHAR(4),
+    actual_concentration_ppm NUMERIC(10,1),
+    actual_temp_c NUMERIC(5,1),
+    contact_min NUMERIC(6,1),
+    soak_min NUMERIC(6,1),
+    dry_min NUMERIC(6,1),
+    agent_used_l NUMERIC(10,2),
+    result_code VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_sanitation_event PRIMARY KEY (sanitation_event_sk)
+);
+
+-- FACT-027 Fact_Hygiene_Test: One sample tested for one hazard; before and after samples link to the sanitation job
+CREATE TABLE IF NOT EXISTS olap.fact_hygiene_test (
+    hygiene_test_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    sample_id VARCHAR(30) NOT NULL,
+    sample_ts TIMESTAMPTZ,
+    sample_type VARCHAR(12),
+    sample_stage VARCHAR(8),
+    sanitation_event_id VARCHAR(30),
+    location_key BIGINT,
+    zone_key BIGINT,
+    module_key BIGINT,
+    position_key BIGINT,
+    equipment_key BIGINT,
+    hazard_key BIGINT,
+    lot_key BIGINT,
+    seed_lot_key BIGINT,
+    substrate_key BIGINT,
+    result_value NUMERIC(10,3),
+    is_detected BOOLEAN,
+    exceeds_limit BOOLEAN,
+    log_reduction NUMERIC(6,2),
+    result_code VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_hygiene_test PRIMARY KEY (hygiene_test_sk)
+);
+
+-- FACT-028 Fact_Zone_Movement: One move of one person from one hygiene zone to another
+CREATE TABLE IF NOT EXISTS olap.fact_zone_movement (
+    zone_movement_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    move_ts TIMESTAMPTZ,
+    employee_key BIGINT,
+    location_key BIGINT,
+    from_zone_key BIGINT,
+    to_zone_key BIGINT,
+    hand_wash_done BOOLEAN,
+    gowning_done BOOLEAN,
+    is_allowed_route BOOLEAN,
+    result_code VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_zone_movement PRIMARY KEY (zone_movement_sk)
+);
+
 -- Monthly partitions for olap.fact_environment. Create next month's partition ahead of time (pg_partman or a scheduled job).
 CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_01 PARTITION OF olap.fact_environment FOR VALUES FROM (20270101) TO (20270201);
 CREATE TABLE IF NOT EXISTS olap.fact_environment_default PARTITION OF olap.fact_environment DEFAULT;
@@ -652,6 +835,7 @@ COMMENT ON COLUMN olap.fact_environment.reading_ts IS 'Time of the reading (UTC)
 COMMENT ON COLUMN olap.fact_environment.location_key IS 'Hub';
 COMMENT ON COLUMN olap.fact_environment.module_key IS 'Module';
 COMMENT ON COLUMN olap.fact_environment.position_key IS 'Position (carries the shaft group)';
+COMMENT ON COLUMN olap.fact_environment.segment_key IS 'Control segment (floor x shaft group)';
 COMMENT ON COLUMN olap.fact_environment.sensor_key IS 'Sensor';
 COMMENT ON COLUMN olap.fact_environment.parameter_key IS 'Parameter';
 COMMENT ON COLUMN olap.fact_environment.actual_value IS 'Measured value only; setpoints are never stored here [unit: by parameter]';
@@ -670,6 +854,7 @@ COMMENT ON COLUMN olap.fact_control_event.date_key IS 'Date of the record';
 COMMENT ON COLUMN olap.fact_control_event.command_ts IS 'Time the command was sent';
 COMMENT ON COLUMN olap.fact_control_event.module_key IS 'Module';
 COMMENT ON COLUMN olap.fact_control_event.position_key IS 'Shaft group controlled';
+COMMENT ON COLUMN olap.fact_control_event.segment_key IS 'Control segment (floor x shaft group)';
 COMMENT ON COLUMN olap.fact_control_event.parameter_key IS 'Parameter';
 COMMENT ON COLUMN olap.fact_control_event.setpoint_key IS 'Setpoint in force; the value itself stays in DIM-202';
 COMMENT ON COLUMN olap.fact_control_event.control_device_key IS 'Device';
@@ -1074,3 +1259,166 @@ COMMENT ON COLUMN olap.fact_hub_capacity.data_class IS 'REAL (pilot or operation
 COMMENT ON COLUMN olap.fact_hub_capacity.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.fact_hub_capacity.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.fact_hub_capacity.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_bundle_transfer IS 'FACT-023. Grain: One AMR dispatch: the bundles for up to 5 rows of one column, placed at the same time on floor 5';
+COMMENT ON COLUMN olap.fact_bundle_transfer.bundle_transfer_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_bundle_transfer.date_key IS 'Placement date';
+COMMENT ON COLUMN olap.fact_bundle_transfer.transfer_id IS 'Dispatch identifier';
+COMMENT ON COLUMN olap.fact_bundle_transfer.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_bundle_transfer.facility_key IS 'Facility';
+COMMENT ON COLUMN olap.fact_bundle_transfer.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_bundle_transfer.lot_key IS 'Production LOT of the bundles';
+COMMENT ON COLUMN olap.fact_bundle_transfer.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_bundle_transfer.lift_equipment_key IS 'Inter-floor lift that carried the last frame';
+COMMENT ON COLUMN olap.fact_bundle_transfer.column_no IS 'Column of the module';
+COMMENT ON COLUMN olap.fact_bundle_transfer.row_from IS 'First row of the group';
+COMMENT ON COLUMN olap.fact_bundle_transfer.row_to IS 'Last row of the group';
+COMMENT ON COLUMN olap.fact_bundle_transfer.bundle_count IS 'Bundles placed together (one per row, up to 5; one AMR each) [unit: bundle]';
+COMMENT ON COLUMN olap.fact_bundle_transfer.tiers_per_bundle IS 'Frames stacked per bundle = tiers per harvest of the module class (SS 8, CS-03 3, CS-02 2, CS-01 1) [unit: tier]';
+COMMENT ON COLUMN olap.fact_bundle_transfer.frame_count IS 'bundle_count x tiers_per_bundle [unit: frame]';
+COMMENT ON COLUMN olap.fact_bundle_transfer.lift_start_ts IS 'First frame of the group leaves floor 1';
+COMMENT ON COLUMN olap.fact_bundle_transfer.group_ready_ts IS 'Last bundle of the group stacked on floor 5';
+COMMENT ON COLUMN olap.fact_bundle_transfer.placed_ts IS 'All bundles of the group placed in their shafts';
+COMMENT ON COLUMN olap.fact_bundle_transfer.wait_min IS 'Time the ready group waited for the AMR fleet [unit: min]';
+COMMENT ON COLUMN olap.fact_bundle_transfer.amr_cycle_min IS 'AMR travel, placement and return [unit: min]';
+COMMENT ON COLUMN olap.fact_bundle_transfer.result_code IS 'OK, LATE (placed after the input window), FAILED';
+COMMENT ON COLUMN olap.fact_bundle_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_bundle_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_bundle_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_bundle_transfer.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_bundle_transfer.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_material_receipt IS 'FACT-024. Grain: One receipt of one seed lot or one substrate batch at one hub, with the receiving inspection';
+COMMENT ON COLUMN olap.fact_material_receipt.material_receipt_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_material_receipt.date_key IS 'Receipt date';
+COMMENT ON COLUMN olap.fact_material_receipt.receipt_id IS 'Receipt identifier';
+COMMENT ON COLUMN olap.fact_material_receipt.item_type IS 'SEED or SUBSTRATE';
+COMMENT ON COLUMN olap.fact_material_receipt.location_key IS 'Receiving hub';
+COMMENT ON COLUMN olap.fact_material_receipt.seed_lot_key IS 'Seed lot (seed receipts)';
+COMMENT ON COLUMN olap.fact_material_receipt.substrate_key IS 'Substrate batch (substrate receipts)';
+COMMENT ON COLUMN olap.fact_material_receipt.material_key IS 'Substrate material (substrate receipts)';
+COMMENT ON COLUMN olap.fact_material_receipt.variety_key IS 'Variety (seed receipts)';
+COMMENT ON COLUMN olap.fact_material_receipt.supplier_key IS 'Supplier';
+COMMENT ON COLUMN olap.fact_material_receipt.inspector_key IS 'Person who inspected the receipt';
+COMMENT ON COLUMN olap.fact_material_receipt.received_qty IS 'Quantity received: seed in kg, substrate in L [unit: kg or L]';
+COMMENT ON COLUMN olap.fact_material_receipt.unit IS 'kg or L';
+COMMENT ON COLUMN olap.fact_material_receipt.germination_test_pct IS 'Seed: germination test [unit: %]';
+COMMENT ON COLUMN olap.fact_material_receipt.thousand_seed_weight_g IS 'Seed: thousand-seed weight [unit: g]';
+COMMENT ON COLUMN olap.fact_material_receipt.purity_pct IS 'Seed: physical purity [unit: %]';
+COMMENT ON COLUMN olap.fact_material_receipt.ph IS 'Substrate: pH [unit: pH]';
+COMMENT ON COLUMN olap.fact_material_receipt.ec_ds_m IS 'Substrate: electrical conductivity [unit: dS/m]';
+COMMENT ON COLUMN olap.fact_material_receipt.moisture_pct IS 'Substrate: moisture [unit: %]';
+COMMENT ON COLUMN olap.fact_material_receipt.amount_usd IS 'Purchase amount [unit: USD]';
+COMMENT ON COLUMN olap.fact_material_receipt.result_code IS 'ACCEPT, HOLD, REJECT';
+COMMENT ON COLUMN olap.fact_material_receipt.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_material_receipt.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_material_receipt.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_material_receipt.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_material_receipt.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_material_stock IS 'FACT-025. Grain: One daily stock line per hub and seed lot or substrate batch; use per crate is back-calculated from stock';
+COMMENT ON COLUMN olap.fact_material_stock.material_stock_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_material_stock.date_key IS 'Stock date';
+COMMENT ON COLUMN olap.fact_material_stock.item_type IS 'SEED or SUBSTRATE';
+COMMENT ON COLUMN olap.fact_material_stock.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_material_stock.seed_lot_key IS 'Seed lot';
+COMMENT ON COLUMN olap.fact_material_stock.substrate_key IS 'Substrate batch';
+COMMENT ON COLUMN olap.fact_material_stock.material_key IS 'Substrate material';
+COMMENT ON COLUMN olap.fact_material_stock.variety_key IS 'Variety (seed lines)';
+COMMENT ON COLUMN olap.fact_material_stock.unit IS 'kg (seed) or L (substrate)';
+COMMENT ON COLUMN olap.fact_material_stock.opening_qty IS 'Stock at the start of the day [unit: kg or L]';
+COMMENT ON COLUMN olap.fact_material_stock.received_qty IS 'Received during the day [unit: kg or L]';
+COMMENT ON COLUMN olap.fact_material_stock.closing_qty IS 'Stock counted at the end of the day [unit: kg or L]';
+COMMENT ON COLUMN olap.fact_material_stock.adjustment_qty IS 'Written off, returned or moved out (leftover of a lot that is closed) [unit: kg or L]';
+COMMENT ON COLUMN olap.fact_material_stock.consumed_qty IS 'opening + received - adjustment - closing [unit: kg or L]';
+COMMENT ON COLUMN olap.fact_material_stock.crates_sown IS 'Crates sown or filled with the item during the day [unit: crate]';
+COMMENT ON COLUMN olap.fact_material_stock.use_per_crate IS 'Seed g per crate or substrate L per crate = consumed / crates (back-calculated) [unit: g or L]';
+COMMENT ON COLUMN olap.fact_material_stock.seed_count_per_crate IS 'Seed lines: use_per_crate / thousand-seed weight x 1,000 [unit: seeds]';
+COMMENT ON COLUMN olap.fact_material_stock.standard_use_per_crate IS 'Seed rate of the variety, or mix volume x component share [unit: g or L]';
+COMMENT ON COLUMN olap.fact_material_stock.variance_pct IS 'Back-calculated use against standard [unit: %]';
+COMMENT ON COLUMN olap.fact_material_stock.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_material_stock.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_material_stock.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_material_stock.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_material_stock.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_sanitation_event IS 'FACT-026. Grain: One sanitation job: seed disinfection, substrate sterilization, water treatment, crate or frame washing, surface or pipe cleaning, waste disposal';
+COMMENT ON COLUMN olap.fact_sanitation_event.sanitation_event_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_sanitation_event.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_sanitation_event.sanitation_event_id IS 'Job identifier';
+COMMENT ON COLUMN olap.fact_sanitation_event.start_ts IS 'Job start';
+COMMENT ON COLUMN olap.fact_sanitation_event.end_ts IS 'Job end (seed: soak end)';
+COMMENT ON COLUMN olap.fact_sanitation_event.target_type IS 'SEED, SUBSTRATE, WATER, CRATE, FRAME, SURFACE, PIPE, AIR, WASTE';
+COMMENT ON COLUMN olap.fact_sanitation_event.method_key IS 'Method selected';
+COMMENT ON COLUMN olap.fact_sanitation_event.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_sanitation_event.facility_key IS 'Facility';
+COMMENT ON COLUMN olap.fact_sanitation_event.zone_key IS 'Hygiene zone where the job was done';
+COMMENT ON COLUMN olap.fact_sanitation_event.module_key IS 'Module (crates, frames, pipes)';
+COMMENT ON COLUMN olap.fact_sanitation_event.treatment_batch_key IS 'Seed or substrate batch';
+COMMENT ON COLUMN olap.fact_sanitation_event.seed_lot_key IS 'Seed lot';
+COMMENT ON COLUMN olap.fact_sanitation_event.substrate_key IS 'Substrate batch';
+COMMENT ON COLUMN olap.fact_sanitation_event.equipment_key IS 'Tank, washer, pipe section or filter';
+COMMENT ON COLUMN olap.fact_sanitation_event.employee_key IS 'Operator';
+COMMENT ON COLUMN olap.fact_sanitation_event.item_id IS 'Crate or frame barcode for item-level records (empty for module-day totals)';
+COMMENT ON COLUMN olap.fact_sanitation_event.item_count IS 'Crates, frames or items treated [unit: each]';
+COMMENT ON COLUMN olap.fact_sanitation_event.avg_reuse_count IS 'Average times the crates or frames have been reused [unit: cycles]';
+COMMENT ON COLUMN olap.fact_sanitation_event.quantity IS 'Seed kg, substrate L, water m3 or waste kg treated [unit: kg, L or m3]';
+COMMENT ON COLUMN olap.fact_sanitation_event.unit IS 'kg, L, m3';
+COMMENT ON COLUMN olap.fact_sanitation_event.actual_concentration_ppm IS 'Measured concentration [unit: ppm]';
+COMMENT ON COLUMN olap.fact_sanitation_event.actual_temp_c IS 'Measured temperature [unit: degC]';
+COMMENT ON COLUMN olap.fact_sanitation_event.contact_min IS 'Actual contact time [unit: min]';
+COMMENT ON COLUMN olap.fact_sanitation_event.soak_min IS 'Seed: soaking time [unit: min]';
+COMMENT ON COLUMN olap.fact_sanitation_event.dry_min IS 'Crate or frame: drying time [unit: min]';
+COMMENT ON COLUMN olap.fact_sanitation_event.agent_used_l IS 'Agent solution used [unit: L]';
+COMMENT ON COLUMN olap.fact_sanitation_event.result_code IS 'DONE, RELEASED, RETREAT, DISCARDED';
+COMMENT ON COLUMN olap.fact_sanitation_event.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_sanitation_event.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_sanitation_event.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_sanitation_event.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_sanitation_event.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_hygiene_test IS 'FACT-027. Grain: One sample tested for one hazard; before and after samples link to the sanitation job';
+COMMENT ON COLUMN olap.fact_hygiene_test.hygiene_test_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_hygiene_test.date_key IS 'Sampling date';
+COMMENT ON COLUMN olap.fact_hygiene_test.sample_id IS 'Sample identifier';
+COMMENT ON COLUMN olap.fact_hygiene_test.sample_ts IS 'Sampling time';
+COMMENT ON COLUMN olap.fact_hygiene_test.sample_type IS 'SEED, SUBSTRATE, WATER, SURFACE_SWAB, AIR, PRODUCT, PEST_TRAP';
+COMMENT ON COLUMN olap.fact_hygiene_test.sample_stage IS 'BEFORE or AFTER a sanitation job, or ROUTINE';
+COMMENT ON COLUMN olap.fact_hygiene_test.sanitation_event_id IS 'Sanitation job the sample checks (before and after pairs)';
+COMMENT ON COLUMN olap.fact_hygiene_test.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_hygiene_test.zone_key IS 'Hygiene zone sampled';
+COMMENT ON COLUMN olap.fact_hygiene_test.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_hygiene_test.position_key IS 'Shaft position sampled';
+COMMENT ON COLUMN olap.fact_hygiene_test.equipment_key IS 'Sampling point (tank, nozzle, filter, washer)';
+COMMENT ON COLUMN olap.fact_hygiene_test.hazard_key IS 'Hazard tested';
+COMMENT ON COLUMN olap.fact_hygiene_test.lot_key IS 'Production LOT (product samples)';
+COMMENT ON COLUMN olap.fact_hygiene_test.seed_lot_key IS 'Seed lot (seed samples)';
+COMMENT ON COLUMN olap.fact_hygiene_test.substrate_key IS 'Substrate batch (substrate samples)';
+COMMENT ON COLUMN olap.fact_hygiene_test.result_value IS 'Result in the hazard limit unit [unit: by hazard]';
+COMMENT ON COLUMN olap.fact_hygiene_test.is_detected IS 'Hazard detected [unit: flag]';
+COMMENT ON COLUMN olap.fact_hygiene_test.exceeds_limit IS 'result_value at or above the action limit [unit: flag]';
+COMMENT ON COLUMN olap.fact_hygiene_test.log_reduction IS 'AFTER samples: log10 drop against the BEFORE sample of the same job (verifies the sanitation) [unit: log]';
+COMMENT ON COLUMN olap.fact_hygiene_test.result_code IS 'PASS, ACTION, NOT_TESTED';
+COMMENT ON COLUMN olap.fact_hygiene_test.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_hygiene_test.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_hygiene_test.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_hygiene_test.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_hygiene_test.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_zone_movement IS 'FACT-028. Grain: One move of one person from one hygiene zone to another';
+COMMENT ON COLUMN olap.fact_zone_movement.zone_movement_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_zone_movement.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_zone_movement.move_ts IS 'Time of the move';
+COMMENT ON COLUMN olap.fact_zone_movement.employee_key IS 'Person (pseudonymised)';
+COMMENT ON COLUMN olap.fact_zone_movement.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_zone_movement.from_zone_key IS 'Zone left';
+COMMENT ON COLUMN olap.fact_zone_movement.to_zone_key IS 'Zone entered';
+COMMENT ON COLUMN olap.fact_zone_movement.hand_wash_done IS 'Hand wash recorded at the door [unit: flag]';
+COMMENT ON COLUMN olap.fact_zone_movement.gowning_done IS 'Gowning recorded [unit: flag]';
+COMMENT ON COLUMN olap.fact_zone_movement.is_allowed_route IS 'Move from a dirtier to a cleaner zone only with the hygiene steps done [unit: flag]';
+COMMENT ON COLUMN olap.fact_zone_movement.result_code IS 'OK or BREACH';
+COMMENT ON COLUMN olap.fact_zone_movement.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_zone_movement.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_zone_movement.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_zone_movement.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_zone_movement.loaded_at IS 'Load time into the warehouse (UTC)';

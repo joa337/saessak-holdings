@@ -35,7 +35,7 @@ flowchart LR
 | Edge DB | PostgreSQL ([`070_edge_hub.sql`](../../design/sql/070_edge_hub.sql)) | Master data the hub needs, outbox, inbox, control log | Outbox rows deleted 30 days after acknowledgement |
 | Raw zone | S3 (`saessak-kr-core-raw`), KMS encrypted, versioned | Every API batch and batch file exactly as received | Permanent (S3 Glacier after 1 year). This is the replay source if a loader bug is found |
 | Landing | `ingest.batch` table in Aurora ([`000_schemas.sql`](../../design/sql/000_schemas.sql)) | Batches waiting for validation | 30 days |
-| National warehouse | Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), Serverless v2, Multi-AZ | The full star schema: 68 dimensions, 22 facts, 6 support structures | Facts online for 3 years, older months detached to the curated lake |
+| National warehouse | Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), Serverless v2, Multi-AZ | The full star schema: 74 dimensions, 28 facts, 6 support structures | Facts online for 3 years, older months detached to the curated lake |
 | Curated zone | S3 (`saessak-kr-core-curated`), Apache Iceberg, queried with Athena | Nightly copy of every olap and meta table | Permanent |
 | ML zone | S3 (`saessak-kr-ml`) | Frozen training snapshots, model artifacts, batch predictions | Permanent for snapshots behind any model in use |
 | Global lake | S3 in London, Iceberg ([`global/010_global_lake_tables.sql`](../../design/sql/global/010_global_lake_tables.sql)) | Every country's curated tables with `country_code`, plus group reference data ([`global/020`](../../design/sql/global/020_global_reference_and_views.sql)) | Permanent |
@@ -53,7 +53,7 @@ If a country grows past roughly 30 hubs, or analytical queries start to slow the
 
 | Schema | Content | Source |
 |---|---|---|
-| `olap` | 68 dimension tables and 22 fact tables | Generated from the field dictionary: [`010_dimensions.sql`](../../design/sql/010_dimensions.sql), [`020_facts.sql`](../../design/sql/020_facts.sql) |
+| `olap` | 74 dimension tables and 28 fact tables | Generated from the field dictionary: [`010_dimensions.sql`](../../design/sql/010_dimensions.sql), [`020_facts.sql`](../../design/sql/020_facts.sql) |
 | `meta` | LOT lineage, audit log, data quality flags, event log, scenarios, simulation runs | Generated: [`030_support.sql`](../../design/sql/030_support.sql) |
 | `ingest` | Raw batch landing | Hand-written: [`000_schemas.sql`](../../design/sql/000_schemas.sql) |
 | `sec` | Hub scope table and functions for row-level security | Hand-written: [`050_roles_and_rls.sql`](../../design/sql/050_roles_and_rls.sql) |

@@ -30,7 +30,7 @@ flowchart LR
   D["D. Quality and Resource<br/>quality, resources, energy, cost"] --> W
   E["E. Processing and Logistics<br/>processing, inventory, transport, delivery"] --> W
   F["F. Market and Business Data<br/>market, demand, orders, sales, customers, finance"] --> W
-  W[("Multidimensional OLAP<br/>analytical data warehouse<br/>conformed dimensions + 22 fact tables")] --> G["G. AI and Intelligence<br/>prediction, optimisation,<br/>anomaly detection, operating decisions"]
+  W[("Multidimensional OLAP<br/>analytical data warehouse<br/>conformed dimensions + 28 fact tables")] --> G["G. AI and Intelligence<br/>prediction, optimisation,<br/>anomaly detection, operating decisions"]
   G --> X["Physical Execution<br/>production allocation, environment control,<br/>resource allocation, sales response"]
 ```
 _Every domain feeds one analytical warehouse that drives AI decisions. Time-series, operational and warehouse stores can be physically separate._
@@ -104,7 +104,7 @@ Hub grade follows service-area population (plus or minus 15%): A about 2 million
 
 ## 4. Dimension catalog
 
-Fifteen conformed dimensions are shared by every domain; domain dimensions add the detail each business area needs. Time, Location, Module, LOT, Crop and Variety are referenced by almost every fact.
+Sixteen conformed dimensions (DIM-001 to DIM-016) are shared by every domain; DIM-016 Control Segment, added 2026-12-21, is in the field dictionary; domain dimensions add the detail each business area needs. Time, Location, Module, LOT, Crop and Variety are referenced by almost every fact.
 
 ### 4.1 Conformed dimensions (shared by all domains)
 
@@ -291,7 +291,7 @@ FACT-019 and FACT-022 together let AI decide which hub fills a shortage before a
 
 ## 6. Fact and dimension links
 
-Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for all 18.
+Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in the field dictionary (28 facts in all).
 
 ```mermaid
 erDiagram
@@ -396,7 +396,7 @@ High-frequency raw sensor data belongs in a time-series store. The warehouse rec
 
 ## 9. Supporting structures
 
-Seven structures sit beside the 22 facts and must be managed separately; without them, AI results cannot be traced or trusted.
+Seven structures sit beside the 28 facts and must be managed separately; without them, AI results cannot be traced or trusted.
 
 | No. | Structure | Role |
 |---|---|---|
@@ -455,4 +455,4 @@ The model is judged by the questions it can answer. If a Gongju variety misses i
 
 **Field level:** the Dimension and Fact Dictionaries now define every field (ID, name, data type, unit, dimension, grain, collection frequency, AI role and generation rule).
 
-The field dictionary (version 0.2, 2026-12-20) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 68 dimension tables (including DIM-116 operating rules), 22 facts and 6 support structures, 1,401 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
+The field dictionary (version 0.3, 2026-12-21) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 74 dimension tables (including DIM-116 operating rules, DIM-016 control segments and DIM-117 to DIM-121 for seed, substrate and hygiene), 28 facts and 6 support structures, 1,667 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
