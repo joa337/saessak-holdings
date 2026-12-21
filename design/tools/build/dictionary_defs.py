@@ -1,0 +1,947 @@
+# Dimension and fact definitions for the Saessak OLAP field dictionary.
+# Dimension field tuple: (name, type, unit, role, ref, description, ai, example)
+# role: NK natural key/identifier, FK foreign key, ATTR attribute
+D = []
+def dim(did, table, entity, freq, fields, scd=True):
+    D.append(dict(id=did, table=table, entity=entity, freq=freq, fields=fields, scd=scd))
+
+A = lambda n, t, d, ex='', u='', ai='FEATURE': (n, t, u, 'ATTR', '', d, ai, ex)
+N = lambda n, t, d, ex='': (n, t, '', 'NK', '', d, 'KEY', ex)
+R = lambda n, ref, d, ai='CONTEXT', ex='': (n, 'BIGINT', '', 'FK', ref, d, ai, ex)
+
+dim('DIM-001','Dim_Time','calendar date','Generated once a year',[
+ N('date_key','INTEGER','Date key in YYYYMMDD form','20261219'),
+ A('calendar_date','DATE','Calendar date','2026-12-19'),
+ A('day_of_week','VARCHAR(3)','Day of week','SAT'),
+ A('iso_week','INTEGER','ISO (International Organization for Standardization) week number','51'),
+ A('month','INTEGER','Month number','12'),
+ A('quarter','INTEGER','Calendar quarter','4'),
+ A('year','INTEGER','Calendar year','2026'),
+ A('fiscal_year','INTEGER','Fiscal year of the group','2026'),
+ A('season','VARCHAR(10)','Season (spring, summer, autumn, winter)','winter'),
+ A('is_public_holiday','BOOLEAN','Korean public holiday flag','false'),
+],scd=False)
+dim('DIM-002','Dim_Location','production hub location','On change',[
+ N('hub_id','VARCHAR(8)','Hub identifier','GJ-01'),
+ A('hub_name','VARCHAR(50)','Hub name','Gongju','','CONTEXT'),
+ A('country_code','CHAR(3)','ISO country code','KOR','','CONTEXT'),
+ A('province','VARCHAR(30)','Province','Chungcheongnam-do','','CONTEXT'),
+ A('city','VARCHAR(30)','City or county','Gongju','','CONTEXT'),
+ R('axis_key','DIM-601','Axis the hub belongs to'),
+ R('service_area_key','DIM-602','Service area the hub supplies'),
+ R('hub_grade_key','DIM-604','Current hub grade'),
+ A('latitude','DECIMAL(9,6)','Site latitude','36.446','degree'),
+ A('longitude','DECIMAL(9,6)','Site longitude','127.119','degree'),
+ A('hub_status','VARCHAR(12)','Planned, under construction, operating, closed','planned','','CONTEXT'),
+])
+dim('DIM-003','Dim_Facility','facility (building)','On change',[
+ N('facility_id','VARCHAR(12)','Facility identifier','GJ-01-F01'),
+ R('location_key','DIM-002','Hub the facility belongs to'),
+ R('legal_entity_key','DIM-606','Owner of the building'),
+ A('building_name','VARCHAR(50)','Building name','Production building 1','','CONTEXT'),
+ A('building_use','VARCHAR(30)','Production, shipping warehouse, office','Production','','CONTEXT'),
+ A('floor_count','INTEGER','Number of floors','5'),
+ A('gross_floor_area_m2','DECIMAL(10,1)','Gross floor area','','m2'),
+ A('commissioning_date','DATE','Date the facility starts operation','','','CONTEXT'),
+])
+dim('DIM-004','Dim_Module','production module','On change',[
+ N('module_id','VARCHAR(20)','Module identifier (permanent, never reused)','GJ-01-F01-SS-08-01'),
+ R('facility_key','DIM-003','Facility the module sits in'),
+ A('module_type','CHAR(2)','Module family: SS (microgreens) or CS (salad and larger crops)','CS'),
+ A('module_class','VARCHAR(5)','Module class = harvest operation: SS (8-tier), CS-03 (3-tier), CS-02 (2-tier), CS-01 (1-tier); the number is tiers per harvest','CS-02'),
+ A('module_serial','VARCHAR(5)','Tiers-per-harvest code and serial within the facility','02-01','','CONTEXT'),
+ A('column_count','INTEGER','Number of columns (variety mix)','16'),
+ A('row_count','INTEGER','Number of rows (output allocation)','20'),
+ A('shaft_count','INTEGER','Number of shafts','320'),
+ A('tiers_per_shaft','INTEGER','Crate tiers per shaft','72'),
+ A('module_status','VARCHAR(12)','Planned, commissioning, operating, idle','operating','','CONTEXT'),
+])
+dim('DIM-005','Dim_Physical_Position','fixed position inside a module','On change',[
+ N('position_id','VARCHAR(30)','Position identifier = module + column + row','GJ-01-F01-SS-08-01-C03-R12'),
+ R('module_key','DIM-004','Module the position belongs to'),
+ A('column_no','INTEGER','Column number (variety mix)','3'),
+ A('row_no','INTEGER','Row number (output allocation)','12'),
+ A('shaft_id','VARCHAR(12)','Shaft identifier read from the lid barcode','SH-0312','','KEY'),
+ A('shaft_group_id','VARCHAR(8)','Shaft group (environment control zone)','SG-01'),
+ A('lid_barcode','VARCHAR(30)','Barcode printed on the shaft lid','','','NONE'),
+ A('tier_definition','VARCHAR(10)','Tier set defined by the barcode (64 or 72 tiers)','72'),
+])
+dim('DIM-016','Dim_Control_Segment','control segment = floor x shaft group (x 8-tier block on floor 3) inside a module','On change',[
+ N('segment_id','VARCHAR(40)','Segment identifier = module + floor + block + shaft group','GJ-01-F01-SS-08-01-L3B1-SG01'),
+ R('module_key','DIM-004','Module'),
+ A('floor_level','INTEGER','Building floor (5 sowing input and first dark day, 4 dark, 3 greening, 2 growing, 1 drying and harvest)','3'),
+ A('tier_block_no','INTEGER','8-tier block inside the floor where light timing is set per block (floor 3); 1 elsewhere','1'),
+ A('tier_from','INTEGER','First tier of the segment (counted from the top)','25'),
+ A('tier_to','INTEGER','Last tier of the segment','32'),
+ A('shaft_group_id','VARCHAR(8)','Shaft group (rows controlled together)','SG-01'),
+ R('growth_stage_key','DIM-009','Growth stage the crates are in on this floor','FEATURE'),
+ A('hvac_served','BOOLEAN','Air handling controlled in this segment','true'),
+ A('lighting_served','BOOLEAN','Lighting controlled in this segment','true'),
+ A('irrigation_served','BOOLEAN','Nozzles or mist controlled in this segment','true'),
+])
+dim('DIM-006','Dim_Crop','crop','On change',[
+ N('crop_id','VARCHAR(10)','Crop identifier','CROP-001'),
+ A('crop_name','VARCHAR(50)','Crop name','Radish microgreens','','CONTEXT'),
+ A('crop_category','VARCHAR(20)','Microgreens or leafy greens','Microgreens'),
+ A('module_class','VARCHAR(5)','Module class the crop grows in (SS, CS-03, CS-02, CS-01)','SS'),
+])
+dim('DIM-007','Dim_Variety','variety','On change',[
+ N('variety_id','VARCHAR(10)','Variety identifier','VAR-001'),
+ R('crop_key','DIM-006','Crop of the variety'),
+ A('variety_name','VARCHAR(50)','Variety name','','','CONTEXT'),
+ A('variety_code','VARCHAR(20)','Supplier or internal variety code','','','CONTEXT'),
+ A('standard_cycle_days','INTEGER','Standard days from sowing to harvest','9','day'),
+ A('standard_dark_days','INTEGER','Standard days in darkness','3','day'),
+ A('seed_rate_g_per_crate','DECIMAL(8,2)','Standard seed weight per crate (empty for transplanted crops)','','g'),
+ A('standard_tsw_g','DECIMAL(8,2)','Standard thousand-seed weight (seed size)','10.0','g'),
+ R('default_seed_method_key','DIM-117','Seed disinfection method chosen for the variety (selectable; a batch may use another)','FEATURE'),
+ R('default_substrate_mix_key','DIM-119','Substrate mix used for the variety','FEATURE'),
+ R('operating_profile_key','DIM-110','Crop operating profile (8, 3, 2 or 1 harvest configuration)','FEATURE'),
+ R('growth_cycle_key','DIM-114','Standard growth cycle','FEATURE'),
+])
+dim('DIM-008','Dim_Production_LOT','production LOT','On every sowing; status on change',[
+ N('lot_id','VARCHAR(20)','LOT identifier, new at every sowing','LOT-20261219-0001'),
+ R('module_key','DIM-004','Module the LOT is grown in (module ID is never the LOT ID)'),
+ R('crop_key','DIM-006','Crop'),
+ R('variety_key','DIM-007','Variety'),
+ R('recipe_key','DIM-102','Recipe version the LOT is grown under','FEATURE'),
+ R('seed_lot_key','DIM-103','Seed lot used','FEATURE'),
+ R('seed_treatment_batch_key','DIM-118','Seed disinfection batch the sown seed came from','FEATURE'),
+ R('substrate_key','DIM-104','Main substrate batch used (other component batches through the stock records of the day)','FEATURE'),
+ R('substrate_mix_key','DIM-119','Substrate mix used','FEATURE'),
+ R('substrate_treatment_batch_key','DIM-118','Substrate sterilization batch (CS mixes)','FEATURE'),
+ R('operating_profile_key','DIM-110','Operating profile of the LOT','FEATURE'),
+ R('shaft_configuration_key','DIM-113','Shaft set-up the LOT runs in','FEATURE'),
+ R('harvest_spec_key','DIM-115','Harvest specification','FEATURE'),
+ R('operating_rule_key','DIM-116','Operating rule the LOT runs under','FEATURE'),
+ A('sowing_date','DATE','Sowing date','2026-12-19'),
+ A('planned_harvest_date','DATE','Planned harvest date','2026-12-28'),
+ A('crate_count','INTEGER','Crates sown in the LOT','','crate'),
+ R('production_status_key','DIM-106','Current LOT status'),
+],scd=False)
+dim('DIM-009','Dim_Growth_Stage','growth stage','On change',[
+ N('stage_code','VARCHAR(10)','Stage code','DARK'),
+ A('stage_name','VARCHAR(30)','Sowing, dark germination, greening, growing, pre-harvest drying','Dark germination','','CONTEXT'),
+ A('sequence_no','INTEGER','Order of the stage','2'),
+ A('light_condition','VARCHAR(10)','Dark or light','Dark'),
+ A('floor_level','INTEGER','Floor where the stage happens in the shaft','4'),
+])
+dim('DIM-010','Dim_Product','product (SKU, stock keeping unit)','On change',[
+ N('product_id','VARCHAR(15)','Product identifier','PRD-SS-001-5KG'),
+ A('product_name','VARCHAR(80)','Product name','','','CONTEXT'),
+ R('crop_key','DIM-006','Crop'),
+ R('variety_key','DIM-007','Variety'),
+ A('product_type','VARCHAR(20)','Raw produce, processed, menu ingredient','Raw produce'),
+ R('packaging_key','DIM-402','Standard packaging'),
+ A('net_weight_kg','DECIMAL(8,3)','Net weight per sales unit','5.000','kg'),
+])
+dim('DIM-011','Dim_Organization','organization unit','On change',[
+ N('org_unit_id','VARCHAR(12)','Organization unit identifier','ORG-GJ-PROD'),
+ R('legal_entity_key','DIM-606','Legal entity of the unit'),
+ A('unit_name','VARCHAR(50)','Unit name','Gongju production team','','CONTEXT'),
+ A('unit_type','VARCHAR(20)','Department, team, operating unit','Team','','CONTEXT'),
+ A('parent_org_unit_id','VARCHAR(12)','Parent unit','','','NONE'),
+ R('location_key','DIM-002','Hub where the unit works'),
+])
+dim('DIM-012','Dim_Supplier','supplier','On change',[
+ N('supplier_id','VARCHAR(12)','Supplier identifier','SUP-0001'),
+ A('supplier_name','VARCHAR(80)','Supplier name','','','NONE'),
+ A('supplier_category','VARCHAR(30)','Seed, substrate, packaging, energy, equipment','Seed'),
+ A('country_code','CHAR(3)','Supplier country','KOR'),
+ A('certification','VARCHAR(50)','Certifications held','','','CONTEXT'),
+])
+dim('DIM-013','Dim_Customer','customer','On change',[
+ N('customer_id','VARCHAR(12)','Customer identifier','CUS-000123'),
+ A('customer_name','VARCHAR(80)','Customer name','','','NONE'),
+ A('customer_type','VARCHAR(20)','Own store, canteen, restaurant, internal kitchen, bakery','Canteen'),
+ A('is_internal','BOOLEAN','Customer is a group entity or site','false'),
+ R('service_area_key','DIM-602','Service area of the customer'),
+ R('delivery_line_key','DIM-603','Delivery line serving the customer'),
+ A('contract_start_date','DATE','Supply contract start','','','CONTEXT'),
+])
+dim('DIM-014','Dim_Employee','employee (pseudonymised)','On change',[
+ N('employee_id','VARCHAR(12)','Pseudonymised employee identifier; no names stored','EMP-0042'),
+ R('org_unit_key','DIM-011','Organization unit'),
+ A('job_role','VARCHAR(30)','Operator, inspector, driver, manager','Operator'),
+ R('home_zone_key','DIM-121','Hygiene zone the person normally works in','FEATURE'),
+ A('skill_level','VARCHAR(10)','Skill level','L2'),
+ A('employment_type','VARCHAR(20)','Full-time, part-time, contract','Full-time','','CONTEXT'),
+])
+dim('DIM-015','Dim_Equipment','equipment, device or sensor asset','On change',[
+ N('equipment_id','VARCHAR(20)','Equipment identifier','EQ-GJ01-HVAC-03'),
+ A('equipment_type','VARCHAR(30)','HVAC, LED lighting, nozzle, lift, inter-floor lift, stacking station, AMR, sensor, washer','HVAC'),
+ A('manufacturer','VARCHAR(50)','Manufacturer','','','CONTEXT'),
+ A('model','VARCHAR(50)','Model','','','CONTEXT'),
+ R('facility_key','DIM-003','Facility'),
+ R('module_key','DIM-004','Module served, if any'),
+ A('install_date','DATE','Installation date'),
+ A('rated_power_kw','DECIMAL(8,2)','Rated power','','kW'),
+])
+dim('DIM-101','Dim_Production_Process','production process step','On change',[
+ N('process_code','VARCHAR(10)','Process code','SOW'),
+ A('process_name','VARCHAR(40)','Seed receipt, seed disinfection, seed soaking, seed input, sowing, frame fixing, inter-floor lift, bundle stacking, AMR transfer, placement, germination, descent, harvest','Sowing','','CONTEXT'),
+ A('sequence_no','INTEGER','Order in the cycle','2'),
+])
+dim('DIM-102','Dim_Production_Recipe','growth recipe version','On every new version',[
+ N('recipe_id','VARCHAR(15)','Recipe identifier','RCP-VAR001'),
+ A('recipe_version','VARCHAR(10)','Version; a change creates a new row','v1.2'),
+ R('variety_key','DIM-007','Variety the recipe is for'),
+ A('cycle_days','INTEGER','Days from sowing to harvest','9','day'),
+ A('dark_tiers','INTEGER','Tiers kept dark','24','tier'),
+ A('irrigation_pattern','VARCHAR(50)','Irrigation pattern by 8-tier block','on-off-on-off','','FEATURE'),
+ R('approved_by_key','DIM-014','Person who approved the version','NONE'),
+ A('effective_from','DATE','First sowing date allowed with this version'),
+])
+dim('DIM-103','Dim_Seed_Lot','seed lot','On receipt',[
+ N('seed_lot_id','VARCHAR(20)','Seed lot identifier','SEED-2026-118'),
+ R('supplier_key','DIM-012','Seed supplier'),
+ R('variety_key','DIM-007','Variety'),
+ A('supplier_lot_no','VARCHAR(30)','Lot number printed by the seed supplier','NL-24-55871','','CONTEXT'),
+ A('tested_germination_rate_pct','DECIMAL(5,2)','Germination rate tested on receipt','','%'),
+ A('thousand_seed_weight_g','DECIMAL(8,2)','Thousand-seed weight of the lot (seed size)','10.4','g'),
+ A('seed_size_grade','VARCHAR(10)','Seed size grade from the supplier certificate (S, M, L)','M'),
+ A('supplier_pretreated','BOOLEAN','Seed already treated by the supplier','false'),
+ A('received_date','DATE','Date received','','','CONTEXT'),
+ A('expiry_date','DATE','Expiry date','','','CONTEXT'),
+])
+dim('DIM-104','Dim_Substrate','substrate batch','On receipt',[
+ N('substrate_batch_id','VARCHAR(20)','Substrate batch identifier (one received batch of one material)','SUB-2026-044'),
+ R('material_key','DIM-305','Substrate material received (coco peat, perlite, peat moss)','FEATURE'),
+ A('substrate_type','VARCHAR(30)','Substrate type','','','FEATURE'),
+ A('supplier_batch_no','VARCHAR(30)','Batch number printed by the supplier','','','CONTEXT'),
+ R('supplier_key','DIM-012','Supplier'),
+ A('received_date','DATE','Date received','','','CONTEXT'),
+])
+dim('DIM-105','Dim_Work_Operation','work operation','On change',[
+ N('operation_code','VARCHAR(10)','Operation code','LOAD'),
+ A('operation_name','VARCHAR(40)','Operation name','Crate loading','','CONTEXT'),
+ A('operation_category','VARCHAR(20)','Manual, automated, semi-automated','Automated'),
+ A('standard_minutes','DECIMAL(6,2)','Standard time per unit','','min'),
+])
+dim('DIM-106','Dim_Production_Status','production status','On change',[
+ N('status_code','VARCHAR(10)','Status code','RUN'),
+ A('status_name','VARCHAR(20)','Waiting, in progress, completed, stopped','In progress','','CONTEXT'),
+ A('is_terminal','BOOLEAN','Status ends the LOT','false','','CONTEXT'),
+])
+dim('DIM-107','Dim_Harvest_Method','harvest method','On change',[
+ N('harvest_method_code','VARCHAR(10)','Harvest method code','CUT-A'),
+ A('method_name','VARCHAR(30)','Harvest method','Machine cut','','CONTEXT'),
+ A('cut_height_mm','DECIMAL(5,1)','Cut height above substrate','','mm'),
+])
+dim('DIM-110','Dim_Crop_Operating_Profile','crop operating profile','On change',[
+ N('operating_profile_code','VARCHAR(12)','Operating profile code, separate from module type','MICRO'),
+ A('operating_profile_name','VARCHAR(40)','Microgreens, small salad, leafy greens, large crop','Microgreens','','CONTEXT'),
+ R('harvest_configuration_key','DIM-111','Harvest configuration (8, 3, 2 or 1)','FEATURE'),
+ R('crop_size_class_key','DIM-112','Crop size class','FEATURE'),
+ A('module_class','VARCHAR(5)','Module class that runs the profile (one class per profile)','SS','','CONTEXT'),
+])
+dim('DIM-111','Dim_Harvest_Configuration','harvest configuration','On change',[
+ N('harvest_configuration_code','CHAR(2)','Tiers moved per harvest: 8, 3, 2 or 1','8'),
+ A('tiers_per_harvest','INTEGER','Tiers that descend and are harvested together','8','tier'),
+ A('configuration_name','VARCHAR(40)','SS microgreens, CS-03 small salad, CS-02 leafy greens, CS-01 large crop','SS microgreens','','CONTEXT'),
+ A('density_class','VARCHAR(12)','High density to per-plant space','High density'),
+])
+dim('DIM-112','Dim_Crop_Size_Class','crop size class','On change',[
+ N('size_class_code','VARCHAR(8)','MICRO, SMALL, STANDARD, LARGE','MICRO'),
+ A('size_class_name','VARCHAR(20)','Size class name','Micro','','CONTEXT'),
+ A('typical_max_height_mm','DECIMAL(6,1)','Typical final plant height (to set per crop)','','mm'),
+])
+dim('DIM-113','Dim_Shaft_Configuration','shaft configuration','On every change of set-up',[
+ N('shaft_configuration_id','VARCHAR(16)','Shaft set-up identifier','SHC-72T-H8'),
+ R('harvest_configuration_key','DIM-111','Harvest configuration the set-up serves'),
+ A('tiers_per_shaft','INTEGER','Active tiers in the shaft (barcode-defined)','72','tier'),
+ A('tier_pitch_mm','DECIMAL(6,1)','Vertical spacing between crates (to set per configuration)','','mm'),
+ A('crate_type','VARCHAR(10)','Crate type and depth (A, B)','A'),
+ A('dark_tiers','INTEGER','Tiers kept dark','','tier'),
+ A('irrigated_blocks','VARCHAR(40)','Irrigated tier blocks','','','FEATURE'),
+])
+dim('DIM-114','Dim_Growth_Cycle','growth cycle','On every new version',[
+ N('growth_cycle_id','VARCHAR(16)','Growth cycle identifier','GC-VAR001-9D'),
+ R('variety_key','DIM-007','Variety'),
+ R('operating_profile_key','DIM-110','Operating profile'),
+ A('cycle_days','INTEGER','Days from sowing to harvest','9','day'),
+ A('dark_days','INTEGER','Days in darkness','3','day'),
+ A('harvests_per_day','INTEGER','Harvest steps per day per shaft','1','count'),
+])
+dim('DIM-115','Dim_Harvest_Specification','harvest specification','On every new version',[
+ N('harvest_spec_id','VARCHAR(16)','Harvest specification identifier','HS-MICRO-CUT'),
+ R('operating_profile_key','DIM-110','Operating profile'),
+ R('harvest_method_key','DIM-107','Harvest method'),
+ A('product_form','VARCHAR(30)','Cut greens, whole head, root-on plant','Cut greens'),
+ A('target_unit_weight_g','DECIMAL(8,1)','Target weight per crate or per plant (to set per crop)','','g'),
+ R('product_key','DIM-010','Product made'),
+])
+dim('DIM-116','Dim_Operating_Rule','operating rule (crop profile x harvest configuration x shaft configuration)','On every new version',[
+ N('operating_rule_id','VARCHAR(20)','Rule identifier','OR-SS-H8'),
+ R('operating_profile_key','DIM-110','Crop operating profile the rule allows','FEATURE'),
+ R('harvest_configuration_key','DIM-111','Harvest configuration (8, 3, 2 or 1)','FEATURE'),
+ R('shaft_configuration_key','DIM-113','Shaft set-up required','FEATURE'),
+ A('module_class','VARCHAR(5)','Module class the rule applies to (SS, CS-03, CS-02, CS-01)','SS'),
+ A('crates_per_harvest_unit','INTEGER','Crates in one harvest unit (= tiers per harvest)','8','crate'),
+ A('harvest_steps_per_day','INTEGER','Harvest steps per shaft per day','1','count'),
+ A('shaft_capacity_crates_per_day','INTEGER','Crates one shaft delivers per day (crates per unit x steps)','8','crate'),
+ A('min_tier_pitch_mm','DECIMAL(6,1)','Smallest tier pitch the crop needs','250','mm'),
+ A('max_plant_height_mm','DECIMAL(6,1)','Tallest plant the set-up accepts (to set per crop)','','mm'),
+ A('changeover_days','INTEGER','Days a shaft is idle when switching to this set-up','','day'),
+ A('is_allowed','BOOLEAN','Combination allowed in planning and simulation','true','','CONTEXT'),
+ A('rule_basis','VARCHAR(120)','Where the rule comes from (project decision, design, placeholder)','','','NONE'),
+])
+dim('DIM-117','Dim_Sanitation_Method','sanitation method (selectable; seed, substrate, water, crate, frame, surface, pipe, air, waste)','On every new version',[
+ N('method_code','VARCHAR(12)','Method code','SD-NAOCL'),
+ A('method_name','VARCHAR(50)','Method name','Seed hypochlorite soak','','CONTEXT'),
+ A('target_type','VARCHAR(10)','What is treated: SEED, SUBSTRATE, WATER, CRATE, FRAME, SURFACE, PIPE, AIR, WASTE','SEED'),
+ A('method_category','VARCHAR(12)','Chemical, thermal, physical, filtration, disposal, none','Chemical'),
+ R('agent_material_key','DIM-305','Disinfectant or cleaning agent (empty for thermal, physical or none)'),
+ A('standard_concentration_ppm','DECIMAL(10,1)','Standard concentration (SETPOINT)','20000','ppm'),
+ A('standard_temp_c','DECIMAL(5,1)','Standard solution, water or steam temperature (SETPOINT)','','degC'),
+ A('standard_duration_min','DECIMAL(6,1)','Standard contact time (SETPOINT)','15','min'),
+ A('rinse_required','BOOLEAN','Rinse with clean water after treatment','true'),
+ A('dry_required','BOOLEAN','Drying required before reuse','false'),
+ A('standard_soak_min','DECIMAL(6,1)','Seed soaking time after treatment, 0 = sown dry (SETPOINT)','0','min'),
+ A('method_basis','VARCHAR(120)','Source of the standard values or PLACEHOLDER','','','NONE'),
+])
+dim('DIM-118','Dim_Treatment_Batch','treatment batch of seed or substrate','On every treatment',[
+ N('treatment_batch_id','VARCHAR(30)','Batch identifier (target + hub + item + date + serial)','STB-GJ-001-20281003-01'),
+ A('target_type','VARCHAR(10)','SEED or SUBSTRATE','SEED'),
+ R('seed_lot_key','DIM-103','Seed lot treated (seed batches)'),
+ R('substrate_key','DIM-104','Substrate batch treated (substrate batches)'),
+ R('method_key','DIM-117','Method used for this batch (selected)','FEATURE'),
+ R('location_key','DIM-002','Hub that treated the batch'),
+ A('treatment_date','DATE','Treatment date','2028-10-03','','CONTEXT'),
+],scd=False)
+dim('DIM-119','Dim_Substrate_Mix','substrate mix (materials, depth and volume per crate)','On every new version',[
+ N('mix_id','VARCHAR(15)','Mix identifier','MIX-SS-20'),
+ A('mix_name','VARCHAR(50)','Mix name','Microgreens 20 mm','','CONTEXT'),
+ A('module_type','CHAR(2)','Module family the mix is for (SS or CS)','SS'),
+ A('module_class','VARCHAR(5)','Module class the mix is for (SS, CS-03, CS-02, CS-01)','SS'),
+ A('depth_mm','DECIMAL(5,1)','Substrate depth in the crate','20','mm'),
+ A('volume_l_per_crate','DECIMAL(6,2)','Standard substrate volume per crate','12','L'),
+ A('nutrient_preloaded','BOOLEAN','Nutrient for the cycle mixed into the substrate at sowing (CS)','false'),
+ R('sterilization_method_key','DIM-117','Substrate sterilization method (selectable)','FEATURE'),
+ A('mix_basis','VARCHAR(120)','Source of the values or PLACEHOLDER','','','NONE'),
+])
+dim('DIM-120','Dim_Substrate_Mix_Component','material share in a substrate mix (bridge)','On every new version',[
+ N('mix_component_id','VARCHAR(25)','Component identifier = mix + material','MIX-CS-90-COCO'),
+ R('mix_key','DIM-119','Substrate mix'),
+ R('material_key','DIM-305','Substrate material (coco peat, perlite, peat moss)'),
+ A('share_pct','DECIMAL(5,1)','Share of the mix by volume (components add to 100)','60','%'),
+])
+dim('DIM-121','Dim_Hygiene_Zone','hygiene zone','On change',[
+ N('zone_id','VARCHAR(20)','Zone identifier (facility + zone code)','GJ-01-F01-Z-SOW'),
+ R('facility_key','DIM-003','Facility'),
+ A('zone_name','VARCHAR(40)','Zone name','Sowing room','','CONTEXT'),
+ A('zone_function','VARCHAR(16)','Receipt, pre-treatment, sowing, growing, harvest, washing, packing, waste','Sowing'),
+ A('floor_level','INTEGER','Floor','1'),
+ A('hygiene_class','VARCHAR(12)','CLEAN, INTERMEDIATE or DIRTY; people and items move only from clean to dirty without a hygiene step','CLEAN'),
+ A('gowning_required','BOOLEAN','Gowning and hand wash required to enter','true'),
+])
+dim('DIM-201','Dim_Environmental_Parameter','environmental parameter','On change',[
+ N('parameter_code','VARCHAR(10)','Parameter code','TEMP'),
+ A('parameter_name','VARCHAR(40)','Temperature, relative humidity, CO2, PPFD, airflow, water temperature; water quality (pH, EC, free chlorine, turbidity); air quality (particulate matter, airborne spores)','Temperature','','CONTEXT'),
+ A('standard_unit','VARCHAR(12)','Standard unit for all readings','degC','','CONTEXT'),
+ A('physical_min','DECIMAL(10,3)','Lowest physically possible value (outlier check)','','','NONE'),
+ A('physical_max','DECIMAL(10,3)','Highest physically possible value (outlier check)','','','NONE'),
+])
+dim('DIM-202','Dim_Environmental_Setpoint','setpoint version (the only home of target values)','On every new version',[
+ N('setpoint_id','VARCHAR(20)','Setpoint identifier','SP-RCP001-DARK-TEMP-v3'),
+ R('recipe_key','DIM-102','Recipe version'),
+ R('growth_stage_key','DIM-009','Growth stage'),
+ R('parameter_key','DIM-201','Parameter'),
+ ('target_value','DECIMAL(10,3)','by parameter','ATTR','','Target value; value class SETPOINT','FEATURE','21.0'),
+ ('lower_limit','DECIMAL(10,3)','by parameter','ATTR','','Lowest allowed value; value class SETPOINT','FEATURE','20.0'),
+ ('upper_limit','DECIMAL(10,3)','by parameter','ATTR','','Highest allowed value; value class SETPOINT','FEATURE','22.0'),
+])
+dim('DIM-203','Dim_Control_Mode','control mode','On change',[
+ N('control_mode_code','VARCHAR(8)','AUTO, MANUAL, AI','AI'),
+ A('control_mode_name','VARCHAR(30)','Automatic, manual, AI control','AI control','','CONTEXT'),
+])
+dim('DIM-204','Dim_Sensor','sensor','On change and every calibration',[
+ N('sensor_id','VARCHAR(20)','Sensor identifier','SN-GJ01-SG01-T01'),
+ R('equipment_key','DIM-015','Asset record of the sensor'),
+ R('parameter_key','DIM-201','Parameter measured'),
+ R('position_key','DIM-005','Position where it is mounted'),
+ R('segment_key','DIM-016','Control segment (floor x shaft group) the sensor reads'),
+ A('accuracy','DECIMAL(8,3)','Stated accuracy in the parameter unit','0.2','','FEATURE'),
+ A('sampling_interval_s','INTEGER','Sampling interval','60','s'),
+ A('last_calibration_date','DATE','Last calibration','','','FEATURE'),
+ A('calibration_status','VARCHAR(12)','Valid, due, overdue','Valid','','FEATURE'),
+])
+dim('DIM-205','Dim_Control_Device','control device','On change',[
+ N('control_device_id','VARCHAR(20)','Control device identifier','CD-GJ01-SG01-LED'),
+ R('equipment_key','DIM-015','Asset record'),
+ A('device_type','VARCHAR(20)','HVAC, lighting, nozzle, mist, curtain, lift','Lighting'),
+ R('segment_key','DIM-016','Control segment (floor x shaft group) the device controls'),
+ A('controlled_zone','VARCHAR(20)','Floor, block and shaft group controlled','L3B1-SG01','','CONTEXT'),
+])
+dim('DIM-206','Dim_Alarm','alarm type','On change',[
+ N('alarm_code','VARCHAR(12)','Alarm code','TEMP-HIGH'),
+ A('alarm_name','VARCHAR(40)','Alarm name','Temperature above limit','','CONTEXT'),
+ A('severity','VARCHAR(8)','Info, warning, critical','Warning'),
+ R('parameter_key','DIM-201','Parameter, if any'),
+])
+dim('DIM-207','Dim_Maintenance','maintenance type','On change',[
+ N('maintenance_code','VARCHAR(10)','Maintenance code','PM-30'),
+ A('maintenance_name','VARCHAR(40)','Maintenance name, incl. air filter change and pipe flushing','Monthly preventive check','','CONTEXT'),
+ A('is_planned','BOOLEAN','Planned (preventive) or unplanned (repair)','true'),
+ A('standard_interval_days','INTEGER','Standard interval','30','day'),
+])
+dim('DIM-301','Dim_Quality_Standard','quality standard version','On every new version',[
+ N('standard_id','VARCHAR(15)','Standard identifier with version','QS-SS-001-v2'),
+ R('product_key','DIM-010','Product'),
+ A('min_weight_g_per_crate','DECIMAL(8,1)','Minimum harvest weight per crate','','g'),
+ A('max_defect_rate_pct','DECIMAL(5,2)','Maximum defect rate','','%'),
+ A('target_height_mm','DECIMAL(6,1)','Target plant height','','mm'),
+ A('shelf_life_days','INTEGER','Required shelf life','','day'),
+])
+dim('DIM-302','Dim_Quality_Grade','quality grade','On change',[
+ N('grade_code','VARCHAR(4)','Grade code','A'),
+ A('grade_name','VARCHAR(20)','Grade name','Premium','','CONTEXT'),
+ A('grade_rank','INTEGER','1 = best','1'),
+ A('is_sellable','BOOLEAN','Grade can be sold as product','true'),
+])
+dim('DIM-303','Dim_Defect_Type','defect type','On change',[
+ N('defect_code','VARCHAR(10)','Defect or hazard code','MOLD'),
+ A('defect_name','VARCHAR(40)','Defect or hazard name','Mould','','CONTEXT'),
+ A('defect_category','VARCHAR(20)','Disease, discoloration, physical, foreign matter','Disease'),
+ A('severity','VARCHAR(8)','Minor, major, critical','Critical'),
+ A('hazard_group','VARCHAR(12)','Produce defect, indicator organism, pathogen, airborne, pest, physical','Produce defect'),
+ A('action_limit','DECIMAL(10,2)','Result at or above which action is taken (PLACEHOLDER; quality director sets)','',''),
+ A('limit_unit','VARCHAR(16)','Unit of the limit (log CFU/g, CFU/m3, count, detected)','','','CONTEXT'),
+])
+dim('DIM-304','Dim_Resource_Type','resource type','On change',[
+ N('resource_code','VARCHAR(10)','Resource code','WATER'),
+ A('resource_name','VARCHAR(30)','Water, seed, energy, substrate, packaging','Water','','CONTEXT'),
+ A('standard_unit','VARCHAR(10)','Standard unit','m3','','CONTEXT'),
+])
+dim('DIM-305','Dim_Material','material','On change',[
+ N('material_id','VARCHAR(15)','Material identifier','MAT-BOX-5KG'),
+ A('material_name','VARCHAR(50)','Material name','5 kg paper box','','CONTEXT'),
+ A('material_category','VARCHAR(20)','Crate, box, label, cleaning, substrate, disinfectant, spare part','Box'),
+ A('specification','VARCHAR(80)','Specification','','','CONTEXT'),
+ R('supplier_key','DIM-012','Main supplier'),
+])
+dim('DIM-306','Dim_Energy_Type','energy type','On change',[
+ N('energy_code','VARCHAR(10)','Energy code','ELEC-GRID'),
+ A('energy_name','VARCHAR(30)','Grid electricity, on-site solar, heating, cooling','Grid electricity','','CONTEXT'),
+ A('standard_unit','VARCHAR(8)','Standard unit','kWh','','CONTEXT'),
+ A('is_renewable','BOOLEAN','Renewable source','false'),
+])
+dim('DIM-307','Dim_Cost_Category','cost category','On change',[
+ N('cost_category_code','VARCHAR(10)','Cost category code','LAB-DIR'),
+ A('cost_category_name','VARCHAR(40)','Cost category name','Direct labour','','CONTEXT'),
+ A('cost_group','VARCHAR(20)','Labour, materials, energy, logistics, overhead','Labour'),
+ A('is_direct','BOOLEAN','Direct or allocated cost','true'),
+])
+dim('DIM-401','Dim_Processing_Operation','processing operation','On change',[
+ N('processing_op_code','VARCHAR(10)','Processing operation code','PACK'),
+ A('processing_op_name','VARCHAR(30)','Sorting, washing, packing, processing','Packing','','CONTEXT'),
+ A('standard_minutes','DECIMAL(6,2)','Standard time per box','','min'),
+])
+dim('DIM-402','Dim_Packaging','packaging','On change',[
+ N('packaging_id','VARCHAR(12)','Packaging identifier','PKG-5KG'),
+ A('packaging_type','VARCHAR(30)','5 kg paper box by variety, retail pack','5 kg paper box'),
+ A('net_weight_kg','DECIMAL(8,3)','Net weight per pack','5.000','kg'),
+ R('material_key','DIM-305','Material used'),
+ A('is_returnable','BOOLEAN','Box is collected back (false for paper boxes)','false','','CONTEXT'),
+])
+dim('DIM-403','Dim_Warehouse','warehouse','On change',[
+ N('warehouse_id','VARCHAR(12)','Warehouse identifier','WH-GJ01-SHIP'),
+ R('site_key','DIM-607','Site of the warehouse'),
+ R('legal_entity_key','DIM-606','Owning entity'),
+ A('warehouse_type','VARCHAR(30)','Shipping warehouse, logistics center, cold store','Shipping warehouse'),
+ A('temperature_zone','VARCHAR(12)','Chilled, ambient, bread','Chilled'),
+ A('capacity_pallets','INTEGER','Capacity','','pallet'),
+])
+dim('DIM-404','Dim_Transportation','vehicle','On change',[
+ N('vehicle_id','VARCHAR(12)','Vehicle identifier','VH-GJ-07'),
+ A('vehicle_type','VARCHAR(20)','Truck size and type','1-ton refrigerated'),
+ A('is_refrigerated','BOOLEAN','Refrigerated vehicle','true'),
+ A('dedicated_use','VARCHAR(12)','Fresh produce or bread (never mixed in one vehicle)','Fresh'),
+ A('capacity_kg','DECIMAL(8,1)','Load capacity','','kg'),
+ R('legal_entity_key','DIM-606','Owning or contracting entity'),
+])
+dim('DIM-405','Dim_Distribution_Channel','distribution channel','On change',[
+ N('distribution_channel_code','VARCHAR(10)','Channel code','DIRECT'),
+ A('distribution_channel_name','VARCHAR(30)','Direct delivery, via logistics center, other','Direct delivery','','CONTEXT'),
+])
+dim('DIM-406','Dim_Sales_Channel','sales channel','On change',[
+ N('sales_channel_code','VARCHAR(10)','Channel code','STORE'),
+ A('sales_channel_name','VARCHAR(30)','Own store, canteen, restaurant, delivery-only market','Own store','','CONTEXT'),
+])
+dim('DIM-407','Dim_Order_Type','order type','On change',[
+ N('order_type_code','VARCHAR(10)','Order type code','STD'),
+ A('order_type_name','VARCHAR(30)','Standard, standing order, urgent, intercompany','Standing order','','CONTEXT'),
+])
+dim('DIM-408','Dim_Market','market','On change',[
+ N('market_id','VARCHAR(12)','Market identifier','MKT-SA-GJ'),
+ R('service_area_key','DIM-602','Service area (empty for delivery-only markets)'),
+ A('market_type','VARCHAR(20)','Service area market or delivery-only market (for example Seoul)','Service area market'),
+ A('population','INTEGER','Resident population','2040000','person'),
+ A('population_ref_date','DATE','Date of the population figure','2026-10-31','','CONTEXT'),
+])
+dim('DIM-409','Dim_Price','price list entry','On every price change',[
+ N('price_id','VARCHAR(20)','Price identifier','PR-PRD001-IC-2027'),
+ R('product_key','DIM-010','Product'),
+ A('price_type','VARCHAR(20)','List, contract, intercompany, feed-use','Intercompany'),
+ A('unit_price_local','DECIMAL(14,2)','Price per unit in local currency','','local currency'),
+ A('currency_code','CHAR(3)','ISO currency code','KRW','','CONTEXT'),
+ A('unit_price_usd','DECIMAL(14,4)','Price per unit in USD at the rate of the effective date','','USD'),
+ A('effective_from','DATE','Price valid from','','','CONTEXT'),
+])
+dim('DIM-501','Dim_AI_Model','AI model version','On every new version',[
+ N('model_id','VARCHAR(20)','Model identifier with version','MDL-YIELD-v1.0'),
+ A('model_name','VARCHAR(50)','Model name','LOT yield predictor','','CONTEXT'),
+ R('prediction_type_key','DIM-502','What the model predicts or decides'),
+ A('algorithm','VARCHAR(40)','Algorithm family','Gradient boosting','','CONTEXT'),
+ A('training_data_from','DATE','Start of training data','','','CONTEXT'),
+ A('training_data_to','DATE','End of training data','','','CONTEXT'),
+ A('training_dataset_id','VARCHAR(30)','Frozen training dataset reference','','','CONTEXT'),
+ A('model_status','VARCHAR(12)','Development, shadow, production, retired','Shadow','','CONTEXT'),
+])
+dim('DIM-502','Dim_Prediction_Type','prediction type','On change',[
+ N('prediction_type_code','VARCHAR(12)','Prediction type code','YIELD'),
+ A('prediction_type_name','VARCHAR(30)','Demand, growth, quality, yield, contamination risk','Yield','','CONTEXT'),
+ A('target_field_id','VARCHAR(16)','Field ID of the actual value the prediction is compared with','FACT-009-F09','','CONTEXT'),
+ A('standard_horizon_days','INTEGER','Usual forecast horizon','9','day'),
+])
+dim('DIM-503','Dim_Optimization_Target','optimization target','On change',[
+ N('optimization_code','VARCHAR(10)','Target code','COST'),
+ A('optimization_name','VARCHAR(30)','Quality, cost, output, energy','Cost','','CONTEXT'),
+ A('direction','VARCHAR(4)','MIN or MAX','MIN','','CONTEXT'),
+])
+dim('DIM-504','Dim_Decision_Type','decision type','On change',[
+ N('decision_type_code','VARCHAR(12)','Decision type code','ALLOC'),
+ A('decision_type_name','VARCHAR(40)','Production allocation, environment adjustment, shipment, inter-hub transfer','Production allocation','','CONTEXT'),
+ A('requires_human_approval','BOOLEAN','A person must approve before execution','true','','CONTEXT'),
+])
+dim('DIM-505','Dim_Confidence_Level','confidence band','On change',[
+ N('confidence_band_code','VARCHAR(4)','Band code','HIGH'),
+ A('lower_bound_pct','DECIMAL(5,2)','Lower bound of the band','80','%'),
+ A('upper_bound_pct','DECIMAL(5,2)','Upper bound of the band','100','%'),
+])
+dim('DIM-506','Dim_Model_Execution','model run','Every model run',[
+ N('run_id','VARCHAR(30)','Model run identifier','RUN-20261220-0300-YIELD'),
+ R('model_key','DIM-501','Model version run'),
+ A('run_ts','TIMESTAMP','Run start time (UTC)','','','CONTEXT'),
+ A('input_cutoff_ts','TIMESTAMP','Latest data time the run could see (prevents leakage)','','','CONTEXT'),
+ A('code_version','VARCHAR(40)','Code version used','','','NONE'),
+ A('run_status','VARCHAR(12)','Succeeded, failed, partial','Succeeded','','NONE'),
+],scd=False)
+dim('DIM-601','Dim_Axis','hub axis','On change',[
+ N('axis_id','VARCHAR(5)','Axis identifier','AX-W'),
+ A('axis_name','VARCHAR(20)','West axis or East axis','West axis','','CONTEXT'),
+ A('hub_sequence','VARCHAR(80)','Hubs in order along the axis','PJ-01, HS-01, GJ-01, NW-01','','CONTEXT'),
+])
+dim('DIM-602','Dim_Service_Area','service area','On change',[
+ N('service_area_id','VARCHAR(8)','Service area identifier','SA-GJ'),
+ A('service_area_name','VARCHAR(40)','Service area name','Gongju service area','','CONTEXT'),
+ A('supplying_hub_id','VARCHAR(8)','Hub that supplies the area','GJ-01','','CONTEXT'),
+ R('axis_key','DIM-601','Axis'),
+ A('cities','VARCHAR(200)','Cities and counties included','Gongju, Sejong, Daejeon, Nonsan','','CONTEXT'),
+ A('population','INTEGER','Resident population','2040000','person'),
+ A('population_ref_date','DATE','Date of the population figure','2026-10-31','','CONTEXT'),
+])
+dim('DIM-603','Dim_Delivery_Line','delivery line','On change',[
+ N('delivery_line_id','VARCHAR(12)','Delivery line identifier','SA-GJ-DL1'),
+ R('service_area_key','DIM-602','Service area'),
+ A('line_no','INTEGER','Line number, from 1 per hub','1'),
+ A('cities_served','VARCHAR(120)','Cities on the line','Daejeon','','CONTEXT'),
+ A('route_km','DECIMAL(7,1)','Route length','','km'),
+])
+dim('DIM-604','Dim_Hub_Grade','hub grade','On change',[
+ N('hub_grade_code','CHAR(1)','Grade A to D','A'),
+ A('population_min','INTEGER','Lower bound of service-area population (minus 15%)','1700000','person'),
+ A('population_max','INTEGER','Upper bound of service-area population (plus 15%)','2300000','person'),
+ A('module_sets','INTEGER','SS and CS module sets (SS 16 x 20 plus CS 16 x 10 per set)','1','set'),
+])
+dim('DIM-605','Dim_Hub_Relationship','hub relationship','On change',[
+ N('relationship_id','VARCHAR(16)','Relationship identifier','REL-GJ01-NW01'),
+ R('hub_a_key','DIM-002','First hub'),
+ R('hub_b_key','DIM-002','Second hub'),
+ A('relationship_type','VARCHAR(20)','Volume complement','Volume complement'),
+])
+dim('DIM-606','Dim_Legal_Entity','legal entity','On change',[
+ N('entity_id','VARCHAR(10)','Entity identifier','ENT-KR-SALES'),
+ A('entity_name','VARCHAR(80)','Entity name','Saessak Holdings Korea','','CONTEXT'),
+ A('entity_type','VARCHAR(30)','Holding company, operating company, agricultural production corporation','Operating company'),
+ A('country_code','CHAR(3)','Country of registration','KOR','','CONTEXT'),
+ A('parent_entity_id','VARCHAR(10)','Parent entity','ENT-UK-HOLD','','CONTEXT'),
+ A('parent_ownership_pct','DECIMAL(5,2)','Share held by the parent','100','%','CONTEXT'),
+ A('functional_currency','CHAR(3)','Currency of the books','KRW','','CONTEXT'),
+])
+dim('DIM-607','Dim_Site','site (parcel and use)','On change',[
+ N('site_id','VARCHAR(14)','Site identifier','SITE-GJ01-LC'),
+ A('site_type','VARCHAR(30)','Production hub, shipping warehouse, logistics center, central kitchen, bakery, store, office','Logistics center'),
+ R('legal_entity_key','DIM-606','Entity that owns the parcel'),
+ R('location_key','DIM-002','Hub location nearby'),
+ A('parcel_id','VARCHAR(30)','Land parcel reference','','','NONE'),
+ A('site_area_m2','DECIMAL(10,1)','Site area','','m2'),
+])
+dim('DIM-608','Dim_Store','store','On change',[
+ N('store_id','VARCHAR(12)','Store identifier','STR-DJ-001'),
+ R('site_key','DIM-607','Site of the store'),
+ R('service_area_key','DIM-602','Service area'),
+ A('store_type','VARCHAR(20)','Buffet, bread store, other format','Buffet'),
+ A('opening_date','DATE','Opening date','','','CONTEXT'),
+])
+dim('DIM-609','Dim_Regional_Material','regional raw material','On change',[
+ N('regional_material_code','VARCHAR(12)','Material code','RM-HANWOO'),
+ A('material_name','VARCHAR(40)','Hanwoo beef, kimchi, chili powder, salmon','Hanwoo beef','','CONTEXT'),
+ R('origin_location_key','DIM-002','Hub where the material is sourced'),
+ A('standard_unit','VARCHAR(8)','Standard unit','kg','','CONTEXT'),
+])
+dim('DIM-610','Dim_Transaction_Type','intercompany transaction type','On change',[
+ N('transaction_type_code','VARCHAR(10)','Transaction type code','FEED'),
+ A('transaction_type_name','VARCHAR(40)','Produce sale, feed-use sale, material transfer, service charge','Feed-use sale','','CONTEXT'),
+])
+
+# ---------------- Facts ----------------
+# field tuple: (name, type, unit, role, ref, value_class, description, ai, example)
+F = []
+def fact(fid, table, grain, freq, fields):
+    F.append(dict(id=fid, table=table, grain=grain, freq=freq, fields=fields))
+fk = lambda n, ref, d, ai='CONTEXT': (n, 'BIGINT', '', 'FK', ref, 'ID', d, ai, '')
+dk = lambda d='Date of the record': ('date_key','INTEGER','','FK','DIM-001','ID',d,'CONTEXT','20261219')
+ts = lambda n='event_ts', d='Exact time of the record (UTC; shown in KST, Korea Standard Time)': (n,'TIMESTAMP','','ATTR','','CONTEXT',d,'CONTEXT','')
+nk = lambda n, d, ex='': (n,'VARCHAR(30)','','NK','','ID',d,'KEY',ex)
+m = lambda n, t, u, vc, d, ai='FEATURE', ex='': (n,t,u,'MEASURE','',vc,d,ai,ex)
+c = lambda n, t, d, ex='', ai='CONTEXT': (n,t,'','ATTR','','CONTEXT',d,ai,ex)
+
+fact('FACT-001','Fact_Production_Plan','One plan line per module, variety, plan date and plan version','Daily (plan run)',[
+ dk('Planned production date'), nk('plan_version','Plan version; earlier versions are kept','PLAN-20261220-01'),
+ fk('location_key','DIM-002','Hub'), fk('module_key','DIM-004','Module'), fk('crop_key','DIM-006','Crop'),
+ fk('variety_key','DIM-007','Variety'), fk('product_key','DIM-010','Product'),
+ fk('operating_profile_key','DIM-110','Operating profile'), fk('shaft_configuration_key','DIM-113','Shaft set-up planned','FEATURE'),
+ m('planned_rows','INTEGER','row','PLANNED','Rows allocated to the variety'),
+ m('planned_crates','INTEGER','crate','PLANNED','Crates to sow'),
+ m('planned_output_kg','DECIMAL(12,3)','kg','PLANNED','Planned harvest weight'),
+ ('source_decision_id','BIGINT','','FK','FACT-018','ID','AI decision the plan came from, if any','CONTEXT',''),
+])
+fact('FACT-002','Fact_Production_Event','One event on one LOT','Per event',[
+ dk(), ts(), fk('lot_key','DIM-008','Production LOT'), fk('module_key','DIM-004','Module'),
+ fk('position_key','DIM-005','Position (column, row, shaft)'), fk('crop_key','DIM-006','Crop'), fk('variety_key','DIM-007','Variety'),
+ fk('process_key','DIM-101','Process step'), fk('operation_key','DIM-105','Work operation'),
+ fk('employee_key','DIM-014','Operator','NONE'), fk('equipment_key','DIM-015','Equipment used'),
+ c('harvest_unit_id','VARCHAR(40)','Harvest unit: the 8, 3, 2 or 1 crates that move and are harvested together (shaft + date + step)','SH-0312-20261228-1','KEY'),
+ c('crate_barcode','VARCHAR(30)','Crate (tray) barcode; crates move, so they are recorded here, not in a dimension','CR-000918','KEY'),
+ c('tier_no','INTEGER','Tier the crate is on at the event','72'),
+ m('crate_count','INTEGER','crate','OBSERVED','Crates handled in the event'),
+ m('seed_input_g','DECIMAL(10,2)','g','MEASURED','Seed weight put in (seed input events only)'),
+ fk('production_status_key','DIM-106','LOT status after the event'),
+])
+fact('FACT-003','Fact_Growth_Observation','One observation of one LOT at one time and position','Per observation (proposed daily per LOT)',[
+ dk(), ts(), fk('lot_key','DIM-008','Production LOT'), fk('module_key','DIM-004','Module'),
+ fk('position_key','DIM-005','Position observed'), fk('growth_stage_key','DIM-009','Growth stage'),
+ fk('recipe_key','DIM-102','Recipe version'), fk('variety_key','DIM-007','Variety'),
+ m('days_after_sowing','INTEGER','day','DERIVED','Days since sowing'),
+ m('canopy_height_mm','DECIMAL(6,1)','mm','MEASURED','Average plant height'),
+ m('germination_rate_pct','DECIMAL(5,2)','%','MEASURED','Share of seeds germinated'),
+ m('sample_fresh_weight_g','DECIMAL(8,2)','g','MEASURED','Fresh weight of a standard sample'),
+ m('color_index','DECIMAL(6,3)','index','MEASURED','Colour index from image analysis'),
+ c('observation_method','VARCHAR(10)','Camera or manual','Camera'),
+ c('image_ref','VARCHAR(200)','Link to the stored image','','NONE'),
+])
+fact('FACT-004','Fact_Environment','One sensor reading of one parameter','Sensor interval (proposed 60 s raw in the time-series store; hourly aggregate in the warehouse)',[
+ dk(), ts('reading_ts','Time of the reading (UTC)'), fk('location_key','DIM-002','Hub'), fk('module_key','DIM-004','Module'),
+ fk('position_key','DIM-005','Position (carries the shaft group)'), fk('segment_key','DIM-016','Control segment (floor x shaft group)'), fk('sensor_key','DIM-204','Sensor'),
+ fk('parameter_key','DIM-201','Parameter'),
+ m('actual_value','DECIMAL(10,3)','by parameter','MEASURED','Measured value only; setpoints are never stored here'),
+ c('unit','VARCHAR(12)','Unit of the value (must match the parameter standard unit)','degC'),
+ c('aggregation_level','VARCHAR(8)','RAW, HOUR or DAY','HOUR'),
+ m('sample_count','INTEGER','count','DERIVED','Readings behind an aggregate row'),
+])
+fact('FACT-005','Fact_Control_Event','One control command and its result','Per command',[
+ dk(), ts('command_ts','Time the command was sent'), fk('module_key','DIM-004','Module'),
+ fk('position_key','DIM-005','Shaft group controlled'), fk('segment_key','DIM-016','Control segment (floor x shaft group)'), fk('parameter_key','DIM-201','Parameter'),
+ ('setpoint_key','BIGINT','','FK','DIM-202','SETPOINT_REF','Setpoint in force; the value itself stays in DIM-202','FEATURE',''),
+ fk('control_device_key','DIM-205','Device'), fk('control_mode_key','DIM-203','Auto, manual or AI'),
+ fk('alarm_key','DIM-206','Alarm that triggered the command, if any'),
+ ('decision_id','BIGINT','','FK','FACT-018','ID','AI decision behind the command, if any','CONTEXT',''),
+ m('command_value','DECIMAL(10,3)','by device','COMMAND','Value sent to the device (for example fan speed %)'),
+ c('execution_status','VARCHAR(12)','Executed, rejected, failed, timed out','Executed'),
+ m('executed_value','DECIMAL(10,3)','by device','CONTROL_RESULT','Value the device reports it reached'),
+ m('response_time_s','DECIMAL(8,2)','s','CONTROL_RESULT','Time from command to execution'),
+])
+fact('FACT-006','Fact_Resource_Consumption','One resource use per module (or LOT) per metering period','Meter interval (proposed hourly); daily load',[
+ dk('Day of the period'), ts('period_start_ts','Start of the metering period'), ts('period_end_ts','End of the metering period'),
+ fk('location_key','DIM-002','Hub'), fk('module_key','DIM-004','Module'), fk('lot_key','DIM-008','LOT, when use can be tied to one'),
+ fk('resource_type_key','DIM-304','Resource'), fk('energy_type_key','DIM-306','Energy type (energy rows)'),
+ fk('material_key','DIM-305','Material (material rows)'), fk('supplier_key','DIM-012','Supplier'), fk('cost_category_key','DIM-307','Cost category'),
+ m('quantity','DECIMAL(14,3)','by resource','MEASURED','Quantity used'),
+ c('unit','VARCHAR(8)','Unit of the quantity','kWh'),
+ c('metering_method','VARCHAR(10)','METERED or ALLOCATED','METERED'),
+])
+fact('FACT-007','Fact_Equipment_Status','One status period or maintenance job of one asset','Per status change',[
+ dk(), ts('status_start_ts','Status start'), ts('status_end_ts','Status end'),
+ fk('equipment_key','DIM-015','Asset'), fk('facility_key','DIM-003','Facility'), fk('module_key','DIM-004','Module'),
+ fk('maintenance_key','DIM-207','Maintenance type, if a maintenance job'), fk('alarm_key','DIM-206','Alarm, if any'),
+ c('status_code','VARCHAR(10)','Running, idle, fault, maintenance','Running','FEATURE'),
+ m('run_hours','DECIMAL(10,2)','h','MEASURED','Operating hours in the period'),
+ m('downtime_min','DECIMAL(10,1)','min','MEASURED','Unplanned downtime'),
+ c('failure_code','VARCHAR(12)','Failure code, if any','','LABEL'),
+ m('maintenance_cost_usd','DECIMAL(14,2)','USD','TRANSACTION','Cost of the job'),
+])
+fact('FACT-008','Fact_Quality_Inspection','One inspection of one LOT (one defect per row when defects are found)','Per inspection',[
+ dk(), ts(), fk('lot_key','DIM-008','LOT'), fk('module_key','DIM-004','Module'), fk('crop_key','DIM-006','Crop'),
+ fk('variety_key','DIM-007','Variety'), fk('quality_standard_key','DIM-301','Standard version'),
+ ('grade_key','BIGINT','','FK','DIM-302','ID','Grade given','LABEL',''),
+ fk('defect_type_key','DIM-303','Defect found, if any'), fk('inspector_key','DIM-014','Inspector','NONE'),
+ m('sample_count','INTEGER','crate','OBSERVED','Crates sampled'),
+ m('sample_weight_g','DECIMAL(10,2)','g','MEASURED','Weight of the sample'),
+ m('defect_count','INTEGER','count','OBSERVED','Defective units found'),
+ m('defect_rate_pct','DECIMAL(5,2)','%','DERIVED','Defect count over sample','LABEL'),
+ ('is_marketable','BOOLEAN','','MEASURE','','OBSERVED','Passed for sale','LABEL','true'),
+])
+fact('FACT-009','Fact_Harvest','One harvest unit (8, 3, 2 or 1 crates of one shaft at one harvest step)','Per harvest',[
+ dk(), ts('harvest_start_ts','Harvest start'), ts('harvest_end_ts','Harvest end'),
+ fk('location_key','DIM-002','Hub'), fk('lot_key','DIM-008','LOT'), fk('module_key','DIM-004','Module'),
+ fk('position_key','DIM-005','Shaft harvested'),
+ c('harvest_unit_id','VARCHAR(40)','Harvest unit harvested (one row per harvest unit)','SH-0312-20261228-1','KEY'), fk('operating_rule_key','DIM-116','Operating rule in force'), fk('crop_key','DIM-006','Crop'), fk('variety_key','DIM-007','Variety'),
+ fk('harvest_method_key','DIM-107','Harvest method'), fk('product_key','DIM-010','Product made'),
+ fk('harvest_configuration_key','DIM-111','Harvest configuration (8, 3, 2 or 1)','FEATURE'), fk('harvest_spec_key','DIM-115','Harvest specification'),
+ m('tiers_harvested','INTEGER','tier','OBSERVED','Tiers harvested in the operation'),
+ m('crates_harvested','INTEGER','crate','OBSERVED','Crates harvested'),
+ m('net_weight_kg','DECIMAL(12,3)','kg','MEASURED','Harvested weight after trimming','LABEL'),
+ m('yield_per_crate_kg','DECIMAL(8,3)','kg','DERIVED','Net weight over crates','LABEL'),
+ m('labour_min','DECIMAL(8,1)','min','MEASURED','Labour time'),
+])
+fact('FACT-010','Fact_Processing','One processing run','Per run',[
+ dk(), ts(), nk('processing_run_id','Processing run identifier','PRC-20261228-003'),
+ fk('location_key','DIM-002','Hub'), fk('processing_op_key','DIM-401','Operation'), fk('packaging_key','DIM-402','Packaging'),
+ fk('product_key','DIM-010','Product'), fk('input_lot_key','DIM-008','Main input LOT (all inputs in LOT lineage)'),
+ c('output_product_lot_id','VARCHAR(25)','Product LOT created','PL-20261228-0007','KEY'),
+ m('input_weight_kg','DECIMAL(12,3)','kg','MEASURED','Input weight'),
+ m('output_weight_kg','DECIMAL(12,3)','kg','MEASURED','Output weight'),
+ m('waste_kg','DECIMAL(12,3)','kg','MEASURED','Waste weight'),
+ m('boxes_packed','INTEGER','box','OBSERVED','5 kg boxes packed'),
+ m('processing_yield_pct','DECIMAL(5,2)','%','DERIVED','Output over input'),
+])
+fact('FACT-011','Fact_Inventory','One stock movement, or one daily snapshot, per warehouse and product LOT','Per movement; snapshot daily at close',[
+ dk(), ts(), fk('warehouse_key','DIM-403','Warehouse'), fk('legal_entity_key','DIM-606','Owner of the stock'),
+ fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'),
+ c('product_lot_id','VARCHAR(25)','Product LOT on the box barcode','PL-20261228-0007','KEY'),
+ c('movement_type','VARCHAR(10)','RECEIPT, ISSUE, ADJUST or SNAPSHOT','RECEIPT'),
+ m('quantity_boxes','INTEGER','box','OBSERVED','Boxes moved or on hand'),
+ m('quantity_kg','DECIMAL(12,3)','kg','OBSERVED','Weight moved or on hand'),
+ m('storage_days','INTEGER','day','DERIVED','Days since harvest'),
+ m('storage_temp_c','DECIMAL(5,2)','degC','MEASURED','Store temperature at the snapshot'),
+])
+fact('FACT-012','Fact_Logistics','One shipment line','Per shipment',[
+ dk('Dispatch date'), nk('shipment_id','Shipment identifier','SHP-20261229-0102'), c('line_no','INTEGER','Line within the shipment','1','NONE'),
+ fk('from_warehouse_key','DIM-403','Warehouse shipped from'), fk('to_site_key','DIM-607','Site delivered to'),
+ fk('customer_key','DIM-013','Customer, if external'), fk('vehicle_key','DIM-404','Vehicle'), fk('delivery_line_key','DIM-603','Delivery line'),
+ fk('distribution_channel_key','DIM-405','Distribution channel'),
+ fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT (from box barcode)'),
+ ts('dispatch_ts','Dispatch time'), ts('arrival_ts','Arrival time'),
+ m('boxes','INTEGER','box','OBSERVED','Boxes shipped'),
+ m('weight_kg','DECIMAL(12,3)','kg','OBSERVED','Weight shipped'),
+ m('transit_min','DECIMAL(8,1)','min','DERIVED','Arrival minus dispatch'),
+ m('cargo_temp_avg_c','DECIMAL(5,2)','degC','MEASURED','Average cargo temperature'),
+ m('cargo_temp_max_c','DECIMAL(5,2)','degC','MEASURED','Highest cargo temperature'),
+ m('freight_cost_usd','DECIMAL(14,2)','USD','TRANSACTION','Freight cost allocated to the line'),
+])
+fact('FACT-013','Fact_Order','One order line','Per order',[
+ dk('Order date'), ts('order_ts','Order time'), nk('order_id','Order identifier','ORD-20261220-0451'), c('line_no','INTEGER','Line number','1','NONE'),
+ fk('customer_key','DIM-013','Customer'), fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'),
+ fk('market_key','DIM-408','Market'), fk('order_type_key','DIM-407','Order type'),
+ c('requested_delivery_date','DATE','Requested delivery date'),
+ m('ordered_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity ordered','LABEL'),
+ c('unit','VARCHAR(8)','Order unit','box'),
+ c('order_status','VARCHAR(12)','Open, confirmed, delivered, cancelled','Confirmed'),
+])
+fact('FACT-014','Fact_Sales','One sales line','Per sale (store POS, point of sale) or invoice',[
+ dk(), ts(), nk('sales_doc_id','Receipt or invoice number','INV-20261229-0088'), c('line_no','INTEGER','Line number','1','NONE'),
+ fk('legal_entity_key','DIM-606','Selling entity'), fk('customer_key','DIM-013','Customer'), fk('store_key','DIM-608','Store, if store sale'),
+ fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'), fk('location_key','DIM-002','Hub that supplied the product'),
+ fk('lot_key','DIM-008','Production LOT (traced through the box barcode)'), fk('price_key','DIM-409','Price list entry used'),
+ m('quantity','DECIMAL(12,3)','by unit','TRANSACTION','Quantity sold','LABEL'),
+ m('unit_price_local','DECIMAL(14,2)','local currency','TRANSACTION','Unit price charged'),
+ c('currency_code','CHAR(3)','Currency','KRW'),
+ m('sales_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Net sales amount'),
+ m('fx_rate_to_usd','DECIMAL(14,6)','rate','TRANSACTION','Exchange rate used'),
+ m('sales_amount_usd','DECIMAL(16,2)','USD','DERIVED','Net sales in USD','LABEL'),
+ m('returned_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity returned by the customer'),
+])
+fact('FACT-015','Fact_Cost','One cost entry per entity, cost category and period','Monthly close; daily where available',[
+ dk('Last day of the period'), nk('cost_entry_id','Cost entry identifier','CST-202612-00031'),
+ fk('legal_entity_key','DIM-606','Entity'), fk('location_key','DIM-002','Hub'), fk('module_key','DIM-004','Module, if allocated'),
+ fk('lot_key','DIM-008','LOT, if allocated'), fk('cost_category_key','DIM-307','Cost category'),
+ m('amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Cost amount'),
+ c('currency_code','CHAR(3)','Currency','KRW'),
+ m('amount_usd','DECIMAL(16,2)','USD','DERIVED','Cost amount in USD','LABEL'),
+ c('allocation_basis','VARCHAR(30)','Direct, by crate, by kWh, by labour hour','by crate'),
+])
+fact('FACT-016','Fact_Market_Demand','One actual demand figure per market, product and period','Weekly',[
+ dk('Last day of the period'), fk('market_key','DIM-408','Market'), fk('customer_key','DIM-013','Customer, if customer level'),
+ fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'),
+ m('actual_demand_qty','DECIMAL(14,3)','by unit','OBSERVED','Demand that occurred (orders plus measured lost sales); forecasts go to FACT-017','LABEL'),
+ m('lost_sales_qty','DECIMAL(14,3)','by unit','DERIVED','Demand not served (stock-outs)','LABEL'),
+ c('unit','VARCHAR(8)','Unit','kg'),
+ c('data_source','VARCHAR(30)','Orders, POS, market survey','Orders'),
+])
+fact('FACT-017','Fact_AI_Prediction','One prediction per model run and target','Every model run',[
+ dk('Date the prediction is for'), fk('run_key','DIM-506','Model run'), fk('model_key','DIM-501','Model version'),
+ fk('prediction_type_key','DIM-502','Prediction type'), fk('confidence_band_key','DIM-505','Confidence band'),
+ fk('location_key','DIM-002','Hub'), fk('module_key','DIM-004','Module'), fk('lot_key','DIM-008','LOT'),
+ fk('variety_key','DIM-007','Variety'), fk('product_key','DIM-010','Product'), fk('market_key','DIM-408','Market'),
+ m('predicted_value','DECIMAL(14,4)','by target','PREDICTION','Predicted value; never written back into measured fields','NONE'),
+ m('lower_bound','DECIMAL(14,4)','by target','PREDICTION','Lower bound of the interval','NONE'),
+ m('upper_bound','DECIMAL(14,4)','by target','PREDICTION','Upper bound of the interval','NONE'),
+ m('horizon_days','INTEGER','day','PREDICTION','Days between run and target date','NONE'),
+ c('feature_snapshot_id','VARCHAR(40)','Frozen inputs used, for audit and retraining','','NONE'),
+])
+fact('FACT-018','Fact_AI_Decision','One decision and its execution status','Every decision',[
+ dk(), ts('decision_ts','Decision time'), nk('decision_id','Decision identifier','DEC-20261220-0007'),
+ fk('run_key','DIM-506','Model run'), fk('model_key','DIM-501','Model version'), fk('decision_type_key','DIM-504','Decision type'),
+ fk('optimization_target_key','DIM-503','Optimization target'), fk('location_key','DIM-002','Hub'),
+ fk('module_key','DIM-004','Module'), fk('position_key','DIM-005','Shaft group, if any'),
+ ('based_on_prediction_id','BIGINT','','FK','FACT-017','ID','Prediction the decision used','NONE',''),
+ m('decision_value','DECIMAL(14,4)','by decision','DECISION','Decided quantity or value (for example rows to allocate)','NONE'),
+ c('decision_payload','JSON','Full decision detail','','NONE'),
+ c('approval_status','VARCHAR(12)','Auto-approved, approved, rejected, pending','Approved','NONE'),
+ fk('approved_by_key','DIM-014','Person who approved','NONE'),
+ c('execution_ref','VARCHAR(30)','ID of the plan line, control event or transfer that executed it','','NONE'),
+ m('expected_benefit_usd','DECIMAL(14,2)','USD','DECISION','Benefit the model expected','NONE'),
+])
+fact('FACT-019','Fact_Inter_Hub_Transfer','One transfer line per variety between two hubs','Per transfer',[
+ dk('Dispatch date'), nk('transfer_id','Transfer identifier','TRF-20261229-0004'),
+ fk('from_location_key','DIM-002','Sending hub'), fk('to_location_key','DIM-002','Receiving hub'),
+ fk('hub_relationship_key','DIM-605','Complement relationship used'), fk('axis_key','DIM-601','Axis'),
+ fk('variety_key','DIM-007','Variety'), fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'),
+ fk('vehicle_key','DIM-404','Vehicle'),
+ c('transfer_reason','VARCHAR(12)','Shortage, surplus, backup production','Shortage','FEATURE'),
+ ('decision_id','BIGINT','','FK','FACT-018','ID','AI decision behind the transfer, if any','CONTEXT',''),
+ m('planned_boxes','INTEGER','box','PLANNED','Boxes planned'),
+ m('shipped_boxes','INTEGER','box','TRANSACTION','Boxes shipped','LABEL'),
+ m('received_boxes','INTEGER','box','TRANSACTION','Boxes received'),
+ m('shipped_kg','DECIMAL(12,3)','kg','TRANSACTION','Weight shipped'),
+ ts('dispatch_ts','Dispatch time'), ts('receipt_ts','Receipt time'),
+ m('transfer_cost_usd','DECIMAL(14,2)','USD','TRANSACTION','Transport cost'),
+])
+fact('FACT-020','Fact_Intercompany_Transaction','One invoice line between two legal entities','Per invoice',[
+ dk('Invoice date'), nk('invoice_id','Invoice identifier','ICI-20261229-0012'), c('line_no','INTEGER','Line number','1','NONE'),
+ fk('transaction_type_key','DIM-610','Produce sale or feed-use sale'),
+ fk('seller_entity_key','DIM-606','Seller'), fk('buyer_entity_key','DIM-606','Buyer'),
+ fk('from_site_key','DIM-607','Site handed over from'), fk('to_site_key','DIM-607','Site handed over to'),
+ fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'), fk('price_key','DIM-409','Price entry'),
+ m('quantity_boxes','INTEGER','box','TRANSACTION','Boxes'),
+ m('quantity_kg','DECIMAL(12,3)','kg','TRANSACTION','Weight'),
+ m('unit_price_local','DECIMAL(14,2)','local currency','TRANSACTION','Unit price'),
+ c('currency_code','CHAR(3)','Currency','KRW'),
+ m('amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Line amount'),
+ m('amount_usd','DECIMAL(16,2)','USD','DERIVED','Line amount in USD'),
+])
+fact('FACT-021','Fact_Cross_Axis_Material_Transfer','One bulk transfer line of a regional material','Per transfer',[
+ dk('Dispatch date'), nk('transfer_id','Transfer identifier','XAX-20261229-0002'),
+ fk('from_axis_key','DIM-601','Sending axis'), fk('to_axis_key','DIM-601','Receiving axis'),
+ fk('origin_location_key','DIM-002','Origin hub'), fk('receiving_location_key','DIM-002','Receiving hub'),
+ fk('regional_material_key','DIM-609','Regional material'), fk('supplier_key','DIM-012','Supplier'), fk('vehicle_key','DIM-404','Vehicle'),
+ m('quantity','DECIMAL(14,3)','by material','TRANSACTION','Quantity moved'),
+ c('unit','VARCHAR(8)','Unit','kg'),
+ m('onward_split_count','INTEGER','hub','TRANSACTION','Hubs it is split to along the receiving axis'),
+ m('transfer_cost_usd','DECIMAL(14,2)','USD','TRANSACTION','Transport cost'),
+])
+fact('FACT-022','Fact_Hub_Capacity','One snapshot per hub, module and day','Daily snapshot',[
+ dk('Snapshot date'), fk('location_key','DIM-002','Hub'), fk('hub_grade_key','DIM-604','Grade at the date'),
+ fk('module_key','DIM-004','Module'), fk('service_area_key','DIM-602','Service area'), fk('operating_profile_key','DIM-110','Operating profile, one row per profile in use'),
+ m('installed_rows','INTEGER','row','OBSERVED','Rows installed'),
+ m('active_rows','INTEGER','row','OBSERVED','Rows in production'),
+ m('active_shafts','INTEGER','shaft','OBSERVED','Shafts in production'),
+ m('planned_output_kg','DECIMAL(12,3)','kg','PLANNED','Planned output for the day'),
+ m('actual_output_kg','DECIMAL(12,3)','kg','DERIVED','Harvested output for the day (sum of FACT-009)','LABEL'),
+ m('row_utilization_pct','DECIMAL(5,2)','%','DERIVED','Active over installed rows'),
+])
+fact('FACT-023','Fact_Bundle_Transfer','One AMR dispatch: the bundles for up to 5 rows of one column, placed at the same time on floor 5','Per dispatch',[
+ dk('Placement date'), nk('transfer_id','Dispatch identifier','BTR-20281003-GJ-0017'),
+ fk('location_key','DIM-002','Hub'), fk('facility_key','DIM-003','Facility'), fk('module_key','DIM-004','Module'),
+ fk('lot_key','DIM-008','Production LOT of the bundles'), fk('variety_key','DIM-007','Variety'),
+ fk('lift_equipment_key','DIM-015','Inter-floor lift that carried the last frame'),
+ c('column_no','INTEGER','Column of the module','3'), c('row_from','INTEGER','First row of the group','1'), c('row_to','INTEGER','Last row of the group','5'),
+ m('bundle_count','INTEGER','bundle','OBSERVED','Bundles placed together (one per row, up to 5; one AMR each)'),
+ m('tiers_per_bundle','INTEGER','tier','OBSERVED','Frames stacked per bundle = tiers per harvest of the module class (SS 8, CS-03 3, CS-02 2, CS-01 1)'),
+ m('frame_count','INTEGER','frame','DERIVED','bundle_count x tiers_per_bundle'),
+ ts('lift_start_ts','First frame of the group leaves floor 1'), ts('group_ready_ts','Last bundle of the group stacked on floor 5'),
+ ts('placed_ts','All bundles of the group placed in their shafts'),
+ m('wait_min','DECIMAL(8,2)','min','DERIVED','Time the ready group waited for the AMR fleet'),
+ m('amr_cycle_min','DECIMAL(8,2)','min','OBSERVED','AMR travel, placement and return'),
+ c('result_code','VARCHAR(10)','OK, LATE (placed after the input window), FAILED','OK'),
+])
+
+fact('FACT-024','Fact_Material_Receipt','One receipt of one seed lot or one substrate batch at one hub, with the receiving inspection','Per receipt',[
+ dk('Receipt date'), nk('receipt_id','Receipt identifier','RCV-20281001-GJ-0001'),
+ c('item_type','VARCHAR(10)','SEED or SUBSTRATE','SEED'),
+ fk('location_key','DIM-002','Receiving hub'), fk('seed_lot_key','DIM-103','Seed lot (seed receipts)'),
+ fk('substrate_key','DIM-104','Substrate batch (substrate receipts)'), fk('material_key','DIM-305','Substrate material (substrate receipts)'),
+ fk('variety_key','DIM-007','Variety (seed receipts)'), fk('supplier_key','DIM-012','Supplier'),
+ fk('inspector_key','DIM-014','Person who inspected the receipt','NONE'),
+ m('received_qty','DECIMAL(12,3)','kg or L','OBSERVED','Quantity received: seed in kg, substrate in L'),
+ c('unit','VARCHAR(4)','kg or L','kg'),
+ m('germination_test_pct','DECIMAL(5,2)','%','MEASURED','Seed: germination test'),
+ m('thousand_seed_weight_g','DECIMAL(8,2)','g','MEASURED','Seed: thousand-seed weight'),
+ m('purity_pct','DECIMAL(5,2)','%','MEASURED','Seed: physical purity'),
+ m('ph','DECIMAL(4,2)','pH','MEASURED','Substrate: pH'),
+ m('ec_ds_m','DECIMAL(5,2)','dS/m','MEASURED','Substrate: electrical conductivity'),
+ m('moisture_pct','DECIMAL(5,2)','%','MEASURED','Substrate: moisture'),
+ m('amount_usd','DECIMAL(12,2)','USD','OBSERVED','Purchase amount'),
+ c('result_code','VARCHAR(10)','ACCEPT, HOLD, REJECT','ACCEPT'),
+])
+fact('FACT-025','Fact_Material_Stock','One daily stock line per hub and seed lot or substrate batch; use per crate is back-calculated from stock','Daily at close',[
+ dk('Stock date'), c('item_type','VARCHAR(10)','SEED or SUBSTRATE','SEED'),
+ fk('location_key','DIM-002','Hub'), fk('seed_lot_key','DIM-103','Seed lot'), fk('substrate_key','DIM-104','Substrate batch'),
+ fk('material_key','DIM-305','Substrate material'), fk('variety_key','DIM-007','Variety (seed lines)'),
+ c('unit','VARCHAR(4)','kg (seed) or L (substrate)','kg'),
+ m('opening_qty','DECIMAL(14,3)','kg or L','OBSERVED','Stock at the start of the day'),
+ m('received_qty','DECIMAL(14,3)','kg or L','OBSERVED','Received during the day'),
+ m('closing_qty','DECIMAL(14,3)','kg or L','OBSERVED','Stock counted at the end of the day'),
+ m('adjustment_qty','DECIMAL(14,3)','kg or L','OBSERVED','Written off, returned or moved out (leftover of a lot that is closed)'),
+ m('consumed_qty','DECIMAL(14,3)','kg or L','DERIVED','opening + received - adjustment - closing'),
+ m('crates_sown','INTEGER','crate','OBSERVED','Crates sown or filled with the item during the day'),
+ m('use_per_crate','DECIMAL(10,3)','g or L','DERIVED','Seed g per crate or substrate L per crate = consumed / crates (back-calculated)'),
+ m('seed_count_per_crate','INTEGER','seeds','DERIVED','Seed lines: use_per_crate / thousand-seed weight x 1,000'),
+ m('standard_use_per_crate','DECIMAL(10,3)','g or L','PLANNED','Seed rate of the variety, or mix volume x component share'),
+ m('variance_pct','DECIMAL(6,2)','%','DERIVED','Back-calculated use against standard'),
+])
+fact('FACT-026','Fact_Sanitation_Event','One sanitation job: seed disinfection, substrate sterilization, water treatment, crate or frame washing, surface or pipe cleaning, waste disposal','Per job',[
+ dk(), nk('sanitation_event_id','Job identifier','SAN-20281003-GJ-00012'),
+ ts('start_ts','Job start'), ts('end_ts','Job end (seed: soak end)'),
+ c('target_type','VARCHAR(10)','SEED, SUBSTRATE, WATER, CRATE, FRAME, SURFACE, PIPE, AIR, WASTE','SEED'),
+ fk('method_key','DIM-117','Method selected'), fk('location_key','DIM-002','Hub'), fk('facility_key','DIM-003','Facility'),
+ fk('zone_key','DIM-121','Hygiene zone where the job was done'), fk('module_key','DIM-004','Module (crates, frames, pipes)'),
+ fk('treatment_batch_key','DIM-118','Seed or substrate batch'), fk('seed_lot_key','DIM-103','Seed lot'), fk('substrate_key','DIM-104','Substrate batch'),
+ fk('equipment_key','DIM-015','Tank, washer, pipe section or filter'), fk('employee_key','DIM-014','Operator','NONE'),
+ c('item_id','VARCHAR(30)','Crate or frame barcode for item-level records (empty for module-day totals)','CR-000918'),
+ m('item_count','INTEGER','each','OBSERVED','Crates, frames or items treated'),
+ m('avg_reuse_count','DECIMAL(8,1)','cycles','DERIVED','Average times the crates or frames have been reused'),
+ m('quantity','DECIMAL(12,3)','kg, L or m3','OBSERVED','Seed kg, substrate L, water m3 or waste kg treated'),
+ c('unit','VARCHAR(4)','kg, L, m3','kg'),
+ m('actual_concentration_ppm','DECIMAL(10,1)','ppm','MEASURED','Measured concentration'),
+ m('actual_temp_c','DECIMAL(5,1)','degC','MEASURED','Measured temperature'),
+ m('contact_min','DECIMAL(6,1)','min','MEASURED','Actual contact time'),
+ m('soak_min','DECIMAL(6,1)','min','MEASURED','Seed: soaking time'),
+ m('dry_min','DECIMAL(6,1)','min','MEASURED','Crate or frame: drying time'),
+ m('agent_used_l','DECIMAL(10,2)','L','OBSERVED','Agent solution used'),
+ c('result_code','VARCHAR(10)','DONE, RELEASED, RETREAT, DISCARDED','DONE'),
+])
+fact('FACT-027','Fact_Hygiene_Test','One sample tested for one hazard; before and after samples link to the sanitation job','Per sample and hazard',[
+ dk('Sampling date'), nk('sample_id','Sample identifier','SMP-20281003-GJ-00031'), ts('sample_ts','Sampling time'),
+ c('sample_type','VARCHAR(12)','SEED, SUBSTRATE, WATER, SURFACE_SWAB, AIR, PRODUCT, PEST_TRAP','SURFACE_SWAB'),
+ c('sample_stage','VARCHAR(8)','BEFORE or AFTER a sanitation job, or ROUTINE','ROUTINE'),
+ c('sanitation_event_id','VARCHAR(30)','Sanitation job the sample checks (before and after pairs)','SAN-20281003-GJ-00012','KEY'),
+ fk('location_key','DIM-002','Hub'), fk('zone_key','DIM-121','Hygiene zone sampled'), fk('module_key','DIM-004','Module'),
+ fk('position_key','DIM-005','Shaft position sampled'), fk('equipment_key','DIM-015','Sampling point (tank, nozzle, filter, washer)'),
+ fk('hazard_key','DIM-303','Hazard tested'), fk('lot_key','DIM-008','Production LOT (product samples)'),
+ fk('seed_lot_key','DIM-103','Seed lot (seed samples)'), fk('substrate_key','DIM-104','Substrate batch (substrate samples)'),
+ m('result_value','DECIMAL(10,3)','by hazard','MEASURED','Result in the hazard limit unit'),
+ m('is_detected','BOOLEAN','flag','MEASURED','Hazard detected'),
+ m('exceeds_limit','BOOLEAN','flag','DERIVED','result_value at or above the action limit'),
+ m('log_reduction','DECIMAL(6,2)','log','DERIVED','AFTER samples: log10 drop against the BEFORE sample of the same job (verifies the sanitation)'),
+ c('result_code','VARCHAR(10)','PASS, ACTION, NOT_TESTED','PASS'),
+])
+fact('FACT-028','Fact_Zone_Movement','One move of one person from one hygiene zone to another','Per move',[
+ dk(), ts('move_ts','Time of the move'), fk('employee_key','DIM-014','Person (pseudonymised)'),
+ fk('location_key','DIM-002','Hub'), fk('from_zone_key','DIM-121','Zone left'), fk('to_zone_key','DIM-121','Zone entered'),
+ m('hand_wash_done','BOOLEAN','flag','OBSERVED','Hand wash recorded at the door'),
+ m('gowning_done','BOOLEAN','flag','OBSERVED','Gowning recorded'),
+ m('is_allowed_route','BOOLEAN','flag','DERIVED','Move from a dirtier to a cleaner zone only with the hygiene steps done'),
+ c('result_code','VARCHAR(10)','OK or BREACH','OK'),
+])

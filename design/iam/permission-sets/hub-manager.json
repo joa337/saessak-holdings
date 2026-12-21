@@ -1,0 +1,32 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ConnectToWarehouseAsOwnLoginRole",
+      "Effect": "Allow",
+      "Action": "rds-db:connect",
+      "Resource": "arn:aws:rds-db:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:dbuser:*/${aws:PrincipalTag/db_login}"
+    },
+    {
+      "Sid": "ViewOwnHubDashboards",
+      "Effect": "Allow",
+      "Action": [
+        "quicksight:DescribeDashboard",
+        "quicksight:GetDashboardEmbedUrl",
+        "quicksight:ListDashboards"
+      ],
+      "Resource": "arn:aws:quicksight:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:dashboard/hub-*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/hub_id": "${aws:PrincipalTag/hub_id}"
+        }
+      }
+    },
+    {
+      "Sid": "ReadOwnHubRawFiles",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::saessak-<COUNTRY>-core-raw/edge/edge-${aws:PrincipalTag/hub_id}/*"
+    }
+  ]
+}

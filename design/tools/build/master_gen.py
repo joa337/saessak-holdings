@@ -1,0 +1,448 @@
+import pandas as pd, random, datetime as dt, json, os
+random.seed(20261220)
+DICT='/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx'
+dd=pd.read_excel(DICT,'Dimension Dictionary')
+COLS={t:list(g['Field Name']) for t,g in dd.groupby('Table ID',sort=False)}
+TNAME=dict(zip(dd['Table ID'],dd['Table Name']))
+RUN='MD-SYN-20261220-01'; NOW='2026-12-20T04:30:00Z'
+T={}      # table id -> list of row dicts
+K={}      # table id -> natural id -> key
+ASSUME=[] # (table, field, value/rule, basis)
+def A(t,f,v,b): ASSUME.append((t,f,v,b))
+def add(tid, nk, **kw):
+    rows=T.setdefault(tid,[]); K.setdefault(tid,{})
+    key=len(rows)+1
+    pk=COLS[tid][0]; r={pk:key}; r.update(kw)
+    nkf=COLS[tid][1]; r[nkf]=nk
+    rows.append(r); K[tid][nk]=key; return key
+def k(tid,nk): return K[tid][nk]
+
+# ---------- network ----------
+for ax,name,seq in [('AX-W','West axis','PJ-01, HS-01, GJ-01, NW-01'),('AX-E','East axis','PC-01, YJ-01, SJ-01, GY-01, MY-01')]:
+    add('DIM-601',ax,axis_name=name,hub_sequence=seq)
+for g,mn,mx,s in [('A',1700000,2300000,1),('B',3400000,4600000,2),('C',5100000,6900000,3),('D',6800000,9200000,4)]:
+    add('DIM-604',g,population_min=mn,population_max=mx,module_sets=s)
+HUBS=[ # id,name,axis,province,city,lat,lon,grade,pop,status,cities,lines,basis
+ ('PJ-01','Paju','AX-W','Gyeonggi-do','Paju',37.760,126.780,'C',5120000,'planned','Paju, Goyang, Gimpo, Bucheon, Gwangmyeong, Incheon Seo-gu, Bupyeong, Michuhol, Gyeyang, Dong-gu, Ganghwa',['Goyang, Paju','Gimpo, Incheon Seo-gu, Ganghwa','Bucheon, Gwangmyeong','Incheon Bupyeong, Gyeyang, Michuhol, Dong-gu'],'PROJ'),
+ ('HS-01','Hwaseong','AX-W','Gyeonggi-do','Hwaseong',37.199,126.831,'C',6540000,'planned','Hwaseong, Suwon, Pyeongtaek, Anyang, Gunpo, Osan, Uiwang, Anseong, Gwacheon, Siheung, Ansan, Incheon Yeonsu, Namdong, Jung-gu (incl. airport), Ongjin',['Suwon, Hwaseong, Osan','Pyeongtaek, Anseong','Anyang, Gunpo, Uiwang, Gwacheon','Ansan, Siheung','Incheon Yeonsu, Namdong, Jung-gu, Ongjin'],'PROJ'),
+ ('GJ-01','Gongju','AX-W','Chungcheongnam-do','Gongju',36.446,127.119,'A',2040000,'planned','Gongju, Sejong, Daejeon, Nonsan',['Daejeon','Sejong','Nonsan'],'PROJ'),
+ ('NW-01','Namwon','AX-W','Jeonbuk-do','Namwon',35.416,127.390,'C',5600000,'planned','Gwangju, Jeonnam, Jeonju, Iksan, Wanju, Gimje, Gunsan, south Jeonbuk, Jinju, Sacheon, Tongyeong, Geoje, Geochang',['Gwangju, Jeonnam','Jeonju area, Gunsan','South Jeonbuk','West Gyeongnam'],'PROJ'),
+ ('PC-01','Pocheon','AX-E','Gyeonggi-do','Pocheon',37.895,127.200,'A',2010000,'planned','Uijeongbu, Namyangju, Yangju, Guri, Dongducheon, Gapyeong, Yeoncheon, Pocheon',['Pocheon, Yangju, Uijeongbu','Dongducheon, Yeoncheon','Namyangju, Guri, Gapyeong'],'PROJ'),
+ ('YJ-01','North Yeoju','AX-E','Gyeonggi-do','Yeoju',37.298,127.637,'B',3840000,'planned','Yongin, Seongnam, Hanam, Gwangju (Gyeonggi), Icheon, Yeoju, Yangpyeong, Wonju, Chuncheon',['Yongin','Seongnam, Hanam, Gwangju','Icheon, Yeoju, Yangpyeong','Wonju','Chuncheon'],'PROJ'),
+ ('SJ-01','Sangju','AX-E','Gyeongsangbuk-do','Sangju',36.411,128.159,'A',2100000,'planned','Sangju, Gumi, Gimcheon, Andong, Yeongju, Mungyeong, Yecheon, Uiseong, Cheongju, Chungju, Jecheon',['Cheongju','Chungju','Sangju area'],'PROJ'),
+ ('GY-01','Gyeongju','AX-E','Gyeongsangbuk-do','Gyeongju',35.856,129.225,'A',1910000,'planned','Gyeongju, Ulsan, Pohang, Yeongcheon',['Ulsan','Pohang','Yeongcheon'],'PROJ'),
+ ('MY-01','Miryang','AX-E','Gyeongsangnam-do','Miryang',35.504,128.746,'D',7600000,'planned','Busan, Daegu, Changwon, Gimhae, Yangsan, Haman',['Busan','Daegu','Changwon, Gimhae, Yangsan, Haman'],'PROJ'),
+]
+A('DIM-002/602','population, grade, cities','PJ-01 C 5.12M, HS-01 C 6.54M, PC-01 A 2.01M, YJ-01 B 3.84M (19 units, 380 SS rows in total)','Integrated Operating Plan section 9 (sent 2026-11-17), resident registration Oct 2026; delivery-line grouping is a SYNTHETIC placeholder')
+A('DIM-602','population','GJ 2.04M, NW 5.6M, SJ 2.1M, GY 1.91M, MY 7.6M','Project hub layout notes (2026-11-10), resident registration Oct 2026')
+A('DIM-002','latitude, longitude','Approximate city centre of the hub city','Rule; real site coordinates to follow site selection')
+for h in HUBS:
+    hid,nm,ax,prov,city,lat,lon,gr,pop,st,cities,lines,basis=h
+    sa='SA-'+hid[:2]
+    add('DIM-602',sa,service_area_name=f'{nm} service area',supplying_hub_id=hid,axis_key=k('DIM-601',ax),cities=cities,population=pop,population_ref_date='2026-10-31')
+    add('DIM-002',hid,hub_name=nm,country_code='KOR',province=prov,city=city,axis_key=k('DIM-601',ax),service_area_key=k('DIM-602',sa),hub_grade_key=k('DIM-604',gr),latitude=lat,longitude=lon,hub_status=st)
+    for i,l in enumerate(lines,1):
+        add('DIM-603',f'{sa}-DL{i}',service_area_key=k('DIM-602',sa),line_no=i,cities_served=l,route_km=None)
+    add('DIM-408',f'MKT-{sa}',service_area_key=k('DIM-602',sa),market_type='Service area market',population=pop,population_ref_date='2026-10-31')
+add('DIM-408','MKT-SEOUL',service_area_key=None,market_type='Delivery-only market',population=None,population_ref_date=None)
+A('DIM-603','route_km','Left empty','Set in step 3 from road distances')
+for a,b in [('GJ-01','NW-01'),('GY-01','MY-01'),('SJ-01','YJ-01')]:
+    add('DIM-605',f'REL-{a[:2]}{a[3:]}-{b[:2]}{b[3:]}',hub_a_key=k('DIM-002',a),hub_b_key=k('DIM-002',b),relationship_type='Volume complement')
+A('DIM-605','SJ-01 to YJ-01','Sangju complement = North Yeoju (Gangwon side)','Project notes: Sangju linked to the Gangwon hub; exact hub not fixed')
+
+# ---------- entities, sites ----------
+add('DIM-606','ENT-UK-HOLD',entity_name='Saessak Holdings',entity_type='Holding company',country_code='GBR',parent_entity_id=None,parent_ownership_pct=None,functional_currency='GBP')
+add('DIM-606','ENT-KR',entity_name='Saessak Holdings Korea',entity_type='Operating company (incl. sales business)',country_code='KOR',parent_entity_id='ENT-UK-HOLD',parent_ownership_pct=100,functional_currency='KRW')
+for h in HUBS:
+    add('DIM-606',f'ENT-APC-{h[0][:2]}',entity_name=f'Agricultural Production Corporation {h[1]}',entity_type='Agricultural production corporation',country_code='KOR',parent_entity_id='ENT-KR',parent_ownership_pct=90,functional_currency='KRW')
+A('DIM-606','Agricultural Production Corporation','One per hub, Korea 90% / farmers 10%','Ownership from project notes; one corporation per hub is a SYNTHETIC assumption')
+SITE_TYPES=[('PROD','Production hub','APC'),('SHIP','Shipping warehouse','APC'),('LC','Logistics center','KR'),('CK','Central kitchen','KR'),('BK','Bakery','KR'),('OFF','Office','KR')]
+for h in HUBS:
+    hc=h[0][:2]
+    for code,typ,own in SITE_TYPES:
+        ent=f'ENT-APC-{hc}' if own=='APC' else 'ENT-KR'
+        add('DIM-607',f'SITE-{h[0].replace("-","")}-{code}',site_type=typ,legal_entity_key=k('DIM-606',ent),location_key=k('DIM-002',h[0]),parcel_id=None,site_area_m2=None)
+A('DIM-607','sites','Each hub: production, shipping warehouse (APC parcel); logistics center, central kitchen, bakery, office (Korea parcel)','Project notes: each entity owns its own parcel')
+
+# ---------- facilities, modules, positions ----------
+SS_C,SS_R,CS_C,CS_R=20,20,16,10
+A('DIM-004','SS module size','20 columns x 20 rows = 400 shafts per set','Project SS unit cost basis (2026-12-17)')
+A('DIM-004','CS module size','16 columns x 10 rows = 160 shafts per set','Project hub layout notes (2026-11-10); may be outdated')
+A('DIM-005','shaft group','2 rows per shaft group (SS 10 groups of 40 shafts, CS 5 groups of 32)','SYNTHETIC assumption')
+gsets={'A':1,'B':2,'C':3,'D':4}
+ZR=random.Random(4242)
+ZONES=[ # code, name, function, floor, hygiene class, gowning
+ ('RCV','Material receipt and store','Receipt',1,'INTERMEDIATE',False),
+ ('PRE','Seed and substrate pre-treatment','Pre-treatment',1,'INTERMEDIATE',True),
+ ('SOW','Sowing and crate fixing','Sowing',1,'CLEAN',True),
+ ('F5','Floor 5 input (dark)','Growing',5,'CLEAN',True),
+ ('F4','Floor 4 dark germination','Growing',4,'CLEAN',True),
+ ('F3','Floor 3 greening','Growing',3,'CLEAN',True),
+ ('F2','Floor 2 growing','Growing',2,'CLEAN',True),
+ ('HARV','Floor 1 harvest','Harvest',1,'CLEAN',True),
+ ('PACK','Packing','Packing',1,'CLEAN',True),
+ ('WASH','Crate and frame washing','Washing',1,'DIRTY',False),
+ ('WASTE','Spent substrate and waste','Waste',1,'DIRTY',False)]
+A('DIM-121','zones','11 zones per production building: receipt, pre-treatment, sowing, floors 5 to 2, harvest, packing (clean), washing and waste (dirty)','SYNTHETIC layout following the shaft design floors; zone plan to be set in design')
+SERIAL={}
+A('DIM-004','CS module class per set','Set 1 CS-02, set 2 CS-03, set 3 CS-01, set 4 CS-02 (so grade A hubs run CS-02 only; Namwon and Miryang run all three)','SYNTHETIC placeholder for the CS class mix by hub')
+A('DIM-004','module ID','Hub-facility-family-tiers per harvest-serial, for example GJ-01-F01-SS-08-01, GJ-01-F01-CS-02-01','Follows the SS / CS-03 / CS-02 / CS-01 classification (2026-12-20)')
+for h in HUBS:
+    hid=h[0]; hc=hid[:2]; sets=gsets[h[7]]
+    fac=f'{hid}-F01'
+    add('DIM-003',fac,location_key=k('DIM-002',hid),legal_entity_key=k('DIM-606',f'ENT-APC-{hc}'),building_name='Production building 1',building_use='Production',floor_count=5,gross_floor_area_m2=None,commissioning_date=None)
+    for zc,zn,zf,fl,cl,gw in ZONES:
+        add('DIM-121',f'{fac}-Z-{zc}',facility_key=k('DIM-003',fac),zone_name=zn,zone_function=zf,floor_level=fl,hygiene_class=cl,gowning_required=gw)
+    for s in range(1,sets+1):
+        cs_class=['CS-02','CS-03','CS-01','CS-02'][s-1]
+        for mt,cols,rows,cls in (('SS',SS_C,SS_R,'SS'),('CS',CS_C,CS_R,cs_class)):
+            nn='08' if cls=='SS' else cls[3:]
+            ser=SERIAL.setdefault((fac,cls),0)+1; SERIAL[(fac,cls)]=ser
+            mid=f'{fac}-{mt}-{nn}-{ser:02d}'
+            tiers={'SS':72,'CS-03':63,'CS-02':70,'CS-01':45}[cls]
+            mk=add('DIM-004',mid,facility_key=k('DIM-003',fac),module_type=mt,module_class=cls,module_serial=f'{nn}-{ser:02d}',column_count=cols,row_count=rows,shaft_count=cols*rows,tiers_per_shaft=tiers,module_status='planned')
+            n=0
+            for r in range(1,rows+1):
+                for c in range(1,cols+1):
+                    n+=1
+                    add('DIM-005',f'{mid}-C{c:02d}-R{r:02d}',module_key=mk,column_no=c,row_no=r,shaft_id=f'SH-{n:04d}',shaft_group_id=f'SG-{(r+1)//2:02d}',lid_barcode=f'{mid}|C{c:02d}|R{r:02d}',tier_definition=str(tiers))
+
+# ---------- crops, profiles ----------
+for code,nm,tph,dens in [('8',"Microgreens / SS",8,'High density'),('3','Small Salad',3,'Medium density'),('2','Leafy Greens / CS',2,'Standard density'),('1','Large Crop',1,'Per-plant space')]:
+    add('DIM-111',code,tiers_per_harvest=tph,configuration_name=nm,density_class=dens)
+for code,nm in [('MICRO','Micro'),('SMALL','Small'),('STANDARD','Standard'),('LARGE','Large')]:
+    add('DIM-112',code,size_class_name=nm,typical_max_height_mm=None)
+PROF=[('MICRO','Microgreens','8','MICRO','SS',9,3),('SMALL_SALAD','Small salad','3','SMALL','CS-03',21,3),('LEAFY','Leafy greens','2','STANDARD','CS-02',35,3),('LARGE','Large crop','1','LARGE','CS-01',45,3)]
+CLASS_OF={p[0]:p[4] for p in PROF}
+A('DIM-114','cycle_days, dark_days','Microgreens 9 days (3 dark); small salad 21; leafy 35; large 45 (3 dark each)','Microgreens from project shaft design (9-day, 72-tier cycle); others SYNTHETIC placeholders to calibrate in the pilot')
+A('DIM-110','module_class','SS = 8-tier only; CS-03 small salad, CS-02 leafy greens, CS-01 large crop','Project decision (2026-12-20)')
+for code,nm,hc,sc,mts,cyc,dark in PROF:
+    add('DIM-110',code,operating_profile_name=nm,harvest_configuration_key=k('DIM-111',hc),crop_size_class_key=k('DIM-112',sc),module_class=mts)
+    tph=int(hc); tiers=tph*cyc
+    add('DIM-113',f'SHC-{tiers}T-H{hc}',harvest_configuration_key=k('DIM-111',hc),tiers_per_shaft=tiers,tier_pitch_mm=250 if hc=='8' else None,crate_type='A' if hc=='8' else 'B',dark_tiers=dark*tph,irrigated_blocks='alternate 8-tier blocks after dark zone; none on floor 1' if hc=='8' else None)
+A('DIM-113','tiers_per_shaft','Tiers = tiers per harvest x cycle days (one harvest step per day)','Rule; gives 72 tiers for microgreens as in the shaft design')
+A('DIM-113','tier_pitch_mm','250 mm for microgreens; others empty','Project shaft design (25 cm per tier); others to set in design')
+CROPS=[ # crop id, name, category, profile, module type, varieties
+ ('CROP-001','Radish microgreens','Microgreens','MICRO','SS',['Red radish','Daikon radish']),
+ ('CROP-002','Broccoli microgreens','Microgreens','MICRO','SS',['Broccoli']),
+ ('CROP-003','Pea shoots','Microgreens','MICRO','SS',['Green pea']),
+ ('CROP-004','Sunflower microgreens','Microgreens','MICRO','SS',['Black oil sunflower']),
+ ('CROP-005','Red cabbage microgreens','Microgreens','MICRO','SS',['Red cabbage']),
+ ('CROP-006','Buckwheat microgreens','Microgreens','MICRO','SS',['Buckwheat']),
+ ('CROP-007','Baby leaf mix','Small salad','SMALL_SALAD','SS',['Baby leaf mix']),
+ ('CROP-008','Arugula','Small salad','SMALL_SALAD','SS',['Wild arugula','Salad arugula']),
+ ('CROP-009','Mizuna','Small salad','SMALL_SALAD','SS',['Green mizuna']),
+ ('CROP-010','Leaf lettuce','Leafy greens','LEAFY','CS',['Green leaf lettuce','Red leaf lettuce']),
+ ('CROP-011','Romaine','Leafy greens','LEAFY','CS',['Romaine']),
+ ('CROP-012','Kale','Leafy greens','LEAFY','CS',['Curly kale']),
+ ('CROP-013','Butterhead lettuce','Large crop','LARGE','CS',['Butterhead whole head']),
+ ('CROP-014','Pak choi','Large crop','LARGE','CS',['Large pak choi']),
+]
+A('DIM-006/007','crops and varieties','14 crops, 18 varieties across the four profiles','SYNTHETIC list for simulation; real line-up to come from the pilot and sales plan')
+seedrate={'MICRO':(60,180),'SMALL_SALAD':(15,30),'LEAFY':(None,None),'LARGE':(None,None)}
+A('DIM-007','seed_rate_g_per_crate','Microgreens 60-180 g, small salad 15-30 g; leafy and large empty (transplanted plants)','SYNTHETIC placeholder')
+vn=0
+prof_cycle={p[0]:(p[5],p[6]) for p in PROF}
+for cid,nm,cat,prof,mt,vars_ in CROPS:
+    add('DIM-006',cid,crop_name=nm,crop_category=cat,module_class=CLASS_OF[prof])
+    for v in vars_:
+        vn+=1; vid=f'VAR-{vn:03d}'; cyc,dark=prof_cycle[prof]
+        lo,hi=seedrate[prof]; sr=round(random.uniform(lo,hi),0) if lo else None
+        vk=add('DIM-007',vid,crop_key=k('DIM-006',cid),variety_name=v,variety_code=f'SYN-{vn:03d}',standard_cycle_days=cyc,standard_dark_days=dark,seed_rate_g_per_crate=sr,operating_profile_key=k('DIM-110',prof),growth_cycle_key=None)
+        gc=add('DIM-114',f'GC-{vid}-{cyc}D',variety_key=vk,operating_profile_key=k('DIM-110',prof),cycle_days=cyc,dark_days=dark,harvests_per_day=1)
+        T['DIM-007'][-1]['growth_cycle_key']=gc
+
+# operating rules (DIM-116): profile x harvest configuration x shaft configuration x module type
+SHC={p[0]:f"SHC-{int(p[2])*p[5]}T-H{p[2]}" for p in PROF}
+OR=[('MICRO','SS',True,'Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch'),
+    ('SMALL_SALAD','CS-03',True,'Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER'),
+    ('LEAFY','CS-02',True,'Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER'),
+    ('LARGE','CS-01',True,'Project decision (2026-12-20): CS-01 = 1-tier harvest; cycle PLACEHOLDER')]
+for prof,mt,ok,basis in OR:
+    p=[x for x in PROF if x[0]==prof][0]; tph=int(p[2])
+    add('DIM-116',f"OR-{mt.replace('-','')}-H{p[2]}",operating_profile_key=k('DIM-110',prof),harvest_configuration_key=k('DIM-111',p[2]),shaft_configuration_key=k('DIM-113',SHC[prof]),module_class=mt,crates_per_harvest_unit=tph,harvest_steps_per_day=1,shaft_capacity_crates_per_day=tph,min_tier_pitch_mm=250 if prof=='MICRO' else None,max_plant_height_mm=100 if prof=='MICRO' else None,changeover_days=None,is_allowed=ok,rule_basis=basis)
+A('DIM-116','max_plant_height_mm','100 mm for microgreens; others empty','Project shaft design note (microgreens stay under 10 cm)')
+A('DIM-116','changeover_days','Empty','Set when shaft set-up change procedure is designed')
+
+# ---------- growth stages, process, status ----------
+for code,nm,seq,light,fl in [('SOW','Sowing and first dark day',1,'Dark',5),('DARK','Dark germination',2,'Dark',4),('GREEN','Greening',3,'Light',3),('GROW','Growing',4,'Light',2),('DRY','Pre-harvest drying',5,'Light',1)]:
+    add('DIM-009',code,stage_name=nm,sequence_no=seq,light_condition=light,floor_level=fl)
+A('DIM-009','stages and floors','Floor 5 sowing, 4 dark, 3 greening, 2 greening/growing, 1 drying and harvest','Project shaft design notes (2026-11-02, 11-04)')
+for i,(c,n) in enumerate([('RECV','Seed and substrate receipt'),('DISF','Seed disinfection and substrate sterilization'),('SOAK','Seed soaking'),('SEED','Seed input'),('SOW','Sowing'),('FIX','Fixing crate on stacking frame'),('FLIFT','Inter-floor lift to floor 5'),('STACK','Stacking into bundle on floor 5'),('AMR','AMR transfer of 5 bundles'),('LOAD','Placement into shaft'),('GERM','Germination'),('DESC','Descent step'),('HARV','Harvest')],1):
+    add('DIM-101',c,process_name=n,sequence_no=i)
+for c,n,t in [('WAIT','Waiting',False),('RUN','In progress',False),('DONE','Completed',True),('STOP','Stopped',True)]:
+    add('DIM-106',c,status_name=n,is_terminal=t)
+for c,n,cat in [('SEEDW','Seed weighing','Automated'),('SOWM','Sowing machine run','Automated'),('FIX','Crate fixing on stacking frame','Automated'),('FLIFT','Inter-floor lift run','Automated'),('STACK','Bundle stacking','Automated'),('AMRT','AMR transfer and placement','Automated'),('LOAD','Crate loading','Automated'),('LIFT','Lift descent','Automated'),('INSP','Visual inspection','Manual'),('HARV','Harvest cutting','Semi-automated'),('WASH','Crate washing','Automated'),('FWASH','Stacking frame washing','Automated'),('RCVI','Receipt inspection','Manual'),('SDIS','Seed disinfection','Semi-automated'),('SOAK','Seed soaking','Semi-automated'),('SSTER','Substrate sterilization','Automated'),('SANI','Surface sanitation','Manual'),('SAMP','Hygiene sampling','Manual'),('PACK','Packing','Semi-automated')]:
+    add('DIM-105',c,operation_name=n,operation_category=cat,standard_minutes=None)
+for c,n in [('CUT-M','Machine cut'),('CUT-H','Hand cut'),('WHOLE','Whole plant with root')]:
+    add('DIM-107',c,method_name=n,cut_height_mm=None)
+
+# ---------- environment ----------
+for c,n,u,mn,mx in [('TEMP','Air temperature','degC',-10,50),('RH','Relative humidity','%',0,100),('CO2','CO2 concentration','ppm',300,3000),('PPFD','Photosynthetic photon flux density','umol/m2/s',0,1500),('WTEMP','Irrigation water temperature','degC',0,40),('W-PH','Water pH','pH',0,14),('W-EC','Water electrical conductivity','dS/m',0,10),('W-FCL','Water free chlorine','mg/L',0,10),('W-TURB','Water turbidity','NTU',0,100),('A-PM25','Particulate matter 2.5','ug/m3',0,1000)]:
+    add('DIM-201',c,parameter_name=n,standard_unit=u,physical_min=mn,physical_max=mx)
+for c,n in [('AUTO','Automatic'),('MANUAL','Manual'),('AI','AI control')]: add('DIM-203',c,control_mode_name=n)
+for c,n,sev,p in [('TEMP-HIGH','Temperature above limit','Warning','TEMP'),('TEMP-LOW','Temperature below limit','Warning','TEMP'),('RH-HIGH','Humidity above limit','Warning','RH'),('CO2-HIGH','CO2 above limit','Warning','CO2'),('LIGHT-FAIL','Lighting failure','Critical','PPFD'),('LIFT-FAIL','Lift failure','Critical',None),('SENSOR-LOST','Sensor signal lost','Warning',None)]:
+    add('DIM-206',c,alarm_name=n,severity=sev,parameter_key=k('DIM-201',p) if p else None)
+for c,n,pl,d in [('PM-07','Weekly check',True,7),('PM-30','Monthly preventive check',True,30),('PM-180','Half-year overhaul',True,180),('CAL','Sensor calibration',True,90),('FLT-CHG','Air filter change',True,90),('PIPE-FL','Pipe and nozzle flushing',True,7),('REPAIR','Unplanned repair',False,None)]:
+    add('DIM-207',c,maintenance_name=n,is_planned=pl,standard_interval_days=d)
+
+# recipes and setpoints
+SP={ # profile -> stage -> (temp, rh, co2, ppfd)
+ 'MICRO':{'SOW':(22,90,None,0),'DARK':(22,90,None,0),'GREEN':(20,70,800,150),'GROW':(20,65,800,200),'DRY':(19,55,800,150)},
+ 'SMALL_SALAD':{'SOW':(21,85,None,0),'DARK':(21,85,None,0),'GREEN':(20,70,900,200),'GROW':(20,65,900,250),'DRY':(19,60,900,200)},
+ 'LEAFY':{'SOW':(21,80,None,0),'DARK':(21,80,None,0),'GREEN':(21,70,1000,250),'GROW':(20,65,1000,300),'DRY':(19,60,1000,250)},
+ 'LARGE':{'SOW':(21,80,None,0),'DARK':(21,80,None,0),'GREEN':(21,70,1000,250),'GROW':(20,65,1000,350),'DRY':(19,60,1000,300)},
+}
+A('DIM-202','setpoints','Temperature 19-22 degC, humidity 55-90%, CO2 800-1,000 ppm (light stages), PPFD 0 (dark) to 350 umol/m2/s; tolerance +/-1 degC, +/-5%, +/-100 ppm, +/-10%','SYNTHETIC starting values from common indoor-farm ranges; to replace with pilot recipes')
+VARIANTS=[('v1.0','Baseline',0,1.0)]
+SIM_A=[('v1.1-T','Warmer +2 degC',2,1.0),('v1.1-L','Light +25%',0,1.25)]
+A('DIM-102','recipe variants','VAR-001 and VAR-003 also get v1.1-T (+2 degC) and v1.1-L (+25% PPFD) for Simulation A','SYNTHETIC test design')
+tol={'TEMP':1,'RH':5,'CO2':100,'PPFD':None}
+for v in T['DIM-007']:
+    vid=v['variety_id']; prof=[p for p,(pk) in K['DIM-110'].items() if pk==v['operating_profile_key']][0]
+    cyc=v['standard_cycle_days']; tph=int([p for p in PROF if p[0]==prof][0][2])
+    for ver,desc,dT,fL in VARIANTS+(SIM_A if vid in ('VAR-001','VAR-003') else []):
+        rk=add('DIM-102',f'RCP-{vid}-{ver}',recipe_version=ver,variety_key=k('DIM-007',vid),cycle_days=cyc,dark_tiers=3*tph,irrigation_pattern='on-off-on-off by 8-tier block; none on floor 1' if prof=='MICRO' else 'by stage',approved_by_key=None,effective_from='2027-01-01')
+        for st,(t,rh,co2,pp) in SP[prof].items():
+            for par,val in (('TEMP',t+dT),('RH',rh),('CO2',co2),('PPFD',round(pp*fL) if pp else 0)):
+                if val is None: continue
+                tl=tol[par] if tol[par] is not None else round(val*0.1)
+                add('DIM-202',f'SP-{vid}-{ver}-{st}-{par}',recipe_key=rk,growth_stage_key=k('DIM-009',st),parameter_key=k('DIM-201',par),target_value=val,lower_limit=val-tl,upper_limit=val+tl)
+
+# ---------- quality, resources, cost ----------
+for c,n,r,s in [('A','Premium',1,True),('B','Standard',2,True),('C','Processing grade',3,True),('X','Feed use only',4,False)]:
+    add('DIM-302',c,grade_name=n,grade_rank=r,is_sellable=s)
+for c,n,cat,sev in [('MOLD','Mould','Disease','Critical'),('ROT','Root rot','Disease','Critical'),('YELL','Yellowing','Discoloration','Minor'),('BROWN','Browning','Discoloration','Major'),('LEGGY','Stretched growth','Physical','Minor'),('DAMAGE','Mechanical damage','Physical','Major'),('FOREIGN','Foreign matter','Foreign matter','Critical')]:
+    add('DIM-303',c,defect_name=n,defect_category=cat,severity=sev,hazard_group='Produce defect',action_limit=None,limit_unit=None)
+for c,n,cat,sev,grp,lim,u in [('APC','Aerobic plate count','Microbial','Major','Indicator organism',None,'log CFU/g'),
+                              ('YM','Yeast and mould','Microbial','Major','Indicator organism',None,'log CFU/g'),
+                              ('ECOLI','Escherichia coli','Microbial','Critical','Indicator organism',None,'log CFU/g'),
+                              ('SALM','Salmonella','Pathogen','Critical','Pathogen',None,'detected'),
+                              ('LIST','Listeria monocytogenes','Pathogen','Critical','Pathogen',None,'detected'),
+                              ('SPORE','Airborne mould spores','Microbial','Major','Airborne',None,'CFU/m3'),
+                              ('GNAT','Fungus gnat','Pest','Major','Pest',None,'count'),
+                              ('PEST','Other insects','Pest','Minor','Pest',None,'count')]:
+    add('DIM-303',c,defect_name=n,defect_category=cat,severity=sev,hazard_group=grp,action_limit=lim,limit_unit=u)
+A('DIM-303','action_limit','Empty for all hazards; the simulator uses PLACEHOLDER limits (APC 7, yeast and mould 5, E. coli 2 log CFU/g; spores 500 CFU/m3; gnats 20 per trap; any pathogen detected)','Quality director to set; pathogens are zero-tolerance in practice')
+for c,n,u in [('WATER','Water','m3'),('SEED','Seed','kg'),('ELEC','Electricity','kWh'),('SUBSTR','Substrate','kg'),('PACK','Packaging','each')]:
+    add('DIM-304',c,resource_name=n,standard_unit=u)
+for c,n,ren in [('ELEC-GRID','Grid electricity',False),('ELEC-PV','On-site solar',True)]:
+    add('DIM-306',c,energy_name=n,standard_unit='kWh',is_renewable=ren)
+for c,n,g,dct in [('LAB-DIR','Direct labour','Labour',True),('LAB-IND','Indirect labour','Labour',False),('MAT-SEED','Seed','Materials',True),('MAT-SUB','Substrate','Materials',True),('MAT-PACK','Packaging','Materials',True),('ENE-ELEC','Electricity','Energy',True),('ENE-WATER','Water','Energy',True),('LOG-FRT','Freight','Logistics',True),('OVH-MAINT','Maintenance','Overhead',False),('OVH-DEP','Depreciation','Overhead',False),('OVH-ADM','Administration','Overhead',False)]:
+    add('DIM-307',c,cost_category_name=n,cost_group=g,is_direct=dct)
+for c,n in [('SORT','Sorting'),('WASH','Washing'),('PACK','Packing'),('PROC','Processing')]:
+    add('DIM-401',c,processing_op_name=n,standard_minutes=None)
+# suppliers
+for i,(cat,cc) in enumerate([('Seed','KOR'),('Seed','NLD'),('Seed','USA'),('Substrate','KOR'),('Packaging','KOR'),('Energy','KOR'),('Equipment','KOR'),('Equipment','KOR'),('Logistics','KOR')],1):
+    add('DIM-012',f'SUP-{i:04d}',supplier_name=f'Synthetic supplier {i}',supplier_category=cat,country_code=cc,certification=None)
+A('DIM-012','suppliers','9 placeholder suppliers','SYNTHETIC; no real company names')
+for c,n,cat,sup in [('MAT-CRATE-A','Growing crate type A','Crate','SUP-0007'),('MAT-CRATE-B','Growing crate type B (deeper)','Crate','SUP-0007'),('MAT-BOX-5KG','5 kg paper box','Box','SUP-0005'),('MAT-LABEL','Barcode label','Label','SUP-0005'),('MAT-CLEAN','Cleaning agent','Cleaning','SUP-0005')]:
+    add('DIM-305',c,material_name=n,material_category=cat,specification=None,supplier_key=k('DIM-012',sup))
+for c,n,cat,sup,spec in [('MAT-COCO','Coco peat','Substrate','SUP-0004','Buffered, low EC'),('MAT-PERL','Perlite','Substrate','SUP-0004','2-5 mm'),('MAT-PEAT','Peat moss','Substrate','SUP-0004','Fine, limed'),
+                         ('MAT-CAOCL','Calcium hypochlorite','Disinfectant','SUP-0005',None),('MAT-NAOCL','Sodium hypochlorite solution','Disinfectant','SUP-0005',None),
+                         ('MAT-H2O2','Hydrogen peroxide','Disinfectant','SUP-0005',None),('MAT-PAA','Peracetic acid','Disinfectant','SUP-0005',None)]:
+    add('DIM-305',c,material_name=n,material_category=cat,specification=spec,supplier_key=k('DIM-012',sup))
+SM=[ # code, name, target, category, agent, ppm, temp, min, rinse, dry, soak, basis
+ ('SD-NONE','No seed treatment','SEED','None',None,None,None,None,False,False,0,'Option for seed already treated by the supplier'),
+ ('SD-CAOCL','Seed hypochlorite soak','SEED','Chemical','MAT-CAOCL',20000,None,15,True,False,0,'Concentration from US FDA sprout seed guidance (20,000 ppm calcium hypochlorite); time PLACEHOLDER; quality director to confirm'),
+ ('SD-CAOCL-SK','Seed hypochlorite soak + soaking','SEED','Chemical','MAT-CAOCL',20000,None,15,True,False,360,'As SD-CAOCL; soaking for large seeds PLACEHOLDER'),
+ ('SD-HOTW','Seed hot water treatment','SEED','Thermal',None,None,50,20,False,True,0,'PLACEHOLDER; quality director to set'),
+ ('SD-H2O2','Seed hydrogen peroxide soak','SEED','Chemical','MAT-H2O2',None,None,None,True,False,0,'PLACEHOLDER; quality director to set'),
+ ('SB-NONE','No substrate treatment','SUBSTRATE','None',None,None,None,None,False,False,None,'Option for substrate sterilized by the supplier'),
+ ('SB-STEAM','Substrate steam sterilization','SUBSTRATE','Thermal',None,None,70,30,False,False,None,'PLACEHOLDER; quality director to set'),
+ ('WT-CHLOR','Water chlorination','WATER','Chemical','MAT-NAOCL',None,None,None,False,False,None,'Residual chlorine target PLACEHOLDER'),
+ ('WT-UV','Water UV treatment','WATER','Physical',None,None,None,None,False,False,None,'PLACEHOLDER'),
+ ('CR-WASH','Crate wash, sanitize and dry','CRATE','Chemical','MAT-PAA',None,None,None,True,True,None,'Automatic washer (project notes 2026-11-06); agent and dose PLACEHOLDER'),
+ ('FR-WASH','Stacking frame wash, sanitize and dry','FRAME','Chemical','MAT-PAA',None,None,None,True,True,None,'High-pressure washing (project notes 2026-11-06); agent and dose PLACEHOLDER'),
+ ('SF-DAILY','Daily surface cleaning and sanitizing','SURFACE','Chemical','MAT-NAOCL',None,None,None,True,False,None,'PLACEHOLDER'),
+ ('PP-FLUSH','Pipe and nozzle flushing','PIPE','Chemical','MAT-H2O2',None,None,None,True,False,None,'Biofilm control; agent, dose and interval PLACEHOLDER'),
+ ('AR-FILTER','Air filter replacement','AIR','Filtration',None,None,None,None,False,False,None,'Interval PLACEHOLDER'),
+ ('WS-POULTRY','Spent substrate to the poultry farm','WASTE','Disposal',None,None,None,None,False,False,None,'Project plan: spent substrate goes to the hub poultry farm'),
+ ('WS-DISPOSE','Contaminated substrate and residue disposal','WASTE','Disposal',None,None,None,None,False,False,None,'Contaminated material is not sent to the poultry farm (PLACEHOLDER rule)')]
+for c,n,tg,cat,ag,ppm,tc,mn,ri,dr,sk,b in SM:
+    add('DIM-117',c,method_name=n,target_type=tg,method_category=cat,agent_material_key=k('DIM-305',ag) if ag else None,standard_concentration_ppm=ppm,standard_temp_c=tc,standard_duration_min=mn,rinse_required=ri,dry_required=dr,standard_soak_min=sk,method_basis=b)
+A('DIM-117','sanitation methods','One selectable list for seed, substrate, water, crate, frame, surface, pipe, air and waste; standard values mostly PLACEHOLDER','Quality director (Ilya) to set methods and values; seed hypochlorite concentration from US FDA sprout guidance')
+MIXES=[ # id, name, type, class, depth, litres, nutrient, sterilization, basis, components
+ ('MIX-SS-20','Microgreens 20 mm','SS','SS',20,12.0,False,'SB-NONE','Depth from project notes (20 and 30 mm); 600 x 1,000 mm crate',[('MAT-COCO',100)]),
+ ('MIX-SS-30','Microgreens 30 mm (large seeds)','SS','SS',30,18.0,False,'SB-NONE','Depth from project notes (20 and 30 mm); 600 x 1,000 mm crate',[('MAT-COCO',100)]),
+ ('MIX-CS03-90','Small salad 90 mm','CS','CS-03',90,54.0,True,'SB-STEAM','Depth 90 mm, 54 L per crate and nutrient at sowing from project notes; peat moss 80 / perlite 20 is a PLACEHOLDER given by the CEO (2026-12-21)',[('MAT-PEAT',80),('MAT-PERL',20)]),
+ ('MIX-CS02-90','Leafy greens 90 mm','CS','CS-02',90,54.0,True,'SB-STEAM','Depth 90 mm, 54 L per crate and nutrient at sowing from project notes; peat moss 80 / perlite 20 is a PLACEHOLDER given by the CEO (2026-12-21)',[('MAT-PEAT',80),('MAT-PERL',20)]),
+ ('MIX-CS01-90','Large crop 90 mm','CS','CS-01',90,54.0,True,'SB-STEAM','Depth 90 mm, 54 L per crate and nutrient at sowing from project notes; peat moss 80 / perlite 20 is a PLACEHOLDER given by the CEO (2026-12-21)',[('MAT-PEAT',80),('MAT-PERL',20)])]
+for mid_,n,mt,mc,dpt,lt,nu,stz,b,comp in MIXES:
+    mk_=add('DIM-119',mid_,mix_name=n,module_type=mt,module_class=mc,depth_mm=dpt,volume_l_per_crate=lt,nutrient_preloaded=nu,sterilization_method_key=k('DIM-117',stz),mix_basis=b)
+    for mat,sh in comp:
+        add('DIM-120',f"{mid_}-{mat[4:]}",mix_key=mk_,material_key=k('DIM-305',mat),share_pct=sh)
+A('DIM-120','share_pct','SS 100% coco peat; CS peat moss 80 / perlite 20','CS: PLACEHOLDER given by the CEO (2026-12-21). SS: PLACEHOLDER (coco peat or bed soil left to the production and quality directors after the pilot). Actual mix can be back-calculated from stock')
+TSW={'Red radish':10,'Daikon radish':12,'Broccoli':4,'Green pea':200,'Black oil sunflower':60,'Red cabbage':4,'Buckwheat':25,'Baby leaf mix':2,'Wild arugula':0.3,'Salad arugula':2,'Green mizuna':1.7,'Green leaf lettuce':1,'Red leaf lettuce':1,'Romaine':1,'Curly kale':3.5,'Butterhead whole head':1,'Large pak choi':3}
+PROF_OF={v:None for v in TSW}
+for v in T['DIM-007']:
+    tsw=TSW[v['variety_name']]; v['standard_tsw_g']=tsw
+    prof=[p for p,kk in K['DIM-110'].items() if kk==v['operating_profile_key']][0]
+    if prof=='MICRO':
+        v['default_seed_method_key']=k('DIM-117','SD-CAOCL-SK' if tsw>=20 else 'SD-CAOCL'); v['default_substrate_mix_key']=k('DIM-119','MIX-SS-30' if tsw>=20 else 'MIX-SS-20')
+    else:
+        cls=CLASS_OF[prof]
+        v['default_seed_method_key']=k('DIM-117','SD-CAOCL') if v['seed_rate_g_per_crate'] else None
+        v['default_substrate_mix_key']=k('DIM-119',f"MIX-{cls.replace('-','')}-90")
+A('DIM-007','standard_tsw_g','Typical thousand-seed weights by crop (radish 10 g, broccoli 4 g, pea 200 g, sunflower 60 g, lettuce 1 g ...)','PLACEHOLDER; replace with the supplier certificate of each seed lot')
+A('DIM-007','default seed method and mix','Seeds of 20 g or more per thousand: soaking and 30 mm substrate; others 20 mm; CS varieties use the 90 mm mix of their module class','SYNTHETIC rule')
+add('DIM-402','PKG-5KG',packaging_type='5 kg paper box by variety',net_weight_kg=5.0,material_key=k('DIM-305','MAT-BOX-5KG'),is_returnable=False)
+A('DIM-402','packaging','All production shipments in 5 kg paper boxes by variety, not collected back','Project hub notes (2026-11-10)')
+# products, quality standards
+for v in T['DIM-007']:
+    vid=v['variety_id']; pid=f'PRD-{vid[4:]}-5KG'
+    pk=add('DIM-010',pid,product_name=f"{v['variety_name']} 5 kg box",crop_key=v['crop_key'],variety_key=k('DIM-007',vid),product_type='Raw produce',packaging_key=k('DIM-402','PKG-5KG'),net_weight_kg=5.0)
+    add('DIM-301',f'QS-{vid[4:]}-v1',product_key=pk,min_weight_g_per_crate=None,max_defect_rate_pct=2.0,target_height_mm=None,shelf_life_days=7)
+A('DIM-301','max_defect_rate_pct, shelf_life_days','2% and 7 days for all products','SYNTHETIC placeholder')
+# harvest spec
+for prof,form,meth in [('MICRO','Cut greens','CUT-M'),('SMALL_SALAD','Cut baby leaves','CUT-M'),('LEAFY','Cut leaves or head','CUT-H'),('LARGE','Whole head','WHOLE')]:
+    add('DIM-115',f'HS-{prof}',operating_profile_key=k('DIM-110',prof),harvest_method_key=k('DIM-107',meth),product_form=form,target_unit_weight_g=1300 if prof=='MICRO' else None,product_key=None)
+A('DIM-115','target_unit_weight_g','1,300 g per crate for microgreens; others empty','Project SS unit cost basis (1.3 kg per crate, to verify in pilot)')
+
+# prices
+FX=1350
+A('DIM-409','exchange rate','1,350 KRW per USD','Project SS unit cost analysis (2026-12-17)')
+A('DIM-409','intercompany price','Microgreens 7,500 KRW/kg (USD 5.56); small salad 10,000, leafy 8,000, large 6,500 KRW/kg; feed-use 300 KRW/kg','Microgreens from the SS unit cost analysis; all others SYNTHETIC placeholders')
+pkg={'MICRO':7500,'SMALL_SALAD':10000,'LEAFY':8000,'LARGE':6500}
+for p in T['DIM-010']:
+    v=[x for x in T['DIM-007'] if x['DIM-007' and 'dim_variety_key' in x and 'dim_variety_key' or 'variety_id']==p['variety_key'] or x[COLS['DIM-007'][0]]==p['variety_key']][0]
+    prof=[q for q,kk in K['DIM-110'].items() if kk==v['operating_profile_key']][0]
+    for typ,perkg in (('Intercompany',pkg[prof]),('Feed-use',300)):
+        add('DIM-409',f"PR-{p['product_id']}-{typ[:4].upper()}-2027",product_key=p[COLS['DIM-010'][0]],price_type=typ,unit_price_local=perkg*5,currency_code='KRW',unit_price_usd=round(perkg*5/FX,4),effective_from='2027-01-01')
+# business codes
+for c,n in [('DIRECT','Direct delivery'),('VIA-LC','Via logistics center'),('OTHER','Other')]: add('DIM-405',c,distribution_channel_name=n)
+for c,n in [('STORE','Own store'),('CANTEEN','Canteen'),('REST','Restaurant'),('DELIV','Delivery-only market'),('INTERNAL','Internal (kitchen, bakery)')]: add('DIM-406',c,sales_channel_name=n)
+for c,n in [('STD','Standard'),('STAND','Standing order'),('URG','Urgent'),('IC','Intercompany')]: add('DIM-407',c,order_type_name=n)
+for c,n in [('PROD','Produce sale'),('FEED','Feed-use sale'),('MAT','Material transfer'),('SVC','Service charge')]: add('DIM-610',c,transaction_type_name=n)
+for c,n,o in [('RM-HANWOO','Hanwoo beef','YJ-01'),('RM-KIMCHI','Kimchi','NW-01'),('RM-CHILI','Chili powder','SJ-01'),('RM-SALMON','Salmon','HS-01')]:
+    add('DIM-609',c,material_name=n,origin_location_key=k('DIM-002',o),standard_unit='kg')
+A('DIM-609','RM-SALMON origin','HS-01 (Incheon side)','Project notes leave the salmon receiving hub open; placeholder')
+
+# ---------- org, people, stores, customers, warehouses, vehicles ----------
+A('DIM-608','stores','One store per 400,000 people in each service area (rounded, at least 2); 1 in 4 is a bread store','SYNTHETIC rule')
+A('DIM-013','customers','One canteen or restaurant customer per 100,000 people per service area; 20 delivery customers in Seoul','SYNTHETIC rule')
+A('DIM-014','employees','Per module set: production 12, quality 3, maintenance 3, shipping 4, logistics 6; plus 6 per store','SYNTHETIC rule; replace with labour plans per hub')
+st_n=0; cu_n=0; em_n=0
+for h in HUBS:
+    hid=h[0]; hc=hid[:2]; sa='SA-'+hc; sets=gsets[h[7]]; pop=h[8]
+    lines=[x for x in K['DIM-603'] if x.startswith(sa+'-')]
+    units=[('PROD','Production team',f'ENT-APC-{hc}',12),('QUAL','Quality team',f'ENT-APC-{hc}',3),('MAINT','Maintenance team',f'ENT-APC-{hc}',3),('SHIP','Shipping team',f'ENT-APC-{hc}',4),('LOG','Logistics team','ENT-KR',6),('STORE','Store operations','ENT-KR',0)]
+    nstore=max(2,round(pop/400000))
+    for code,nm,ent,per in units:
+        ok=add('DIM-011',f'ORG-{hc}-{code}',legal_entity_key=k('DIM-606',ent),unit_name=f'{h[1]} {nm.lower()}',unit_type='Team',parent_org_unit_id=None,location_key=k('DIM-002',hid))
+        cnt=per*sets if code!='STORE' else 6*nstore
+        role={'PROD':'Operator','QUAL':'Inspector','MAINT':'Technician','SHIP':'Shipping operator','LOG':'Driver','STORE':'Store staff'}[code]
+        for i in range(cnt):
+            em_n+=1
+            hz={'PROD':ZR.choice(['SOW','F5','F4','F3','F2','HARV','PRE']),'QUAL':'PRE','MAINT':'F2','SHIP':'PACK'}.get(code)
+            add('DIM-014',f'EMP-{em_n:05d}',org_unit_key=ok,job_role=role,home_zone_key=k('DIM-121',f'{hid}-F01-Z-{hz}') if hz else None,skill_level=random.choice(['L1','L1','L2','L2','L3']),employment_type=random.choice(['Full-time']*4+['Part-time']))
+    for i in range(nstore):
+        st_n+=1; typ='Bread store' if i%4==3 else 'Buffet'
+        sk=add('DIM-607',f'SITE-STR-{st_n:03d}',site_type='Store',legal_entity_key=k('DIM-606','ENT-KR'),location_key=k('DIM-002',hid),parcel_id=None,site_area_m2=None)
+        add('DIM-608',f'STR-{hc}-{i+1:03d}',site_key=sk,service_area_key=k('DIM-602',sa),store_type=typ,opening_date=None)
+        cu_n+=1
+        add('DIM-013',f'CUS-{cu_n:06d}',customer_name=f'Own store {hc}-{i+1:03d}',customer_type='Own store',is_internal=True,service_area_key=k('DIM-602',sa),delivery_line_key=k('DIM-603',lines[i%len(lines)]),contract_start_date=None)
+    for kind in ('Internal kitchen','Bakery'):
+        cu_n+=1
+        add('DIM-013',f'CUS-{cu_n:06d}',customer_name=f'{kind} {hc}',customer_type=kind,is_internal=True,service_area_key=k('DIM-602',sa),delivery_line_key=k('DIM-603',lines[0]),contract_start_date=None)
+    for i in range(round(pop/100000)):
+        cu_n+=1; t=random.choice(['Canteen','Canteen','Restaurant'])
+        add('DIM-013',f'CUS-{cu_n:06d}',customer_name=f'{t} {hc}-{i+1:03d}',customer_type=t,is_internal=False,service_area_key=k('DIM-602',sa),delivery_line_key=k('DIM-603',random.choice(lines)),contract_start_date=None)
+    # warehouses
+    add('DIM-403',f'WH-{hc}-SHIP',site_key=k('DIM-607',f'SITE-{hid.replace("-","")}-SHIP'),legal_entity_key=k('DIM-606',f'ENT-APC-{hc}'),warehouse_type='Shipping warehouse',temperature_zone='Chilled',capacity_pallets=None)
+    add('DIM-403',f'WH-{hc}-LC',site_key=k('DIM-607',f'SITE-{hid.replace("-","")}-LC'),legal_entity_key=k('DIM-606','ENT-KR'),warehouse_type='Logistics center',temperature_zone='Chilled',capacity_pallets=None)
+    add('DIM-403',f'WH-{hc}-LC-BREAD',site_key=k('DIM-607',f'SITE-{hid.replace("-","")}-LC'),legal_entity_key=k('DIM-606','ENT-KR'),warehouse_type='Logistics center',temperature_zone='Bread',capacity_pallets=None)
+    for i in range(len(lines)):
+        add('DIM-404',f'VH-{hc}-{i+1:02d}',vehicle_type='1-ton refrigerated truck',is_refrigerated=True,dedicated_use='Fresh',capacity_kg=1000,legal_entity_key=k('DIM-606','ENT-KR'))
+    add('DIM-404',f'VH-{hc}-B1',vehicle_type='1-ton van',is_refrigerated=False,dedicated_use='Bread',capacity_kg=1000,legal_entity_key=k('DIM-606','ENT-KR'))
+    add('DIM-404',f'VH-{hc}-T1',vehicle_type='5-ton refrigerated truck',is_refrigerated=True,dedicated_use='Fresh',capacity_kg=5000,legal_entity_key=k('DIM-606','ENT-KR'))
+for i in range(20):
+    cu_n+=1
+    add('DIM-013',f'CUS-{cu_n:06d}',customer_name=f'Seoul delivery customer {i+1:03d}',customer_type=random.choice(['Canteen','Restaurant']),is_internal=False,service_area_key=None,delivery_line_key=None,contract_start_date=None)
+A('DIM-404','vehicles','One 1-ton refrigerated truck per delivery line, one bread van and one 5-ton truck (inter-hub) per hub','SYNTHETIC rule; fresh and bread never share a vehicle (project notes)')
+
+# ---------- equipment, sensors, control devices ----------
+FLOOR_SHARE=[8,16,16,16,16]
+FLOORS=[ # floor, growth stage, HVAC, lighting, irrigation
+ (5,'SOW',False,False,False),(4,'DARK',False,False,True),(3,'GREEN',True,True,True),(2,'GROW',True,True,True),(1,'DRY',True,False,False)]
+A('DIM-016','control segments','Floor x shaft group in every module; floor 3 of SS split into two 8-tier blocks for light timing. SS tiers by floor 8/16/16/16/16 (72); CS in the same proportion','Shaft design notes 2026-11-02, 11-06 (floor 3 controlled per 8 tiers); CS split PLACEHOLDER')
+A('DIM-016','served flags','HVAC on floors 1-3 (floors 4-5 need almost none); lighting on floors 3 and 2; nozzles or mist on floors 4, 3, 2 (bottom 8 tiers); floor 5 watered at sowing, floor 1 kept dry','Shaft design notes 2026-11-04, 11-06, 11-14')
+eq_n=0
+for m in T['DIM-004']:
+    mid=m['module_id']; mk=m[COLS['DIM-004'][0]]; fk_=m['facility_key']; hc=mid[:2]
+    groups=sorted({p['shaft_group_id'] for p in T['DIM-005'] if p['module_key']==mk})
+    def eq(typ,suffix,kw):
+        global eq_n; eq_n+=1
+        return add('DIM-015',f'EQ-{mid}-{suffix}',equipment_type=typ,manufacturer=None,model=None,facility_key=fk_,module_key=mk,install_date=None,rated_power_kw=kw)
+    eq('Lift','LIFT',None); eq('Mist system','MIST',None)
+    for i in range(1,4): eq('Inter-floor lift',f'FLIFT-{i}',None)
+    eq('Stacking station','STACK',None)
+    eq('Crate washer','CWASH',None); eq('Stacking frame washer','FWASH',None)
+    for f_ in range(1,6): eq('Pipe and nozzle section',f'PIPE-F{f_}',None)
+    for i in range(1,6): eq('AMR',f'AMR-{i}',None)
+    tiers=m['tiers_per_shaft']; ss=m['module_type']=='SS'
+    # floor split of the shaft tiers (SS from the shaft design: 5F 8, 4F 16, 3F 16, 2F 16, 1F 16; CS in the same proportion, PLACEHOLDER)
+    cut=[0]; acc=0
+    for fr in FLOOR_SHARE:
+        acc+=fr; cut.append(round(tiers*acc/72))
+    for g in groups:
+        pos=[p for p in T['DIM-005'] if p['module_key']==mk and p['shaft_group_id']==g][0][COLS['DIM-005'][0]]
+        for fi,(fl,stg,hv,li,ir) in enumerate(FLOORS):
+            t0,t1=cut[fi]+1,cut[fi+1]
+            blocks=[(1,t0,t0+7),(2,t0+8,t1)] if (fl==3 and ss) else [(1,t0,t1)]
+            for b,a,z in blocks:
+                code=f'L{fl}B{b}'
+                sk=add('DIM-016',f'{mid}-{code}-{g.replace("-","")}',module_key=mk,floor_level=fl,tier_block_no=b,tier_from=a,tier_to=z,shaft_group_id=g,growth_stage_key=k('DIM-009',stg),hvac_served=hv,lighting_served=li,irrigation_served=ir)
+                for typ,dev,on in (('HVAC','HVAC',hv),('LED lighting','Lighting',li),('Nozzle set','Nozzle',ir)):
+                    if on:
+                        ek=eq(typ,f'{code}-{g}-{dev[:4].upper()}',None)
+                        add('DIM-205',f'CD-{mid}-{code}-{g}-{dev[:4].upper()}',equipment_key=ek,device_type=dev,segment_key=sk,controlled_zone=f'{code}-{g}')
+                for par in ('TEMP','RH','CO2','PPFD'):
+                    ek=eq('Sensor',f'{code}-{g}-S-{par}',None)
+                    add('DIM-204',f'SN-{mid}-{code}-{g}-{par}',equipment_key=ek,parameter_key=k('DIM-201',par),position_key=pos,segment_key=sk,accuracy={'TEMP':0.2,'RH':2,'CO2':50,'PPFD':5}[par],sampling_interval_s=60,last_calibration_date=None,calibration_status='Valid')
+for fa in T['DIM-003']:
+    fid=fa['facility_id']; fkk=fa[COLS['DIM-003'][0]]
+    for typ,suf,n in [('Seed disinfection tank','SDT',1),('Substrate steam sterilizer','SST',1),('Water storage tank','WTK',2),('Water chlorinator','WCL',1),('Air handling unit filter','AHUF',5)]:
+        for i in range(1,n+1):
+            add('DIM-015',f'EQ-{fid}-{suf}-{i}',equipment_type=typ,manufacturer=None,model=None,facility_key=fkk,module_key=None,install_date=None,rated_power_kw=None)
+A('DIM-015','hygiene equipment','Per facility: seed disinfection tank, substrate steam sterilizer, 2 water tanks, chlorinator, 5 air filter units (one per floor); per module: crate washer, frame washer, 5 pipe and nozzle sections (one per floor)','SYNTHETIC rule; set in design')
+A('DIM-204','sensors','4 sensors (temperature, humidity, CO2, PPFD) per shaft group, 60 s sampling; accuracy 0.2 degC, 2%, 50 ppm, 5 umol','SYNTHETIC rule')
+A('DIM-015','rated_power_kw','Left empty','Set from equipment specifications in design')
+A('DIM-015','floor-5 input equipment','Per module: 3 inter-floor lifts (one spare), 1 stacking station, 5 AMRs (autonomous mobile robots)','Project notes 2026-11-06 and 11-16 (Gongju, 1 unit); per module for CS and multi-unit hubs is a PLACEHOLDER')
+A('DIM-101','floor-5 input flow','Fix crate on frame (floor 1) -> inter-floor lift -> stack into a bundle of the tiers per harvest (SS 8, CS-03 3, CS-02 2, CS-01 1) -> 5 bundles = rows 1-5 (6-10, ...) of one column -> 5 AMRs place them at the same time -> return','Project notes 2026-11-06; confirmed 2026-12-21')
+
+# ---------- AI ----------
+fd=pd.read_excel(DICT,'Fact Dictionary'); FID={(r['Table ID'],r['Field Name']):r['Field ID'] for _,r in fd.iterrows()}
+for c,n,tf,h in [('YIELD','Yield',FID[('FACT-009','net_weight_kg')],9),('QUALITY','Quality grade',FID[('FACT-008','grade_key')],9),('DEMAND','Demand',FID[('FACT-016','actual_demand_qty')],14),('GROWTH','Growth',FID[('FACT-003','canopy_height_mm')],3),('CONTAM','Contamination risk',FID[('FACT-027','exceeds_limit')],7)]:
+    add('DIM-502',c,prediction_type_name=n,target_field_id=tf,standard_horizon_days=h)
+for c,n,d in [('QUALITY','Quality','MAX'),('COST','Cost','MIN'),('OUTPUT','Output','MAX'),('ENERGY','Energy','MIN'),('LOSTSALES','Lost sales','MIN')]:
+    add('DIM-503',c,optimization_name=n,direction=d)
+for c,n,ap in [('ALLOC','Production allocation',True),('ENV','Environment adjustment',False),('SHIP','Shipment plan',True),('TRANSFER','Inter-hub transfer',True)]:
+    add('DIM-504',c,decision_type_name=n,requires_human_approval=ap)
+for c,lo,hi in [('LOW',0,60),('MED',60,80),('HIGH',80,100)]:
+    add('DIM-505',c,lower_bound_pct=lo,upper_bound_pct=hi)
+for c,n,pt,alg in [('MDL-YIELD-v0.1','LOT yield predictor','YIELD','Gradient boosting'),('MDL-QUAL-v0.1','Quality grade classifier','QUALITY','Gradient boosting'),('MDL-DEMAND-v0.1','Demand forecaster','DEMAND','Time-series model'),('MDL-GROWTH-v0.1','Growth curve model','GROWTH','Mixed-effects model')]:
+    add('DIM-501',c,model_name=n,prediction_type_key=k('DIM-502',pt),algorithm=alg,training_data_from=None,training_data_to=None,training_dataset_id=None,model_status='Development')
+
+# ---------- time ----------
+FIXED={(1,1),(3,1),(5,5),(6,6),(8,15),(10,3),(10,9),(12,25)}
+d=dt.date(2026,12,1)
+while d<=dt.date(2027,12,31):
+    q=(d.month-1)//3+1
+    add('DIM-001',int(d.strftime('%Y%m%d')),calendar_date=d.isoformat(),day_of_week=d.strftime('%a').upper(),iso_week=d.isocalendar()[1],month=d.month,quarter=q,year=d.year,fiscal_year=d.year,season=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'][d.month-1],is_public_holiday=(d.month,d.day) in FIXED)
+    d+=dt.timedelta(days=1)
+A('DIM-001','is_public_holiday','Fixed-date Korean holidays only','Lunar holidays (Seollal, Buddha\'s Birthday, Chuseok) and substitute days still to add')
+
+# ---------- finish: tails and column order ----------
+SKIPPED={'DIM-118':'Created in step 3 (one batch per seed or substrate treatment)','DIM-008':'Created in step 3 (one LOT per sowing)','DIM-103':'Created in step 3 (seed lots on receipt)','DIM-104':'Created in step 3 (substrate batches on receipt)','DIM-506':'Created by each model run (step 6)'}
+out={}
+for tid,cols in COLS.items():
+    rows=T.get(tid,[])
+    for r in rows:
+        if 'valid_from' in cols: r.setdefault('valid_from','2027-01-01'); r.setdefault('valid_to','9999-12-31'); r.setdefault('is_current',True)
+        r.update(data_class='SYNTHETIC',simulation_run_id=RUN,source_system='SYNTH-GEN',loaded_at=NOW)
+        extra=set(r)-set(cols)
+        assert not extra,(tid,extra)
+    out[tid]=pd.DataFrame(rows,columns=cols)
+import pickle; pickle.dump((out,ASSUME,SKIPPED,TNAME),open('/tmp/md/out.pkl','wb'))
+for tid,df in out.items(): print(tid,TNAME[tid],len(df))

@@ -1,0 +1,87 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "CountryAdminsCannotRemoveHoldingsAccess",
+      "Effect": "Deny",
+      "Action": [
+        "iam:DeleteRole",
+        "iam:DeleteRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePolicy",
+        "iam:AttachRolePolicy",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole",
+        "iam:PutRolePermissionsBoundary",
+        "iam:DeleteRolePermissionsBoundary",
+        "iam:TagRole",
+        "iam:UntagRole"
+      ],
+      "Resource": [
+        "arn:aws:iam::*:role/SaessakGlobalDataReader",
+        "arn:aws:iam::*:role/SaessakGlobalExport",
+        "arn:aws:iam::*:role/SaessakOrgAdmin"
+      ],
+      "Condition": {
+        "ArnNotLike": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::*:role/SaessakOrgAdmin",
+            "arn:aws:iam::*:role/stacksets-exec-*"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "CountryAdminsCannotLockOutHoldingsFromKeys",
+      "Effect": "Deny",
+      "Action": [
+        "kms:PutKeyPolicy",
+        "kms:ScheduleKeyDeletion",
+        "kms:DisableKey",
+        "kms:RevokeGrant",
+        "kms:RetireGrant"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/saessak:data-tier": "country-core"
+        },
+        "ArnNotLike": {
+          "aws:PrincipalArn": "arn:aws:iam::*:role/SaessakOrgAdmin"
+        }
+      }
+    },
+    {
+      "Sid": "CountryAdminsCannotRewriteCoreBucketPolicies",
+      "Effect": "Deny",
+      "Action": [
+        "s3:PutBucketPolicy",
+        "s3:DeleteBucketPolicy",
+        "s3:PutReplicationConfiguration",
+        "s3:DeleteBucket",
+        "s3:PutBucketObjectLockConfiguration"
+      ],
+      "Resource": "arn:aws:s3:::saessak-*-core-*",
+      "Condition": {
+        "ArnNotLike": {
+          "aws:PrincipalArn": "arn:aws:iam::*:role/SaessakOrgAdmin"
+        }
+      }
+    },
+    {
+      "Sid": "NoDataExportOutsideTheOrganization",
+      "Effect": "Deny",
+      "Action": [
+        "s3:PutObject",
+        "s3:PutObjectAcl",
+        "s3:ReplicateObject"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": {
+          "aws:ResourceOrgID": "<ORG_ID>"
+        }
+      }
+    }
+  ]
+}

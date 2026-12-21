@@ -1,0 +1,403 @@
+openapi: 3.1.0
+info:
+  title: Saessak Global Data Platform API
+  version: 1.0.0-draft
+  summary: Holding company (UK) layer above all country platforms.
+  description: |
+    Runs in the global data account owned by Saessak Holdings Ltd (UK), London region `eu-west-2`.
+
+    Two directions:
+    * **Up:** every country's curated data arrives daily in the global lake (S3 replication, not this API).
+      This API reads it for group decisions: varieties, supply prices, output, cost and margin by country.
+    * **Down:** group standards (variety catalogue, recipes, price guidelines) and group decisions are
+      published here; each country platform pulls them and turns them into its own master data.
+
+    Country platforms call the `standards` endpoints with the `standards.read` scope. Only the holding
+    company can write.
+  license:
+    name: Proprietary, Saessak Holdings Ltd
+servers:
+  - url: https://api.global.platform.saessak.example/v1
+    description: Global production (placeholder domain)
+security:
+  - oauth2: []
+tags:
+  - name: Countries
+  - name: Group analytics
+  - name: Standards
+    description: Published by the holding company, pulled by countries
+  - name: Decisions
+paths:
+  /countries:
+    get:
+      tags: [Countries]
+      operationId: listCountries
+      summary: Country platforms, their accounts, status and last replication time
+      security:
+        - oauth2: [global.read]
+      responses:
+        '200':
+          description: Countries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Country'}
+  /countries/{countryCode}/replication:
+    get:
+      tags: [Countries]
+      operationId: getReplicationStatus
+      summary: Freshness and completeness of a country's data in the global lake
+      security:
+        - oauth2: [global.read]
+      parameters:
+        - $ref: '#/components/parameters/CountryCode'
+      responses:
+        '200':
+          description: Per-table status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  countryCode: {type: string}
+                  tables:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        tableId: {type: string, example: FACT-014}
+                        lastReplicatedAt: {type: string, format: date-time}
+                        latestDateKey: {type: integer, example: 20270115}
+                        rowCount: {type: integer}
+                        rowCountAtSource: {type: integer}
+                        status: {type: string, enum: [CURRENT, LATE, MISMATCH]}
+  /analytics/supply-prices:
+    get:
+      tags: [Group analytics]
+      operationId: getSupplyPrices
+      summary: Supply price by global variety, country, channel and month, in USD
+      security:
+        - oauth2: [global.read]
+      parameters:
+        - name: yearMonthFrom
+          in: query
+          required: true
+          schema: {type: integer, example: 202701}
+        - name: yearMonthTo
+          in: query
+          required: true
+          schema: {type: integer, example: 202712}
+        - name: countryCode
+          in: query
+          schema: {type: string}
+        - name: globalVarietyCode
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Rows of saessak_global.v_supply_price_by_variety
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        countryCode: {type: string}
+                        globalVarietyCode: {type: string}
+                        salesChannelCode: {type: string}
+                        yearMonth: {type: integer}
+                        salesUsd: {type: number}
+                        salesKg: {type: number}
+                        avgPriceUsdPerKg: {type: number}
+  /analytics/hub-output:
+    get:
+      tags: [Group analytics]
+      operationId: getHubOutput
+      summary: Monthly output and yield per hub in every country
+      security:
+        - oauth2: [global.read]
+      parameters:
+        - name: yearMonth
+          in: query
+          required: true
+          schema: {type: integer}
+        - name: countryCode
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Rows of saessak_global.v_hub_output_monthly
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      additionalProperties: true
+  /standards/varieties:
+    get:
+      tags: [Standards]
+      operationId: listGlobalVarieties
+      summary: Group variety catalogue and each country's local variety mapping
+      security:
+        - oauth2: [standards.read]
+      parameters:
+        - name: updatedSince
+          in: query
+          schema: {type: string, format: date-time}
+      responses:
+        '200':
+          description: Varieties
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/GlobalVariety'}
+    post:
+      tags: [Standards]
+      operationId: upsertGlobalVariety
+      summary: Approve, change or withdraw a variety for the group
+      security:
+        - oauth2: [standards.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GlobalVariety'}
+      responses:
+        '200':
+          description: Saved
+  /standards/recipes:
+    get:
+      tags: [Standards]
+      operationId: listRecipeReleases
+      summary: Released growth recipes, for countries to load as DIM-102 versions
+      security:
+        - oauth2: [standards.read]
+      parameters:
+        - name: countryCode
+          in: query
+          schema: {type: string}
+        - name: releasedSince
+          in: query
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Recipe releases
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/RecipeRelease'}
+    post:
+      tags: [Standards]
+      operationId: releaseRecipe
+      summary: Release a recipe version to one or more countries
+      security:
+        - oauth2: [standards.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecipeRelease'}
+      responses:
+        '201':
+          description: Released
+  /standards/price-guidelines:
+    get:
+      tags: [Standards]
+      operationId: listPriceGuidelines
+      summary: Floor, target and transfer prices by variety and channel, in USD per kg
+      security:
+        - oauth2: [standards.read]
+      parameters:
+        - name: countryCode
+          in: query
+          required: true
+          schema: {type: string}
+        - name: validOn
+          in: query
+          schema: {type: string, format: date}
+      responses:
+        '200':
+          description: Guidelines in force
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/PriceGuideline'}
+    post:
+      tags: [Standards]
+      operationId: publishPriceGuideline
+      security:
+        - oauth2: [standards.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PriceGuideline'}
+      responses:
+        '201':
+          description: Published
+  /decisions:
+    get:
+      tags: [Decisions]
+      operationId: listGroupDecisions
+      security:
+        - oauth2: [global.read]
+      parameters:
+        - name: countryCode
+          in: query
+          schema: {type: string}
+        - name: status
+          in: query
+          schema: {type: string, enum: [PROPOSED, APPROVED, SENT, APPLIED]}
+      responses:
+        '200':
+          description: Group decision register
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/GroupDecision'}
+    post:
+      tags: [Decisions]
+      operationId: recordGroupDecision
+      summary: Record a board decision with the evidence it was based on
+      security:
+        - oauth2: [decision.global]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GroupDecision'}
+      responses:
+        '201':
+          description: Recorded
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.global.platform.saessak.example/oauth2/token
+          scopes:
+            global.read: Read every country's data and group analytics
+            standards.read: Read group standards (country platforms)
+            standards.write: Publish group standards (holding company only)
+            decision.global: Record group decisions (holding company board)
+        authorizationCode:
+          authorizationUrl: https://auth.global.platform.saessak.example/oauth2/authorize
+          tokenUrl: https://auth.global.platform.saessak.example/oauth2/token
+          scopes:
+            global.read: Read every country's data and group analytics
+            standards.write: Publish group standards
+            decision.global: Record group decisions
+  parameters:
+    CountryCode:
+      name: countryCode
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[A-Z]{3}$', example: KOR}
+  schemas:
+    Country:
+      type: object
+      properties:
+        countryCode: {type: string}
+        countryName: {type: string}
+        operatingEntity: {type: string}
+        awsAccountId: {type: string}
+        awsRegion: {type: string}
+        localCurrency: {type: string}
+        platformStatus: {type: string, enum: [PLANNED, BUILDING, LIVE]}
+        licenceId: {type: string}
+        lastReplicatedAt: {type: string, format: date-time}
+    GlobalVariety:
+      type: object
+      required: [globalVarietyCode, cropGroup, harvestConfiguration, standardName, status]
+      properties:
+        globalVarietyCode: {type: string, example: GV-MG-RAD-001}
+        cropGroup: {type: string, enum: [Microgreens, Small Salad, Leafy Greens, Large Crop]}
+        harvestConfiguration: {type: integer, enum: [8, 3, 2, 1]}
+        standardName: {type: string}
+        status: {type: string, enum: [TRIAL, APPROVED, WITHDRAWN]}
+        countryMappings:
+          type: array
+          items:
+            type: object
+            properties:
+              countryCode: {type: string}
+              varietyId: {type: string}
+              validFrom: {type: string, format: date}
+    RecipeRelease:
+      type: object
+      required: [globalVarietyCode, recipeVersion, setpoints, targetCountries]
+      properties:
+        releaseId: {type: string, readOnly: true}
+        globalVarietyCode: {type: string}
+        recipeVersion: {type: string, example: R-2027.02}
+        setpoints:
+          type: object
+          description: Growth stage to setpoints (temperature, humidity, CO2, PPFD, irrigation)
+          additionalProperties:
+            type: object
+            additionalProperties: {type: number}
+        targetCountries:
+          type: array
+          items: {type: string}
+        evidence:
+          type: string
+          description: Recipe comparison result (scenario SCN-A1 or real trials) behind the release
+        releasedOn: {type: string, format: date}
+        approvedBy: {type: string}
+    PriceGuideline:
+      type: object
+      required: [countryCode, globalVarietyCode, salesChannelCode, validFrom]
+      properties:
+        guidelineId: {type: string, readOnly: true}
+        countryCode: {type: string}
+        globalVarietyCode: {type: string}
+        salesChannelCode: {type: string}
+        floorPriceUsdPerKg: {type: number}
+        targetPriceUsdPerKg: {type: number}
+        transferPriceUsdPerKg:
+          type: number
+          description: Price from the production corporation to the sales business (FACT-020)
+        validFrom: {type: string, format: date}
+        validTo: {type: string, format: date}
+        approvedBy: {type: string}
+    GroupDecision:
+      type: object
+      required: [decisionType, summary]
+      properties:
+        decisionId: {type: string, readOnly: true}
+        decisionTs: {type: string, format: date-time}
+        decisionType: {type: string, enum: [PRICE, VARIETY, RECIPE, CAPACITY, NEW_HUB, NEW_COUNTRY]}
+        countryCode: {type: string}
+        summary: {type: string}
+        evidenceQuery: {type: string}
+        decidedBy: {type: string}
+        status: {type: string, enum: [PROPOSED, APPROVED, SENT, APPLIED]}

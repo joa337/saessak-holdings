@@ -1,0 +1,128 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  Saessak Holdings data sovereignty baseline. Deployed from the management account (UK) by a
+  service-managed StackSet to every account in the Countries OU. Creates the roles through which
+  the holding company reads and exports country data. SCP 03-protect-global-data-access stops
+  country administrators from changing or deleting these roles.
+
+Parameters:
+  GlobalDataAccountId:
+    Type: String
+    Description: AWS account ID of the global data account (UK)
+  OrgId:
+    Type: String
+    Description: AWS Organizations ID, e.g. o-abc123
+  CountryCode:
+    Type: String
+    Description: ISO 3166-1 alpha-3 country code, e.g. KOR
+    AllowedPattern: "[A-Z]{3}"
+  CountryBucketPrefix:
+    Type: String
+    Description: Lower-case bucket name prefix for this country, e.g. saessak-kr-core
+
+Resources:
+  GlobalDataReaderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: SaessakGlobalDataReader
+      MaxSessionDuration: 14400
+      Tags:
+        - Key: saessak:purpose
+          Value: holdings-data-sovereignty
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS: !Sub arn:aws:iam::${GlobalDataAccountId}:root
+            Action:
+              - sts:AssumeRole
+              - sts:SetSourceIdentity
+            Condition:
+              StringEquals:
+                aws:PrincipalOrgID: !Ref OrgId
+      Policies:
+        - PolicyName: read-country-data
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion, s3:ListBucket, s3:GetBucketLocation]
+                Resource:
+                  - !Sub arn:aws:s3:::${CountryBucketPrefix}-*
+                  - !Sub arn:aws:s3:::${CountryBucketPrefix}-*/*
+              - Effect: Allow
+                Action: [kms:Decrypt, kms:DescribeKey]
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/saessak:data-tier: country-core
+              - Effect: Allow
+                Action:
+                  - glue:GetDatabase
+                  - glue:GetDatabases
+                  - glue:GetTable
+                  - glue:GetTables
+                  - glue:GetPartitions
+                  - athena:StartQueryExecution
+                  - athena:GetQueryExecution
+                  - athena:GetQueryResults
+                  - lakeformation:GetDataAccess
+                  - cloudtrail:LookupEvents
+                Resource: "*"
+              - Effect: Allow
+                Action: rds-db:connect
+                Resource: !Sub arn:aws:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:*/uk_global_reader
+
+  GlobalExportRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: SaessakGlobalExport
+      Tags:
+        - Key: saessak:purpose
+          Value: holdings-data-sovereignty
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - s3.amazonaws.com
+                - batchoperations.s3.amazonaws.com
+                - glue.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: export-curated-to-global-lake
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersionForReplication
+                  - s3:GetObjectVersionAcl
+                  - s3:GetObjectVersionTagging
+                  - s3:ListBucket
+                  - s3:GetReplicationConfiguration
+                Resource:
+                  - !Sub arn:aws:s3:::${CountryBucketPrefix}-curated
+                  - !Sub arn:aws:s3:::${CountryBucketPrefix}-curated/*
+              - Effect: Allow
+                Action:
+                  - s3:ReplicateObject
+                  - s3:ReplicateTags
+                  - s3:ObjectOwnerOverrideToBucketOwner
+                  - s3:PutObject
+                Resource: !Sub arn:aws:s3:::saessak-global-lake-${GlobalDataAccountId}/landing/country=${CountryCode}/*
+              - Effect: Allow
+                Action: [kms:Decrypt, kms:Encrypt, kms:GenerateDataKey]
+                Resource: "*"
+                Condition:
+                  StringEquals:
+                    aws:ResourceTag/saessak:data-tier: [country-core, global-lake]
+
+Outputs:
+  GlobalDataReaderRoleArn:
+    Value: !GetAtt GlobalDataReaderRole.Arn
+  GlobalExportRoleArn:
+    Value: !GetAtt GlobalExportRole.Arn

@@ -1,0 +1,1004 @@
+openapi: 3.1.0
+info:
+  title: Saessak National Data Platform API
+  version: 1.0.0-draft
+  summary: System-to-system API of one country's data platform (Korea first).
+  description: |
+    One instance of this API runs in each country's production AWS account
+    (Korea: Saessak Holdings Korea, Seoul region `ap-northeast-2`).
+
+    Callers are systems, not people typing questions:
+    * **Hub edge servers** upload fact batches and receive plans, setpoints, recipes and approved AI decisions.
+    * **Stores and sales systems** (POS, B2B orders) upload sales and read available stock.
+    * **AI pipeline** (prediction and optimisation models running in the country account) reads training
+      snapshots, writes predictions and proposes decisions; a responsible person approves them.
+    * **Holding company (UK)** reads through the same API with the `global.read` scope.
+
+    Field names in records follow the OLAP field dictionary (`design/dictionary/`) exactly, so a record
+    can be loaded into the matching `olap.fact_*` table without renaming. Identifiers in paths are the
+    natural keys from the dictionary (hub `GJ-01`, module `GJ-01-F01-SS-08-01`, LOT `LOT-20261219-0001`).
+
+    Money is sent in local currency with an ISO 4217 code; the platform adds the USD amount using the
+    group's daily FX rate.
+  contact:
+    name: Saessak Holdings platform team
+  license:
+    name: Proprietary, Saessak Holdings Ltd
+servers:
+  - url: https://api.kr.platform.saessak.example/v1
+    description: Korea production (placeholder domain)
+  - url: https://api.kr.staging.platform.saessak.example/v1
+    description: Korea staging (placeholder domain)
+security:
+  - oauth2: []
+tags:
+  - name: Hub ingest
+    description: Edge server to country platform
+  - name: Hub inbox
+    description: Country platform to edge server (plans, setpoints, recipes, decisions)
+  - name: Master data
+  - name: Sales
+  - name: Traceability
+  - name: AI
+    description: Prediction and optimisation models. No conversational AI.
+  - name: Analytics
+paths:
+  /hubs/{hubId}/batches:
+    post:
+      tags: [Hub ingest]
+      operationId: uploadHubBatch
+      summary: Upload a batch of fact records from a hub
+      description: |
+        Idempotent on `batchId`: sending the same batch again returns the first result and loads nothing twice.
+        The edge keeps records in its outbox until it gets `202` with `status: ACCEPTED`.
+        Batches over 5 MB go to S3 instead (see `requestUploadUrl`) and are announced here with `objectKey`.
+      security:
+        - edgeMtls: []
+          oauth2: [hub.ingest]
+      parameters:
+        - $ref: '#/components/parameters/HubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FactBatch'
+            example:
+              batchId: 6f1c1a52-1c47-4c7d-9a9a-1f1e8a1d2b10
+              factTable: FACT-004
+              createdAt: '2027-01-15T10:05:00+09:00'
+              recordCount: 2
+              records:
+                - reading_ts: '2027-01-15T10:00:00+09:00'
+                  module_id: GJ-01-F01-SS-08-01
+                  shaft_group_id: SG-01
+                  sensor_id: GJ-01-F01-SS-08-01-T-01
+                  parameter_code: TEMP
+                  actual_value: 21.4
+                  unit: degC
+                  aggregation_level: MIN1
+                  sample_count: 60
+                - reading_ts: '2027-01-15T10:00:00+09:00'
+                  module_id: GJ-01-F01-SS-08-01
+                  shaft_group_id: SG-01
+                  sensor_id: GJ-01-F01-SS-08-01-H-01
+                  parameter_code: RH
+                  actual_value: 68.2
+                  unit: pct
+                  aggregation_level: MIN1
+                  sample_count: 60
+      responses:
+        '202':
+          description: Batch received. Records are validated and loaded asynchronously.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchReceipt'
+        '400':
+          $ref: '#/components/responses/Problem'
+        '403':
+          $ref: '#/components/responses/Problem'
+        '409':
+          description: Same batchId already received with different content.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /hubs/{hubId}/batches/{batchId}:
+    get:
+      tags: [Hub ingest]
+      operationId: getHubBatch
+      summary: Validation and load status of a batch
+      security:
+        - edgeMtls: []
+          oauth2: [hub.ingest]
+      parameters:
+        - $ref: '#/components/parameters/HubId'
+        - name: batchId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Batch status
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchStatus'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /hubs/{hubId}/upload-urls:
+    post:
+      tags: [Hub ingest]
+      operationId: requestUploadUrl
+      summary: Get a pre-signed S3 URL for a large batch file (Parquet or gzip JSON lines)
+      security:
+        - edgeMtls: []
+          oauth2: [hub.ingest]
+      parameters:
+        - $ref: '#/components/parameters/HubId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [batchId, factTable, format, sizeBytes]
+              properties:
+                batchId: {type: string, format: uuid}
+                factTable: {$ref: '#/components/schemas/FactTableId'}
+                format: {type: string, enum: [PARQUET, JSONL_GZIP]}
+                sizeBytes: {type: integer, maximum: 5368709120}
+      responses:
+        '201':
+          description: Upload URL issued (valid 15 minutes)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  uploadUrl: {type: string, format: uri}
+                  objectKey: {type: string, example: edge/edge-GJ-01/FACT-004/2027/01/15/6f1c1a52.parquet}
+                  expiresAt: {type: string, format: date-time}
+  /hubs/{hubId}/inbox:
+    get:
+      tags: [Hub inbox]
+      operationId: listHubInbox
+      summary: Messages waiting for the hub
+      description: |
+        Primary delivery is MQTT on `saessak/KOR/hub/{hubId}/inbox/#` through AWS IoT Core.
+        This endpoint is the fallback after an outage: the edge calls it on reconnect with the time of the
+        last message it applied.
+      security:
+        - edgeMtls: []
+          oauth2: [hub.inbox]
+      parameters:
+        - $ref: '#/components/parameters/HubId'
+        - name: since
+          in: query
+          schema: {type: string, format: date-time}
+        - name: type
+          in: query
+          schema: {$ref: '#/components/schemas/InboxMessageType'}
+      responses:
+        '200':
+          description: Messages in creation order
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/InboxMessage'}
+  /hubs/{hubId}/inbox/{messageId}/ack:
+    post:
+      tags: [Hub inbox]
+      operationId: ackHubInboxMessage
+      summary: Report what the hub did with a message
+      description: |
+        `ACCEPTED` when an operator (or an auto-accept rule) agrees, `APPLIED` when the PLC has executed it,
+        `REJECTED` with a reason otherwise. The result becomes the execution status of the AI decision (FACT-018)
+        or the control event (FACT-005).
+      security:
+        - edgeMtls: []
+          oauth2: [hub.inbox]
+      parameters:
+        - $ref: '#/components/parameters/HubId'
+        - name: messageId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, at]
+              properties:
+                status: {type: string, enum: [ACCEPTED, APPLIED, REJECTED, EXPIRED]}
+                at: {type: string, format: date-time}
+                decidedBy: {type: string, description: Employee ID (DIM-014) of the operator, or AUTO}
+                reason: {type: string, maxLength: 400}
+                executedValues:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '204':
+          description: Recorded
+  /hubs/{hubId}/production-plans:
+    get:
+      tags: [Hub inbox]
+      operationId: getHubProductionPlan
+      summary: Production plan lines for a hub and date (FACT-001)
+      security:
+        - oauth2: [hub.inbox]
+        - edgeMtls: []
+      parameters:
+        - $ref: '#/components/parameters/HubId'
+        - name: date
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: planVersion
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Plan lines by module, row allocation and variety
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  hubId: {type: string}
+                  date: {type: string, format: date}
+                  planVersion: {type: string}
+                  sourceDecisionId: {type: string}
+                  lines:
+                    type: array
+                    items: {$ref: '#/components/schemas/ProductionPlanLine'}
+  /hubs/{hubId}/capacity:
+    get:
+      tags: [Analytics]
+      operationId: getHubCapacity
+      summary: Latest capacity snapshot of a hub (FACT-022)
+      security:
+        - oauth2: [analytics.read]
+      parameters:
+        - $ref: '#/components/parameters/HubId'
+      responses:
+        '200':
+          description: Capacity by module
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /master/{tableId}:
+    get:
+      tags: [Master data]
+      operationId: listMasterData
+      summary: Rows of one dimension table (current version, or changes since a time)
+      description: |
+        The edge keeps a local copy of the dimensions it needs and refreshes it with `updatedSince`.
+        Hub managers' and edges' results are limited to their own hub where the dimension has a hub.
+      security:
+        - oauth2: [master.read]
+        - edgeMtls: []
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema: {type: string, pattern: '^DIM-[0-9]{3}$', example: DIM-004}
+        - name: updatedSince
+          in: query
+          schema: {type: string, format: date-time}
+        - name: includeHistory
+          in: query
+          schema: {type: boolean, default: false}
+        - $ref: '#/components/parameters/PageToken'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Dimension rows, field names as in the dictionary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Page'
+    post:
+      tags: [Master data]
+      operationId: upsertMasterData
+      summary: Create or change dimension rows (new SCD version when an attribute changes)
+      security:
+        - oauth2: [master.write]
+      parameters:
+        - name: tableId
+          in: path
+          required: true
+          schema: {type: string, pattern: '^DIM-[0-9]{3}$'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [changeReason, rows]
+              properties:
+                changeReason: {type: string, maxLength: 200}
+                effectiveFrom: {type: string, format: date}
+                rows:
+                  type: array
+                  items: {type: object, additionalProperties: true}
+      responses:
+        '200':
+          description: Rows written; every change is in meta.audit_log
+  /sales/transactions:
+    post:
+      tags: [Sales]
+      operationId: uploadSalesTransactions
+      summary: Store and channel sales lines (FACT-014)
+      description: |
+        Sent by store POS or the sales system after each closing, or every 15 minutes.
+        Card payments carry no customer identity; `customer_id` is used for business customers only.
+        `box_barcode` links a sale back to the hub, LOT and module through LOT lineage.
+      security:
+        - oauth2: [sales.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/FactBatch'
+                - properties:
+                    factTable: {const: FACT-014}
+      responses:
+        '202':
+          description: Received
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchReceipt'}
+  /orders:
+    post:
+      tags: [Sales]
+      operationId: createOrder
+      summary: Business customer order (FACT-013)
+      security:
+        - oauth2: [sales.write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Order'}
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+  /orders/{orderId}:
+    get:
+      tags: [Sales]
+      operationId: getOrder
+      security:
+        - oauth2: [sales.read]
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Order with line status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+  /stock/available:
+    get:
+      tags: [Sales]
+      operationId: getAvailableStock
+      summary: Available-to-promise by product for a service area and date
+      description: Current stock (FACT-011) plus planned harvest (FACT-001) minus open orders (FACT-013).
+      security:
+        - oauth2: [sales.read]
+      parameters:
+        - name: serviceAreaId
+          in: query
+          required: true
+          schema: {type: string, example: SA-GJ}
+        - name: date
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: productId
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Available quantity by product
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        productId: {type: string}
+                        onHandQty: {type: number}
+                        plannedHarvestQty: {type: number}
+                        openOrderQty: {type: number}
+                        availableQty: {type: number}
+                        supplyingHubId: {type: string}
+  /trace/boxes/{barcode}:
+    get:
+      tags: [Traceability]
+      operationId: traceBox
+      summary: Trace a 5 kg box back to hub, module, LOT, recipe and quality result
+      security:
+        - oauth2: [trace.read]
+      parameters:
+        - name: barcode
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Lineage from box to production LOT
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TraceResult'}
+  /ai/training-views/{viewId}/snapshots:
+    post:
+      tags: [AI]
+      operationId: createTrainingSnapshot
+      summary: Freeze a training data set (AI-01 to AI-06 views) at a cut-off time
+      description: |
+        Writes a Parquet snapshot to the ML bucket. Only data with timestamps before `inputCutoffTs` is used,
+        rows with a data quality flag marked `exclude_from_training` are removed, and the snapshot records
+        which `data_class` (REAL, SYNTHETIC or both) it holds.
+      security:
+        - oauth2: [ai.train]
+      parameters:
+        - name: viewId
+          in: path
+          required: true
+          schema: {type: string, pattern: '^AI-[0-9]{2}$', example: AI-01}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [inputCutoffTs, dataClasses]
+              properties:
+                inputCutoffTs: {type: string, format: date-time}
+                dataClasses:
+                  type: array
+                  items: {type: string, enum: [REAL, SYNTHETIC]}
+                hubIds:
+                  type: array
+                  items: {type: string}
+                simulationRunIds:
+                  type: array
+                  items: {type: string}
+      responses:
+        '202':
+          description: Snapshot job started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  snapshotId: {type: string}
+                  s3Uri: {type: string}
+                  status: {type: string, enum: [RUNNING, READY, FAILED]}
+  /ai/models:
+    post:
+      tags: [AI]
+      operationId: registerModel
+      summary: Register a trained model version (DIM-501)
+      security:
+        - oauth2: [ai.train]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ModelVersion'}
+      responses:
+        '201':
+          description: Registered
+  /ai/runs:
+    post:
+      tags: [AI]
+      operationId: startModelRun
+      summary: Run a prediction or optimisation model (DIM-506)
+      security:
+        - oauth2: [ai.run]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [modelId, modelVersion, inputCutoffTs]
+              properties:
+                modelId: {type: string, example: AI-MDL-DEMAND-01}
+                modelVersion: {type: string, example: 1.3.0}
+                inputCutoffTs: {type: string, format: date-time}
+                horizonDays: {type: integer, minimum: 1, maximum: 60}
+                hubIds:
+                  type: array
+                  items: {type: string}
+      responses:
+        '202':
+          description: Run started
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ModelRun'}
+  /ai/runs/{runId}:
+    get:
+      tags: [AI]
+      operationId: getModelRun
+      security:
+        - oauth2: [ai.run]
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema: {type: string}
+      responses:
+        '200':
+          description: Run status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ModelRun'}
+  /ai/predictions:
+    post:
+      tags: [AI]
+      operationId: writePredictions
+      summary: Write predictions of one run (FACT-017)
+      security:
+        - oauth2: [ai.run]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/FactBatch'
+                - properties:
+                    factTable: {const: FACT-017}
+      responses:
+        '202':
+          description: Received
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/BatchReceipt'}
+    get:
+      tags: [AI]
+      operationId: listPredictions
+      security:
+        - oauth2: [analytics.read]
+      parameters:
+        - name: predictionType
+          in: query
+          schema: {type: string, enum: [DEMAND, YIELD, QUALITY, GROWTH, EQUIPMENT_FAILURE]}
+        - name: hubId
+          in: query
+          schema: {type: string}
+        - name: targetDateFrom
+          in: query
+          schema: {type: string, format: date}
+        - name: targetDateTo
+          in: query
+          schema: {type: string, format: date}
+        - $ref: '#/components/parameters/PageToken'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Predictions
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Page'}
+  /ai/decisions:
+    post:
+      tags: [AI]
+      operationId: proposeDecisions
+      summary: Propose decisions from an optimisation run (FACT-018, status PROPOSED)
+      security:
+        - oauth2: [ai.run]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [runId, decisions]
+              properties:
+                runId: {type: string}
+                decisions:
+                  type: array
+                  items: {$ref: '#/components/schemas/Decision'}
+      responses:
+        '201':
+          description: Proposed decisions stored and sent to the approver queue
+    get:
+      tags: [AI]
+      operationId: listDecisions
+      security:
+        - oauth2: [decision.approve]
+        - oauth2: [analytics.read]
+      parameters:
+        - name: status
+          in: query
+          schema: {type: string, enum: [PROPOSED, APPROVED, REJECTED, DISPATCHED, APPLIED, EXPIRED]}
+        - name: decisionType
+          in: query
+          schema: {$ref: '#/components/schemas/DecisionType'}
+        - name: hubId
+          in: query
+          schema: {type: string}
+      responses:
+        '200':
+          description: Decisions
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items: {$ref: '#/components/schemas/Decision'}
+  /ai/decisions/{decisionId}/approval:
+    post:
+      tags: [AI]
+      operationId: approveDecision
+      summary: Approve or reject a proposed decision
+      description: |
+        Who may approve depends on the decision type (see docs/architecture/08-access-control.md):
+        production allocation and inter-hub transfers by the production director, environment setpoint
+        changes by the hub manager or production director, price changes by the sales manager within the
+        holding company's price guideline. Approved decisions are dispatched to the hub inbox.
+      security:
+        - oauth2: [decision.approve]
+      parameters:
+        - name: decisionId
+          in: path
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [approve]
+              properties:
+                approve: {type: boolean}
+                comment: {type: string, maxLength: 400}
+                modifiedValues:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '200':
+          description: Decision updated
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Decision'}
+        '403':
+          $ref: '#/components/responses/Problem'
+  /analytics/supply-demand:
+    get:
+      tags: [Analytics]
+      operationId: getSupplyDemandBalance
+      summary: Forecast demand versus planned output and stock by hub and variety (analysis scenario 4)
+      security:
+        - oauth2: [analytics.read]
+      parameters:
+        - name: dateFrom
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: dateTo
+          in: query
+          required: true
+          schema: {type: string, format: date}
+        - name: axisId
+          in: query
+          schema: {type: string, enum: [AX-W, AX-E]}
+      responses:
+        '200':
+          description: Balance lines
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        hubId: {type: string}
+                        varietyId: {type: string}
+                        date: {type: string, format: date}
+                        forecastDemandKg: {type: number}
+                        plannedOutputKg: {type: number}
+                        stockKg: {type: number}
+                        balanceKg: {type: number}
+                        suggestedSourceHubId: {type: string}
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      description: Amazon Cognito user pool of the country platform. Systems use client credentials.
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.kr.platform.saessak.example/oauth2/token
+          scopes:
+            hub.ingest: Upload fact batches for the hub bound to the client
+            hub.inbox: Read and acknowledge the hub inbox
+            master.read: Read master data
+            master.write: Change master data (audited)
+            sales.write: Upload sales and create orders
+            sales.read: Read orders and available stock
+            trace.read: Trace a box or LOT
+            ai.train: Create training snapshots and register models
+            ai.run: Run models, write predictions, propose decisions
+            decision.approve: Approve or reject proposed decisions
+            analytics.read: Read analytics endpoints
+            global.read: Holding company read access to every endpoint and hub
+        authorizationCode:
+          authorizationUrl: https://auth.kr.platform.saessak.example/oauth2/authorize
+          tokenUrl: https://auth.kr.platform.saessak.example/oauth2/token
+          scopes:
+            decision.approve: Approve or reject proposed decisions
+            analytics.read: Read analytics endpoints
+            trace.read: Trace a box or LOT
+    edgeMtls:
+      type: mutualTLS
+      description: |
+        X.509 client certificate of the hub edge server, issued through AWS IoT Core. The certificate's
+        thing name (edge-GJ-01) must match the hubId in the path; the API authorizer rejects any other hub.
+  parameters:
+    HubId:
+      name: hubId
+      in: path
+      required: true
+      schema: {type: string, pattern: '^[A-Z]{2}-[0-9]{2}$', example: GJ-01}
+    PageToken:
+      name: pageToken
+      in: query
+      schema: {type: string}
+    PageSize:
+      name: pageSize
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 5000, default: 500}
+  responses:
+    Problem:
+      description: Error (RFC 9457 problem details)
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    FactTableId:
+      type: string
+      pattern: '^FACT-0(0[1-9]|1[0-9]|2[0-2])$'
+      example: FACT-009
+    FactBatch:
+      type: object
+      required: [batchId, factTable, createdAt, recordCount]
+      properties:
+        batchId:
+          type: string
+          format: uuid
+          description: Generated by the sender; makes the upload idempotent
+        factTable: {$ref: '#/components/schemas/FactTableId'}
+        createdAt: {type: string, format: date-time}
+        recordCount: {type: integer, minimum: 1, maximum: 10000}
+        dataClass:
+          type: string
+          enum: [REAL, SYNTHETIC]
+          default: REAL
+        simulationRunId:
+          type: string
+          description: Required when dataClass is SYNTHETIC
+        objectKey:
+          type: string
+          description: S3 key of a large batch file instead of inline records
+        records:
+          type: array
+          maxItems: 10000
+          description: |
+            One object per fact row. Field names as in the Fact Dictionary. Natural keys (module_id, lot_id,
+            variety_id, ...) are sent instead of surrogate keys; the loader resolves them to *_key columns.
+          items:
+            type: object
+            additionalProperties: true
+      oneOf:
+        - required: [records]
+        - required: [objectKey]
+    BatchReceipt:
+      type: object
+      properties:
+        batchId: {type: string, format: uuid}
+        status: {type: string, enum: [ACCEPTED, DUPLICATE]}
+        receivedAt: {type: string, format: date-time}
+        statusUrl: {type: string}
+    BatchStatus:
+      type: object
+      properties:
+        batchId: {type: string, format: uuid}
+        status: {type: string, enum: [RECEIVED, VALIDATED, LOADED, REJECTED, PARTIAL]}
+        loadedCount: {type: integer}
+        rejectedCount: {type: integer}
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              recordIndex: {type: integer}
+              field: {type: string}
+              code: {type: string}
+              message: {type: string}
+    InboxMessageType:
+      type: string
+      enum: [PRODUCTION_PLAN, SETPOINT_CHANGE, RECIPE_RELEASE, AI_DECISION, MASTER_DATA, TRANSFER_ORDER]
+    InboxMessage:
+      type: object
+      required: [messageId, messageType, validFrom, payload]
+      properties:
+        messageId: {type: string, format: uuid}
+        messageType: {$ref: '#/components/schemas/InboxMessageType'}
+        createdAt: {type: string, format: date-time}
+        validFrom: {type: string, format: date-time}
+        validTo: {type: string, format: date-time}
+        requiresOperatorAcceptance:
+          type: boolean
+          description: True when an operator must accept before the edge applies it
+        sourceDecisionId: {type: string}
+        payload:
+          type: object
+          additionalProperties: true
+    ProductionPlanLine:
+      type: object
+      properties:
+        moduleId: {type: string, example: GJ-01-F01-SS-08-01}
+        columnNo: {type: integer}
+        plannedRows: {type: integer}
+        varietyId: {type: string}
+        productId: {type: string}
+        operatingProfileCode: {type: string}
+        plannedCrates: {type: integer}
+        plannedOutputKg: {type: number}
+        sowingDate: {type: string, format: date}
+        expectedHarvestDate: {type: string, format: date}
+        recipeVersion: {type: string}
+    Order:
+      type: object
+      required: [customerId, requestedDeliveryDate, lines]
+      properties:
+        orderId: {type: string, readOnly: true}
+        customerId: {type: string}
+        salesChannelCode: {type: string}
+        orderTypeCode: {type: string}
+        requestedDeliveryDate: {type: string, format: date}
+        deliveryLineId: {type: string, example: SA-GJ-DL1}
+        status: {type: string, readOnly: true, enum: [RECEIVED, CONFIRMED, ALLOCATED, SHIPPED, DELIVERED, CANCELLED]}
+        lines:
+          type: array
+          items:
+            type: object
+            required: [productId, quantity]
+            properties:
+              lineNo: {type: integer}
+              productId: {type: string}
+              quantity: {type: number}
+              unitPriceLocal: {type: number}
+              currencyCode: {type: string, minLength: 3, maxLength: 3}
+              allocatedHubId: {type: string, readOnly: true}
+    TraceResult:
+      type: object
+      properties:
+        barcode: {type: string}
+        productId: {type: string}
+        hubId: {type: string}
+        shippedAt: {type: string, format: date-time}
+        lineage:
+          type: array
+          description: From the box back to production LOTs (meta.lot_lineage)
+          items:
+            type: object
+            properties:
+              lotId: {type: string}
+              lotType: {type: string, enum: [SHIPMENT, PRODUCT, PROCESSING, PRODUCTION]}
+              quantityKg: {type: number}
+        productionLots:
+          type: array
+          items:
+            type: object
+            properties:
+              lotId: {type: string}
+              moduleId: {type: string}
+              varietyId: {type: string}
+              recipeVersion: {type: string}
+              sowingDate: {type: string, format: date}
+              harvestDate: {type: string, format: date}
+              qualityGrade: {type: string}
+              defectRatePct: {type: number}
+    ModelVersion:
+      type: object
+      required: [modelId, modelVersion, predictionType, trainingSnapshotId]
+      properties:
+        modelId: {type: string}
+        modelVersion: {type: string}
+        predictionType: {type: string, enum: [DEMAND, YIELD, QUALITY, GROWTH, EQUIPMENT_FAILURE, ALLOCATION, ENVIRONMENT]}
+        algorithm: {type: string, example: gradient-boosted trees}
+        trainingSnapshotId: {type: string}
+        trainedOnDataClasses:
+          type: array
+          items: {type: string, enum: [REAL, SYNTHETIC]}
+        metrics:
+          type: object
+          additionalProperties: {type: number}
+        artifactUri: {type: string}
+    ModelRun:
+      type: object
+      properties:
+        runId: {type: string}
+        modelId: {type: string}
+        modelVersion: {type: string}
+        inputCutoffTs: {type: string, format: date-time}
+        status: {type: string, enum: [QUEUED, RUNNING, SUCCEEDED, FAILED]}
+        startedAt: {type: string, format: date-time}
+        finishedAt: {type: string, format: date-time}
+        predictionCount: {type: integer}
+        decisionCount: {type: integer}
+    DecisionType:
+      type: string
+      enum: [PRODUCTION_ALLOCATION, ENVIRONMENT_ADJUSTMENT, INTER_HUB_TRANSFER, RESOURCE_ALLOCATION, SHIPMENT, PRICE]
+    Decision:
+      type: object
+      required: [decisionType, hubId, proposedValues]
+      properties:
+        decisionId: {type: string, readOnly: true}
+        runId: {type: string}
+        decisionType: {$ref: '#/components/schemas/DecisionType'}
+        optimizationTarget: {type: string, enum: [QUALITY, COST, YIELD, ENERGY, SERVICE_LEVEL]}
+        hubId: {type: string}
+        moduleId: {type: string}
+        shaftGroupId: {type: string}
+        confidenceLevel: {type: string, enum: [LOW, MEDIUM, HIGH]}
+        expectedImpact:
+          type: object
+          description: For example expected kg gained, USD saved, shortage avoided
+          additionalProperties: {type: number}
+        proposedValues:
+          type: object
+          additionalProperties: true
+        status: {type: string, readOnly: true, enum: [PROPOSED, APPROVED, REJECTED, DISPATCHED, APPLIED, EXPIRED]}
+        approvedBy: {type: string, readOnly: true}
+        approvedAt: {type: string, format: date-time, readOnly: true}
+        expiresAt: {type: string, format: date-time}
+    Page:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        nextPageToken: {type: string}
+    Problem:
+      type: object
+      properties:
+        type: {type: string, format: uri}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}

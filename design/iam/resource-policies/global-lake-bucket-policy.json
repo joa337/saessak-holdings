@@ -1,0 +1,52 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "EachCountryWritesOnlyItsOwnLandingPrefix",
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::<KR_PROD_ACCOUNT_ID>:role/SaessakGlobalExport"
+      },
+      "Action": [
+        "s3:ReplicateObject",
+        "s3:ReplicateTags",
+        "s3:ObjectOwnerOverrideToBucketOwner",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>/landing/country=KOR/*"
+    },
+    {
+      "Sid": "CountriesCannotReadTheGlobalLake",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": [
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>",
+        "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>/*"
+      ],
+      "Condition": {
+        "StringNotEquals": {
+          "aws:PrincipalAccount": "<GLOBAL_DATA_ACCOUNT_ID>"
+        }
+      }
+    },
+    {
+      "Sid": "TlsOnly",
+      "Effect": "Deny",
+      "Principal": "*",
+      "Action": "s3:*",
+      "Resource": [
+        "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>",
+        "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>/*"
+      ],
+      "Condition": {
+        "Bool": {
+          "aws:SecureTransport": "false"
+        }
+      }
+    }
+  ]
+}

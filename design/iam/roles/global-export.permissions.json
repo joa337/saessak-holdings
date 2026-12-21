@@ -1,0 +1,45 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadCuratedCountryData",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:GetObjectVersionForReplication",
+        "s3:GetObjectVersionAcl",
+        "s3:GetObjectVersionTagging",
+        "s3:ListBucket",
+        "s3:GetReplicationConfiguration"
+      ],
+      "Resource": [
+        "arn:aws:s3:::saessak-<COUNTRY>-core-curated",
+        "arn:aws:s3:::saessak-<COUNTRY>-core-curated/*"
+      ]
+    },
+    {
+      "Sid": "WriteIntoGlobalLakeLandingForThisCountryOnly",
+      "Effect": "Allow",
+      "Action": [
+        "s3:ReplicateObject",
+        "s3:ReplicateTags",
+        "s3:ObjectOwnerOverrideToBucketOwner",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::saessak-global-lake-<GLOBAL_DATA_ACCOUNT_ID>/landing/country=<COUNTRY_CODE>/*"
+    },
+    {
+      "Sid": "UseKeys",
+      "Effect": "Allow",
+      "Action": [
+        "kms:Decrypt",
+        "kms:Encrypt",
+        "kms:GenerateDataKey"
+      ],
+      "Resource": [
+        "arn:aws:kms:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:key/<COUNTRY_CORE_KEY_ID>",
+        "arn:aws:kms:eu-west-2:<GLOBAL_DATA_ACCOUNT_ID>:key/<GLOBAL_LAKE_KEY_ID>"
+      ]
+    }
+  ]
+}

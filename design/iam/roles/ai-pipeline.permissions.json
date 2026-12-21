@@ -1,0 +1,67 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadTrainingViewsAndCurated",
+      "Effect": "Allow",
+      "Action": [
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::saessak-<COUNTRY>-core-curated",
+        "arn:aws:s3:::saessak-<COUNTRY>-core-curated/*"
+      ]
+    },
+    {
+      "Sid": "WriteModelArtifactsAndPredictions",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:GetObject",
+        "s3:ListBucket"
+      ],
+      "Resource": [
+        "arn:aws:s3:::saessak-<COUNTRY>-ml",
+        "arn:aws:s3:::saessak-<COUNTRY>-ml/*"
+      ]
+    },
+    {
+      "Sid": "RunModelJobs",
+      "Effect": "Allow",
+      "Action": [
+        "sagemaker:CreateTrainingJob",
+        "sagemaker:CreateProcessingJob",
+        "sagemaker:CreateTransformJob",
+        "sagemaker:Describe*",
+        "sagemaker:CreateModelPackage",
+        "sagemaker:UpdateModelPackage",
+        "sagemaker:ListModelPackages"
+      ],
+      "Resource": "arn:aws:sagemaker:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:*"
+    },
+    {
+      "Sid": "PassOnlyTheJobRole",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::<COUNTRY_ACCOUNT_ID>:role/SaessakAiJobExecution",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "sagemaker.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ConnectToWarehouseAsAiService",
+      "Effect": "Allow",
+      "Action": "rds-db:connect",
+      "Resource": "arn:aws:rds-db:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:dbuser:*/svc_ai_pipeline"
+    },
+    {
+      "Sid": "PublishDecisionsForApproval",
+      "Effect": "Allow",
+      "Action": "events:PutEvents",
+      "Resource": "arn:aws:events:<COUNTRY_REGION>:<COUNTRY_ACCOUNT_ID>:event-bus/saessak-platform"
+    }
+  ]
+}

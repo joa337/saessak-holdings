@@ -1,0 +1,268 @@
+import sys; sys.path.insert(0,'/mnt/project-files/data/scripts')
+from dictionary_defs import D, F
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from openpyxl.utils import get_column_letter
+
+GEN = {'ID':'RULE','CONTEXT':'RULE','MEASURED':'PROBABILISTIC','OBSERVED':'PROBABILISTIC','PLANNED':'RULE',
+       'COMMAND':'RULE','CONTROL_RESULT':'PROBABILISTIC','SETPOINT':'RULE','SETPOINT_REF':'RULE','TRANSACTION':'RULE',
+       'DERIVED':'DERIVED','PREDICTION':'AI OUTPUT','DECISION':'AI OUTPUT','AUDIT':'SYSTEM'}
+# Causal drivers for key fields (direction only; coefficients calibrated with pilot data)
+DRV = {
+ ('FACT-002','seed_input_g'):'Variety seed rate x crates sown; small weighing noise',
+ ('FACT-003','canopy_height_mm'):'Days after sowing, variety curve, temperature and PPFD deviation from setpoint by stage',
+ ('FACT-003','germination_rate_pct'):'Seed lot tested germination rate, dark-stage temperature and humidity',
+ ('FACT-003','sample_fresh_weight_g'):'Growth curve of variety and recipe; environment deviation; random plant variance',
+ ('FACT-003','color_index'):'PPFD and light hours in greening stage',
+ ('FACT-004','actual_value'):'Setpoint of the stage + control lag + outside weather + equipment status + sensor noise; scenario shocks',
+ ('FACT-005','executed_value'):'Command value, device capacity, equipment status (fault scenarios)',
+ ('FACT-006','quantity'):'Active shafts, lighting hours, HVAC load from outside temperature, irrigation pattern',
+ ('FACT-007','downtime_min'):'Equipment age, maintenance interval, failure scenarios',
+ ('FACT-008','defect_rate_pct'):'Humidity and temperature deviation, seed lot, storage days; disease scenarios',
+ ('FACT-008','grade_key'):'Rule on weight, height and defect rate against the quality standard version',
+ ('FACT-009','net_weight_kg'):'Crates x variety standard yield x germination x environment deviation effect x recipe effect + noise',
+ ('FACT-010','waste_kg'):'Defect rate and grade mix of input LOTs',
+ ('FACT-011','quantity_boxes'):'Harvest minus shipments; rule-based stock balance',
+ ('FACT-012','transit_min'):'Route length of the delivery line, time of day, vehicle',
+ ('FACT-012','cargo_temp_max_c'):'Vehicle refrigeration status, outside temperature, transit time',
+ ('FACT-013','ordered_qty'):'Customer base demand x weekday and season pattern x promotion and events + noise; demand surge scenarios',
+ ('FACT-014','quantity'):'Min(order or walk-in demand, available stock)',
+ ('FACT-016','actual_demand_qty'):'Market population x consumption rate x seasonality + noise',
+ ('FACT-016','lost_sales_qty'):'Demand minus quantity sold when stock runs out',
+ ('FACT-019','shipped_boxes'):'Shortage at receiving hub and surplus at sending hub, inside complement pair; AI decision',
+ ('FACT-022','actual_output_kg'):'Sum of FACT-009 for the hub and day',
+ ('FACT-023','wait_min'):'Frames arrive from 3 inter-floor lifts at a fixed cycle; a group of 5 bundles is ready when its last frame is stacked; the 5-AMR fleet takes groups in order',
+ ('FACT-023','amr_cycle_min'):'Fixed AMR cycle (PLACEHOLDER) + small noise',
+ ('FACT-025','closing_qty'):'Opening + receipts - true use (crates x standard x lot noise, PLACEHOLDER) - small count error',
+ ('FACT-025','use_per_crate'):'Back-calculated: (opening + received - adjustment - closing) / crates sown',
+ ('FACT-026','actual_concentration_ppm'):'Method standard x (1 + noise); occasional low dose (PLACEHOLDER rate) leads to RETREAT',
+ ('FACT-027','result_value'):'Indicator count before treatment from a lot or zone level + noise; after = before - log reduction of the method (PLACEHOLDER); pest and spore counts rise with humidity',
+ ('FACT-027','log_reduction'):'BEFORE result - AFTER result for the same sanitation job',
+ ('FACT-028','result_code'):'Shift pattern of zone moves; small breach probability (PLACEHOLDER)',
+}
+ws_font = Font(name='Arial', size=10)
+hdr_font = Font(name='Arial', size=10, bold=True, color='FFFFFF')
+hdr_fill = PatternFill('solid', fgColor='1F4E78')
+band_fill = PatternFill('solid', fgColor='DDEBF7')
+thin = Side(style='thin', color='BFBFBF')
+border = Border(top=thin, bottom=thin, left=thin, right=thin)
+wrap = Alignment(wrap_text=True, vertical='top')
+
+wb = Workbook()
+
+def sheet(title, headers, rows, widths, band_col=None):
+    ws = wb.create_sheet(title)
+    ws.append(headers)
+    for cidx in range(1, len(headers)+1):
+        cl = ws.cell(row=1, column=cidx); cl.font = hdr_font; cl.fill = hdr_fill; cl.alignment = wrap; cl.border = border
+    prev = None; shade = False
+    for r in rows:
+        ws.append(r)
+        if band_col is not None:
+            if r[band_col] != prev: shade = not shade; prev = r[band_col]
+        for cidx in range(1, len(headers)+1):
+            cl = ws.cell(row=ws.max_row, column=cidx); cl.font = ws_font; cl.alignment = wrap; cl.border = border
+            if band_col is not None and shade: cl.fill = band_fill
+    for i, w in enumerate(widths, 1): ws.column_dimensions[get_column_letter(i)].width = w
+    ws.freeze_panes = 'C2' if band_col is not None else 'A2'
+    ws.auto_filter.ref = ws.dimensions
+    return ws
+
+HEAD = ['Table ID','Table Name','Field ID','Field Name','Data Type','Unit','Dimension','Grain','Collection Frequency',
+        'Description','Key Role','Value Class','AI Role','Generation Method','Causal Drivers / Generation Rule','Example']
+W = [10,24,14,26,14,12,11,30,22,48,9,15,10,15,44,22]
+
+def tail_common(tid, table):
+    return [('data_class','VARCHAR(10)','','ATTR','','CONTEXT','REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load','NONE','SYNTHETIC'),
+            ('simulation_run_id','VARCHAR(30)','','FK','SUP-006','ID','Simulation run that generated the row; empty for real data','NONE','SIM-20270105-01'),
+            ('source_system','VARCHAR(20)','','ATTR','','CONTEXT','System the row came from','NONE','MES'),
+            ('loaded_at','TIMESTAMP','','ATTR','','AUDIT','Load time into the warehouse (UTC)','NONE','')]
+
+drows = []; index = []
+for d in D:
+    tid, table = d['id'], d['table']
+    grain = f"One row per {d['entity']}" + (" version (history kept)" if d['scd'] else "")
+    fl = [(f"{table[4:].lower()}_key",'BIGINT','','PK','','ID','Surrogate key used by every fact','KEY','')]
+    for (n,t,u,role,ref,desc,ai,ex) in d['fields']:
+        vc = 'SETPOINT' if 'SETPOINT' in desc else ('ID' if role in ('NK','FK') else 'CONTEXT')
+        fl.append((n,t,u,role,ref,vc,desc,ai,ex))
+    if d['scd']:
+        fl += [('valid_from','DATE','','ATTR','','CONTEXT','Version valid from','NONE',''),
+               ('valid_to','DATE','','ATTR','','CONTEXT','Version valid to (9999-12-31 if current)','NONE',''),
+               ('is_current','BOOLEAN','','ATTR','','CONTEXT','Current version flag','NONE','true')]
+    fl += tail_common(tid, table)
+    for i,(n,t,u,role,ref,vc,desc,ai,ex) in enumerate(fl,1):
+        dimcol = ref if role=='FK' else tid
+        gen = 'MASTER (rule)' if role in ('PK','NK','ATTR') and vc!='SETPOINT' else ('RULE' if role=='FK' else 'RULE (recipe scenario)')
+        if n in ('data_class','simulation_run_id','source_system','loaded_at','valid_from','valid_to','is_current'): gen='SYSTEM'
+        if tid=='DIM-001': gen='CALENDAR'
+        drv = 'Varied by recipe scenario (Simulation A)' if vc=='SETPOINT' else ''
+        drows.append([tid,table,f"{tid}-F{i:02d}",n,t,u,dimcol,grain,d['freq'],desc,role,vc,ai,gen,drv,ex])
+    index.append((tid,table,'Dimension',grain,d['freq']))
+
+frows = []
+for f in F:
+    tid, table = f['id'], f['table']
+    fl = [(f"{table[5:].lower()}_sk",'BIGINT','','PK','','ID','Surrogate key of the fact row','NONE','')] + f['fields'] + \
+         [('dq_flag_code','VARCHAR(10)','','FK','SUP-003','ID','Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)','FEATURE','OK')] + tail_common(tid, table)
+    for i,(n,t,u,role,ref,vc,desc,ai,ex) in enumerate(fl,1):
+        dimcol = ref if role=='FK' else '-'
+        gen = GEN.get(vc,'RULE')
+        if role=='PK' or n in ('data_class','simulation_run_id','source_system','loaded_at'): gen='SYSTEM'
+        if n=='dq_flag_code': gen='RULE (quality check)'
+        drv = DRV.get((tid,n),'')
+        if not drv and vc=='DERIVED': drv='Computed from other fields of the same or linked facts'
+        if not drv and vc in ('PREDICTION','DECISION'): drv='Written by the AI model run; never generated as random data'
+        frows.append([tid,table,f"{tid}-F{i:02d}",n,t,u,dimcol,f['grain'],f['freq'],desc,role,vc,ai,gen,drv,ex])
+    index.append((tid,table,'Fact',f['grain'],f['freq']))
+
+wb.remove(wb.active)
+# README
+rd = wb.create_sheet('README')
+readme = [
+ ('Saessak Holdings OLAP Field Dictionary','title'),
+ ('Version 0.3, 2026-12-21 (adds DIM-016 control segments, DIM-117 to DIM-121 and FACT-023 to FACT-028 for floor-5 input, seed, substrate and hygiene; version 0.2 added DIM-116 operating rules and harvest units). Step 1 of the development plan: field-level Dimension and Fact dictionaries for the national OLAP (Online Analytical Processing) architecture, designed to drive synthetic data generation and later real pilot data.',''),
+ ('Architecture document: https://claude.ai/artifact/PSeU6Yt3CMr1q4ric8xDGQ',''),
+ ('Sheets','h'),
+ ('Index: every table with grain, collection frequency and field count.',''),
+ ('Dimension Dictionary: 74 dimensions, one row per field.',''),
+ ('Fact Dictionary: 28 facts, one row per field.',''),
+ ('Reference Values: fixed code lists (harvest configuration 8 / 3 / 2 / 1, size class, operating profile, module type, axis, hub grade).',''),
+ ('Support Structures: LOT lineage, audit log, data quality, event log, scenario and simulation run.',''),
+ ('Causal Model: how generated values depend on each other (rule-based, probabilistic, scenario).',''),
+ ('Scenarios: abnormal situations the simulation must cover and the fields they change.',''),
+ ('AI Training Views: how fields become features and labels for the first AI models.',''),
+ ('Columns','h'),
+ ('Field ID, Field Name, Data Type, Unit, Dimension, Grain, Collection Frequency: the columns set for the dictionary. Dimension = the dimension a field belongs to or references; "-" for fact measures.',''),
+ ('Key Role: PK surrogate key, NK natural identifier (for example module ID, LOT ID), FK reference to a dimension or fact, ATTR attribute, MEASURE numeric fact value.',''),
+ ('Value Class: what kind of value the field holds. MEASURED (sensor or scale), OBSERVED (counted or judged by a person or camera), PLANNED, SETPOINT (target, only in DIM-202), SETPOINT_REF (key to a setpoint), COMMAND, CONTROL_RESULT, TRANSACTION (business document), DERIVED (computed), PREDICTION (only in FACT-017), DECISION (only in FACT-018), ID, CONTEXT, AUDIT.',''),
+ ('AI Role: KEY (join only), FEATURE (model input), LABEL (value a model learns to predict), CONTEXT (grouping or filter), NONE (not used in training).',''),
+ ('Generation Method: MASTER (rule) fixed reference data, RULE (operating rule), PROBABILISTIC (rule plus random variation), DERIVED (computed), AI OUTPUT (written only by a model run), SYSTEM, CALENDAR. Scenario data changes PROBABILISTIC and RULE fields through the Scenarios sheet.',''),
+ ('Design rules','h'),
+ ('1. Identifiers, dimensions and facts are separate. An identifier (module ID, LOT ID) names an object; facts record what happened.',''),
+ ('2. Module ID and LOT ID are never the same field. The module is permanent; a new LOT is created at every sowing.',''),
+ ('3. Column, row, shaft group and tray are separate. Fixed positions live in DIM-005; crates move down the shaft, so the crate barcode is recorded in FACT-002 events.',''),
+ ('4. Each measure field carries exactly one value class. Target values live only in DIM-202; predictions only in FACT-017; decisions only in FACT-018. A control event holds the command and its result in separate fields and refers to the setpoint by key.',''),
+ ('5. Every fact row carries data_class (REAL or SYNTHETIC) and simulation_run_id, so synthetic and pilot data can sit in the same warehouse and never be mixed in analysis or training by mistake.',''),
+ ('6. Money is stored in local currency with currency code and exchange rate, and reported in USD.',''),
+ ('7. Times are stored in UTC and shown in KST (Korea Standard Time). date_key links every fact to DIM-001.',''),
+ ('8. Employees are pseudonymised; no names are stored.',''),
+ ('9. All hub codes, IDs and examples are proposals for review. Example values are illustrative and contain no measured data.',''),
+ ('Note on synthetic data','h'),
+ ('Synthetic data can test the architecture and the AI pipeline. It cannot prove the biological response of the crops; the coefficients in the Causal Model sheet are placeholders to calibrate with pilot measurements.',''),
+]
+for txt, kind in readme:
+    rd.append([txt]); cl = rd.cell(row=rd.max_row, column=1); cl.alignment = Alignment(wrap_text=True, vertical='top')
+    cl.font = Font(name='Arial', size=14 if kind=='title' else 10, bold=kind in ('title','h'), color='1F4E78' if kind in ('title','h') else '000000')
+rd.column_dimensions['A'].width = 130
+
+# Index with formulas
+ix = sheet('Index', ['Table ID','Table Name','Type','Grain','Collection Frequency','Field Count'], [list(r)+[None] for r in index], [10,32,11,60,40,11])
+for r in range(2, ix.max_row+1):
+    sh = "'Dimension Dictionary'" if ix.cell(row=r,column=3).value=='Dimension' else "'Fact Dictionary'"
+    ix.cell(row=r,column=6).value = f"=COUNTIF({sh}!$A:$A,A{r})"
+n = ix.max_row
+ix.append(['Total','','','','',f"=SUM(F2:F{n})"])
+for cidx in range(1,7):
+    cl = ix.cell(row=ix.max_row,column=cidx); cl.font = Font(name='Arial', size=10, bold=True); cl.border = border
+
+sheet('Dimension Dictionary', HEAD, drows, W, band_col=0)
+sheet('Fact Dictionary', HEAD, frows, W, band_col=0)
+
+SUP = [
+ ('SUP-001','LOT_Lineage','One link between a parent and a child LOT',[
+   ('lineage_id','BIGINT','','PK','Link identifier'),('parent_lot_id','VARCHAR(25)','','NK','Parent LOT (production, product or shipment LOT)'),
+   ('parent_lot_type','VARCHAR(12)','','ATTR','PRODUCTION, PRODUCT, SHIPMENT'),('child_lot_id','VARCHAR(25)','','NK','Child LOT'),
+   ('child_lot_type','VARCHAR(12)','','ATTR','PRODUCTION, PRODUCT, SHIPMENT'),('quantity_kg','DECIMAL(12,3)','kg','MEASURE','Weight passed from parent to child'),
+   ('link_event_ref','VARCHAR(30)','','FK','Processing run, shipment or transfer that created the link'),('link_ts','TIMESTAMP','','ATTR','Time of the link')]),
+ ('SUP-002','Audit_Log','One change to one field',[
+   ('audit_id','BIGINT','','PK','Audit identifier'),('table_name','VARCHAR(40)','','ATTR','Table changed'),('record_key','BIGINT','','ATTR','Row changed'),
+   ('field_name','VARCHAR(40)','','ATTR','Field changed'),('old_value','VARCHAR(400)','','ATTR','Value before'),('new_value','VARCHAR(400)','','ATTR','Value after'),
+   ('changed_by','VARCHAR(12)','','ATTR','Pseudonymised user or system'),('changed_ts','TIMESTAMP','','ATTR','Time of change'),('reason','VARCHAR(200)','','ATTR','Reason')]),
+ ('SUP-003','Data_Quality_Flag','One quality flag code',[
+   ('dq_flag_code','VARCHAR(10)','','NK','OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED, LATE'),('description','VARCHAR(200)','','ATTR','Meaning'),
+   ('exclude_from_training','BOOLEAN','','ATTR','Rows with this flag are left out of training sets')]),
+ ('SUP-004','Event_Log','One operational event of any kind',[
+   ('event_log_id','BIGINT','','PK','Event identifier'),('entity_type','VARCHAR(20)','','ATTR','LOT, module, equipment, order, transfer'),
+   ('entity_id','VARCHAR(30)','','ATTR','ID of the object'),('event_name','VARCHAR(40)','','ATTR','State change or action'),
+   ('event_ts','TIMESTAMP','','ATTR','Time'),('actor','VARCHAR(20)','','ATTR','Person, system or AI model'),('payload','JSON','','ATTR','Detail')]),
+ ('SUP-005','Scenario','One simulation scenario definition',[
+   ('scenario_id','VARCHAR(12)','','NK','Scenario identifier (see Scenarios sheet)'),('scenario_name','VARCHAR(60)','','ATTR','Name'),
+   ('scenario_type','VARCHAR(12)','','ATTR','BASELINE, RECIPE, NETWORK, SHOCK'),('affected_hubs','VARCHAR(80)','','ATTR','Hubs affected'),
+   ('start_offset_days','INTEGER','day','ATTR','Start day within the simulation'),('duration_days','INTEGER','day','ATTR','Length'),
+   ('parameters','JSON','','ATTR','Shock size and shape (to be set per run)')]),
+ ('SUP-006','Simulation_Run','One synthetic data generation run',[
+   ('simulation_run_id','VARCHAR(30)','','NK','Run identifier written on every synthetic row'),('scenario_id','VARCHAR(12)','','FK','Scenario applied'),
+   ('random_seed','BIGINT','','ATTR','Seed, so the run can be repeated exactly'),('sim_start_date','DATE','','ATTR','First simulated day'),
+   ('sim_end_date','DATE','','ATTR','Last simulated day'),('generator_version','VARCHAR(20)','','ATTR','Generator code version'),
+   ('calibration_set','VARCHAR(30)','','ATTR','Coefficient set used (placeholder until pilot data exists)'),('created_ts','TIMESTAMP','','ATTR','Run time')]),
+]
+srows = []
+for sid, name, grain, fields in SUP:
+    for i,(n,t,u,role,desc) in enumerate(fields,1):
+        srows.append([sid,name,f"{sid}-F{i:02d}",n,t,u,role,grain,desc])
+sheet('Support Structures', ['Table ID','Table Name','Field ID','Field Name','Data Type','Unit','Key Role','Grain','Description'], srows, [10,20,14,24,14,8,9,36,60], band_col=0)
+
+CAUS = [
+ ('C-01','Recipe and setpoints','DIM-102, DIM-202','RULE','Each simulated LOT is assigned a recipe version; setpoints by growth stage come from that version.','Simulation A varies temperature, PPFD, humidity and CO2 setpoints by stage for the same variety.'),
+ ('C-02','Environment readings','FACT-004 actual_value','PROBABILISTIC','Reading = stage setpoint + control lag + outside weather influence + equipment effect + sensor noise.','Noise size and lag per parameter: to calibrate with pilot sensors.'),
+ ('C-03','Germination','FACT-003 germination_rate_pct','PROBABILISTIC','Starts from seed lot tested rate; reduced by dark-stage temperature or humidity outside the setpoint band.','Effect size: to calibrate.'),
+ ('C-04','Growth','FACT-003 canopy_height_mm, sample_fresh_weight_g','PROBABILISTIC','Variety growth curve over days after sowing, shifted by cumulative deviation from setpoints (degree-hours, light integral).','Curve shape per variety: to calibrate.'),
+ ('C-05','Yield','FACT-009 net_weight_kg','PROBABILISTIC','Crates x variety standard yield x germination effect x growth effect x recipe effect, plus crate-to-crate variation.','Main label for yield models.'),
+ ('C-06','Quality grade','FACT-008 grade_key, defect_rate_pct','RULE + PROBABILISTIC','Defect probability rises with humidity and temperature excursions and storage days; grade follows the standard version rules on weight, height and defects.','Links Simulation A results to marketable rate.'),
+ ('C-07','Resources','FACT-006 quantity','RULE + PROBABILISTIC','Electricity from lighting hours and HVAC load (outside temperature); water from irrigation pattern; seed from seed rate x crates.','Feeds cost per kg by hub.'),
+ ('C-08','Equipment','FACT-007','PROBABILISTIC','Failure chance per day rising with time since maintenance; failures cut control results and shift environment readings.','Used by the production disruption scenario.'),
+ ('C-09','Demand','FACT-016, FACT-013','PROBABILISTIC','Market population x consumption rate x weekday and season pattern, plus noise; customers draw orders from market demand.','Consumption rate: from sales plan assumptions until real sales exist.'),
+ ('C-10','Sales','FACT-014 quantity','RULE','Sold = minimum of demand and available stock at the store or customer; unmet demand becomes lost sales.','Creates the production and sales link (Simulation C).'),
+ ('C-11','Inter-hub transfer','FACT-019','RULE / AI OUTPUT','When projected stock at a hub falls below demand cover, the complement hub with surplus ships boxes; later the AI decision replaces the rule.','Simulation B: Gongju shortage, Namwon surplus.'),
+ ('C-12','Production allocation','FACT-001, FACT-018','RULE / AI OUTPUT','Planned output by variety = forecast demand + safety stock - stock; rows and shaft groups allocated in module capacity limits.','Simulation C: demand-led back-calculation.'),
+ ('C-13','Money','FACT-014, FACT-015, FACT-020','RULE','Price list x quantity; costs from resources, labour and logistics; intercompany prices from DIM-409; all converted to USD.','Hub and entity profitability.'),
+]
+sheet('Causal Model', ['Rule ID','Topic','Fields generated','Data type of generation','Rule (cause to effect)','Notes'], [list(r) for r in CAUS], [8,22,34,20,70,44])
+
+SCN = [
+ ('SCN-000','Baseline','BASELINE','All 9 hubs','Normal operation with random variation only','All PROBABILISTIC fields at baseline settings'),
+ ('SCN-A1','Recipe comparison','RECIPE','Selected modules','Same variety, different setpoints by stage (temperature, PPFD, humidity, CO2)','DIM-202 target values; FACT-004, FACT-003, FACT-009, FACT-008'),
+ ('SCN-B1','Gongju shortage','NETWORK','GJ-01, NW-01','Gongju output below demand; Namwon in surplus','FACT-009 at GJ-01, FACT-019 transfers, FACT-016 lost sales'),
+ ('SCN-B2','Regional demand shift','NETWORK','Any service area','Demand rises in one area and falls in another','FACT-016, FACT-013, FACT-019'),
+ ('SCN-S1','Heatwave','SHOCK','Chosen hubs','High outside temperature for several days','FACT-004 temperature, FACT-006 HVAC energy, FACT-008 defects, FACT-012 cargo temperature'),
+ ('SCN-S2','Production disruption','SHOCK','One module','Equipment failure (HVAC or lift) stops part of a module','FACT-007, FACT-005 failed commands, FACT-002 delays, FACT-022 active rows'),
+ ('SCN-S3','Quality drop','SHOCK','One hub','Seed lot or disease problem lowers germination and grade','DIM-103 tested rate, FACT-003, FACT-008'),
+ ('SCN-S4','Sales surge','SHOCK','One market','Sudden demand increase (event or season)','FACT-016, FACT-013, FACT-014, FACT-019'),
+]
+sheet('Scenarios', ['Scenario ID','Name','Type','Hubs','What happens','Fields changed'], [list(r) for r in SCN], [11,22,11,18,50,62])
+
+AIV = [
+ ('AI-01','LOT yield prediction','One row per LOT','DIM-008 recipe, seed lot; DIM-007 variety; FACT-004 aggregated by growth stage; FACT-003 early observations; FACT-002 seed input','FACT-009 net_weight_kg, yield_per_crate_kg','Only data with time before the prediction cut-off (DIM-506 input_cutoff_ts)'),
+ ('AI-02','Quality grade prediction','One row per LOT','Same as AI-01 plus storage days','FACT-008 grade_key, defect_rate_pct, is_marketable','Recipe comparison (Simulation A)'),
+ ('AI-06','Operating profile and shaft set-up','One row per variety, profile and shaft set-up','DIM-110 profile, DIM-111 harvest configuration, DIM-112 size class, DIM-113 shaft set-up, DIM-114 cycle, FACT-009 yields, FACT-022 capacity','Output per shaft-day and revenue per shaft-day (FACT-009, FACT-014)','Reuses shaft rules when a new crop is introduced'),
+ ('AI-03','Demand forecast','One row per market, product and week','FACT-016 history, DIM-001 calendar, DIM-408 population, FACT-014 prices','FACT-016 actual_demand_qty','Feeds production allocation'),
+ ('AI-04','Production allocation','One row per hub, variety and day','AI-03 forecast (FACT-017), FACT-011 stock, FACT-022 capacity, FACT-009 yields','Optimized output: FACT-018 decision_value; judged by FACT-016 lost_sales_qty and waste','Simulation C'),
+ ('AI-05','Inter-hub transfer decision','One row per complement pair and day','FACT-017 forecasts, FACT-011 stock by hub, FACT-022 capacity, FACT-012 transit time','FACT-018 decision; judged by lost sales and FACT-019 transfer cost','Simulation B'),
+]
+sheet('AI Training Views', ['View ID','Model','Row grain','Features (inputs)','Label or outcome','Notes'], [list(r) for r in AIV], [8,26,30,70,48,40])
+
+REF = [
+ ('DIM-111','harvest_configuration_code','8','Microgreens / SS: small crops, high-density harvest, 8 tiers per harvest'),
+ ('DIM-111','harvest_configuration_code','3','Small Salad: small salad greens, 3 tiers per harvest'),
+ ('DIM-111','harvest_configuration_code','2','Leafy Greens / CS: standard salad leafy greens, 2 tiers per harvest'),
+ ('DIM-111','harvest_configuration_code','1','Large Crop: very large plants, space per plant, 1 tier per harvest'),
+ ('DIM-112','size_class_code','MICRO','Micro'),('DIM-112','size_class_code','SMALL','Small'),
+ ('DIM-112','size_class_code','STANDARD','Standard'),('DIM-112','size_class_code','LARGE','Large'),
+ ('DIM-110','operating_profile_code','MICRO','Microgreens profile: harvest configuration 8, size class Micro'),
+ ('DIM-110','operating_profile_code','SMALL_SALAD','Small salad profile: harvest configuration 3, size class Small'),
+ ('DIM-110','operating_profile_code','LEAFY','Leafy greens profile: harvest configuration 2, size class Standard'),
+ ('DIM-110','operating_profile_code','LARGE','Large crop profile: harvest configuration 1, size class Large'),
+ ('DIM-004','module_type','SS','Microgreens module (module type; not the same thing as harvest configuration)'),
+ ('DIM-004','module_type','CS','Leafy greens module'),
+ ('DIM-601','axis_id','AX-W','West axis: Paju, Hwaseong, Gongju, Namwon'),
+ ('DIM-601','axis_id','AX-E','East axis: Pocheon, North Yeoju, Sangju, Gyeongju, Miryang'),
+ ('DIM-604','hub_grade_code','A','Service area about 2 million people, 1 module set'),
+ ('DIM-604','hub_grade_code','B','About 4 million, 2 module sets'),
+ ('DIM-604','hub_grade_code','C','About 6 million, 3 module sets'),
+ ('DIM-604','hub_grade_code','D','About 8 million, 4 module sets'),
+]
+sheet('Reference Values', ['Table ID','Field Name','Value','Meaning'], [list(r) for r in REF], [10,28,14,90])
+
+out = '/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx'
+wb.save(out); print(out, len(drows), len(frows))
