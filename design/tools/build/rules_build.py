@@ -33,7 +33,7 @@ for t,b in [('Saessak Synthetic Data Generation Rules v0.1 (2026-12-20, updated 
 rd.column_dimensions['A'].width=140
 
 sheet('Pipeline',['Step','What is generated','Tables','Depends on','Method','Rule summary','Status'],[
- (1,'9 hubs on 2 axes, service areas, delivery lines, markets','DIM-002, DIM-601 to DIM-605, DIM-408','-','MASTER','From project hub network; Gyeonggi and Gangwon hubs as placeholders','Done (MD-SYN-20261220-01)'),
+ (1,'9 hubs on 2 axes, service areas, delivery lines, markets','DIM-002, DIM-601 to DIM-605, DIM-408','-','MASTER','From project hub network; grades and service areas from the Integrated Operating Plan (2026-11-17)','Done (MD-SYN-20261220-01)'),
  (2,'Facilities per hub','DIM-003','Step 1','MASTER','One production facility per hub','Done'),
  (3,'SS and CS modules per facility','DIM-004','Step 2, hub grade','MASTER','Module sets = hub grade units (A 1, B 2, C 3, D 4); each set = one SS 20 x 20 and one CS 16 x 10 of class CS-03, CS-02 or CS-01','Done'),
  (4,'Shafts (positions) per module','DIM-005','Step 3','MASTER','Column x row grid; shaft group = 2 rows','Done (7,840)'),

@@ -115,16 +115,16 @@ The data model covers all of Korea from the start. Above the hub, two more level
 ```mermaid
 flowchart TB
   subgraph W["West axis (AX-W)"]
-    PJ["Paju PJ-01 (tbd)<br/>north-west Gyeonggi"] --- HS["Hwaseong HS-01 (tbd)<br/>south-west Gyeonggi, Incheon"] --- GJ["Gongju GJ-01, grade A<br/>Gongju, Sejong, Daejeon, Nonsan"] === NW["Namwon NW-01, grade C<br/>Honam, west Gyeongnam"]
+    PJ["Paju PJ-01, grade C<br/>north-west Gyeonggi, Incheon west"] --- HS["Hwaseong HS-01, grade C<br/>south-west Gyeonggi, Incheon"] --- GJ["Gongju GJ-01, grade A<br/>Gongju, Sejong, Daejeon, Nonsan"] === NW["Namwon NW-01, grade C<br/>Honam, west Gyeongnam"]
   end
   subgraph E["East axis (AX-E)"]
-    PC["Pocheon PC-01 (tbd)<br/>north Gyeonggi"] --- YJ["North Yeoju YJ-01 (tbd)<br/>south-east Gyeonggi, Gangwon"] === SJ["Sangju SJ-01, grade A<br/>Gumi, Andong, Cheongju, Chungju"] --- GY["Gyeongju GY-01, grade A<br/>Ulsan, Pohang, Yeongcheon"] === MY["Miryang MY-01, grade D<br/>Busan, Daegu, Changwon line"]
+    PC["Pocheon PC-01, grade A<br/>north Gyeonggi"] --- YJ["North Yeoju YJ-01, grade B<br/>south-east Gyeonggi, Gangwon"] === SJ["Sangju SJ-01, grade A<br/>Gumi, Andong, Cheongju, Chungju"] --- GY["Gyeongju GY-01, grade A<br/>Ulsan, Pohang, Yeongcheon"] === MY["Miryang MY-01, grade D<br/>Busan, Daegu, Changwon line"]
   end
   YJ -- Hanwoo beef --> HS
   SJ -- chili powder --> GJ
   NW -- kimchi --> GY
 ```
-_Thick links are volume complement pairs (hubs cover each other when short or in surplus). Arrows are regional raw materials moving in bulk to the other axis. Seoul has no service area and no stores; it receives deliveries only. Gyeonggi and Gangwon hubs are not yet fixed._
+_Thick links are volume complement pairs (hubs cover each other when short or in surplus). Arrows are regional raw materials moving in bulk to the other axis. Seoul has no service area and no stores; it receives deliveries only._
 
 | Level | Proposed ID | Example | Meaning |
 |---|---|---|---|
@@ -137,17 +137,17 @@ _Thick links are volume complement pairs (hubs cover each other when short or in
 
 | Hub ID | Hub | Axis | Grade | Service area (summary) | Complement hub | Status |
 |---|---|---|---|---|---|---|
-| PJ-01 | Paju | West | tbd | North-west Gyeonggi | tbd | Location under review |
-| HS-01 | Hwaseong | West | tbd | South-west and west Gyeonggi, Incheon (incl. airport) | tbd | Planned |
+| PJ-01 | Paju | West | C | North-west Gyeonggi, Incheon west | None set | Planned |
+| HS-01 | Hwaseong | West | C | South-west and west Gyeonggi, Incheon (incl. airport) | None set | Planned |
 | GJ-01 | Gongju | West | A | Gongju, Sejong, Daejeon, Nonsan | Namwon | First hub |
 | NW-01 | Namwon | West | C | Gwangju, Jeonnam, Jeonju area, Gunsan, south Jeonbuk, west Gyeongnam | Gongju | Planned |
-| PC-01 | Pocheon | East | tbd | North Gyeonggi | tbd | Planned |
-| YJ-01 | North Yeoju | East | tbd | South-east Gyeonggi, Wonju, Chuncheon | Sangju | Planned |
+| PC-01 | Pocheon | East | A | North Gyeonggi | None set | Planned |
+| YJ-01 | North Yeoju | East | B | South-east Gyeonggi, Wonju, Chuncheon | Sangju | Planned |
 | SJ-01 | Sangju | East | A | Sangju area, Cheongju, Chungju, Jecheon | North Yeoju (Gangwon side) | Planned |
 | GY-01 | Gyeongju | East | A | Gyeongju, Ulsan, Pohang, Yeongcheon | Miryang | Planned |
 | MY-01 | Miryang | East | D | Busan, Daegu, Changwon, Gimhae, Yangsan, Haman | Gyeongju | Planned |
 
-Hub grade follows service-area population (plus or minus 15%): A about 2 million, B about 4 million, C about 6 million, D about 8 million. Each grade step adds one set of SS and CS modules. Hub codes are proposals; Gyeonggi and Gangwon hubs and their areas stay open until set by population. Seoul is not a service area and has no stores; it is recorded as a delivery-only market.
+Hub grade follows service-area population (plus or minus 15%): A about 2 million, B about 4 million, C about 6 million, D about 8 million. Each grade step adds one set of SS and CS modules. Grades and service-area populations follow the Integrated Operating Plan (2026-11-17, population as of 2026-10): Paju C 5.12 million, Hwaseong C 6.54 million, Gongju A 2.04 million, Namwon C 5.60 million, Pocheon A 2.01 million, North Yeoju B 3.84 million, Sangju A 2.23 million, Gyeongju A 1.91 million, Miryang D 7.60 million, 19 module units in all. Hub codes are proposals. Seoul is not a service area and has no stores; it is recorded as a delivery-only market.
 
 ## 4. Dimension catalog
 

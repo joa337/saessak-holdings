@@ -2,7 +2,7 @@
 
 Architecture of the data platform that links production to sales across every Saessak hub, first in Korea and then in other countries, with the data owned by Saessak Holdings Ltd (UK).
 
-**Status:** draft for review, version 0.1 (2026-12-20). Hub codes, service areas and names marked as proposals in the data model are not final.
+**Status:** draft for review, version 0.1 (2026-12-20). Hub codes and names marked as proposals in the data model are not final; hub grades and service areas follow the Integrated Operating Plan (2026-11-17).
 
 ## In one page
 

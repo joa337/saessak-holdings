@@ -48,7 +48,7 @@ add('DIM-408','MKT-SEOUL',service_area_key=None,market_type='Delivery-only marke
 A('DIM-603','route_km','Left empty','Set in step 3 from road distances')
 for a,b in [('GJ-01','NW-01'),('GY-01','MY-01'),('SJ-01','YJ-01')]:
     add('DIM-605',f'REL-{a[:2]}{a[3:]}-{b[:2]}{b[3:]}',hub_a_key=k('DIM-002',a),hub_b_key=k('DIM-002',b),relationship_type='Volume complement')
-A('DIM-605','SJ-01 to YJ-01','Sangju complement = North Yeoju (Gangwon side)','Project notes: Sangju linked to the Gangwon hub; exact hub not fixed')
+A('DIM-605','SJ-01 to YJ-01','Sangju complement = North Yeoju (Gangwon side)','Project notes: Sangju linked to the Gangwon-side hub, North Yeoju')
 
 # ---------- entities, sites ----------
 add('DIM-606','ENT-UK-HOLD',entity_name='Saessak Holdings',entity_type='Holding company',country_code='GBR',parent_entity_id=None,parent_ownership_pct=None,functional_currency='GBP')
