@@ -57,7 +57,7 @@ def read_run(path):
     if 'Scenario Hubs Daily' in x.sheet_names:
         run['hub_daily'] = _cols(pd.read_excel(x, 'Scenario Hubs Daily'))
     for sheet, key in (('Entity P&L', 'entity_pnl'), ('P&L Lines', 'pnl_lines'), ('Staged Opening', 'staged'), ('P&L Basis', 'pnl_basis'),
-                       ('AI Accuracy', 'ai_accuracy'), ('Events', 'events')):
+                       ('AI Accuracy', 'ai_accuracy'), ('Events', 'events'), ('Floor-5 Input', 'floor5')):
         if sheet in x.sheet_names:
             run[key] = _records(pd.read_excel(x, sheet))
     return run

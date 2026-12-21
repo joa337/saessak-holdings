@@ -89,6 +89,7 @@ class Sim:
         self.seed = seed
         self.rng = np.random.default_rng(seed)
         self.rng_dem = np.random.default_rng(seed + 7919)   # demand has its own stream so rules and AI runs face the same orders
+        self.rng_f5 = np.random.default_rng(seed + 31337)   # floor-5 input timing has its own stream so it does not shift other results
         self.ai = ai
         self.random_events = events
         self.staged = staged
@@ -484,7 +485,7 @@ class Sim:
         sown = {}                      # (module idx, s) -> list of lot dicts
         exp_harvest = defaultdict(float)   # (hub, var, t) -> expected kg
         stock = defaultdict(deque)     # (hub, var) -> deque of [harvest t, boxes, product lot id]
-        lot_seq = defaultdict(int)
+        lot_seq = defaultdict(int); bt_no = defaultdict(int)
         pl_seq = defaultdict(int)
         transfers_in = defaultdict(list)    # t -> list of (hub, var, boxes, plid, harvest t)
         T = self.T
@@ -593,6 +594,31 @@ class Sim:
                                                    harvest_unit_id=[f"{m['id']}-{s_}-{self.date(to):%Y%m%d}" for s_ in m['shaft_id'][gm]],
                                                    tier_no=1, crate_count=tph, production_status_key=k['DIM-106']['RUN'])
                 sown[(mi, t)] = lots
+                # floor-5 input (FACT-023): frames go up the inter-floor lifts in column and row order, are stacked into bundles
+                # of the module's tiers per harvest, and 5 AMRs place the bundles of up to 5 rows of one column together
+                if write and lots:
+                    rate = P.FLIFT_CYCLE_SEC / P.FLIFTS_ACTIVE / 60.0       # minutes per frame for the module
+                    t0 = P.INPUT_START_HOUR * 60.0; nfr = 0; fleet = t0
+                    for lot in lots:
+                        idx = np.nonzero(lot['mask'])[0]
+                        cs_, rs_ = m['cols'][idx], m['rows'][idx]
+                        for col in np.unique(cs_):
+                            rr = np.sort(rs_[cs_ == col])
+                            for gi in np.unique((rr - 1) // P.AMR_FLEET):
+                                grp = rr[(rr - 1) // P.AMR_FLEET == gi]
+                                nb = len(grp); start = t0 + nfr * rate; nfr += nb * tph
+                                ready = t0 + nfr * rate
+                                cyc = P.AMR_CYCLE_MIN * (1 + self.rng_f5.normal(0, 0.05))
+                                disp = max(ready, fleet); placed = disp + cyc; fleet = placed
+                                tsm = lambda mins: (dt.datetime.combine(self.date(to), dt.time()) + dt.timedelta(minutes=float(mins))).strftime('%Y-%m-%dT%H:%M:%SZ')
+                                bt_no[to] += 1
+                                T['FACT-023'].add(date_key=dk, transfer_id=f"BTR-{dk}-{h[:2]}-{bt_no[to]:05d}", location_key=k['DIM-002'][h],
+                                                  facility_key=m['fac'], module_key=m['key'], lot_key=lot['key'], variety_key=self.var[lot['var']]['key'],
+                                                  lift_equipment_key=k['DIM-015'][f"EQ-{m['id']}-FLIFT-{(nfr - 1) % P.FLIFTS_ACTIVE + 1}"],
+                                                  column_no=int(col), row_from=int(grp[0]), row_to=int(grp[-1]), bundle_count=nb, tiers_per_bundle=tph,
+                                                  frame_count=nb * tph, lift_start_ts=tsm(start), group_ready_ts=tsm(ready), placed_ts=tsm(placed),
+                                                  wait_min=round(disp - ready, 2), amr_cycle_min=round(cyc, 2),
+                                                  result_code='OK' if placed <= t0 + P.INPUT_WINDOW_H * 60 else 'LATE')
                 # FACT-006 resources and FACT-022 capacity for the day
                 if write:
                     act = int(sum(l['mask'].sum() for l in lots))

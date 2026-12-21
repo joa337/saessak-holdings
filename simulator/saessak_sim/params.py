@@ -91,3 +91,12 @@ AI_SURPLUS_WEIGHT = 0.5        # share of the projected surplus netted off the s
 OPENING_YEAR = {'GJ-01': 2028, 'NW-01': 2029, 'MY-01': 2029, 'SJ-01': 2030, 'GY-01': 2030, 'YJ-01': 2030,
                 'PJ-01': 2031, 'HS-01': 2031, 'PC-01': 2031}
 RAMP_UP = [0.50, 0.75, 0.90, 1.00]   # PLACEHOLDER: demand as a share of steady state in calendar years 1, 2, 3, 4+ after opening
+
+# ---- floor-5 input: inter-floor lift, bundle stacking, AMR placement (FACT-023) ----
+INPUT_START_HOUR = 6           # frames start going up after sowing (PLACEHOLDER)
+INPUT_WINDOW_H = 8.0           # project note 2026-11-16: what is harvested must go up within 8 hours
+FLIFTS_ACTIVE = 2              # project note 2026-11-16: 3 inter-floor lifts per module including one spare
+FLIFT_CYCLE_SEC = 20.0         # PLACEHOLDER: seconds per frame per lift (continuous, one frame at a time)
+AMR_FLEET = 5                  # project note 2026-11-06: 5 AMRs place rows 1-5 (6-10, ...) of one column together
+AMR_CYCLE_MIN = 8.0            # PLACEHOLDER: travel, placement and return per group
+
