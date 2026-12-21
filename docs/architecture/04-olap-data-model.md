@@ -4,6 +4,8 @@
 
 ## 1. Purpose and building blocks
 
+**Definition.** Saessak Holdings builds an AI control architecture centred on the gravity-driven production system. It brings the whole production facility into one intelligent operating system: seed receiving and treatment, cultivation, environmental control, internal logistics by AMR (autonomous mobile robots), and harvest, processing and shipping. At its centre is the Integrated Control Motherboard. This is an architecture concept, not a device and not a supplier: it does not replace individual equipment, it connects every piece of equipment and every operating system and manages the state of the whole facility. The data model in this document is the data foundation of that control architecture.
+
 Saessak Holdings needs one multidimensional data model that covers production, operations, logistics and sales, so that AI (Artificial Intelligence) can predict, optimise and decide across the whole chain. The scope is all of Korea: every hub, service area, legal entity and store reports into the same model. The model is built on OLAP (Online Analytical Processing): data is stored as measurable facts and analysed by shared dimensions.
 
 The model separates three building blocks.
@@ -20,22 +22,67 @@ Abbreviations used throughout: SS = microgreens production module, CS = leafy gr
 
 ## 2. Overall data architecture
 
-Six operating domains (A to F) feed one multidimensional OLAP warehouse, and the AI domain (G) reads from it to predict, optimise and decide, then sends decisions back to physical operations.
+Six operating domains (A to F) feed the Integrated Control Motherboard. It joins four parts: the OLAP warehouse (analysis and AI training), events and real-time state, LOT lineage, and the operating rules and recipes. The AI layer (G) reads from it to predict, optimise, allocate tasks and decide. Its commands pass a safety boundary of PLCs (programmable logic controllers) and dedicated controllers before they reach the physical systems, and every result flows back to the core.
 
 ```mermaid
 flowchart LR
-  A["A. Master and Reference Data<br/>IDs, organization, hubs, facilities,<br/>crops, varieties, growth recipes"] --> W
-  B["B. Production Data<br/>plan, sowing, germination, growing, harvest"] --> W
-  C["C. Environment and Control<br/>readings, commands, equipment, sensors"] --> W
-  D["D. Quality and Resource<br/>quality, resources, energy, cost"] --> W
-  E["E. Processing and Logistics<br/>processing, inventory, transport, delivery"] --> W
-  F["F. Market and Business Data<br/>market, demand, orders, sales, customers, finance"] --> W
-  W[("Multidimensional OLAP<br/>analytical data warehouse<br/>conformed dimensions + 28 fact tables")] --> G["G. AI and Intelligence<br/>prediction, optimisation,<br/>anomaly detection, operating decisions"]
-  G --> X["Physical Execution<br/>production allocation, environment control,<br/>resource allocation, sales response"]
+  A["A. Master and Reference Data<br/>IDs, organization, hubs, facilities,<br/>crops, varieties, growth recipes"] --> M
+  B["B. Production Data<br/>plan, sowing, germination, growing, harvest"] --> M
+  C["C. Environment and Control<br/>readings, commands, equipment, sensors"] --> M
+  D["D. Quality and Resource<br/>quality, resources, energy, cost,<br/>seed, substrate, hygiene"] --> M
+  E["E. Processing and Logistics<br/>processing, inventory, transport,<br/>delivery, AMR input"] --> M
+  F["F. Market and Business Data<br/>market, demand, orders, sales, customers, finance"] --> M
+  subgraph M["Integrated Control Motherboard (a concept, not a device)"]
+    W[("OLAP warehouse<br/>74 dimensions, 28 facts")]
+    S["Events and state<br/>FACT-002, 005, 007, 023"]
+    L["LOT lineage<br/>seed lot to sale"]
+    R["Rules and recipes<br/>DIM-102, DIM-116"]
+  end
+  M --> G["G. AI and Intelligence<br/>prediction, optimisation, task allocation,<br/>anomaly detection, operating decisions"]
+  G --> P["Safety boundary<br/>PLCs and controllers: real-time control,<br/>interlocks, emergency stop;<br/>out-of-range commands rejected (FACT-005)"]
+  P --> X["Physical Execution<br/>gravity-driven cultivation, environment and HVAC,<br/>AMR and internal logistics, seed and substrate treatment,<br/>receiving and stock, harvest to shipping"]
+  X -- results --> M
 ```
-_Every domain feeds one analytical warehouse that drives AI decisions. Time-series, operational and warehouse stores can be physically separate._
+_One integrated control core links every domain, AI and production. Logically one control core; time-series, operational and warehouse stores can be physically separate._
 
-This is a logical architecture. Physically, real-time sensor data can sit in a time-series database, transactions in an operational database, and analysis in the data warehouse.
+This is a logical architecture: logically one motherboard, physically separate stores. Real-time sensor data can sit in a time-series database, transactions and live state in an operational database, and analysis in the data warehouse. The events and live state come from FACT-002 (production events, including placement and movement), FACT-005 (control commands and their results), FACT-007 (equipment status) and FACT-023 (AMR bundle transfers); FACT-026 to FACT-028 add sanitation, hygiene tests and zone movements.
+
+### 2.1 Integrated management scope
+
+The motherboard manages eight areas. Each one is already carried by the dimensions and facts of this model.
+
+| Area | What AI and the core manage | Dimensions | Facts |
+|---|---|---|---|
+| Gravity-driven cultivation | Growing state per shaft, stacking frame movement, descent and harvest schedule | DIM-004 Module, DIM-005 Physical Position, DIM-016 Control Segment, DIM-113 Shaft Configuration, DIM-114 Growth Cycle | FACT-002 Production Event (placement, movement), FACT-003 Growth Observation, FACT-009 Harvest |
+| Environmental control | Temperature, humidity, CO2, lighting, HVAC (heating, ventilation and air conditioning), optimisation by floor and shaft group | DIM-201 Environmental Parameter, DIM-202 Environmental Setpoint, DIM-203 Control Mode, DIM-204 Sensor, DIM-205 Control Device | FACT-004 Environment, FACT-005 Control Event |
+| Internal logistics | Frame movement, lift and AMR dispatch, route and work order | DIM-015 Equipment (lifts, AMR), DIM-016 Control Segment, DIM-101 Production Process | FACT-023 Bundle Transfer, FACT-002 Production Event |
+| Receiving | Seed, substrate and material receipt, inspection, lot tracing | DIM-103 Seed Lot, DIM-104 Substrate, DIM-012 Supplier, DIM-305 Material | FACT-024 Material Receipt, FACT-025 Material Stock |
+| Seed and substrate treatment | Disinfection, soaking, substrate sterilization and their history | DIM-117 Sanitation Method, DIM-118 Treatment Batch, DIM-119 Substrate Mix, DIM-121 Hygiene Zone | FACT-026 Sanitation Event, FACT-027 Hygiene Test, FACT-028 Zone Movement |
+| AMR management | Position of the 5 AMRs per module, task assignment, transport, shaft input, result | DIM-015 Equipment, DIM-016 Control Segment | FACT-023 Bundle Transfer, FACT-007 Equipment Status |
+| Shipping | Harvest, quality inspection, processing, packaging, stock, dispatch | DIM-301 to DIM-303 quality, DIM-401 to DIM-409 processing, logistics and sales | FACT-008 Quality Inspection, FACT-009 Harvest, FACT-010 Processing, FACT-011 Inventory, FACT-012 Logistics, FACT-014 Sales |
+| Integrated operations | Production plan, resource allocation, cost, prediction and decisions, the national network | DIM-501 to DIM-506 AI, DIM-307 Cost Category, DIM-601 to DIM-610 national network | FACT-001 Production Plan, FACT-006 Resource Consumption, FACT-015 Cost, FACT-016 Market Demand, FACT-017 AI Prediction, FACT-018 AI Decision, FACT-019 to FACT-022 network |
+
+### 2.2 Cross-domain cascade
+
+The main technical difference is that the core can work out how one operating change spreads through the whole chain. Example: the schedule of a seed disinfection batch changes.
+
+1. Sanitation event moves (FACT-026), and with it the treatment batch and seed lot status (DIM-118, DIM-103).
+1. Sowing of the production LOTs that use that batch is recalculated (DIM-008 sowing_date, planned_harvest_date).
+1. AMR dispatch to floor 5 is re-planned (FACT-023).
+1. Shaft input moves (FACT-002 placement, DIM-016 control segment).
+1. Environmental setpoints by floor and stage follow the new timing (DIM-202, FACT-005).
+1. Planned harvest dates move (FACT-009).
+1. Orders, logistics and sales plans are recalculated (FACT-013, FACT-012, FACT-014).
+
+The change spreads by rule, through the operating rules (DIM-116) and production recipes (DIM-102), not by hand. The field dictionary records this chain as causal rule C-14.
+
+### 2.3 Safety boundary
+
+AI adjusts setpoints, work order and resource allocation. Real-time control of each device, safety interlocks, emergency stop, overload and collision protection stay with PLCs and dedicated controllers, independent of AI.
+
+* AI control (DIM-203) acts only inside the allowed range.
+* The allowed range is the lower and upper limit of each setpoint (DIM-202 lower_limit, upper_limit).
+* A command outside the range, or blocked by an interlock, is rejected by the controller. The rejection is recorded in FACT-005 (execution_status Rejected), so every AI command and its outcome can be traced.
 
 ## 3. Master ID hierarchy
 
@@ -143,8 +190,8 @@ Sixteen conformed dimensions (DIM-001 to DIM-016) are shared by every domain; DI
 | Dimension ID | Dimension | Main attributes |
 |---|---|---|
 | DIM-201 | Environmental Parameter | Temperature, humidity, CO2, PPFD |
-| DIM-202 | Environmental Setpoint | Target value, tolerance range |
-| DIM-203 | Control Mode | Automatic, manual, AI control |
+| DIM-202 | Environmental Setpoint | Target value, lower and upper limit (the range AI may adjust within) |
+| DIM-203 | Control Mode | Automatic, manual, AI control (AI control only inside the allowed range) |
 | DIM-204 | Sensor | Sensor type, position, calibration status |
 | DIM-205 | Control Device | HVAC (Heating, Ventilation and Air Conditioning), lighting, irrigation |
 | DIM-206 | Alarm | Alarm type, severity |
@@ -276,7 +323,7 @@ Eighteen fact tables hold what actually happened; each has a fixed grain, so tha
 | FACT-002 | Fact_Production_Event | Seed input, sowing, germination, placement, movement, harvest events | One event on one LOT |
 | FACT-003 | Fact_Growth_Observation | Growth status, size, weight, growth rate | One observation of one LOT at one time |
 | FACT-004 | Fact_Environment | Temperature, humidity, CO2, light, moisture | One sensor reading of one parameter |
-| FACT-005 | Fact_Control_Event | Setpoint, control command, actual execution result | One control command and its result |
+| FACT-005 | Fact_Control_Event | Setpoint, control command, actual execution result (executed, rejected by interlock or limit, failed, timed out) | One control command and its result |
 | FACT-006 | Fact_Resource_Consumption | Seed, water, substrate, electricity, energy consumed | One resource use per LOT or module per period |
 | FACT-007 | Fact_Equipment_Status | Run time, failures, maintenance, equipment state | One status change or maintenance record |
 | FACT-008 | Fact_Quality_Inspection | Inspection, grade, defects, marketability | One inspection of one LOT |
@@ -340,7 +387,7 @@ Six more facts bring the total to 28. Use of seed and substrate per crate is not
 | FACT-027 | Hygiene Test | One sample tested for one hazard | sample type, BEFORE / AFTER / ROUTINE stage, linked sanitation job, result, limit exceeded, log reduction |
 | FACT-028 | Zone Movement | One move of one person between hygiene zones | from and to zone, hand wash, gowning, allowed route |
 
-FACT-004 (environment) and FACT-005 (control) also carry the control segment key.
+FACT-004 (environment) and FACT-005 (control) also carry the control segment key. FACT-023 and FACT-026 to FACT-028, with FACT-002, FACT-005 and FACT-007, are the sources of the real-time state layer of the Integrated Control Motherboard (section 2).
 
 ## 6. Fact and dimension links
 
@@ -521,3 +568,15 @@ The model is judged by the questions it can answer. If a Gongju variety misses i
 **Field level:** the Dimension and Fact Dictionaries now define every field (ID, name, data type, unit, dimension, grain, collection frequency, AI role and generation rule).
 
 The field dictionary (version 0.3, 2026-12-21) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 74 dimension tables (including DIM-116 operating rules, DIM-016 control segments and DIM-117 to DIM-121 for seed, substrate and hygiene), 28 facts and 6 support structures, 1,667 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
+
+## 12. Glossary
+
+| Term | Meaning |
+|---|---|
+| Gravity-driven cultivation | Saessak production method: crates stacked in a vertical shaft descend tier by tier under gravity, with mechanical load transfer and controlled step-by-step lowering; input at the top, harvest at the bottom, empty crates returned |
+| Integrated Control Motherboard | Architecture concept at the centre of the control system: it connects equipment and operating systems and manages the state of the whole facility. It joins the OLAP warehouse, events and real-time state, LOT lineage, and operating rules and recipes. It is not a device and does not replace individual equipment |
+| AMR | Autonomous mobile robot; on floor 5 five AMRs place stacked bundles into five rows of one column at the same time |
+| PLC | Programmable logic controller: the dedicated controller that runs real-time device control |
+| Safety interlock | Controller logic, independent of AI, that blocks an unsafe action (emergency stop, overload, collision) and rejects commands outside the allowed range |
+| Control segment | One floor x shaft group in a module (DIM-016), the unit environmental control and readings are recorded by |
+| Cross-domain cascade | The chain by which one operating change spreads through linked dimensions and facts by rule (section 2.2) |

@@ -2,6 +2,8 @@
 
 ## What the platform is for
 
+**Definition.** Saessak Holdings builds an AI control architecture centred on the gravity-driven production system. It brings the whole production facility into one intelligent operating system: seed receiving and treatment, cultivation, environmental control, internal logistics by AMR (autonomous mobile robots), and harvest, processing and shipping. At its centre is the Integrated Control Motherboard, an architecture concept, not a device and not a supplier: it does not replace individual equipment, it connects every piece of equipment and operating system and manages the state of the whole facility. Safety interlocks, emergency stop and real-time device control stay with PLCs (programmable logic controllers) and dedicated controllers; AI adjusts commands only inside the allowed range. See [04 OLAP data model, section 2](04-olap-data-model.md#2-overall-data-architecture).
+
 The gravity-descent vertical farm system produces at each hub. Production and quality at each hub are the responsibility of the directors. The platform described here is the layer above that: it **links production to sales** across every hub of a country, and then across every country, so that what is sown today matches what will be sold when it is harvested.
 
 | Responsibility | Owner | What the platform gives them |

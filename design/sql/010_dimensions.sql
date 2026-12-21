@@ -2009,8 +2009,8 @@ COMMENT ON COLUMN olap.dim_environmental_setpoint.recipe_key IS 'Recipe version'
 COMMENT ON COLUMN olap.dim_environmental_setpoint.growth_stage_key IS 'Growth stage';
 COMMENT ON COLUMN olap.dim_environmental_setpoint.parameter_key IS 'Parameter';
 COMMENT ON COLUMN olap.dim_environmental_setpoint.target_value IS 'Target value; value class SETPOINT [unit: by parameter]';
-COMMENT ON COLUMN olap.dim_environmental_setpoint.lower_limit IS 'Lowest allowed value; value class SETPOINT [unit: by parameter]';
-COMMENT ON COLUMN olap.dim_environmental_setpoint.upper_limit IS 'Highest allowed value; value class SETPOINT [unit: by parameter]';
+COMMENT ON COLUMN olap.dim_environmental_setpoint.lower_limit IS 'Lowest allowed value; value class SETPOINT. With upper_limit it is the range AI control may adjust within; the controller rejects commands outside it [unit: by parameter]';
+COMMENT ON COLUMN olap.dim_environmental_setpoint.upper_limit IS 'Highest allowed value; value class SETPOINT (upper end of the range AI control may adjust within) [unit: by parameter]';
 COMMENT ON COLUMN olap.dim_environmental_setpoint.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_environmental_setpoint.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_environmental_setpoint.is_current IS 'Current version flag';
@@ -2021,7 +2021,7 @@ COMMENT ON COLUMN olap.dim_environmental_setpoint.loaded_at IS 'Load time into t
 
 COMMENT ON TABLE olap.dim_control_mode IS 'DIM-203. Grain: One row per control mode version (history kept)';
 COMMENT ON COLUMN olap.dim_control_mode.control_mode_key IS 'Surrogate key used by every fact';
-COMMENT ON COLUMN olap.dim_control_mode.control_mode_code IS 'AUTO, MANUAL, AI';
+COMMENT ON COLUMN olap.dim_control_mode.control_mode_code IS 'AUTO, MANUAL, AI (AI acts only inside the setpoint limits; safety interlocks stay with PLCs and dedicated controllers)';
 COMMENT ON COLUMN olap.dim_control_mode.control_mode_name IS 'Automatic, manual, AI control';
 COMMENT ON COLUMN olap.dim_control_mode.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_control_mode.valid_to IS 'Version valid to (9999-12-31 if current)';

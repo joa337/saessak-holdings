@@ -862,7 +862,7 @@ COMMENT ON COLUMN olap.fact_control_event.control_mode_key IS 'Auto, manual or A
 COMMENT ON COLUMN olap.fact_control_event.alarm_key IS 'Alarm that triggered the command, if any';
 COMMENT ON COLUMN olap.fact_control_event.decision_id IS 'AI decision behind the command, if any';
 COMMENT ON COLUMN olap.fact_control_event.command_value IS 'Value sent to the device (for example fan speed %) [unit: by device]';
-COMMENT ON COLUMN olap.fact_control_event.execution_status IS 'Executed, rejected, failed, timed out';
+COMMENT ON COLUMN olap.fact_control_event.execution_status IS 'Executed, Rejected (outside the allowed range or blocked by a safety interlock in the PLC or controller), Failed, Timed out';
 COMMENT ON COLUMN olap.fact_control_event.executed_value IS 'Value the device reports it reached [unit: by device]';
 COMMENT ON COLUMN olap.fact_control_event.response_time_s IS 'Time from command to execution [unit: s]';
 COMMENT ON COLUMN olap.fact_control_event.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';

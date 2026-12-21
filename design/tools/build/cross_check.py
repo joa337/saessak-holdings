@@ -38,14 +38,14 @@ def sqlcols(files):
             cols=[l.strip().split()[0] for l in m.group(3).split('\n') if l.strip() and not l.strip().startswith(('CONSTRAINT','PRIMARY','--'))]
             o[m.group(2)]=cols
     return o
-S=sqlcols(sorted(glob.glob('/tmp/prb/design/sql/0[1-3]0_*.sql')))
+S=sqlcols(sorted(glob.glob('/tmp/repo/design/sql/0[1-3]0_*.sql')))
 exp={v[0].lower():v[1] for v in ALL.values()}
 for t,c in exp.items():
     if t not in S: issues['sql'].append(f'missing table {t}')
     elif S[t]!=c: issues['sql'].append(f'{t} columns differ: extra {set(S[t])-set(c)} missing {set(c)-set(S[t])}')
 for t in S:
     if t not in exp and not t.endswith(tuple(f'_{y}' for y in range(2000,2100))) and not re.search(r'_\d{6}$|_default$',t): issues['sql'].append(f'table not in dictionary: {t}')
-fk=open('/tmp/prb/design/sql/040_foreign_keys.sql').read()
+fk=open('/tmp/repo/design/sql/040_foreign_keys.sql').read()
 for m in re.finditer(r'REFERENCES olap\.(\w+)',fk):
     if m.group(1) not in exp: issues['sql'].append(f'FK references unknown {m.group(1)}')
 # 3 schema.json
@@ -115,8 +115,8 @@ def textcheck(label,text):
     return ids
 doc=open('/tmp/olapdoc_now.txt').read() if os.path.exists('/tmp/olapdoc_now.txt') else ''
 if doc: textcheck('OLAP Claude Doc',doc)
-for f in sorted(glob.glob('/tmp/prb/docs/architecture/*.md'))+glob.glob('/tmp/prb/design/**/*.md',recursive=True)+glob.glob('/tmp/prb/design/api/**/*.y*ml',recursive=True):
-    textcheck('PR '+f.replace('/tmp/prb/',''),open(f).read())
+for f in sorted(glob.glob('/tmp/repo/docs/architecture/*.md'))+glob.glob('/tmp/repo/design/**/*.md',recursive=True)+glob.glob('/tmp/repo/design/api/**/*.y*ml',recursive=True):
+    textcheck('PR '+f.replace('/tmp/repo/',''),open(f).read())
 for f in ['/mnt/project-files/data/diagrams/OLAP_Dimension_Map_20261221.html','/tmp/repo/simulator/README.md']:
     t=re.sub('<[^>]+>','\n',open(f).read()); ids=textcheck(os.path.basename(f),t)
     if 'Dimension_Map' in f:

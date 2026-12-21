@@ -348,11 +348,11 @@ dim('DIM-202','Dim_Environmental_Setpoint','setpoint version (the only home of t
  R('growth_stage_key','DIM-009','Growth stage'),
  R('parameter_key','DIM-201','Parameter'),
  ('target_value','DECIMAL(10,3)','by parameter','ATTR','','Target value; value class SETPOINT','FEATURE','21.0'),
- ('lower_limit','DECIMAL(10,3)','by parameter','ATTR','','Lowest allowed value; value class SETPOINT','FEATURE','20.0'),
- ('upper_limit','DECIMAL(10,3)','by parameter','ATTR','','Highest allowed value; value class SETPOINT','FEATURE','22.0'),
+ ('lower_limit','DECIMAL(10,3)','by parameter','ATTR','','Lowest allowed value; value class SETPOINT. With upper_limit it is the range AI control may adjust within; the controller rejects commands outside it','FEATURE','20.0'),
+ ('upper_limit','DECIMAL(10,3)','by parameter','ATTR','','Highest allowed value; value class SETPOINT (upper end of the range AI control may adjust within)','FEATURE','22.0'),
 ])
 dim('DIM-203','Dim_Control_Mode','control mode','On change',[
- N('control_mode_code','VARCHAR(8)','AUTO, MANUAL, AI','AI'),
+ N('control_mode_code','VARCHAR(8)','AUTO, MANUAL, AI (AI acts only inside the setpoint limits; safety interlocks stay with PLCs and dedicated controllers)','AI'),
  A('control_mode_name','VARCHAR(30)','Automatic, manual, AI control','AI control','','CONTEXT'),
 ])
 dim('DIM-204','Dim_Sensor','sensor','On change and every calibration',[
@@ -658,7 +658,7 @@ fact('FACT-005','Fact_Control_Event','One control command and its result','Per c
  fk('alarm_key','DIM-206','Alarm that triggered the command, if any'),
  ('decision_id','BIGINT','','FK','FACT-018','ID','AI decision behind the command, if any','CONTEXT',''),
  m('command_value','DECIMAL(10,3)','by device','COMMAND','Value sent to the device (for example fan speed %)'),
- c('execution_status','VARCHAR(12)','Executed, rejected, failed, timed out','Executed'),
+ c('execution_status','VARCHAR(12)','Executed, Rejected (outside the allowed range or blocked by a safety interlock in the PLC or controller), Failed, Timed out','Executed'),
  m('executed_value','DECIMAL(10,3)','by device','CONTROL_RESULT','Value the device reports it reached'),
  m('response_time_s','DECIMAL(8,2)','s','CONTROL_RESULT','Time from command to execution'),
 ])
