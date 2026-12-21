@@ -18,6 +18,7 @@ import pandas as pd
 from . import params as P
 from .scenarios import SCENARIOS, active, resolve
 from .ai import DemandForecaster, LotModel, confidence_band
+from .hygiene import Hygiene
 
 HERE = os.path.dirname(__file__)
 SCHEMA = json.load(open(os.path.join(HERE, 'schema.json')))
@@ -79,7 +80,7 @@ def load_master(folder):
 
 
 class Sim:
-    def __init__(self, master_dir, scenario='SCN-000', start='2027-01-01', days=90, seed=1, run_id=None, ai=False, events=False):
+    def __init__(self, master_dir, scenario='SCN-000', start='2027-01-01', days=90, seed=1, run_id=None, ai=False, events=False, staged=False):
         self.master_dir = master_dir
         self.M = load_master(master_dir)
         self.sc_id = scenario
@@ -89,9 +90,12 @@ class Sim:
         self.seed = seed
         self.rng = np.random.default_rng(seed)
         self.rng_dem = np.random.default_rng(seed + 7919)   # demand has its own stream so rules and AI runs face the same orders
+        self.rng_f5 = np.random.default_rng(seed + 31337)
+        self.rng_env2 = np.random.default_rng(seed + 27449)  # second 8-tier block on floor 3 has its own stream   # floor-5 input timing has its own stream so it does not shift other results
         self.ai = ai
         self.random_events = events
-        self.run_id = run_id or f'SIM-{self.start:%Y%m%d}-{scenario}{"-AI" if ai else ""}{"-EV" if events else ""}-S{seed}'
+        self.staged = staged
+        self.run_id = run_id or f'SIM-{self.start:%Y%m%d}-{scenario}{"-AI" if ai else ""}{"-EV" if events else ""}{"-ST" if staged else ""}-S{seed}'
         self.model_runs = []
         self.T = {tid: Table(tid) for tid in SCHEMA['fact_columns']}
         self.lots = []          # DIM-008 rows
@@ -99,6 +103,7 @@ class Sim:
         self.substrates = {}
         self.lineage = []
         self._setup()
+        self.hy = Hygiene(self, seed)    # seed, substrate and hygiene records on their own random stream
         self.events = self._draw_events() if events else []
 
     # ------------------------------------------------------------------ setup
@@ -238,11 +243,28 @@ class Sim:
             for v in allv:
                 if not any(v in self.cust_prod[c['key']] for c in cl):
                     self.cust_prod[cl[self.rng.integers(len(cl))]['key']][v] = 1.0
+        if self.staged:
+            self._stage_hubs()
         # prices
         pr = M['DIM-409']
         self.price = {}
         for _, r in pr.iterrows():
             self.price[(int(r.product_key), r.price_type)] = (float(r.unit_price_local), int(r.iloc[0]))
+
+    def _stage_hubs(self):
+        """Staged opening: only hubs open in this calendar year run. Demand per area keeps its full-network base
+        (population share of 85% of all-hub capacity) and is scaled by the ramp-up of the area's hub."""
+        y = self.start.year
+        op = [h for h in self.hubs if P.OPENING_YEAR.get(h, 0) <= y]
+        self.new_hubs = {h for h in op if P.OPENING_YEAR.get(h) == y}
+        self.sa_new = {self.hub_sa[h] for h in self.new_hubs}
+        self.area_ramp = {self.hub_sa[h]: P.RAMP_UP[min(y - P.OPENING_YEAR[h], len(P.RAMP_UP) - 1)] for h in op}
+        self.hubs = op
+        self.hub_sa = {h: self.hub_sa[h] for h in op}
+        self.modules = [m for m in self.modules if m['hub'] in op]
+        self.partner = {a: b for a, b in self.partner.items() if a in op and b in op}
+        self.hub_cap = defaultdict(float, {k_: v_ for k_, v_ in self.hub_cap.items() if k_[0] in op})
+        self.producers = defaultdict(list, {p: [h for h in hs if h in op] for p, hs in self.producers.items()})
 
     # ------------------------------------------------------------- helpers
     def date(self, t):
@@ -264,7 +286,14 @@ class Sim:
         return x * (e['size'] if e else 1.0)
 
     def exp_demand(self, sa_id, v, t):
-        return self.base[(sa_id, v)] * P.WEEKDAY_FACTOR[self.date(t).weekday()]
+        b = self.base[(sa_id, v)] * P.WEEKDAY_FACTOR[self.date(t).weekday()]
+        if self.staged:
+            if not self.producers[self.var[v]['profile']]:
+                return 0.0           # no open hub grows this profile yet
+            if sa_id in self.sa_new and t < self.var[v]['cycle']:
+                return 0.0           # a new hub sells from its first harvest
+            b *= self.area_ramp.get(sa_id, 0.0)
+        return b
 
     def hub_plan_kg(self, h, v, t):
         """Demand a hub plans for: own area (if it grows the profile) plus a capacity share of areas that cannot."""
@@ -374,6 +403,8 @@ class Sim:
         return self._exec[kk]
 
     def fc(self, sa_id, v, to):
+        if (sa_id, v) not in self.fcst.level:     # no sales history yet (new hub): start from the sales plan
+            return self.exp_demand(sa_id, v, to), P.DEMAND_CV
         return self.fcst.forecast((sa_id, v), self.date(to).weekday())
 
     def hub_fc(self, h, v, to):
@@ -457,7 +488,7 @@ class Sim:
         sown = {}                      # (module idx, s) -> list of lot dicts
         exp_harvest = defaultdict(float)   # (hub, var, t) -> expected kg
         stock = defaultdict(deque)     # (hub, var) -> deque of [harvest t, boxes, product lot id]
-        lot_seq = defaultdict(int)
+        lot_seq = defaultdict(int); bt_no = defaultdict(int)
         pl_seq = defaultdict(int)
         transfers_in = defaultdict(list)    # t -> list of (hub, var, boxes, plid, harvest t)
         T = self.T
@@ -495,6 +526,8 @@ class Sim:
             # ---------------- plan and sow (FACT-001, FACT-002 SOW, DIM-008) ----------------
             for mi, m in enumerate(self.modules):
                 h = m['hub']; c = m['cycle']; tph = m['tph']
+                if self.staged and to < 0 and h in self.new_hubs:
+                    continue         # a hub opening this year starts empty on 1 January
                 cap = 1.0
                 rc = self.sc.get('row_cap', {})
                 if h in rc and m['cls'] == 'SS' and self.sc_on(to):
@@ -534,18 +567,21 @@ class Sim:
                     versions = ['v1.0']
                     if v in self.sc.get('recipe_split', []):
                         versions = ['v1.0', 'v1.1-T', 'v1.1-L']
-                    sl = self.seed_lot(h, v, to); sb = self.substrate(h, to)
+                    sl = self.seed_lot(h, v, to)
                     for ver in versions:
                         gm = shaft_mask & ((m['groups'] % len(versions)) == versions.index(ver))
                         if not gm.any():
                             continue
                         lot_seq[to] += 1
                         lot_id = f'LOT-{self.date(to):%Y%m%d}-{lot_seq[to]:04d}'
+                        hx = self.hy.on_sow(h, v, m, sl, int(gm.sum()) * tph, to)
                         lot = dict(key=len(self.lots) + 1, id=lot_id, mi=mi, var=v, ver=ver, recipe=self.recipes[v][ver],
-                                   mask=gm, s=t, seed=sl, sub=sb, crates=int(gm.sum()) * tph,
+                                   mask=gm, s=t, seed=sl, crates=int(gm.sum()) * tph,
                                    exp_kg=int(gm.sum()) * tph * base_y * ratio0)
                         self.lots.append(dict(production_lot_key=lot['key'], lot_id=lot_id, module_key=m['key'], crop_key=self.var[v]['crop'],
-                                              variety_key=self.var[v]['key'], recipe_key=lot['recipe'], seed_lot_key=sl['key'], substrate_key=sb['key'],
+                                              variety_key=self.var[v]['key'], recipe_key=lot['recipe'], seed_lot_key=sl['key'], seed_treatment_batch_key=hx['seed_treatment_batch_key'],
+                                              substrate_key=hx['substrate_key'], substrate_mix_key=hx['substrate_mix_key'],
+                                              substrate_treatment_batch_key=hx['substrate_treatment_batch_key'],
                                               operating_profile_key=self.profile_key[m['profile']], shaft_configuration_key=self.rule[m['cls']]['shc_key'],
                                               harvest_spec_key=self.hspec[m['profile']][0], operating_rule_key=self.rule[m['cls']]['key'],
                                               sowing_date=self.date(to).isoformat(), planned_harvest_date=self.date(to + c).isoformat(),
@@ -564,6 +600,31 @@ class Sim:
                                                    harvest_unit_id=[f"{m['id']}-{s_}-{self.date(to):%Y%m%d}" for s_ in m['shaft_id'][gm]],
                                                    tier_no=1, crate_count=tph, production_status_key=k['DIM-106']['RUN'])
                 sown[(mi, t)] = lots
+                # floor-5 input (FACT-023): frames go up the inter-floor lifts in column and row order, are stacked into bundles
+                # of the module's tiers per harvest, and 5 AMRs place the bundles of up to 5 rows of one column together
+                if write and lots:
+                    rate = P.FLIFT_CYCLE_SEC / P.FLIFTS_ACTIVE / 60.0       # minutes per frame for the module
+                    t0 = P.INPUT_START_HOUR * 60.0; nfr = 0; fleet = t0
+                    for lot in lots:
+                        idx = np.nonzero(lot['mask'])[0]
+                        cs_, rs_ = m['cols'][idx], m['rows'][idx]
+                        for col in np.unique(cs_):
+                            rr = np.sort(rs_[cs_ == col])
+                            for gi in np.unique((rr - 1) // P.AMR_FLEET):
+                                grp = rr[(rr - 1) // P.AMR_FLEET == gi]
+                                nb = len(grp); start = t0 + nfr * rate; nfr += nb * tph
+                                ready = t0 + nfr * rate
+                                cyc = P.AMR_CYCLE_MIN * (1 + self.rng_f5.normal(0, 0.05))
+                                disp = max(ready, fleet); placed = disp + cyc; fleet = placed
+                                tsm = lambda mins: (dt.datetime.combine(self.date(to), dt.time()) + dt.timedelta(minutes=float(mins))).strftime('%Y-%m-%dT%H:%M:%SZ')
+                                bt_no[to] += 1
+                                T['FACT-023'].add(date_key=dk, transfer_id=f"BTR-{dk}-{h[:2]}-{bt_no[to]:05d}", location_key=k['DIM-002'][h],
+                                                  facility_key=m['fac'], module_key=m['key'], lot_key=lot['key'], variety_key=self.var[lot['var']]['key'],
+                                                  lift_equipment_key=k['DIM-015'][f"EQ-{m['id']}-FLIFT-{(nfr - 1) % P.FLIFTS_ACTIVE + 1}"],
+                                                  column_no=int(col), row_from=int(grp[0]), row_to=int(grp[-1]), bundle_count=nb, tiers_per_bundle=tph,
+                                                  frame_count=nb * tph, lift_start_ts=tsm(start), group_ready_ts=tsm(ready), placed_ts=tsm(placed),
+                                                  wait_min=round(disp - ready, 2), amr_cycle_min=round(cyc, 2),
+                                                  result_code='OK' if placed <= t0 + P.INPUT_WINDOW_H * 60 else 'LATE')
                 # FACT-006 resources and FACT-022 capacity for the day
                 if write:
                     act = int(sum(l['mask'].sum() for l in lots))
@@ -580,7 +641,7 @@ class Sim:
                         cost_month[(h, 'ENE-ELEC' if res == 'ELEC' else 'ENE-WATER', self.date(to).strftime('%Y%m'))] += kwh * P.ELEC_USD_PER_KWH if res == 'ELEC' else q * 1.0
 
             # ---------------- harvest (FACT-009, FACT-008, FACT-003, FACT-002 HARV) ----------------
-            harvest_kg = defaultdict(float); waste_kg = defaultdict(float); lot_out = defaultdict(list)
+            harvest_kg = defaultdict(float); waste_kg = defaultdict(float); lot_out = defaultdict(list); harvested = []
             for mi, m in enumerate(self.modules):
                 s = t - m['cycle']
                 if (mi, s) not in sown:
@@ -603,6 +664,7 @@ class Sim:
                         x = lot.get('feat') or self.lot_features(m, lot, s)
                         self.lotm.add(t, x, float(w.sum()) / lot['crates'] / P.BASE_YIELD_KG_PER_CRATE[m['profile']], 100.0 * float(bad.sum()) / lot['crates'])
                     lot_out[(h, v)].append((lot['id'], float(w.sum())))
+                    harvested.append((m, lot, lot['crates']))
                     if write:
                         n = len(idx)
                         sd = self.date(to - m['cycle']).strftime('%Y%m%d')
@@ -693,23 +755,32 @@ class Sim:
                                     val = tgt + m['devCO2'][g, t]
                                 else:
                                     val = tgt * m['pr'][g, t]
-                                T['FACT-004'].add(date_key=dk, reading_ts=self.ts(to), location_key=k['DIM-002'][h], module_key=m['key'],
-                                                  position_key=pos0, sensor_key=k['DIM-204'][f"SN-{m['id']}-SG-{g + 1:02d}-{par}"], parameter_key=kPAR[par],
-                                                  actual_value=round(float(np.clip(val + rng.normal(0, P.SENSOR_NOISE[par]), *self.phys[par])), 3),
-                                                  unit={'TEMP': 'degC', 'RH': '%', 'CO2': 'ppm', 'PPFD': 'umol/m2/s'}[par],
-                                                  aggregation_level='DAY', sample_count=24)
+                                fl = P.STAGE_FLOOR[st]
+                                blocks = [(1, rng.normal(0, P.SENSOR_NOISE[par]))]
+                                if fl == 3 and m['cls'] == 'SS':
+                                    blocks.append((2, self.rng_env2.normal(0, P.SENSOR_NOISE[par])))
+                                for b, nz in blocks:
+                                    sid = f"L{fl}B{b}-SG-{g + 1:02d}"
+                                    T['FACT-004'].add(date_key=dk, reading_ts=self.ts(to), location_key=k['DIM-002'][h], module_key=m['key'],
+                                                      position_key=pos0, segment_key=k['DIM-016'][f"{m['id']}-L{fl}B{b}-SG{g + 1:02d}"],
+                                                      sensor_key=k['DIM-204'][f"SN-{m['id']}-{sid}-{par}"], parameter_key=kPAR[par],
+                                                      actual_value=round(float(np.clip(val + nz, *self.phys[par])), 3),
+                                                      unit={'TEMP': 'degC', 'RH': '%', 'CO2': 'ppm', 'PPFD': 'umol/m2/s'}[par],
+                                                      aggregation_level='DAY', sample_count=24)
                 for (m, g, kind, s0, s1) in self.faults:
                     if s0 == t:
                         dev = 'HVAC' if kind == 'HVAC' else 'LIGH'
-                        eq = k['DIM-015'][f"EQ-{m['id']}-SG-{g + 1:02d}-{dev}"]
+                        seg = 'L2B1' if kind == 'HVAC' else 'L3B1'    # HVAC fault shows on floor 2, lighting fault on floor 3
+                        eq = k['DIM-015'][f"EQ-{m['id']}-{seg}-SG-{g + 1:02d}-{dev}"]
                         T['FACT-007'].add(date_key=dk, status_start_ts=self.ts(to, 8), status_end_ts=self.ts(s1 - W, 8), equipment_key=eq,
                                           facility_key=m['fac'], module_key=m['key'], maintenance_key=k['DIM-207']['REPAIR'],
                                           alarm_key=k['DIM-206']['TEMP-HIGH' if kind == 'HVAC' else 'LIGHT-FAIL'], status_code='Fault',
                                           downtime_min=(s1 - s0) * 1440, failure_code=f'{kind}-FAIL', maintenance_cost_usd=round(float(rng.uniform(200, 800)), 2))
                         T['FACT-005'].add(date_key=dk, command_ts=self.ts(to, 8, 5), module_key=m['key'],
+                                          segment_key=k['DIM-016'][f"{m['id']}-{seg}-SG{g + 1:02d}"],
                                           parameter_key=kPAR['TEMP' if kind == 'HVAC' else 'PPFD'],
                                           setpoint_key=self.setpoint[(self.recipes[m['vars'][0]]['v1.0'], 'GROW', 'TEMP' if kind == 'HVAC' else 'PPFD')][1],
-                                          control_device_key=k['DIM-205'][f"CD-{m['id']}-SG-{g + 1:02d}-{dev}"], control_mode_key=k['DIM-203']['AUTO'],
+                                          control_device_key=k['DIM-205'][f"CD-{m['id']}-{seg}-SG-{g + 1:02d}-{dev}"], control_mode_key=k['DIM-203']['AUTO'],
                                           alarm_key=k['DIM-206']['TEMP-HIGH' if kind == 'HVAC' else 'LIGHT-FAIL'], command_value=100.0,
                                           execution_status='Failed', executed_value=0.0, response_time_s=None)
                         cost_month[(m['hub'], 'OVH-MAINT', self.date(to).strftime('%Y%m'))] += 500
@@ -761,7 +832,7 @@ class Sim:
                 for v, vd in self.var.items():
                     mean = self.exp_demand(sa_id, v, to) * self.demand_factor(sa_id, to)
                     dem_kg = mean * math.exp(self.rng_dem.normal(-P.DEMAND_CV ** 2 / 2, P.DEMAND_CV))
-                    if self.ai:
+                    if self.ai and mean > 0:   # no learning from days before an area starts selling
                         self.fcst.update((sa_id, v), self.date(to).weekday(), dem_kg)
                     buyers = [c for c in cl if v in self.cust_prod[c['key']]]
                     wts = np.array([self.cust_prod[c['key']][v] for c in buyers]); wts = wts / wts.sum()
@@ -923,10 +994,17 @@ class Sim:
                         o = inv_l[int(r.origin_location_key)]
                         other = 'AX-E' if self.hub_axis[o] == 'AX-W' else 'AX-W'
                         recv = [x for x in self.hubs if self.hub_axis[x] == other]
+                        if o not in self.hubs or not recv:
+                            continue     # staged opening: both axes need an open hub
                         T['FACT-021'].add(date_key=dk, transfer_id=f'XAX-{dk}-{r.regional_material_code[3:]}', from_axis_key=k['DIM-601'][self.hub_axis[o]],
                                           to_axis_key=k['DIM-601'][other], origin_location_key=k['DIM-002'][o], receiving_location_key=k['DIM-002'][recv[len(recv) // 2]],
                                           regional_material_key=int(r.iloc[0]), vehicle_key=k['DIM-404'][f'VH-{o[:2]}-T1'], quantity=P.REGIONAL_MATERIAL_KG_PER_WEEK,
                                           unit='kg', onward_split_count=len(recv), transfer_cost_usd=round(P.REGIONAL_MATERIAL_KG_PER_WEEK / 5 * P.TRANSFER_COST_USD_PER_BOX, 2))
+            # ---------------- seed, substrate and hygiene (FACT-024 to FACT-028) ----------------
+            hub_mods = defaultdict(list)
+            for m in self.modules:
+                hub_mods[m['hub']].append(m)
+            self.hy.end_of_day(t, to, write, harvested, hub_mods)
             if t % 15 == 0:
                 log(f'  day {to:4d} ({self.date(to)})')
 

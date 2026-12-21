@@ -131,6 +131,21 @@ def _format(path):
     wb.save(path)
 
 
+def floor5(con):
+    """FACT-023 by module class: daily AMR groups, frames, finish time of the last placement and share placed after the 8-hour window."""
+    d = _q(con, '''SELECT m.module_class, f.date_key, f.module_key, COUNT(*) AS groups, SUM(f.frame_count) AS frames,
+                          MAX(f.placed_ts) AS last_placed, SUM(f.result_code = 'LATE') AS late, AVG(f.wait_min) AS wait_min
+                   FROM Fact_Bundle_Transfer f JOIN Dim_Module m USING (module_key) GROUP BY m.module_class, f.date_key, f.module_key''')
+    if not len(d):
+        return d
+    t = pd.to_datetime(d.last_placed.str[:19])
+    d['finish_h'] = t.dt.hour + t.dt.minute / 60 + (t.dt.normalize() - pd.to_datetime(d.date_key.astype(str))).dt.days * 24
+    g = d.groupby('module_class').agg(module_days=('module_key', 'size'), groups_per_day=('groups', 'mean'), frames_per_day=('frames', 'mean'),
+                                       last_placement_hour=('finish_h', 'mean'), late_groups_per_day=('late', 'mean'), wait_min=('wait_min', 'mean')).reset_index()
+    g['input_hours'] = g.last_placement_hour - P.INPUT_START_HOUR
+    return g
+
+
 def write_report(db_path, xlsx_path, run_info, checks, focus_hubs=None):
     con = sqlite3.connect(db_path)
     k = hub_kpis(con)
@@ -165,6 +180,9 @@ def write_report(db_path, xlsx_path, run_info, checks, focus_hubs=None):
         ev = events(con)
         if len(ev):
             ev.round(1).to_excel(xw, sheet_name='Events', index=False)
+        f5 = floor5(con)
+        if len(f5):
+            f5.round(2).to_excel(xw, sheet_name='Floor-5 Input', index=False)
         counts(con).to_excel(xw, sheet_name='Table Rows', index=False)
         notes = pd.DataFrame([
             ('All rows are SYNTHETIC. Parameters marked PLACEHOLDER in saessak_sim/params.py have no project basis yet and need pilot data.',),

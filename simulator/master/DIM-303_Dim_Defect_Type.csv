@@ -1,8 +1,16 @@
-defect_type_key,defect_code,defect_name,defect_category,severity,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
-1,MOLD,Mould,Disease,Critical,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-2,ROT,Root rot,Disease,Critical,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-3,YELL,Yellowing,Discoloration,Minor,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-4,BROWN,Browning,Discoloration,Major,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-5,LEGGY,Stretched growth,Physical,Minor,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-6,DAMAGE,Mechanical damage,Physical,Major,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-7,FOREIGN,Foreign matter,Foreign matter,Critical,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+defect_type_key,defect_code,defect_name,defect_category,severity,hazard_group,action_limit,limit_unit,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,MOLD,Mould,Disease,Critical,Produce defect,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,ROT,Root rot,Disease,Critical,Produce defect,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,YELL,Yellowing,Discoloration,Minor,Produce defect,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,BROWN,Browning,Discoloration,Major,Produce defect,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+5,LEGGY,Stretched growth,Physical,Minor,Produce defect,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+6,DAMAGE,Mechanical damage,Physical,Major,Produce defect,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+7,FOREIGN,Foreign matter,Foreign matter,Critical,Produce defect,,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+8,APC,Aerobic plate count,Microbial,Major,Indicator organism,,log CFU/g,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+9,YM,Yeast and mould,Microbial,Major,Indicator organism,,log CFU/g,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+10,ECOLI,Escherichia coli,Microbial,Critical,Indicator organism,,log CFU/g,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+11,SALM,Salmonella,Pathogen,Critical,Pathogen,,detected,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+12,LIST,Listeria monocytogenes,Pathogen,Critical,Pathogen,,detected,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+13,SPORE,Airborne mould spores,Microbial,Major,Airborne,,CFU/m3,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+14,GNAT,Fungus gnat,Pest,Major,Pest,,count,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+15,PEST,Other insects,Pest,Minor,Pest,,count,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

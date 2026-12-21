@@ -4,8 +4,8 @@ on:
   workflow_dispatch:
     inputs:
       scenario:
-        description: 'Scenario ID, comma list, or all'
-        default: 'all'
+        description: 'Scenario ID, comma list, or all (staged multi-year: SCN-000 is used for the multi-year table)'
+        default: 'SCN-000'
       days:
         description: 'Days to simulate'
         default: '365'
@@ -24,6 +24,9 @@ on:
         description: 'Random events (module outages, demand spikes, logistics disruptions, weak seed lots)'
         type: boolean
         default: false
+      years:
+        description: 'Staged multi-year run, e.g. 2028-2032 (each calendar year with only the hubs open that year; overrides start and days). Leave empty for one period with all 9 hubs.'
+        default: '2028-2040'
 
 permissions:
   contents: write
@@ -46,10 +49,10 @@ jobs:
         run: >
           python simulator/run_sim.py --scenario "${{ inputs.scenario }}" --days "${{ inputs.days }}"
           --start "${{ inputs.start }}" --seed "${{ inputs.seed }}" --ai "${{ inputs.ai }}"
-          ${{ inputs.events && '--events' || '' }} --out out --no-db
+          ${{ inputs.events && '--events' || '' }} ${{ inputs.years && format('--years {0}', inputs.years) || '' }} --out out --no-db
       - uses: actions/upload-artifact@v4
         with:
-          name: results-${{ inputs.days }}d-${{ inputs.start }}-S${{ inputs.seed }}-ai-${{ inputs.ai }}${{ inputs.events && '-events' || '' }}
+          name: results-${{ inputs.years || format('{0}d-{1}', inputs.days, inputs.start) }}-S${{ inputs.seed }}-ai-${{ inputs.ai }}${{ inputs.events && '-events' || '' }}
           path: |
             out/**/*.xlsx
       - name: Publish results to the web page

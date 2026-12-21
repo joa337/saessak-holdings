@@ -12,6 +12,6 @@ https://joa337.github.io/saessak-holdings/ shows every published simulation set:
 
 ## Run a simulation in the browser
 
-Actions tab → **Run simulation** → **Run workflow**, then set scenario (`all` or an ID such as `SCN-B1`), days, start date and seed. When the run finishes, the results page updates by itself (about a minute later), and the summary and comparison workbooks can be downloaded from the run page under Artifacts.
+Actions tab → **Run simulation** → **Run workflow**, then set scenario (`all` or an ID such as `SCN-B1`), days, start date and seed. `years` (default `2028-2040`) runs the staged opening year by year (Gongju 2028; Namwon, Miryang 2029; Sangju, Gyeongju, North Yeoju 2030; Gyeonggi and Gangwon hubs 2031, PLACEHOLDER); clear it to run one period with all 9 hubs. When the run finishes, the results page updates by itself (about a minute later), and the summary and comparison workbooks can be downloaded from the run page under Artifacts.
 
 All simulated data is SYNTHETIC. Parameters marked PLACEHOLDER in `simulator/saessak_sim/params.py` need pilot measurements.

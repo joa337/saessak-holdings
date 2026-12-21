@@ -1,6 +1,6 @@
 # Saessak 9-Hub Synthetic Operation Simulator
 
-Step 3 to step 5 of the development order: it creates synthetic production LOTs and daily operation for all 9 hubs, loads all 22 Fact tables into one OLAP (Online Analytical Processing) database together with the master data, runs the 14 validation checks, and writes a results summary. Every row it writes is marked `data_class = SYNTHETIC` and carries a `simulation_run_id`.
+Step 3 to step 5 of the development order: it creates synthetic production LOTs and daily operation for all 9 hubs, loads all 28 Fact tables into one OLAP (Online Analytical Processing) database together with the master data, runs the 14 validation checks, and writes a results summary. Every row it writes is marked `data_class = SYNTHETIC` and carries a `simulation_run_id`.
 
 ## 1. Run it
 
@@ -15,6 +15,7 @@ python run_sim.py --scenario all --no-db            all 8 scenarios plus a compa
 python run_sim.py --scenario SCN-S1 --start 2027-07-01 --days 60   heatwave in summer
 python run_sim.py --list                            list scenarios
 python run_sim.py --check-repro                     also run check V-14 (reproducibility)
+python run_sim.py --years 2028-2040 --ai both --no-db   staged opening: one run per calendar year with only the hubs open that year
 ```
 
 | Option | Meaning |
@@ -33,7 +34,7 @@ A run takes about 35 seconds per 90 days on a laptop-class processor.
 
 `results/<simulation run ID>/`
 
-* `saessak_olap.sqlite` — one database: 68 dimensions, 22 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 4 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
+* `saessak_olap.sqlite` — one database: 74 dimensions, 28 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 9 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`, and for seed, substrate and hygiene: `v_lot_trace` (quality back-trace of a LOT to seed lot, treatment batch, substrate mix and batch), `v_seed_lot_cross_check` (LOTs that share a seed lot), `v_sanitation_verification` (log reduction after each sanitation method), `v_zone_hygiene_timeline` (results by zone, floor and date, to follow spread) and `v_back_calculated_use` (seed g and substrate L per crate back-calculated from receipts and stock)). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
 * `summary.xlsx` — Summary, Hub KPIs (key performance indicators), Network Daily, Scenario Hubs Daily, Transfers, Quality, Recipe Comparison, Validation, Table Rows, Notes.
 
 With more than one scenario: `results/scenario_comparison_<start>_<days>d_S<seed>.xlsx` puts the network totals and the scenario hubs inside the scenario window next to the baseline for the same period and seed.
@@ -85,7 +86,7 @@ V-01 harvest unit size, V-02 shaft capacity, V-03 module class match, V-04 modul
 run_sim.py            command line entry point
 run_sim.bat           Windows double-click launcher (baseline)
 requirements.txt
-master/               68 master dimension files (CSV)
+master/               74 master dimension files (CSV; LOT, seed lot, substrate, treatment batch and model run are filled by each run)
 saessak_sim/
   engine.py           simulation
   params.py           parameters

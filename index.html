@@ -73,6 +73,76 @@ tr.sel td { background: var(--grid); }
   <a class="btn" href="https://github.com/joa337/saessak-holdings/actions/workflows/simulate.yml" target="_blank" rel="noopener">Run a new simulation ↗</a>
 </div>
 <main>
+  <section class="card" id="myCard" style="display:none">
+    <h2 id="myTitle">Multi-year simulation – staged opening (USD)</h2>
+    <p class="sub">Each calendar year is simulated day by day with only the hubs open that year: Gongju 2028 · Namwon, Miryang 2029 · Sangju, Gyeongju, North Yeoju 2030 · Paju, Hwaseong, Pocheon 2031 (PLACEHOLDER). Demand in a hub's area is 50% → 75% → 90% → 100% of steady state in its 1st to 4th calendar year (PLACEHOLDER); a new hub sells from its first harvest. Capex is paid the year before opening; 2027 is Gongju construction only.</p>
+    <div class="controls" style="padding:0;margin:6px 0 4px"><label>Series<select id="mySeries"></select></label><label>Planning<select id="myMode"></select></label></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Consolidated revenue</span><span><i style="background:var(--series-2)"></i>Consolidated EBITDA</span><span><i style="background:var(--series-3)"></i>Consolidated profit before tax</span></div>
+    <div class="chart" id="myChart"></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Cumulative cash (EBITDA − capex)</span></div>
+    <div class="chart" id="myCash"></div>
+    <div class="scroll" id="myTable"></div>
+  </section>
+
+  <section class="card" id="netCard" style="display:none">
+    <h2>Six networks – what is simulated and what is calculated</h2>
+    <p class="sub">The page has two kinds of numbers. <b>Simulated</b>: day-by-day runs of the 9-hub network (production, wholesale sales, transfers between hubs, AI planning). <b>Annual model</b>: yearly figures built on the simulated years from reference P&amp;Ls and placeholders (stores and food service, eggs and fertilizer, land, buildings and rent) – not simulated day by day yet. Asset values are valuations, not operating revenue. Same series and planning choice as above.</p>
+    <div class="controls" style="padding:0;margin:6px 0 4px"><label>Year<select id="netYear"></select></label></div>
+    <div class="scroll" id="netTable"></div>
+  </section>
+
+  <section class="card" id="valCard" style="display:none">
+    <h2>Enterprise value – land, buildings, store chain and three valuation views (USD)</h2>
+    <p class="sub"><b>Networks 2 to 4, annual model and valuation.</b> Adds what the operating simulation does not hold: owned land, buildings and equipment at book value, and the Saessak Holdings Korea store chain with central kitchen and logistics center. Same series and planning choice as above. Values marked PLACEHOLDER in the basis have no project figure yet.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Net asset value</span><span><i style="background:var(--series-2)"></i>EBITDA multiple (10×)</span><span><i style="background:var(--series-3)"></i>Discounted cash flow</span></div>
+    <div class="chart" id="valChart"></div>
+    <h2 style="font-size:14px;margin-top:14px">Asset value against the cash spent ($)</h2>
+    <p class="sub">Part of the money goes into land and bought store sites, which keep (and gain) value; the rest into buildings and equipment, which depreciate. The negative cash should be read against the assets it bought.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Net asset value</span><span><i style="background:var(--series-2)"></i>Cumulative cash</span><span><i style="background:var(--series-3)"></i>Asset value net of cash spent</span></div>
+    <div class="chart" id="valCash"></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Capital in land (appreciating)</span><span><i style="background:var(--series-2)"></i>Capital in buildings and equipment (depreciating)</span></div>
+    <div class="chart" id="valCap"></div>
+    <div class="scroll" id="valTable"></div>
+    <h2 style="font-size:14px;margin-top:14px">By legal entity – sales as a Korea division or as a separate sales company ($)</h2>
+    <p class="sub">Production companies (Korea 90%, farmer 10%) own the hub sites, modules, poultry farm and fertilizer plant. The sales side owns the store sites, stores, central kitchen and logistics center – inside Saessak Holdings Korea (division) or in a separate sales company owned 100% by Korea. The consolidated group is the same in both; the separate company adds one more company's running cost.</p>
+    <div class="scroll" id="entValTable"></div>
+    <details><summary>Basis and placeholders</summary><div class="scroll" id="valBasis"></div></details>
+  </section>
+
+  <section class="card" id="reCard" style="display:none">
+    <h2>Real-estate asset model – what the owned property earns apart from sales (USD)</h2>
+    <p class="sub"><b>Network 5, annual model.</b> Saessak buys its hub sites, store sites and store buildings instead of renting. This section values that property on its own: the market rent it would earn (from Saessak's own businesses, and from outside tenants on spare store space), land appreciation, and what the operating businesses earn once they pay market rent. Same series and planning choice as above.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Store property</span><span><i style="background:var(--series-2)"></i>Korea property (plot, logistics center, kitchen, bakery)</span><span><i style="background:var(--series-3)"></i>Hub, poultry and fertilizer sites</span></div>
+    <div class="chart" id="reValue"></div>
+    <h2 style="font-size:14px;margin-top:14px">Real-estate return and the split of group EBITDA ($ per year)</h2>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Real-estate return (rent + appreciation − building wear)</span><span><i style="background:var(--series-2)"></i>Market rent on owned property</span><span><i style="background:var(--series-3)"></i>Operating businesses after rent</span></div>
+    <div class="chart" id="reReturn"></div>
+    <h2 style="font-size:14px;margin-top:14px">Sum of the parts ($)</h2>
+    <p class="sub">Operating businesses paying market rent, valued on EBITDA, plus the property valued on its rent – compared with the single EBITDA multiple above.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Sum of the parts</span><span><i style="background:var(--series-2)"></i>of which property (income value)</span><span><i style="background:var(--series-3)"></i>EBITDA multiple (10×, one business)</span></div>
+    <div class="chart" id="reSotp"></div>
+    <div class="scroll" id="reTable"></div>
+  </section>
+
+  <section class="card" id="opsCard" style="display:none">
+    <h2>Multi-year operations – network by month and hubs by year</h2>
+    <p class="sub">Same staged runs and planning choice as above. Steps in the lines are hub openings on 1 January and the yearly demand ramp-up.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Harvest</span><span><i style="background:var(--series-2)"></i>Ordered</span><span><i style="background:var(--series-3)"></i>Sold</span></div>
+    <div class="chart" id="opsChart"></div>
+    <h2 style="font-size:14px;margin-top:14px">Harvest by hub and year (tonnes)</h2>
+    <div class="scroll" id="opsHubTable"></div>
+    <h2 style="font-size:14px;margin-top:14px">Inter-hub transfers by year</h2>
+    <div class="scroll" id="opsTrfTotals"></div>
+    <div class="controls" style="padding:0;margin:8px 0 4px"><label>Top routes in<select id="opsYear"></select></label></div>
+    <div class="scroll" id="opsTrf"></div>
+    <div id="opsAccBox">
+      <h2 style="font-size:14px;margin-top:14px">AI model accuracy by year</h2>
+      <p class="sub">Demand and yield: mean absolute percentage error (MAPE, %). Defect rate: mean absolute error in percentage points. Lower is better. Learned from synthetic data only.</p>
+      <div class="scroll" id="opsAcc"></div>
+    </div>
+  </section>
+
+  <h2 id="detailHead" style="margin:22px 2px 0;font-size:16px"></h2>
   <section class="card" id="scnInfo"></section>
   <section class="tiles" id="tiles"></section>
 
@@ -87,10 +157,17 @@ tr.sel td { background: var(--grid); }
     <h2>Profit by legal entity (annualised, USD)</h2>
     <p class="sub">Agricultural production company per hub (Saessak Holdings Korea 90%, farmer 10%) sells all output to Saessak Holdings Korea at 7,500 KRW/kg; Korea sells at wholesale (purchase price ≈ 85% of wholesale). Capex and depreciation per hub; Gongju is the first and most expensive hub, later hubs follow the learning curve.</p>
     <div class="scroll" id="entTable"></div>
-    <div class="two" style="margin-top:12px">
-      <div><h2 style="font-size:14px">P&amp;L lines</h2><div class="scroll" id="plTable"></div></div>
-      <div><h2 style="font-size:14px">Staged opening (PLACEHOLDER schedule, 10 years)</h2><div class="chart" id="stageChart"></div><div class="scroll" id="stageTable"></div></div>
+    <div id="projBox">
+    <h2 style="font-size:14px;margin-top:14px">Steady-state projection from this run, 2027–2037 ($)</h2>
+    <p class="sub">This run has all 9 hubs at full volume; the projection applies the opening schedule and ramp-up to it. The staged multi-year simulation at the top of the page simulates each year instead.</p>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Consolidated revenue</span><span><i style="background:var(--series-2)"></i>Consolidated EBITDA</span><span><i style="background:var(--series-3)"></i>Consolidated profit before tax</span></div>
+    <div class="chart" id="stageChart"></div>
+    <div class="legend"><span><i style="background:var(--series-1)"></i>Cumulative cash (EBITDA − capex)</span></div>
+    <div class="chart" id="cashChart"></div>
     </div>
+    <div class="scroll" id="stageTable"></div>
+    <h2 style="font-size:14px;margin-top:14px">P&amp;L lines (steady state, all hubs open)</h2>
+    <div class="scroll" id="plTable"></div>
     <details><summary>Basis and what is not included</summary><div class="scroll" id="basisTable"></div></details>
   </section>
 
@@ -99,6 +176,12 @@ tr.sel td { background: var(--grid); }
     <p class="sub">Events happen without warning at set probabilities. The impact window runs from the event start through the days its effect can reach sales. Compare the same event under rules and AI with the Planning selector.</p>
     <div class="chart" id="evChart"></div>
     <div class="scroll" id="evTable"></div>
+  </section>
+
+  <section class="card" id="f5Card" style="display:none">
+    <h2>Floor-5 input – inter-floor lift, bundle stacking and AMR placement (per module, daily average)</h2>
+    <p class="sub">Seeded frames go up the inter-floor lifts (2 running, 1 spare) and are stacked into bundles of the module's tiers per harvest: SS 8, CS-03 3, CS-02 2, CS-01 1. Five AMRs then place the bundles for rows 1–5 (6–10, …) of one column at the same time. Input starts at 06:00 and should finish within 8 hours. The lift cycle (20 s per frame) and AMR cycle (8 min per group) are PLACEHOLDERS.</p>
+    <div class="scroll" id="f5Table"></div>
   </section>
 
   <section class="card" id="accCard">
@@ -160,7 +243,7 @@ tr.sel td { background: var(--grid); }
   </section>
 
   <section class="card note">
-    Demand is 85% of network capacity split by service area population (rule P-18), so it is not a market forecast, and plants run below full capacity. Money: 1 USD = 1,350 KRW. Production companies sell at 7,500 KRW/kg; Saessak Holdings Korea sells at wholesale (purchase ≈ 85% of wholesale), both from the Gongju P&amp;L of 2026-11-17. Costs per hub follow the Gongju production P&amp;L; capex follows the Gongju construction cost Rev0 and the SS unit cost analysis (20-year depreciation). Stores, central kitchen, fertilizer plant and poultry farm are not included yet. Seoul delivery-only customers are not simulated. The AI uses plain statistical models running inside GitHub Actions: no paid service and no conversational AI.
+    Demand is 85% of network capacity split by service area population (rule P-18), so it is not a market forecast, and plants run below full capacity. Money: 1 USD = 1,350 KRW. Production companies sell at 7,500 KRW/kg; Saessak Holdings Korea sells at wholesale (purchase ≈ 85% of wholesale), both from the Gongju P&amp;L of 2026-11-17. Costs per hub follow the Gongju production P&amp;L; capex follows the Gongju construction cost Rev0 and the SS unit cost analysis (20-year depreciation). This daily simulation covers production, wholesale sales to Saessak Holdings Korea's customers, transfers between hubs and AI planning. Stores and food service, the central kitchen, eggs and fertilizer, land, buildings and rent are added year by year in the annual model (see "Six networks" and "Enterprise value" above), not simulated day by day yet. Seoul delivery-only customers are not simulated. The AI uses plain statistical models running inside GitHub Actions: no paid service and no conversational AI.
   </section>
 </main>
 
@@ -173,10 +256,151 @@ let INDEX = [], SET = null;
 async function init() {
   INDEX = await (await fetch('data/index.json', { cache: 'no-store' })).json();
   $('set').innerHTML = INDEX.map(r => `<option value="${r.id}">${r.label}</option>`).join('');
-  const pick = INDEX.find(r => r.id.includes('365d')) || INDEX[INDEX.length - 1];
+  const stg = INDEX.filter(r => r.staged);
+  const pick = stg.length ? stg[stg.length - 1] : (INDEX.find(r => r.id.includes('365d')) || INDEX[INDEX.length - 1]);
   $('set').value = pick.id;
   $('set').onchange = loadSet; $('scn').onchange = fillModes; $('mode').onchange = render; $('smooth').onchange = render;
   await loadSet();
+  try { MY = await (await fetch('data/multiyear.json', { cache: 'no-store' })).json(); } catch (e) { MY = []; }
+  if (MY.length) {
+    $('myCard').style.display = '';
+    $('mySeries').innerHTML = MY.map(s => `<option value="${s.id}">${s.label}</option>`).join('');
+    $('mySeries').onchange = () => { fillMyModes(); multiYear(); }; $('myMode').onchange = multiYear;
+    $('opsYear').onchange = opsRoutes;
+    fillMyModes(); multiYear();
+  }
+}
+let MY = [];
+function fillMyModes() {
+  const s = MY.find(x => x.id === $('mySeries').value), cur = $('myMode').value;
+  const opts = ['Rules', 'AI'].filter(m => (s[m] || []).length);
+  $('myMode').innerHTML = opts.map(m => `<option value="${m}">${m === 'AI' ? 'AI' : 'Rules only'}</option>`).join('');
+  $('myMode').value = opts.includes(cur) ? cur : opts[opts.length - 1];
+}
+function opsRoutes() {
+  const o = MY.find(x => x.id === $('mySeries').value)[$('myMode').value + '_ops'];
+  table($('opsTrf'), (o.transfers[$('opsYear').value] || []), [['from_hub', 'From', 't'], ['to_hub', 'To', 't'], ['transfer_reason', 'Reason', 't'], ['kg', 'kg'], ['cost_usd', 'Cost $']]);
+}
+function operations() {
+  const o = MY.find(x => x.id === $('mySeries').value)[$('myMode').value + '_ops'];
+  if (!o || !o.months.length) { $('opsCard').style.display = 'none'; return; }
+  $('opsCard').style.display = '';
+  const mo = o.monthly;
+  lineChart($('opsChart'), o.months, [
+    { name: 'Harvest', color: 'var(--series-1)', v: mo.harvest_kg, raw: true },
+    { name: 'Ordered', color: 'var(--series-2)', v: mo.ordered_kg, raw: true },
+    { name: 'Sold', color: 'var(--series-3)', v: mo.sold_kg, raw: true }], null, 't');
+  const ys = o.years, hubRows = Object.entries(o.hubs).map(([h, e]) => { const r = { hub: h + ' ' + (e.name || '') }; ys.forEach(y => r['y' + y] = e.harvest_t[y]); return r; });
+  const tot = { hub: 'Network' }; ys.forEach(y => tot['y' + y] = hubRows.reduce((a, r) => a + (r['y' + y] || 0), 0)); hubRows.push(tot);
+  table($('opsHubTable'), hubRows, [['hub', 'Hub', 't'], ...ys.map(y => ['y' + y, String(y)])]);
+  table($('opsTrfTotals'), o.transfer_totals, [['year', 'Year', 't'], ['transfer_t', 'Transferred t', 1], ['cost_usd', 'Freight cost $']]);
+  const cur = $('opsYear').value;
+  $('opsYear').innerHTML = ys.map(y => `<option>${y}</option>`).join('');
+  $('opsYear').value = ys.map(String).includes(cur) ? cur : String(ys[ys.length - 1]);
+  opsRoutes();
+  const pick = [['Demand forecaster', '1 day(s) ahead', 'mape_pct', 'Demand forecast, 1 day ahead (MAPE %)'], ['Demand forecaster', ' 9 day(s) ahead', 'mape_pct', 'Demand forecast, 9 days ahead = microgreen cycle (MAPE %)'],
+    ['LOT yield predictor', '', 'mape_pct', 'LOT yield (MAPE %)'], ['Defect rate predictor', '', 'mae_points', 'Defect rate (MAE, points)']];
+  const acc = pick.map(([m, t, k, lab]) => { const r = { model: lab }; ys.forEach(y => { const a = o.accuracy.find(x => x.year === y && x.model === m && x.target.includes(t)); r['y' + y] = a ? a[k] : null; }); return r; });
+  $('opsAccBox').style.display = o.accuracy.length ? '' : 'none';
+  table($('opsAcc'), acc, [['model', 'Model', 't'], ...ys.map(y => ['y' + y, String(y), 1])]);
+}
+function valuation() {
+  const s = MY.find(x => x.id === $('mySeries').value), rows = s[$('myMode').value + '_value'] || [];
+  if (!rows.length) { $('valCard').style.display = 'none'; return; }
+  $('valCard').style.display = '';
+  const yrs = rows.map(r => String(r.year));
+  lineChart($('valChart'), yrs, [
+    { name: 'Net asset value', color: 'var(--series-1)', v: rows.map(r => r.nav_usd), raw: true },
+    { name: 'EBITDA multiple', color: 'var(--series-2)', v: rows.map(r => r.ev_multiple_usd), raw: true },
+    { name: 'Discounted cash flow', color: 'var(--series-3)', v: rows.map(r => r.dcf_usd), raw: true }], null, '$', true);
+  lineChart($('valCash'), yrs, [{ name: 'Net asset value', color: 'var(--series-1)', v: rows.map(r => r.nav_usd), raw: true },
+    { name: 'Cumulative cash', color: 'var(--series-2)', v: rows.map(r => r.cumulative_cash_usd), raw: true },
+    { name: 'Asset value net of cash spent', color: 'var(--series-3)', v: rows.map(r => r.nav_plus_cash_usd), raw: true }], null, '$', true);
+  lineChart($('valCap'), yrs, [{ name: 'Capital in land', color: 'var(--series-1)', v: rows.map(r => r.capital_in_land_usd), raw: true },
+    { name: 'Capital in buildings and equipment', color: 'var(--series-2)', v: rows.map(r => r.capital_in_buildings_equipment_usd), raw: true }], null, '$');
+  table($('valTable'), rows.map(r => ({ ...r, stores: r.stores_general + r.stores_premium })), [['year', 'Year', 't'], ['stores', 'Stores'],
+    ['store_revenue_usd', 'Store revenue $'], ['store_ebitda_usd', 'Store chain EBITDA $'], ['operations_ebitda_usd', 'Production + direct sales EBITDA $'],
+    ['eggs_fertilizer_ebitda_usd', 'Eggs + fertilizer EBITDA $'],
+    ['group_ebitda_usd', 'Group EBITDA $'], ['depreciation_usd', 'Depreciation $'], ['group_profit_before_tax_usd', 'Group profit before tax $'],
+    ['capex_land_usd', 'Land bought $'], ['capex_production_usd', 'Production capex $'], ['capex_korea_usd', 'Store chain capex $'],
+    ['free_cash_flow_usd', 'Free cash flow $'], ['cumulative_cash_usd', 'Cumulative cash $'],
+    ['capital_in_land_usd', 'Capital in land (cum.) $'], ['capital_in_buildings_equipment_usd', 'Capital in buildings and equipment (cum.) $'],
+    ['land_value_usd', 'Land value $'], ['production_book_value_usd', 'Production book value $'], ['korea_book_value_usd', 'Store chain book value $'],
+    ['nav_usd', 'Net asset value $'], ['nav_plus_cash_usd', 'Asset value net of cash spent $'], ['ev_multiple_usd', 'EBITDA multiple value $'], ['dcf_usd', 'Discounted cash flow value $']]);
+  table($('entValTable'), rows, [['year', 'Year', 't'], ['apc_ebitda_usd', 'Production cos. EBITDA $'], ['apc_profit_before_tax_usd', 'Production cos. profit before tax $'],
+    ['apc_nav_usd', 'Production cos. asset value $'], ['farmer_share_nav_usd', 'of which farmer 10% $'],
+    ['sales_ebitda_usd', 'Sales side EBITDA $'], ['sales_profit_before_tax_usd', 'Sales profit before tax – Korea division $'],
+    ['salesco_profit_before_tax_usd', 'Sales profit before tax – separate company $'], ['sales_nav_usd', 'Sales side asset value $']]);
+  table($('valBasis'), (s.value_basis || []).map(b => ({ item: b[0], value: b[1] })), [['item', 'Item', 't'], ['value', 'Basis', 't']]);
+  realEstate(rows, yrs);
+}
+function networks() {
+  const s = MY.find(x => x.id === $('mySeries').value), m = $('myMode').value;
+  const ops = s[m] || [], val = s[m + '_value'] || [], acc = (s[m + '_ops'] || {}).accuracy || [], other = s[m === 'AI' ? 'Rules' : 'AI'] || [];
+  if (!ops.length || !val.length) { $('netCard').style.display = 'none'; return; }
+  $('netCard').style.display = '';
+  const ys = val.map(r => String(r.year)), cur = $('netYear').value;
+  if ($('netYear').options.length !== ys.length) { $('netYear').innerHTML = ys.map(y => `<option>${y}</option>`).join(''); $('netYear').onchange = networks; }
+  $('netYear').value = ys.includes(cur) ? cur : (ys.includes('2034') ? '2034' : ys[ys.length - 1]);
+  const y = +$('netYear').value, o = ops.find(r => r.year === y) || {}, v = val.find(r => r.year === y) || {}, x = other.find(r => r.year === y);
+  const d = m1 => m1 == null ? '–' : '$' + short(m1), t = k => k == null ? '–' : fmt(k / 1000) + ' t';
+  const fc = acc.find(a => a.year === y && a.model === 'Demand forecaster' && a.target.includes(' 9 day'));
+  const aiGain = x ? (m === 'AI' ? o.consolidated_ebitda_usd - x.consolidated_ebitda_usd : x.consolidated_ebitda_usd - o.consolidated_ebitda_usd) : null;
+  const rowsN = [
+    { n: '1 Production', what: 'Hub harvest, production cost, production companies selling at 7,500 KRW/kg', how: 'Simulated',
+      fig: `Harvest ${t(o.harvest_kg)} · production EBITDA ${d(o.production_ebitda_usd)} · hubs operating ${Array.isArray(o.hubs_operating) ? o.hubs_operating.length : (o.hubs_operating ?? "–")}` },
+    { n: '2 Sales', what: 'Wholesale by Saessak Holdings Korea; own stores and buffet / premium stores', how: 'Simulated (wholesale) + annual model (stores)',
+      fig: `Wholesale profit ${d(o.korea_profit_before_tax_usd)} · stores ${(v.stores_general || 0) + (v.stores_premium || 0)}, store revenue ${d(v.store_revenue_usd)}, store EBITDA ${d(v.store_ebitda_usd)}` },
+    { n: '3 Assets', what: 'Land, production buildings and equipment, store sites and buildings, depreciation', how: 'Valuation (not revenue)',
+      fig: `Net asset value ${d(v.nav_usd)} · land ${d(v.land_value_usd)} · depreciation ${d(v.depreciation_usd)} · cumulative cash ${d(v.cumulative_cash_usd)}` },
+    { n: '4 Resource cycle', what: 'Free-range eggs from spent substrate and feed; fertilizer plant', how: 'Annual model',
+      fig: `Hens ${fmt(v.hens)} · eggs ${fmt((v.eggs || 0) / 1e6, 1)}M · fertilizer ${fmt(v.fertilizer_t)} t · egg revenue ${d(v.egg_revenue_usd)} · fertilizer revenue ${d(v.fertilizer_revenue_usd)} · EBITDA ${d(v.eggs_fertilizer_ebitda_usd)}` },
+    { n: '5 Value-add', what: 'Rent from owned property, food processing and food service in stores', how: 'Annual model',
+      fig: `Market rent on own property ${d(v.rent_imputed_usd)} · outside tenants ${d(v.rent_third_party_usd)} · stores and food service after rent ${d(v.store_ebitda_after_rent_usd)}` },
+    { n: '6 AI operations', what: 'Demand forecast, sowing plan, LOT yield and defects, transfers between hubs', how: 'Simulated (both planning modes)',
+      fig: `EBITDA with AI vs rules ${aiGain == null ? '–' : (aiGain >= 0 ? '+' : '−') + '$' + short(Math.abs(aiGain))} · 9-day demand forecast error ${fc ? fmt(fc.mape_pct, 1) + '%' : '–'}` },
+    { n: 'Group', what: 'All networks together', how: 'Simulated + annual model',
+      fig: `Group EBITDA ${d(v.group_ebitda_usd)}, of which simulated ${d(v.operations_ebitda_usd)} and annual model ${d(v.group_ebitda_usd - v.operations_ebitda_usd)}` }];
+  table($('netTable'), rowsN, [['n', 'Network', 't'], ['what', 'Covers', 't'], ['how', 'How it is computed', 't'], ['fig', y + ' (' + (m === 'AI' ? 'AI' : 'rules only') + ')', 't']]);
+}
+function realEstate(rows, yrs) {
+  if (!rows.length || rows[0].re_value_usd == null) { $('reCard').style.display = 'none'; return; }
+  $('reCard').style.display = '';
+  lineChart($('reValue'), yrs, [{ name: 'Store property', color: 'var(--series-1)', v: rows.map(r => r.re_store_value_usd), raw: true },
+    { name: 'Korea property', color: 'var(--series-2)', v: rows.map(r => r.re_korea_value_usd), raw: true },
+    { name: 'Hub, poultry and fertilizer sites', color: 'var(--series-3)', v: rows.map(r => r.re_sites_value_usd), raw: true }], null, '$');
+  lineChart($('reReturn'), yrs, [{ name: 'Real-estate return', color: 'var(--series-1)', v: rows.map(r => r.re_total_return_usd), raw: true },
+    { name: 'Market rent on owned property', color: 'var(--series-2)', v: rows.map(r => r.rent_imputed_usd), raw: true },
+    { name: 'Operating businesses after rent', color: 'var(--series-3)', v: rows.map(r => r.opco_ebitda_after_rent_usd), raw: true }], null, '$', true);
+  lineChart($('reSotp'), yrs, [{ name: 'Sum of the parts', color: 'var(--series-1)', v: rows.map(r => r.sotp_usd), raw: true },
+    { name: 'of which property', color: 'var(--series-2)', v: rows.map(r => r.re_value_income_usd), raw: true },
+    { name: 'EBITDA multiple', color: 'var(--series-3)', v: rows.map(r => r.ev_multiple_usd), raw: true }], null, '$', true);
+  table($('reTable'), rows, [['year', 'Year', 't'], ['re_value_usd', 'Property value $'], ['re_store_value_usd', 'Store property $'],
+    ['re_korea_value_usd', 'Korea property $'], ['re_sites_value_usd', 'Hub and farm sites $'],
+    ['rent_store_usd', 'Market rent, stores $'], ['rent_korea_usd', 'Market rent, Korea property $'], ['rent_sites_usd', 'Land rent, sites $'],
+    ['rent_third_party_usd', 'Outside tenants rent $'], ['re_appreciation_usd', 'Land appreciation $'], ['re_building_depreciation_usd', 'Building wear $'],
+    ['re_total_return_usd', 'Real-estate return $'], ['group_ebitda_usd', 'Group EBITDA $'], ['opco_ebitda_after_rent_usd', 'Operating businesses after rent $'],
+    ['production_ebitda_after_rent_usd', 'Production + eggs + fertilizer after rent $'], ['store_ebitda_after_rent_usd', 'Stores and food service after rent (value-add) $'],
+    ['sotp_opco_usd', 'Operating businesses value $'], ['re_value_income_usd', 'Property income value $'], ['sotp_usd', 'Sum of the parts $']]);
+}
+function multiYear() {
+  valuation();
+  networks();
+  operations();
+  const s = MY.find(x => x.id === $('mySeries').value), rows = (s[$('myMode').value] || []).map(r => ({ ...r, harvest_t: r.harvest_kg != null ? r.harvest_kg / 1000 : null }));
+  const yrs = rows.map(r => String(r.year));
+  if (rows.length) $('myTitle').textContent = `Multi-year simulation, ${yrs[0]}–${yrs[yrs.length - 1]} – staged opening (USD)`;
+  lineChart($('myChart'), yrs, [
+    { name: 'Revenue', color: 'var(--series-1)', v: rows.map(r => r.consolidated_revenue_usd || 0), raw: true },
+    { name: 'EBITDA', color: 'var(--series-2)', v: rows.map(r => r.consolidated_ebitda_usd || 0), raw: true },
+    { name: 'Profit before tax', color: 'var(--series-3)', v: rows.map(r => r.consolidated_profit_before_tax_usd || 0), raw: true }], null, '$', true);
+  lineChart($('myCash'), yrs, [{ name: 'Cumulative cash', color: 'var(--series-1)', v: rows.map(r => r.cumulative_cash_usd), raw: true }], null, '$', true);
+  table($('myTable'), rows, [['year', 'Year', 't'], ['hubs_operating', 'Hubs operating', 't'], ['hubs_opened', 'Opened', 't'], ['hubs_under_construction', 'Under construction', 't'],
+    ['harvest_t', 'Harvest t'], ['fill_rate_pct', 'Fill rate %', 1], ['capex_usd', 'Capex $'],
+    ['production_revenue_usd', 'Production cos. revenue $'], ['production_profit_before_tax_usd', 'Production cos. profit before tax $'],
+    ['korea_revenue_usd', 'Korea revenue $'], ['korea_profit_before_tax_usd', 'Korea profit before tax $'],
+    ['consolidated_ebitda_usd', 'Consolidated EBITDA $'], ['consolidated_depreciation_usd', 'Depreciation $'],
+    ['consolidated_profit_before_tax_usd', 'Consolidated profit before tax $'], ['cash_flow_usd', 'Cash flow (EBITDA − capex) $'], ['cumulative_cash_usd', 'Cumulative cash $']]);
 }
 
 async function loadSet() {
@@ -202,10 +426,12 @@ const runKey = (id, mode) => id + (mode === 'AI' ? '-AI' : '');
 
 function render() {
   const id = $('scn').value, mode = $('mode').value, run = SET.scenarios[runKey(id, mode)], base = SET.scenarios[runKey('SCN-000', mode)];
+  const lab = (INDEX.find(x => x.id === $('set').value) || {}).label || '';
+  $('detailHead').textContent = `One-year detail: ${lab} – pick another year under Simulation set at the top`;
   const info = run.info;
   $('scnInfo').innerHTML = `<h2>${info['Scenario']}</h2><p class="sub">${info['Scenario description'] || ''}</p>
     <p class="sub">Period ${info['Period']} · Scenario window: ${info['Scenario window']} · Planning: ${info['Planning mode'] || 'Rules only'} · Random events: ${info['Random events'] || 'Off'} · Run ${info['Simulation run']} · Seed ${info['Random seed']}</p>`;
-  aiCompare(id); entity(run); eventsView(run); accuracy(run);
+  aiCompare(id); entity(run); eventsView(run); floor5(run); accuracy(run);
   tiles(run, base, id);
   compare(id, mode);
   const win = windowDates(info['Scenario window']);
@@ -249,8 +475,10 @@ function tiles(run, base, id) {
     ['Consolidated EBITDA', cons(run, 'ebitda_usd') / 1e6, '$M/yr', 1, b && cons(base, 'ebitda_usd') / 1e6],
     ['Consolidated profit before tax', cons(run, 'profit_before_tax_usd') / 1e6, '$M/yr', 1, b && cons(base, 'profit_before_tax_usd') / 1e6]];
   const passed = run.checks.filter(c => c.result === 'PASS').length;
+  const yr = String(SET.start).slice(0, 4), nh = run.hubs.filter(h => h.hub_id !== 'NETWORK' && (h.harvest_kg || 0) > 0).length;
+  const scope = SET.staged ? `Year ${yr} · all Korea · ${nh} of 9 hubs open` : `Year ${yr} · all Korea · all 9 hubs at full volume`;
   $('tiles').innerHTML = t.map(([k, v, u, d, bv]) => `<div class="tile"><div class="k">${k}</div><div class="v">${fmt(v, d)} <span style="font-size:13px;font-weight:400">${u}</span></div>
-    <div class="d">${show ? 'Baseline ' + fmt(bv, d) + ' ' + u + ' (' + (v - bv >= 0 ? '+' : '') + fmt(v - bv, d) + ')' : 'Network, whole period'}</div></div>`).join('')
+    <div class="d">${show ? 'Baseline ' + fmt(bv, d) + ' ' + u + ' (' + (v - bv >= 0 ? '+' : '') + fmt(v - bv, d) + ')' : scope}</div></div>`).join('')
     + `<div class="tile"><div class="k">Validation</div><div class="v">${passed} / ${run.checks.length}</div><div class="d">checks passed</div></div>`;
 }
 
@@ -278,10 +506,20 @@ function entity(run) {
     ['profit_before_tax_usd', 'Profit before tax $/yr'], ['margin_pct', 'Margin %', 1]]);
   table($('plTable'), run.pnl_lines || [], [['entity', 'Entity', 't'], ['line', 'Line', 't'], ['usd', '$/yr']]);
   const st = run.staged || [];
-  table($('stageTable'), st, [['year', 'Year'], ['new_capex_usd', 'New capex $'], ['ebitda_usd', 'EBITDA $'], ['depreciation_usd', 'Depreciation $'],
-    ['profit_before_tax_usd', 'Profit before tax $'], ['cumulative_cash_usd', 'Cumulative cash $']]);
-  if (st.length) lineChart($('stageChart'), st.map(r => 'Y' + String(r.year).padStart(2, '0')), [
-    { name: 'Cumulative cash (EBITDA − capex)', color: 'var(--series-1)', v: st.map(r => r.cumulative_cash_usd), raw: true }], null, '$', true);
+  table($('stageTable'), st, [['year', 'Year', 't'], ['hubs_operating', 'Hubs operating', 't'], ['capex_usd', 'Capex $'],
+    ['production_revenue_usd', 'Production cos. revenue $'], ['production_profit_before_tax_usd', 'Production cos. profit before tax $'],
+    ['korea_revenue_usd', 'Korea revenue $'], ['korea_profit_before_tax_usd', 'Korea profit before tax $'],
+    ['consolidated_ebitda_usd', 'Consolidated EBITDA $'], ['consolidated_depreciation_usd', 'Depreciation $'],
+    ['consolidated_profit_before_tax_usd', 'Consolidated profit before tax $'], ['cumulative_cash_usd', 'Cumulative cash $']]);
+  $('projBox').style.display = st.length > 1 ? '' : 'none';
+  if (st.length > 1 && st[0].consolidated_revenue_usd !== undefined) {
+    const yrs = st.map(r => String(r.year));
+    lineChart($('stageChart'), yrs, [
+      { name: 'Revenue', color: 'var(--series-1)', v: st.map(r => r.consolidated_revenue_usd), raw: true },
+      { name: 'EBITDA', color: 'var(--series-2)', v: st.map(r => r.consolidated_ebitda_usd), raw: true },
+      { name: 'Profit before tax', color: 'var(--series-3)', v: st.map(r => r.consolidated_profit_before_tax_usd), raw: true }], null, '$', true);
+    lineChart($('cashChart'), yrs, [{ name: 'Cumulative cash', color: 'var(--series-1)', v: st.map(r => r.cumulative_cash_usd), raw: true }], null, '$', true);
+  }
   table($('basisTable'), run.pnl_basis || [], [['item', 'Item', 't'], ['value', 'Basis', 't']]);
 }
 
@@ -303,6 +541,13 @@ function eventsView(run) {
     ['impact_window', 'Impact window', 't'], ['ordered_kg', 'Ordered kg'], ['lost_kg', 'Lost kg'], ['fill_rate_pct', 'Fill rate %', 1], ['transfer_in_kg', 'Transfers in kg']]);
 }
 
+function floor5(run) {
+  const a = run.floor5 || [];
+  if (!a.length) { $('f5Card').style.display = 'none'; return; }
+  $('f5Card').style.display = '';
+  table($('f5Table'), a, [['module_class', 'Module class', 't'], ['groups_per_day', 'AMR groups / day', 1], ['frames_per_day', 'Frames / day'],
+    ['input_hours', 'Hours from 06:00 to last placement', 1], ['late_groups_per_day', 'Groups after the 8 h window / day', 1], ['wait_min', 'Avg. wait for AMRs, min', 1]]);
+}
 function accuracy(run) {
   const a = run.ai_accuracy || [];
   if (!a.length) { $('accCard').style.display = 'none'; return; }
@@ -314,7 +559,8 @@ function accuracy(run) {
 function compare(sel, mode) {
   const rows = (SET.comparison || []).filter(r => r.scenario_id !== 'SCN-000' && (r.mode || 'Rules') === mode);
   const box = $('cmpChart');
-  if (!rows.length) { box.innerHTML = '<p class="sub">Run more than one scenario to see a comparison.</p>'; $('cmpTable').innerHTML = ''; return; }
+  box.closest('section').style.display = rows.length ? '' : 'none';   // only scenario sets have a comparison
+  if (!rows.length) { $('cmpTable').innerHTML = ''; return; }
   const W = Math.max(320, box.clientWidth), rowH = 34, padL = 220, padR = 60, H = rows.length * rowH + 24;
   const vals = rows.flatMap(r => [r.window_fill_rate_pct, r.baseline_window_fill_rate_pct]).filter(v => v != null);
   const lo = Math.floor((Math.min(...vals) - 1) / 5) * 5, hi = 100;
@@ -363,7 +609,7 @@ function lineChart(box, dates, series, win, unit, signed) {
   }
   for (let k = 0; k <= 4; k++) { const v = min + (max - min) * k / 4; s += `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${short(v)}</text>`; }
   const step = Math.ceil(n / Math.max(2, Math.floor((W - pl - pr) / 80)));
-  for (let i = 0; i < n; i += step) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${dates[i].length > 5 ? dates[i].slice(5) : dates[i]}</text>`;
+  for (let i = 0; i < n; i += step) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${dates[i].length === 10 ? dates[i].slice(5) : dates[i]}</text>`;
   series.forEach(se => { s += `<path d="${se.v.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join('')}" fill="none" stroke="${se.color}" stroke-width="2" stroke-linejoin="round"/>`; });
   s += `<line class="xh" x1="0" x2="0" y1="${pt}" y2="${H - pb}" stroke="var(--text-secondary)" stroke-dasharray="3 3" style="display:none"/>`;
   series.forEach((se, k) => s += `<circle class="dot${k}" r="4" fill="${se.color}" stroke="var(--surface-1)" stroke-width="2" style="display:none"/>`);
@@ -411,7 +657,7 @@ function table(box, rows, cols, sel) {
 }
 
 function niceMax(v) { if (!(v > 0)) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) if (m * p >= v) return m * p; return 10 * p; }
-function short(v) { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e6 ? sg + fmt(a / 1e6, 0) + 'M' : a >= 1e3 ? sg + fmt(a / 1e3, 0) + 'k' : fmt(v); }
+function short(v) { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return a >= 1e6 ? sg + fmt(a / 1e6, a < 1e7 && a % 1e6 ? 1 : 0) + 'M' : a >= 1e3 ? sg + fmt(a / 1e3, a < 1e4 && a % 1e3 ? 1 : 0) + 'k' : fmt(v); }
 
 let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => SET && render(), 150); });
 init().catch(e => { document.querySelector('main').innerHTML = `<div class="card">Could not load results: ${e}</div>`; });

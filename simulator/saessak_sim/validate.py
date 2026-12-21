@@ -176,4 +176,4 @@ def reproducibility(master_dir, scenario, start, seed, days=14):
         return res
     a, b = fp(), fp()
     same = a == b
-    return same, f'{days}-day copy run twice with seed {seed}: ' + ('identical row counts and totals in all 22 facts' if same else 'DIFFERENT results')
+    return same, f'{days}-day copy run twice with seed {seed}: ' + ('identical row counts and totals in all ' + str(len(a)) + ' facts' if same else 'DIFFERENT results')
