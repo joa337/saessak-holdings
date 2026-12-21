@@ -90,7 +90,8 @@ class Sim:
         self.seed = seed
         self.rng = np.random.default_rng(seed)
         self.rng_dem = np.random.default_rng(seed + 7919)   # demand has its own stream so rules and AI runs face the same orders
-        self.rng_f5 = np.random.default_rng(seed + 31337)   # floor-5 input timing has its own stream so it does not shift other results
+        self.rng_f5 = np.random.default_rng(seed + 31337)
+        self.rng_env2 = np.random.default_rng(seed + 27449)  # second 8-tier block on floor 3 has its own stream   # floor-5 input timing has its own stream so it does not shift other results
         self.ai = ai
         self.random_events = events
         self.staged = staged
@@ -754,23 +755,32 @@ class Sim:
                                     val = tgt + m['devCO2'][g, t]
                                 else:
                                     val = tgt * m['pr'][g, t]
-                                T['FACT-004'].add(date_key=dk, reading_ts=self.ts(to), location_key=k['DIM-002'][h], module_key=m['key'],
-                                                  position_key=pos0, sensor_key=k['DIM-204'][f"SN-{m['id']}-SG-{g + 1:02d}-{par}"], parameter_key=kPAR[par],
-                                                  actual_value=round(float(np.clip(val + rng.normal(0, P.SENSOR_NOISE[par]), *self.phys[par])), 3),
-                                                  unit={'TEMP': 'degC', 'RH': '%', 'CO2': 'ppm', 'PPFD': 'umol/m2/s'}[par],
-                                                  aggregation_level='DAY', sample_count=24)
+                                fl = P.STAGE_FLOOR[st]
+                                blocks = [(1, rng.normal(0, P.SENSOR_NOISE[par]))]
+                                if fl == 3 and m['cls'] == 'SS':
+                                    blocks.append((2, self.rng_env2.normal(0, P.SENSOR_NOISE[par])))
+                                for b, nz in blocks:
+                                    sid = f"L{fl}B{b}-SG-{g + 1:02d}"
+                                    T['FACT-004'].add(date_key=dk, reading_ts=self.ts(to), location_key=k['DIM-002'][h], module_key=m['key'],
+                                                      position_key=pos0, segment_key=k['DIM-016'][f"{m['id']}-L{fl}B{b}-SG{g + 1:02d}"],
+                                                      sensor_key=k['DIM-204'][f"SN-{m['id']}-{sid}-{par}"], parameter_key=kPAR[par],
+                                                      actual_value=round(float(np.clip(val + nz, *self.phys[par])), 3),
+                                                      unit={'TEMP': 'degC', 'RH': '%', 'CO2': 'ppm', 'PPFD': 'umol/m2/s'}[par],
+                                                      aggregation_level='DAY', sample_count=24)
                 for (m, g, kind, s0, s1) in self.faults:
                     if s0 == t:
                         dev = 'HVAC' if kind == 'HVAC' else 'LIGH'
-                        eq = k['DIM-015'][f"EQ-{m['id']}-SG-{g + 1:02d}-{dev}"]
+                        seg = 'L2B1' if kind == 'HVAC' else 'L3B1'    # HVAC fault shows on floor 2, lighting fault on floor 3
+                        eq = k['DIM-015'][f"EQ-{m['id']}-{seg}-SG-{g + 1:02d}-{dev}"]
                         T['FACT-007'].add(date_key=dk, status_start_ts=self.ts(to, 8), status_end_ts=self.ts(s1 - W, 8), equipment_key=eq,
                                           facility_key=m['fac'], module_key=m['key'], maintenance_key=k['DIM-207']['REPAIR'],
                                           alarm_key=k['DIM-206']['TEMP-HIGH' if kind == 'HVAC' else 'LIGHT-FAIL'], status_code='Fault',
                                           downtime_min=(s1 - s0) * 1440, failure_code=f'{kind}-FAIL', maintenance_cost_usd=round(float(rng.uniform(200, 800)), 2))
                         T['FACT-005'].add(date_key=dk, command_ts=self.ts(to, 8, 5), module_key=m['key'],
+                                          segment_key=k['DIM-016'][f"{m['id']}-{seg}-SG{g + 1:02d}"],
                                           parameter_key=kPAR['TEMP' if kind == 'HVAC' else 'PPFD'],
                                           setpoint_key=self.setpoint[(self.recipes[m['vars'][0]]['v1.0'], 'GROW', 'TEMP' if kind == 'HVAC' else 'PPFD')][1],
-                                          control_device_key=k['DIM-205'][f"CD-{m['id']}-SG-{g + 1:02d}-{dev}"], control_mode_key=k['DIM-203']['AUTO'],
+                                          control_device_key=k['DIM-205'][f"CD-{m['id']}-{seg}-SG-{g + 1:02d}-{dev}"], control_mode_key=k['DIM-203']['AUTO'],
                                           alarm_key=k['DIM-206']['TEMP-HIGH' if kind == 'HVAC' else 'LIGHT-FAIL'], command_value=100.0,
                                           execution_status='Failed', executed_value=0.0, response_time_s=None)
                         cost_month[(m['hub'], 'OVH-MAINT', self.date(to).strftime('%Y%m'))] += 500

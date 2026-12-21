@@ -66,6 +66,7 @@ REGIONAL_MATERIAL_KG_PER_WEEK = 500       # PLACEHOLDER
 # ---- structure ----
 SHAFT_GROUP_ROWS = 2
 STAGES = ['SOW', 'DARK', 'GREEN', 'GROW', 'DRY']
+STAGE_FLOOR = {'SOW': 5, 'DARK': 4, 'GREEN': 3, 'GROW': 2, 'DRY': 1}   # shaft design: each growth stage sits on one floor
 
 # ---- step 6 AI (all PLACEHOLDER: tuned on synthetic data only) ----
 AI_DEMAND_ALPHA = 0.15          # level smoothing

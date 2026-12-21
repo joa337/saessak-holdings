@@ -119,7 +119,7 @@ class Hygiene:
         if stz != 'SB-NONE':
             kk = (h, mix, to)
             if kk not in self.sub_batch:
-                self.sub_batch[kk] = self._batch('SUBSTRATE', h, to, stz, sub=self.substrate_batch(h, to, 'MAT-COCO')['key'], tag=mix[4:].replace('-', ''))
+                self.sub_batch[kk] = self._batch('SUBSTRATE', h, to, stz, sub=self.substrate_batch(h, to, self.mix_comp[mix][0][0])['key'], tag=mix[4:].replace('-', ''))
             self.sub_batch[kk]['qty'] += crates * float(mr.volume_l_per_crate)
             out['substrate_treatment_batch_key'] = self.sub_batch[kk]['key']
         main = None
