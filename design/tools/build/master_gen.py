@@ -291,7 +291,7 @@ A('DIM-402','packaging','All production shipments in 5 kg paper boxes by variety
 # products, quality standards
 for v in T['DIM-007']:
     vid=v['variety_id']; pid=f'PRD-{vid[4:]}-5KG'
-    pk=add('DIM-010',pid,product_name=f"{v['variety_name']} 5 kg box",crop_key=v['crop_key'],variety_key=k('DIM-007',vid),product_type='Raw produce',packaging_key=k('DIM-402','PKG-5KG'),net_weight_kg=5.0)
+    pk=add('DIM-010',pid,product_name=f"{v['variety_name']} 5 kg box",crop_key=v['crop_key'],variety_key=k('DIM-007',vid),product_type='Raw produce',packaging_key=k('DIM-402','PKG-5KG'),net_weight_kg=5.0,producing_site_type='Production hub',shelf_life_days=7,temperature_zone='CHILLED')
     add('DIM-301',f'QS-{vid[4:]}-v1',product_key=pk,min_weight_g_per_crate=None,max_defect_rate_pct=2.0,target_height_mm=None,shelf_life_days=7)
 A('DIM-301','max_defect_rate_pct, shelf_life_days','2% and 7 days for all products','SYNTHETIC placeholder')
 # harvest spec
@@ -337,9 +337,9 @@ for h in HUBS:
             hz={'PROD':ZR.choice(['SOW','F5','F4','F3','F2','HARV','PRE']),'QUAL':'PRE','MAINT':'F2','SHIP':'PACK'}.get(code)
             add('DIM-014',f'EMP-{em_n:05d}',org_unit_key=ok,job_role=role,home_zone_key=k('DIM-121',f'{hid}-F01-Z-{hz}') if hz else None,skill_level=random.choice(['L1','L1','L2','L2','L3']),employment_type=random.choice(['Full-time']*4+['Part-time']))
     for i in range(nstore):
-        st_n+=1; typ='Bread store' if i%4==3 else 'Buffet'
+        st_n+=1; typ='Premium' if i%5==4 else 'Everyday'
         sk=add('DIM-607',f'SITE-STR-{st_n:03d}',site_type='Store',legal_entity_key=k('DIM-606','ENT-KR'),location_key=k('DIM-002',hid),parcel_id=None,site_area_m2=None)
-        add('DIM-608',f'STR-{hc}-{i+1:03d}',site_key=sk,service_area_key=k('DIM-602',sa),store_type=typ,opening_date=None)
+        add('DIM-608',f'STR-{hc}-{i+1:03d}',site_key=sk,service_area_key=k('DIM-602',sa),store_type=typ,has_bread_counter=(typ=='Everyday'),seats=60 if typ=='Premium' else 40,opening_date=None)
         cu_n+=1
         add('DIM-013',f'CUS-{cu_n:06d}',customer_name=f'Own store {hc}-{i+1:03d}',customer_type='Own store',is_internal=True,service_area_key=k('DIM-602',sa),delivery_line_key=k('DIM-603',lines[i%len(lines)]),contract_start_date=None)
     for kind in ('Internal kitchen','Bakery'):
@@ -408,7 +408,7 @@ for fa in T['DIM-003']:
 A('DIM-015','hygiene equipment','Per facility: seed disinfection tank, substrate steam sterilizer, 2 water tanks, chlorinator, 5 air filter units (one per floor); per module: crate washer, frame washer, 5 pipe and nozzle sections (one per floor)','SYNTHETIC rule; set in design')
 A('DIM-204','sensors','4 sensors (temperature, humidity, CO2, PPFD) per shaft group, 60 s sampling; accuracy 0.2 degC, 2%, 50 ppm, 5 umol','SYNTHETIC rule')
 A('DIM-015','rated_power_kw','Left empty','Set from equipment specifications in design')
-A('DIM-015','floor-5 input equipment','Per module: 3 inter-floor lifts (one spare), 1 stacking station, 5 AMRs (autonomous mobile robots)','Project notes 2026-11-06 and 11-16 (Gongju, 1 unit); per module for CS and multi-unit hubs is a PLACEHOLDER')
+A('DIM-015','floor-5 input equipment','Per module: 3 inter-floor lifts (one spare), 1 stacking station, 11 AMRs (autonomous mobile robots): AMR-1 to 5 and AMR-6 to 10 work in battery rotation, AMR-11 is the spare (CEO 2026-12-21)','Project notes 2026-11-06 and 11-16 (Gongju, 1 unit); per module for CS and multi-unit hubs is a PLACEHOLDER')
 A('DIM-101','floor-5 input flow','Fix crate on frame (floor 1) -> inter-floor lift -> stack into a bundle of the tiers per harvest (SS 8, CS-03 3, CS-02 2, CS-01 1) -> 5 bundles = rows 1-5 (6-10, ...) of one column -> 5 AMRs place them at the same time -> return','Project notes 2026-11-06; confirmed 2026-12-21')
 
 # ---------- AI ----------
@@ -433,8 +433,187 @@ while d<=dt.date(2027,12,31):
     d+=dt.timedelta(days=1)
 A('DIM-001','is_public_holiday','Fixed-date Korean holidays only','Lunar holidays (Seollal, Buddha\'s Birthday, Chuseok) and substitute days still to add')
 
+
+# ---------- Korea purchasing, central kitchen and bakery, stores, poultry, fertilizer (2026-12-21) ----------
+XR=random.Random(7171)   # own stream: earlier master rows keep their values
+for r in T['DIM-305']:
+    r.setdefault('storage_zone','FARM' if r['material_category'] in ('Substrate',) else 'DRY'); r.setdefault('regional_material_key',None); r.setdefault('purchase_unit','kg' if r['material_category']=='Substrate' else 'each')
+SUPX=[('SUP-0010','Synthetic meat supplier','Meat'),('SUP-0011','Synthetic seafood supplier','Seafood'),('SUP-0012','Synthetic rice mill','Grain'),('SUP-0013','Synthetic flour mill','Grain'),
+      ('SUP-0014','Synthetic dry goods supplier','Dry goods'),('SUP-0015','Synthetic dairy supplier','Dairy'),('SUP-0016','Synthetic feed mill','Feed'),('SUP-0017','Synthetic hatchery','Chicks'),('SUP-0018','Synthetic bag supplier','Packaging')]
+for c,n,cat in SUPX: add('DIM-012',c,supplier_name=n,supplier_category=cat,country_code='KOR',certification=None)
+for h in HUBS: add('DIM-012',f'SUP-FARM-{h[0][:2]}',supplier_name=f'Local farms {h[1]} (direct)',supplier_category='Farm direct',country_code='KOR',certification=None)
+A('DIM-012','direct farm suppliers','One grouped direct-farm supplier per hub; meat, seafood, grain, dry goods, dairy, feed, hatchery, bags','Project notes 2026-11-16: buy from producers directly, not through distributors or wholesale markets; names SYNTHETIC')
+ING=[ # code, name, category, zone, unit, supplier, regional
+ ('ING-RICE','Rice','Food ingredient','DRY','kg','SUP-0012',None),('ING-FLOUR-W','Wheat flour','Food ingredient','DRY','kg','SUP-0013',None),('ING-FLOUR-B','Barley flour','Food ingredient','DRY','kg','SUP-0013',None),
+ ('ING-OAT','Oat flakes','Food ingredient','DRY','kg','SUP-0013',None),('ING-YEAST','Yeast','Food ingredient','CHILLED','kg','SUP-0014',None),('ING-BUTTER','Butter','Food ingredient','CHILLED','kg','SUP-0015',None),
+ ('ING-MILK','Milk','Food ingredient','CHILLED','L','SUP-0015',None),('ING-BEEF','Hanwoo beef','Food ingredient','MEAT','kg','SUP-0010','RM-HANWOO'),('ING-PORK','Pork','Food ingredient','MEAT','kg','SUP-0010',None),
+ ('ING-SALMON','Salmon','Food ingredient','SEAFOOD','kg','SUP-0011','RM-SALMON'),('ING-SNAIL','River snail','Food ingredient','SEAFOOD','kg','SUP-0011',None),('ING-TUNA','Canned tuna','Food ingredient','DRY','kg','SUP-0014',None),
+ ('ING-SPAM','Canned ham','Food ingredient','DRY','kg','SUP-0014',None),('ING-TOFU','Soft tofu','Food ingredient','CHILLED','kg','SUP-0014',None),('ING-CABBAGE','Napa cabbage','Food ingredient','LEAFY','kg','FARM',None),
+ ('ING-CHILI','Chili powder','Food ingredient','DRY','kg','FARM','RM-CHILI'),('ING-GARLIC','Garlic','Food ingredient','LEAFY','kg','FARM',None),('ING-GOCHU','Gochujang base','Food ingredient','DRY','kg','SUP-0014',None),
+ ('ING-DOEN','Doenjang','Food ingredient','DRY','kg','SUP-0014',None),('ING-SOY','Soy sauce','Food ingredient','DRY','L','SUP-0014',None),('ING-VINEGAR','Vinegar','Food ingredient','DRY','L','SUP-0014',None),
+ ('ING-SESOIL','Sesame oil','Food ingredient','DRY','L','SUP-0014',None),('ING-OIL','Cooking oil','Food ingredient','DRY','L','SUP-0014',None),('ING-SUGAR','Sugar','Food ingredient','DRY','kg','SUP-0014',None),
+ ('ING-COFFEE','Coffee beans','Food ingredient','DRY','kg','SUP-0014',None),
+ ('FEED-LAYER','Layer feed','Poultry feed','FARM','kg','SUP-0016',None),('CHICK-DOC','Day-old chick','Chick','FARM','each','SUP-0017',None),('BAG-FERT-20','Fertilizer bag 20 kg','Packaging','DRY','each','SUP-0018',None)]
+for c,n,cat,z,u,sp,rm in ING:
+    add('DIM-305',c,material_name=n,material_category=cat,specification=None,supplier_key=k('DIM-012',sp) if sp!='FARM' else k('DIM-012','SUP-FARM-GJ'),storage_zone=z,regional_material_key=k('DIM-609',rm) if rm else None,purchase_unit=u)
+A('DIM-305','storage_zone','Meat, seafood, sprouts, leafy greens, fruit kept apart','Project notes 2026-11-16 (separate store rooms)')
+for r in T['DIM-010']: r.setdefault('producing_site_type','Production hub'); r.setdefault('shelf_life_days',7); r.setdefault('temperature_zone','CHILLED')
+PRODX=[ # id, name, type, site type, unit weight, shelf, zone
+ ('PRD-EGG','Hansaedam egg (each)','Egg','Poultry farm',0.06,28,'CHILLED'),('PRD-FERT-20KG','Hansaedam fertilizer 20 kg bag','Fertilizer','Fertilizer plant',20.0,365,'AMBIENT'),
+ ('PRD-KIM-CAB','Cabbage kimchi (kg)','Kitchen product','Central kitchen',1.0,21,'CHILLED'),('PRD-SAU-GOCHU','Gochujang sauce (kg)','Kitchen product','Central kitchen',1.0,14,'CHILLED'),
+ ('PRD-SAU-CHO','Chojang sauce (kg)','Kitchen product','Central kitchen',1.0,14,'CHILLED'),('PRD-SAU-SOY','Soy sauce dressing (kg)','Kitchen product','Central kitchen',1.0,14,'CHILLED'),
+ ('PRD-SAU-DOEN','Snail doenjang (kg)','Kitchen product','Central kitchen',1.0,10,'CHILLED'),('PRD-DRS-SALAD','Salad dressing (kg)','Kitchen product','Central kitchen',1.0,14,'CHILLED'),
+ ('PRD-BRD-BARLEY','Sprout barley bread (loaf)','Bakery product','Bakery',0.4,2,'AMBIENT'),('PRD-BRD-WHEAT','Sprout wheat bread (loaf)','Bakery product','Bakery',0.4,2,'AMBIENT'),('PRD-BRD-OAT','Sprout oat bread (loaf)','Bakery product','Bakery',0.4,2,'AMBIENT')]
+for pid,n,typ,st,w,sl,z in PRODX:
+    add('DIM-010',pid,product_name=n,crop_key=None,variety_key=None,product_type=typ,packaging_key=None,net_weight_kg=w,producing_site_type=st,shelf_life_days=sl,temperature_zone=z)
+add('DIM-409','PR-PRD-EGG-INTE-2027',product_key=k('DIM-010','PRD-EGG'),price_type='Intercompany',unit_price_local=250,currency_code='KRW',unit_price_usd=round(250/FX,4),effective_from='2027-01-01')
+add('DIM-409','PR-PRD-FERT-20KG-CUST-2027',product_key=k('DIM-010','PRD-FERT-20KG'),price_type='Customer',unit_price_local=3300,currency_code='KRW',unit_price_usd=round(3300/FX,4),effective_from='2027-01-01')
+A('DIM-409','egg and fertilizer price','Egg 250 KRW each to Korea (PLACEHOLDER); fertilizer 3,300 KRW per 20 kg bag, below the 4,400 KRW reference','Egg: no project figure; fertilizer: CEO (2026-11-16)')
+for c,n in [('KIMCHI','Kimchi making'),('SAUCE','Sauce making'),('BAKE','Baking'),('GRIND','Sprout washing and grinding for dough'),('EGG-GRADE','Egg grading'),('FERT-MIX','Fertilizer mixing and curing'),('FERT-BAG','Fertilizer bagging')]:
+    add('DIM-401',c,processing_op_name=n,standard_minutes=None)
+add('DIM-405','BREAD-DED',distribution_channel_name='Dedicated bread route (kept apart from fresh produce)')
+add('DIM-406','FARM',sales_channel_name='Farm (fertilizer)')
+add('DIM-610','EGG',transaction_type_name='Egg sale')
+add('DIM-117','HS-HOUSE',method_name='Poultry house turnover',target_type='HOUSE',method_category='Physical',agent_material_key=None,standard_concentration_ppm=None,standard_temp_c=None,standard_duration_min=2880,rinse_required=False,dry_required=False,standard_soak_min=0,method_basis='CEO (2026-11-22): day 1 manure out, day 2 new bedding')
+RING=[10,9,8,7,6,1,2,3,4,5]   # direction to confirm (PLACEHOLDER)
+for h in HUBS:
+    hid=h[0]; hc=hid[:2]; hs=hid.replace('-','')
+    pf=add('DIM-607',f'SITE-{hs}-PF',site_type='Poultry farm',legal_entity_key=k('DIM-606',f'ENT-APC-{hc}'),location_key=k('DIM-002',hid),parcel_id=None,site_area_m2=None)
+    fp=add('DIM-607',f'SITE-{hs}-FP',site_type='Fertilizer plant',legal_entity_key=k('DIM-606',f'ENT-APC-{hc}'),location_key=k('DIM-002',hid),parcel_id=None,site_area_m2=None)
+    for code,site,ent,typ,zone in [('CK',f'SITE-{hs}-CK','ENT-KR','Central kitchen','Chilled'),('CK-DRY',f'SITE-{hs}-CK','ENT-KR','Central kitchen','Ambient'),('BK',f'SITE-{hs}-BK','ENT-KR','Bakery','Ambient'),
+                                   ('LC-ING',f'SITE-{hs}-LC','ENT-KR','Logistics center','Chilled'),('EGG',f'SITE-{hs}-PF',f'ENT-APC-{hc}','Egg room','Chilled'),('FEED',f'SITE-{hs}-PF',f'ENT-APC-{hc}','Feed store','Ambient'),('FERT',f'SITE-{hs}-FP',f'ENT-APC-{hc}','Fertilizer store','Ambient')]:
+        add('DIM-403',f'WH-{hc}-{code}',site_key=k('DIM-607',site),legal_entity_key=k('DIM-606',ent),warehouse_type=typ,temperature_zone=zone,capacity_pallets=None)
+    units=gsets[h[7]]
+    for rng_ in range(1,units+1):
+        for no in range(1,11):
+            nxt=RING[(RING.index(no)+1)%10]
+            add('DIM-122',f'{hid}-PH-R{rng_}-{no:02d}',site_key=pf,location_key=k('DIM-002',hid),house_no=no,ring_next_house_no=nxt,house_role='LAYING',capacity_birds=3500,width_m=20,has_range=True,
+                house_basis='CEO notes 2026-11-22/24: 10-house ring, 20 m wide; 31,500 birds per hub unit in 9 houses, one house empty for turnover (capacity derived)')
+    add('DIM-013',f'CUS-FARM-{hc}',customer_name=f'Local farms {h[1]} (fertilizer buyers)',customer_type='Farm',is_internal=False,service_area_key=k('DIM-602','SA-'+hc),delivery_line_key=None,contract_start_date=None)
+A('DIM-122','houses','One 10-house ring per hub unit (A 1, B 2, C 3, D 4), 3,500 birds in 9 houses = 31,500 per unit; ring direction PLACEHOLDER','CEO notes (2026-11-22/24) and hub unit basis (2026-12-20)')
+# menu, recipes
+def prd(p): return k('DIM-010',p)
+def vp(v): return k('DIM-010',f'PRD-{v}-5KG')
+MENU=[ # id, name, line, category, price, basis, components [(type, id, qty, unit, sprout)]
+ ('MN-EV-BIB','Sprout bibimbap','EVERYDAY','Bibimbap',5000,'CEO (2026-11-09)',[('M','ING-RICE',0.20,'kg'),('P','001',0.02,'kg'),('P','003',0.02,'kg'),('P','004',0.02,'kg'),('P','005',0.02,'kg'),('X','PRD-EGG',1,'each'),('X','PRD-SAU-SOY',0.03,'kg'),('X','PRD-KIM-CAB',0.05,'kg')]),
+ ('MN-EV-TOP-PORK','Topping: pork','EVERYDAY','Topping',2000,'PLACEHOLDER',[('M','ING-PORK',0.08,'kg')]),
+ ('MN-EV-TOP-SPAM','Topping: canned ham','EVERYDAY','Topping',1500,'PLACEHOLDER',[('M','ING-SPAM',0.05,'kg')]),
+ ('MN-EV-TOP-TUNA','Topping: tuna','EVERYDAY','Topping',1500,'PLACEHOLDER',[('M','ING-TUNA',0.05,'kg')]),
+ ('MN-EV-TOP-TOFU','Topping: soft tofu','EVERYDAY','Topping',1500,'PLACEHOLDER',[('M','ING-TOFU',0.15,'kg')]),
+ ('MN-PR-BIB-BEEF','Sprout bibimbap with Hanwoo beef tartare','PREMIUM','Bibimbap',15000,'PLACEHOLDER',[('M','ING-RICE',0.20,'kg'),('P','001',0.025,'kg'),('P','003',0.025,'kg'),('P','004',0.025,'kg'),('P','006',0.025,'kg'),('M','ING-BEEF',0.08,'kg'),('X','PRD-SAU-GOCHU',0.03,'kg'),('X','PRD-EGG',1,'each'),('X','PRD-KIM-CAB',0.05,'kg')]),
+ ('MN-PR-BIB-SALMON','Sprout bibimbap with salmon','PREMIUM','Bibimbap',14000,'PLACEHOLDER',[('M','ING-RICE',0.20,'kg'),('P','001',0.025,'kg'),('P','003',0.025,'kg'),('P','004',0.025,'kg'),('P','006',0.025,'kg'),('M','ING-SALMON',0.08,'kg'),('X','PRD-SAU-CHO',0.03,'kg'),('X','PRD-KIM-CAB',0.05,'kg')]),
+ ('MN-PR-BIB-DOEN','Sprout bibimbap with snail doenjang','PREMIUM','Bibimbap',11000,'PLACEHOLDER',[('M','ING-RICE',0.20,'kg'),('P','002',0.03,'kg'),('P','004',0.03,'kg'),('P','007',0.03,'kg'),('X','PRD-SAU-DOEN',0.05,'kg'),('X','PRD-KIM-CAB',0.05,'kg')]),
+ ('MN-PR-SALAD','Sprout salad (side)','PREMIUM','Salad',4000,'CEO (2026-11-09)',[('P','008',0.04,'kg'),('P','009',0.02,'kg'),('P','006',0.02,'kg'),('X','PRD-DRS-SALAD',0.02,'kg')]),
+ ('MN-BR-BARLEY','Sprout barley bread','BREAD','Bread',4500,'PLACEHOLDER',[('X','PRD-BRD-BARLEY',1,'each')]),
+ ('MN-BR-WHEAT','Sprout wheat bread','BREAD','Bread',4500,'PLACEHOLDER',[('X','PRD-BRD-WHEAT',1,'each')]),
+ ('MN-BR-OAT','Sprout oat bread','BREAD','Bread',4500,'PLACEHOLDER',[('X','PRD-BRD-OAT',1,'each')]),
+ ('MN-BR-EGG-SAND','Egg and sprout salad sandwich','BREAD','Bread',6500,'PLACEHOLDER',[('X','PRD-BRD-WHEAT',0.5,'each'),('X','PRD-EGG',2,'each'),('P','003',0.03,'kg'),('X','PRD-DRS-SALAD',0.01,'kg')]),
+ ('MN-CAFE-COFFEE','Coffee','CAFE','Drink',3000,'PLACEHOLDER',[('M','ING-COFFEE',0.018,'kg')]),
+ ('MN-EGG-RETAIL','Hansaedam Egg 10-pack (only when eggs are left over)','EGG','Retail egg',5000,'PLACEHOLDER',[('X','PRD-EGG',10,'each')]),
+ ('MN-BF-HANWOO','Buffet special: Hanwoo','BUFFET','Buffet cover',45000,'PLACEHOLDER',[('P','008',0.08,'kg'),('M','ING-BEEF',0.25,'kg')]),
+ ('MN-BF-SASHIMI','Buffet special: sashimi','BUFFET','Buffet cover',45000,'PLACEHOLDER',[('P','008',0.08,'kg'),('M','ING-SALMON',0.25,'kg')]),
+ ('MN-BF-VEGAN','Buffet special: vegan','BUFFET','Buffet cover',35000,'PLACEHOLDER',[('P','008',0.12,'kg'),('M','ING-TOFU',0.2,'kg')]),
+]
+KITCH=[ # bom id, product, site type, op, out qty, out unit, yield, components
+ ('BOM-KIM-CAB','PRD-KIM-CAB','Central kitchen','KIMCHI',10,'kg',90,[('M','ING-CABBAGE',11,'kg'),('M','ING-CHILI',0.4,'kg'),('M','ING-GARLIC',0.3,'kg'),('P','002',0.5,'kg')]),
+ ('BOM-SAU-GOCHU','PRD-SAU-GOCHU','Central kitchen','SAUCE',10,'kg',98,[('M','ING-GOCHU',7,'kg'),('M','ING-SUGAR',1,'kg'),('M','ING-VINEGAR',1,'L'),('M','ING-SESOIL',0.5,'L')]),
+ ('BOM-SAU-CHO','PRD-SAU-CHO','Central kitchen','SAUCE',10,'kg',98,[('M','ING-GOCHU',5,'kg'),('M','ING-VINEGAR',3,'L'),('M','ING-SUGAR',2,'kg')]),
+ ('BOM-SAU-SOY','PRD-SAU-SOY','Central kitchen','SAUCE',10,'kg',98,[('M','ING-SOY',6,'L'),('M','ING-SESOIL',1,'L'),('M','ING-SUGAR',1,'kg'),('M','ING-GARLIC',0.5,'kg')]),
+ ('BOM-SAU-DOEN','PRD-SAU-DOEN','Central kitchen','SAUCE',10,'kg',97,[('M','ING-DOEN',6,'kg'),('M','ING-SNAIL',2,'kg'),('M','ING-GARLIC',0.5,'kg')]),
+ ('BOM-DRS-SALAD','PRD-DRS-SALAD','Central kitchen','SAUCE',10,'kg',98,[('M','ING-OIL',5,'L'),('M','ING-VINEGAR',3,'L'),('M','ING-SUGAR',1,'kg')]),
+ ('BOM-BRD-BARLEY','PRD-BRD-BARLEY','Bakery','BAKE',20,'each',97,[('M','ING-FLOUR-B',5,'kg'),('M','ING-FLOUR-W',3,'kg'),('M','ING-YEAST',0.1,'kg'),('M','ING-BUTTER',0.5,'kg'),('M','ING-MILK',2,'L'),('X','PRD-EGG',10,'each'),('P','007',0.8,'kg')]),
+ ('BOM-BRD-WHEAT','PRD-BRD-WHEAT','Bakery','BAKE',20,'each',97,[('M','ING-FLOUR-W',8,'kg'),('M','ING-YEAST',0.1,'kg'),('M','ING-BUTTER',0.5,'kg'),('M','ING-MILK',2,'L'),('X','PRD-EGG',10,'each'),('P','007',0.8,'kg')]),
+ ('BOM-BRD-OAT','PRD-BRD-OAT','Bakery','BAKE',20,'each',97,[('M','ING-OAT',3,'kg'),('M','ING-FLOUR-W',5,'kg'),('M','ING-YEAST',0.1,'kg'),('M','ING-BUTTER',0.5,'kg'),('M','ING-MILK',2,'L'),('X','PRD-EGG',10,'each'),('P','007',0.8,'kg')]),
+]
+def comps(bom,cl):
+    for i,(t,cid,q,u) in enumerate(cl,1):
+        if t=='M': add('DIM-412',f'{bom}-{i:02d}',bom_key=k('DIM-411',bom),component_type='MATERIAL',product_key=None,material_key=k('DIM-305',cid),qty_per_output=q,component_unit=u,is_sprout=False)
+        else:
+            pk_=vp(cid) if t=='P' else prd(cid)
+            add('DIM-412',f'{bom}-{i:02d}',bom_key=k('DIM-411',bom),component_type='PRODUCT',product_key=pk_,material_key=None,qty_per_output=q,component_unit=u,is_sprout=(t=='P'))
+for bid,pid,st,op,oq,ou,y,cl in KITCH:
+    add('DIM-411',bid,output_type='KITCHEN_PRODUCT',output_product_key=prd(pid),producing_site_type=st,output_qty=oq,output_unit=ou,standard_yield_pct=y,bom_basis='PLACEHOLDER quantities')
+    comps(bid,cl)
+for mid,n,line,cat,price,basis,cl in MENU:
+    b=add('DIM-411','BOM-'+mid,output_type='MENU_ITEM',output_product_key=None,producing_site_type='Store',output_qty=1,output_unit='portion',standard_yield_pct=100,bom_basis='PLACEHOLDER quantities; sprouts served generously')
+    comps('BOM-'+mid,cl)
+    add('DIM-410',mid,menu_item_name=n,sales_line=line,menu_category=cat,list_price_local=price,recipe_bom_key=b,is_event_item=False,price_basis=basis)
+A('DIM-410/411/412','menu, recipes','Everyday sprout bibimbap 5,000 KRW and premium sprout salad 4,000 KRW from the CEO (2026-11-09); all other prices and every recipe quantity PLACEHOLDER; bread sprouts use buckwheat until barley, wheat and oat sprouts are production varieties','Store formats are a draft for the food director')
+# direct supply agreements for canteens and restaurants
+for r in T['DIM-013']:
+    if r['customer_type'] in ('Canteen','Restaurant'):
+        add('DIM-413','AGR-'+r['customer_id'][4:],customer_key=r[COLS['DIM-013'][0]],agreement_stage='DIRECT',recipe_bom_key=k('DIM-411','BOM-MN-EV-BIB'),weekly_volume_kg=XR.choice([20,40,60,80]),start_date=None,price_basis='Customer list')
+A('DIM-413','agreements','Every canteen and restaurant customer has a direct supply agreement with the sprout bibimbap recipe; weekly volume PLACEHOLDER','Project notes 2026-11-16: tasting first, then direct supply with recipes')
+
+
+# ---------- Korea logistics center, delivery waves, AI and Physical AI layer (2026-12-21) ----------
+SEG={'Shipping warehouse':'FRESH','Logistics center':'FRESH','Central kitchen':'FRESH','Bakery':'BREAD','Egg room':'FRESH','Feed store':'FARM_INPUT','Fertilizer store':'FARM_INPUT'}
+for r in T['DIM-403']:
+    wid=r['warehouse_id']
+    seg='BREAD' if wid.endswith('-BREAD') or r['warehouse_type']=='Bakery' else 'INGREDIENT' if wid.endswith('-LC-ING') or wid.endswith('-CK-DRY') else SEG.get(r['warehouse_type'],'FRESH')
+    r.update(segregation_group=seg,handling_mode='MIXED' if wid.endswith('-LC') else 'MANUAL',dock_count=4 if wid.endswith('-LC') else 2 if '-LC' in wid else None)
+A('DIM-403','segregation_group, handling_mode, dock_count','Fresh, bread, ingredients and farm inputs never share a zone, dock or vehicle; fresh LC uses AMR for picking (MIXED); docks 4 / 2 PLACEHOLDER','Project notes 2026-11-16 (bread on its own route); dock counts PLACEHOLDER')
+LAY={'LC':[('RECEIVE-01','RECEIVE','Receiving dock','Chilled','MANUAL'),('STORE-SPROUT','STORE','Storage rack','Chilled','AMR'),('STORE-KITCHEN','STORE','Storage rack','Chilled','AMR'),('STORE-EGG','STORE','Storage rack','Chilled','AMR'),
+             ('PICK-01','PICK','Pick face','Chilled','AMR'),('PICK-02','PICK','Pick face','Chilled','MANUAL'),('STAGE-01','STAGE','Staging lane','Chilled','MANUAL'),('DISPATCH-01','DISPATCH','Dispatch dock','Chilled','MANUAL')],
+     'LC-BREAD':[('RECEIVE-01','RECEIVE','Receiving dock','Bread','MANUAL'),('STORE-01','STORE','Storage rack','Bread','MANUAL'),('PICK-01','PICK','Pick face','Bread','MANUAL'),('STAGE-01','STAGE','Staging lane','Bread','MANUAL'),('DISPATCH-01','DISPATCH','Dispatch dock','Bread','MANUAL')],
+     'LC-ING':[('RECEIVE-01','RECEIVE','Receiving dock','Chilled','MANUAL'),('STORE-01','STORE','Storage rack','Chilled','MANUAL'),('STORE-FROZEN','STORE','Storage rack','Frozen','MANUAL'),('PICK-01','PICK','Pick face','Chilled','MANUAL'),('DISPATCH-01','DISPATCH','Dispatch dock','Chilled','MANUAL')]}
+for h in HUBS:
+    hc=h[0][:2]
+    for wh,locs in LAY.items():
+        for code,zone,typ,temp,mode in locs:
+            add('DIM-414',f'WH-{hc}-{wh}-{code}',warehouse_key=k('DIM-403',f'WH-{hc}-{wh}'),zone_code=zone,location_type=typ,temperature_zone=temp,handling_mode=mode,capacity_pallets=None,location_basis='PLACEHOLDER (layout to follow logistics center design)')
+    for wid,wh,seg,scope,cut,pick,disp,arr,use in [('FRESH-1','LC','FRESH','Own stores and direct supply','15:00','02:00','06:00','09:00','Fresh'),
+                                                   ('FRESH-K','LC','FRESH','Central kitchen and bakery inputs','18:00','20:00','22:00','23:00','Fresh'),
+                                                   ('BREAD-1','LC-BREAD','BREAD','Own stores (bread counters)','20:00','05:00','06:30','08:30','Bread')]:
+        add('DIM-415',f'WV-{hc}-{wid}',warehouse_key=k('DIM-403',f'WH-{hc}-{wh}'),service_area_key=k('DIM-602',f'SA-{hc}'),segregation_group=seg,customer_scope=scope,order_cutoff_time=cut,pick_start_time=pick,dispatch_time=disp,latest_arrival_time=arr,days_of_week='Daily',vehicle_use=use,
+            plan_basis='Dispatch 06:00 and arrival 09:00 as in the simulator delivery rule; other times PLACEHOLDER')
+for r in [x for x in T['DIM-004']]:
+    fk_=r['facility_key']; mk=r[COLS['DIM-004'][0]]
+    for i in range(6,12):
+        add('DIM-015',f"EQ-{r['module_id']}-AMR-{i}",equipment_type='AMR (spare)' if i==11 else 'AMR',manufacturer=None,model=None,facility_key=fk_,module_key=mk,install_date=None,rated_power_kw=None)
+for h in HUBS:
+    hid=h[0]; hc=hid[:2]
+    ok=add('DIM-011',f'ORG-{hc}-LCOP',legal_entity_key=k('DIM-606','ENT-KR'),unit_name=f'{h[1]} logistics center operations',unit_type='Team',parent_org_unit_id=None,location_key=k('DIM-002',hid))
+    for i in range(4*gsets[h[7]]):
+        em_n+=1
+        add('DIM-014',f'EMP-{em_n:05d}',org_unit_key=ok,job_role='Picker',home_zone_key=None,skill_level=XR.choice(['L1','L1','L2','L2','L3']),employment_type=XR.choice(['Full-time']*4+['Part-time']))
+    for i in range(1,4*gsets[h[7]]+1):
+        add('DIM-015',f'EQ-{hc}-LC-AMR-{i:02d}',equipment_type='Logistics center AMR',manufacturer=None,model=None,facility_key=None,module_key=None,install_date=None,rated_power_kw=None)
+A('DIM-011/014/015','logistics center operations','Per hub: team ORG-xx-LCOP (Saessak Holdings Korea) with 4 pickers and 4 logistics center AMRs per module set','PLACEHOLDER')
+A('DIM-414','storage locations','Per hub logistics center: fresh 8 locations (AMR storage and one AMR pick face), bread 5, ingredients 5','PLACEHOLDER until the logistics center layout is designed')
+A('DIM-415','delivery waves','Per hub: FRESH-1 (stores and direct supply, pick 02:00, dispatch 06:00, arrival by 09:00), FRESH-K (kitchen and bakery inputs, evening), BREAD-1 (bread counters, dispatch 06:30); daily','PLACEHOLDER; distribution operating plan to be set with the logistics lead')
+DOM={'YIELD':'Production','QUALITY':'Production','DEMAND':'Distribution','GROWTH':'Production','CONTAM':'Production'}
+for r in T['DIM-502']: r['domain_area']=DOM[r['prediction_type_code']]
+for c,n,tf,hz,dom in [('POS_DEMAND','Store menu demand',FID[('FACT-033','items_sold')],2,'Store'),('INGR_USE','Ingredient use',FID[('FACT-030','issued_qty')],7,'Purchasing'),
+                      ('EGG_LAY','Eggs collected',FID[('FACT-035','eggs_collected')],7,'Poultry'),('FERT_OUT','Fertilizer output',FID[('FACT-038','output_kg')],14,'Fertilizer'),
+                      ('LC_WORKLOAD','Logistics center order lines',FID[('FACT-040','order_lines')],1,'Logistics center'),('ON_TIME','Delivery wave on time',FID[('FACT-040','on_time_pct')],1,'Distribution')]:
+    add('DIM-502',c,prediction_type_name=n,target_field_id=tf,standard_horizon_days=hz,domain_area=dom)
+DTX={'ALLOC':('Production','TASK_PLANNING','Module capacity and operating rules (DIM-116); a person approves'),
+     'ENV':('Production','CONTROL','Only inside lower and upper limits of DIM-202; controller interlocks reject anything outside'),
+     'SHIP':('Distribution','TASK_PLANNING','Cargo temperature limits; fresh and bread never in one vehicle'),
+     'TRANSFER':('Distribution','TASK_PLANNING','Only between complement hubs (DIM-605); a person approves')}
+for r in T['DIM-504']:
+    d_,l_,s_=DTX[r['decision_type_code']]; r.update(domain_area=d_,executor_layer=l_,safety_boundary=s_)
+for c,n,ap,dom,lay,sb in [('AMR_INPUT','Floor-5 AMR dispatch order',False,'Production','PHYSICAL_AI','Safety stop, overload and collision protection act independently of the AI'),
+                          ('KITCH_PLAN','Kitchen and bakery batch plan',True,'Kitchen and bakery','TASK_PLANNING','Recipe standards and food safety holds cannot be changed by the AI'),
+                          ('STORE_REPL','Store replenishment quantity',False,'Store','TASK_PLANNING','Capped by shelf life and store storage space'),
+                          ('PO_REORDER','Ingredient reorder',True,'Purchasing','HUMAN','Approved suppliers only; receiving inspection cannot be skipped'),
+                          ('LC_WAVE','Wave and pick plan',False,'Logistics center','TASK_PLANNING','Fresh, bread and ingredients never share a wave, zone or vehicle'),
+                          ('LC_AMR_TASK','AMR pick and put-away task',False,'Logistics center','PHYSICAL_AI','AMR safety stop and zone access rules act independently of the AI'),
+                          ('ROUTE','Delivery route and vehicle',True,'Distribution','TASK_PLANNING','Cargo temperature limits and driver hours'),
+                          ('FLOCK_RANGE','Range rotation and house turnover timing',True,'Poultry','HUMAN','Avian influenza special period (housed) overrides any plan'),
+                          ('FERT_BATCH','Fertilizer batch mix',True,'Fertilizer','TASK_PLANNING','Batch held until the quality result is PASS')]:
+    add('DIM-504',c,decision_type_name=n,requires_human_approval=ap,domain_area=dom,executor_layer=lay,safety_boundary=sb)
+for c,n,pt,alg in [('MDL-ALLOC-v0.1','Production allocation optimizer','DEMAND','Rule-based optimizer'),('MDL-TRANSFER-v0.1','Inter-hub transfer planner','DEMAND','Rule-based optimizer'),
+                   ('MDL-POS-v0.1','Store menu demand forecaster','POS_DEMAND','Time-series model'),('MDL-INGR-v0.1','Ingredient use forecaster','INGR_USE','Time-series model'),
+                   ('MDL-EGG-v0.1','Laying rate model','EGG_LAY','Mixed-effects model'),('MDL-FERT-v0.1','Fertilizer output model','FERT_OUT','Regression'),
+                   ('MDL-LCWAVE-v0.1','Wave workload and pick planner','LC_WORKLOAD','Heuristic scheduler'),('MDL-ROUTE-v0.1','Delivery route planner','ON_TIME','Vehicle routing heuristic')]:
+    add('DIM-501',c,model_name=n,prediction_type_key=k('DIM-502',pt),algorithm=alg,training_data_from=None,training_data_to=None,training_dataset_id=None,model_status='Development')
+A('DIM-501','models 5 and 6','MDL-ALLOC and MDL-TRANSFER added: the simulator already wrote decisions with model keys 5 and 6','Fix 2026-12-21')
+A('DIM-504','executor_layer','HUMAN, TASK_PLANNING, PHYSICAL_AI, CONTROL follow the six-layer AI to Physical AI execution architecture (CEO 2026-12-19); safety control is independent of the AI','CEO 2026-12-19')
+
 # ---------- finish: tails and column order ----------
-SKIPPED={'DIM-118':'Created in step 3 (one batch per seed or substrate treatment)','DIM-008':'Created in step 3 (one LOT per sowing)','DIM-103':'Created in step 3 (seed lots on receipt)','DIM-104':'Created in step 3 (substrate batches on receipt)','DIM-506':'Created by each model run (step 6)'}
+SKIPPED={'DIM-123':'Created in step 3 (flocks placed and replaced during the run)','DIM-118':'Created in step 3 (one batch per seed or substrate treatment)','DIM-008':'Created in step 3 (one LOT per sowing)','DIM-103':'Created in step 3 (seed lots on receipt)','DIM-104':'Created in step 3 (substrate batches on receipt)','DIM-506':'Created by each model run (step 6)'}
 out={}
 for tid,cols in COLS.items():
     rows=T.get(tid,[])

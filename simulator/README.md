@@ -34,7 +34,7 @@ A run takes about 35 seconds per 90 days on a laptop-class processor.
 
 `results/<simulation run ID>/`
 
-* `saessak_olap.sqlite` — one database: 74 dimensions, 28 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 9 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`, and for seed, substrate and hygiene: `v_lot_trace` (quality back-trace of a LOT to seed lot, treatment batch, substrate mix and batch), `v_seed_lot_cross_check` (LOTs that share a seed lot), `v_sanitation_verification` (log reduction after each sanitation method), `v_zone_hygiene_timeline` (results by zone, floor and date, to follow spread) and `v_back_calculated_use` (seed g and substrate L per crate back-calculated from receipts and stock)). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
+* `saessak_olap.sqlite` — one database: 82 dimensions, 40 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 16 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`, and for seed, substrate and hygiene: `v_lot_trace` (quality back-trace of a LOT to seed lot, treatment batch, substrate mix and batch), `v_seed_lot_cross_check` (LOTs that share a seed lot), `v_sanitation_verification` (log reduction after each sanitation method), `v_zone_hygiene_timeline` (results by zone, floor and date, to follow spread) and `v_back_calculated_use` (seed g and substrate L per crate back-calculated from receipts and stock), and for purchasing, kitchen, stores, logistics and the resource loop: `v_store_menu_sales`, `v_pos_sprout_demand` (sprout use implied by store till sales), `v_bread_trace` (bread batch back to sprout LOT and flour lot), `v_egg_flow` (flock to store), `v_resource_loop` (spent substrate, manure and fertilizer), `v_lc_wave_performance` (logistics center delivery waves) and `v_ai_decision_layer` (AI decisions by executor layer and safety boundary)). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
 * `summary.xlsx` — Summary, Hub KPIs (key performance indicators), Network Daily, Scenario Hubs Daily, Transfers, Quality, Recipe Comparison, Validation, Table Rows, Notes.
 
 With more than one scenario: `results/scenario_comparison_<start>_<days>d_S<seed>.xlsx` puts the network totals and the scenario hubs inside the scenario window next to the baseline for the same period and seed.
@@ -51,7 +51,10 @@ With more than one scenario: `results/scenario_comparison_<start>_<days>d_S<seed
 8. **Inter-hub transfers** for the next day: complement hub first, then the same axis, then any hub; the freshest boxes are sent.
 9. **Weekly** regional material transfers across axes; **weekly** demand and lost sales; **monthly** cost.
 
-AI prediction and AI decision tables (Fact 17 and 18) stay empty; they are filled in step 6.
+10. **Floor-5 input**: sown frames go up by lift, are stacked in bundles and placed by AMRs (autonomous mobile robots), 5 rows at a time; each module has 11 AMRs (5 working, 5 charging in rotation, 1 spare). A group is LATE only if it is not placed before the next day's descent (24 h).
+11. **Downstream** (`downstream.py`, separate random stream, finance unchanged): store till (POS, point of sale) sales, store stock, central kitchen and bread factory batches, ingredient purchasing, poultry flocks and eggs, fertilizer plant, and logistics center tasks and delivery waves.
+
+AI prediction and AI decision tables (Fact 17 and 18) are filled only with `--ai on`.
 
 ## 4. Scenarios
 

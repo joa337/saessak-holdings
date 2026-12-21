@@ -15,3 +15,4 @@ sanitation_method_key,method_code,method_name,target_type,method_category,agent_
 14,AR-FILTER,Air filter replacement,AIR,Filtration,,,,,False,False,,Interval PLACEHOLDER,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 15,WS-POULTRY,Spent substrate to the poultry farm,WASTE,Disposal,,,,,False,False,,Project plan: spent substrate goes to the hub poultry farm,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 16,WS-DISPOSE,Contaminated substrate and residue disposal,WASTE,Disposal,,,,,False,False,,Contaminated material is not sent to the poultry farm (PLACEHOLDER rule),2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+17,HS-HOUSE,Poultry house turnover,HOUSE,Physical,,,,2880.0,False,False,0.0,"CEO (2026-11-22): day 1 manure out, day 2 new bedding",2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

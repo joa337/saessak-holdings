@@ -64,7 +64,7 @@ tr.sel td { background: var(--grid); }
 <header>
   <h1>Saessak Holdings – 9-Hub Operation Simulation</h1>
   <p class="sub">Synthetic data only. Every number comes from the simulator in <code>simulator/</code>; parameters marked PLACEHOLDER still need pilot measurements.</p>
-  <p class="sub">Data structure (74 dimensions, 28 facts): <a href="https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/04-olap-data-model.md" target="_blank" rel="noopener">OLAP data model</a> · <a href="design/diagrams/OLAP_Dimension_Map_20261221.html" target="_blank" rel="noopener">Dimension map</a> (<a href="design/diagrams/OLAP_Dimension_Map_20261221.pdf" target="_blank" rel="noopener">PDF</a>) · <a href="design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx">Field dictionary (xlsx)</a> · <a href="https://github.com/joa337/saessak-holdings/tree/main/docs/architecture" target="_blank" rel="noopener">Platform architecture</a></p>
+  <p class="sub">Data structure (82 dimensions, 40 facts): <a href="https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/04-olap-data-model.md" target="_blank" rel="noopener">OLAP data model</a> · <a href="design/diagrams/OLAP_Dimension_Map_20261221.html" target="_blank" rel="noopener">Dimension map</a> (<a href="design/diagrams/OLAP_Dimension_Map_20261221.pdf" target="_blank" rel="noopener">PDF</a>) · <a href="design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx">Field dictionary (xlsx)</a> · <a href="https://github.com/joa337/saessak-holdings/tree/main/docs/architecture" target="_blank" rel="noopener">Platform architecture</a></p>
 </header>
 <div class="controls">
   <label>Simulation set<select id="set"></select></label>
@@ -181,7 +181,7 @@ tr.sel td { background: var(--grid); }
 
   <section class="card" id="f5Card" style="display:none">
     <h2>Floor-5 input – inter-floor lift, bundle stacking and AMR placement (per module, daily average)</h2>
-    <p class="sub">Seeded frames go up the inter-floor lifts (2 running, 1 spare) and are stacked into bundles of the module's tiers per harvest: SS 8, CS-03 3, CS-02 2, CS-01 1. Five AMRs then place the bundles for rows 1–5 (6–10, …) of one column at the same time. Input starts at 06:00 and should finish within 8 hours. The lift cycle (20 s per frame) and AMR cycle (8 min per group) are PLACEHOLDERS.</p>
+    <p class="sub">Seeded frames go up the inter-floor lifts (2 running, 1 spare) and are stacked into bundles of the module's tiers per harvest: SS 8, CS-03 3, CS-02 2, CS-01 1. Five AMRs then place the bundles for rows 1–5 (6–10, …) of one column at the same time; each module runs 11 AMRs (5 working, 5 charging in rotation, 1 spare). Input starts at 06:00 after sowing and runs automatically; a group is late only if it is not placed before the next day's descent (24 hours). Battery shift (4 h) and swap time (5 min) are PLACEHOLDERS. The lift cycle (20 s per frame) and AMR cycle (8 min per group) are PLACEHOLDERS.</p>
     <div class="scroll" id="f5Table"></div>
   </section>
 
@@ -547,7 +547,7 @@ function floor5(run) {
   if (!a.length) { $('f5Card').style.display = 'none'; return; }
   $('f5Card').style.display = '';
   table($('f5Table'), a, [['module_class', 'Module class', 't'], ['groups_per_day', 'AMR groups / day', 1], ['frames_per_day', 'Frames / day'],
-    ['input_hours', 'Hours from 06:00 to last placement', 1], ['late_groups_per_day', 'Groups after the 8 h window / day', 1], ['wait_min', 'Avg. wait for AMRs, min', 1]]);
+    ['input_hours', 'Hours from 06:00 to last placement', 1], ['late_groups_per_day', 'Groups not placed before next descent / day', 1], ['wait_min', 'Avg. wait for AMRs, min', 1]]);
 }
 function accuracy(run) {
   const a = run.ai_accuracy || [];

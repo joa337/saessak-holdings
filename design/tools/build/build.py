@@ -2,7 +2,7 @@ import json
 P=json.load(open('parts.json'))
 page=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Saessak OLAP dimension map</title>
-<meta name="claude:search" content="A one-page map of the Saessak Holdings OLAP data model: 74 dimension tables in seven groups, the 28 fact tables they describe, and the physical and crop hierarchies. Line diagrams with a fact-by-group matrix, like a star-schema poster.">
+<meta name="claude:search" content="A one-page map of the Saessak Holdings OLAP data model: {P["ndims"]} dimension tables in seven groups, the {P["nfacts"]} fact tables they describe, and the physical and crop hierarchies. Line diagrams with a fact-by-group matrix, like a star-schema poster.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Spectral:wght@500&display=swap" rel="stylesheet">
 <style>
 :root{{color-scheme:light dark;--bg:light-dark(#fff,#0d0e18);--ink:light-dark(#14110f,#e8e8ef);--mut:light-dark(#5b5f6b,#a3a7b6);--ac:light-dark(#1d2bd8,#8f99ff);--box:light-dark(#f4f5f8,#171a2a);--ln:light-dark(#c9ccd6,#3a3f58)}}
@@ -26,14 +26,14 @@ table{{border-collapse:collapse;font-size:14px;min-width:760px;width:100%}} th,t
 th{{font-weight:600;vertical-align:bottom}} th span{{font-weight:400;color:var(--mut);font-size:12px}} td.m{{text-align:center}} td.m b{{display:inline-block;min-width:26px;padding:2px 6px;border-radius:12px;background:var(--ac);color:var(--bg);font-weight:600}}
 tr.sg td{{font-weight:600;padding-top:16px;color:var(--ac);border-bottom:0}} td.fid{{color:var(--mut);white-space:nowrap}}
 </style></head><body><main>
-<h1>Every fact is read through the same 74 dimensions</h1>
+<h1>Every fact is read through the same {P["ndims"]} dimensions</h1>
 <p>The Saessak OLAP model separates <b>what happened</b> (facts) from <b>the context used to read it</b> (dimensions). The same hub, module, variety, LOT and customer keys run through production, environment, quality, sales and AI, so one question – for example yield by variety, by hub, by week – can be asked of any fact.</p>
 <div class="two">
 <div><b>Dimension</b> – who, where, what, when. Slow-changing reference tables: hub, module, shaft position, variety, product, customer, legal entity, AI model. Each row has a key; facts point to it.</div>
 <div><b>Fact</b> – a measured event or number, with keys to its dimensions. One row per harvest, sensor reading, order, sale or AI prediction. Facts are what get added up: kilograms, dollars, hours, error rates.</div>
 </div>
 <figure><div class="scroll">{P["svg1"]}</div>
-<figcaption>Seven dimension groups (DIM-0xx to DIM-6xx) around the 28 facts, grouped by stage. "Used by" counts how many facts carry at least one key from that group; the core group is used by all 28 because every fact has a date.</figcaption></figure>
+<figcaption>Seven dimension groups (DIM-0xx to DIM-6xx) around the {P["nfacts"]} facts, grouped by stage. "Used by" counts how many facts carry at least one key from that group; the core group is used by all {P["nfacts"]} because every fact has a date.</figcaption></figure>
 <h2>Two hierarchies carry most of the model</h2>
 <p>Place runs from axis to shaft position; crop runs from crop to sale. A LOT joins the two: it is sown in one module, from one seed lot, under one operating rule. Module ID and LOT ID are kept separate.</p>
 <figure><div class="scroll">{P["svg2"]}</div>

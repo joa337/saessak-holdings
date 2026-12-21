@@ -2,7 +2,7 @@
 -- Run order: 000 -> 010 -> 020 -> 030 -> 040 -> 050. 070 is for hub edge servers only.
 -- Target: Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), one cluster per country, in that country's AWS account.
 
-CREATE SCHEMA IF NOT EXISTS olap;   -- conformed dimensions and the 28 fact tables (star schema)
+CREATE SCHEMA IF NOT EXISTS olap;   -- conformed dimensions and the 40 fact tables (star schema)
 CREATE SCHEMA IF NOT EXISTS meta;   -- support structures: LOT lineage, audit log, data quality flags, event log, scenarios, runs
 CREATE SCHEMA IF NOT EXISTS ingest; -- landing tables for API batches before they are validated into olap
 CREATE SCHEMA IF NOT EXISTS sec;    -- access scope tables and functions used by row-level security

@@ -87,7 +87,8 @@ def entity_pnl(db_path, days):
     ic = _q(con, """SELECT substr(s.site_id, 6, 2) || '-01' hub_id, y.transaction_type_code typ, SUM(t.amount_usd) usd, SUM(t.quantity_kg) kg
                    FROM Fact_Intercompany_Transaction t JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
                    JOIN Dim_Site s ON s.site_key = CASE WHEN y.transaction_type_code = 'PROD' THEN t.from_site_key ELSE t.to_site_key END GROUP BY 1, 2""")
-    sales = _q(con, 'SELECT l.hub_id, SUM(s.sales_amount_usd) usd, SUM(s.quantity) * 5.0 kg FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key GROUP BY 1')
+    sales = _q(con, """SELECT l.hub_id, SUM(s.sales_amount_usd) usd, SUM(s.quantity) * 5.0 kg FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key
+                      WHERE s.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1""")   # sprout boxes only (fertilizer sales are in downstream.py)
     trf = _q(con, 'SELECT l.hub_id, SUM(t.transfer_cost_usd) usd FROM Fact_Inter_Hub_Transfer t JOIN Dim_Location l ON l.location_key = t.from_location_key GROUP BY 1')
     rid = con.execute('SELECT simulation_run_id FROM Fact_Harvest LIMIT 1').fetchone()
     con.close()

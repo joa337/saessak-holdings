@@ -39,6 +39,18 @@ DRV = {
  ('FACT-027','result_value'):'Indicator count before treatment from a lot or zone level + noise; after = before - log reduction of the method (PLACEHOLDER); pest and spore counts rise with humidity',
  ('FACT-027','log_reduction'):'BEFORE result - AFTER result for the same sanitation job',
  ('FACT-028','result_code'):'Shift pattern of zone moves; small breach probability (PLACEHOLDER)',
+ ('FACT-029','received_qty'):'Reorder when stock falls under cover days (PLACEHOLDER) of recipe use; supplier by material',
+ ('FACT-030','closing_qty'):'Opening + received - issued (recipe use) - waste (PLACEHOLDER rate)',
+ ('FACT-031','produced_qty'):'Planned = next-day store need from POS x recipe; produced = planned x yield noise (PLACEHOLDER)',
+ ('FACT-032','actual_qty'):'Recipe quantity x output x (1 + noise); sprouts drawn from the oldest delivered LOT',
+ ('FACT-033','items_sold'):'Covers per store type x day part x weekday (PLACEHOLDER) x menu mix (PLACEHOLDER)',
+ ('FACT-034','used_qty'):'POS units x recipe quantity; delivered = yesterday use (stores do not order)',
+ ('FACT-035','eggs_collected'):'Birds x laying rate (PLACEHOLDER, by flock age) x noise; floor-egg share PLACEHOLDER',
+ ('FACT-036','eggs_to_korea'):'Eggs graded - rejected; all eggs go through the production company to Korea',
+ ('FACT-037','weight_kg'):'Spent SS crates x coco per crate (from the substrate mix) as bedding; CS peat and perlite to the fertilizer plant; manure and bedding out at each house turnover',
+ ('FACT-038','output_kg'):'(Manure + spent substrate) x dry-matter yield (PLACEHOLDER); bags = output / 20 kg',
+ ('FACT-039','duration_min'):'Task time per unit by executor (AMR or person, PLACEHOLDER) x quantity + noise; picks follow the wave plan (DIM-415)',
+ ('FACT-040','on_time_pct'):'Last pick against the wave dispatch time; late dispatch pushes arrivals past the latest arrival time',
 }
 ws_font = Font(name='Arial', size=10)
 hdr_font = Font(name='Arial', size=10, bold=True, color='FFFFFF')
@@ -121,12 +133,12 @@ wb.remove(wb.active)
 rd = wb.create_sheet('README')
 readme = [
  ('Saessak Holdings OLAP Field Dictionary','title'),
- ('Version 0.3, 2026-12-21 (adds DIM-016 control segments, DIM-117 to DIM-121 and FACT-023 to FACT-028 for floor-5 input, seed, substrate and hygiene; version 0.2 added DIM-116 operating rules and harvest units). Step 1 of the development plan: field-level Dimension and Fact dictionaries for the national OLAP (Online Analytical Processing) architecture, designed to drive synthetic data generation and later real pilot data.',''),
+ ('Version 0.4, 2026-12-21 (adds DIM-122, DIM-123, DIM-410 to DIM-415 and FACT-029 to FACT-040 for Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, the Korea logistics center and its delivery waves, plus the AI and Physical AI layer of each decision type (DIM-504); version 0.3 added DIM-016, DIM-117 to DIM-121 and FACT-023 to FACT-028 for floor-5 input, seed, substrate and hygiene; version 0.2 added DIM-116 operating rules and harvest units). Step 1 of the development plan: field-level Dimension and Fact dictionaries for the national OLAP (Online Analytical Processing) architecture, designed to drive synthetic data generation and later real pilot data.',''),
  ('Architecture document: https://claude.ai/artifact/PSeU6Yt3CMr1q4ric8xDGQ',''),
  ('Sheets','h'),
  ('Index: every table with grain, collection frequency and field count.',''),
- ('Dimension Dictionary: 74 dimensions, one row per field.',''),
- ('Fact Dictionary: 28 facts, one row per field.',''),
+ (f'Dimension Dictionary: {len(D)} dimensions, one row per field.',''),
+ (f'Fact Dictionary: {len(F)} facts, one row per field.',''),
  ('Reference Values: fixed code lists (harvest configuration 8 / 3 / 2 / 1, size class, operating profile, module type, axis, hub grade).',''),
  ('Support Structures: LOT lineage, audit log, data quality, event log, scenario and simulation run.',''),
  ('Causal Model: how generated values depend on each other (rule-based, probabilistic, scenario).',''),
@@ -218,6 +230,8 @@ CAUS = [
  ('C-12','Production allocation','FACT-001, FACT-018','RULE / AI OUTPUT','Planned output by variety = forecast demand + safety stock - stock; rows and shaft groups allocated in module capacity limits.','Simulation C: demand-led back-calculation.'),
  ('C-13','Money','FACT-014, FACT-015, FACT-020','RULE','Price list x quantity; costs from resources, labour and logistics; intercompany prices from DIM-409; all converted to USD.','Hub and entity profitability.'),
  ('C-14','Cross-domain cascade','FACT-026, DIM-118, DIM-103, DIM-008, FACT-023, FACT-002, DIM-016, DIM-202, FACT-005, FACT-009, FACT-013, FACT-012, FACT-014','RULE (through DIM-116 operating rules and DIM-102 recipes)','A moved seed disinfection job (FACT-026) moves its treatment batch and seed lot status (DIM-118, DIM-103) -> sowing and planned harvest date of the LOTs that use it (DIM-008) -> floor-5 AMR dispatch (FACT-023) -> shaft input (FACT-002 placement, DIM-016) -> setpoints by floor and stage (DIM-202, FACT-005) -> harvest (FACT-009) -> orders, logistics and sales plans (FACT-013, FACT-012, FACT-014).','How one operating change spreads through the whole chain in the integrated control architecture. Not yet run as one chained recalculation in the simulator.'),
+ ('C-15','Demand from the store till','FACT-033, DIM-410, DIM-411, DIM-412, FACT-034, FACT-031, FACT-032, FACT-030, FACT-029, FACT-039, FACT-040, FACT-012, FACT-013','RULE + PROBABILISTIC','Store POS sales (FACT-033) x recipe components (DIM-411, DIM-412) -> store use and next-day delivery (FACT-034) -> kitchen and bakery batches (FACT-031, FACT-032) -> ingredient stock and reorders (FACT-030, FACT-029) -> logistics center picks and waves (FACT-039, FACT-040) -> shipments (FACT-012) -> sprout demand by variety back to production (FACT-013).','Stores do not order; the logistics center replenishes from POS use. Covers, menu mix and recipe quantities are PLACEHOLDER.'),
+ ('C-16','Resource loop','FACT-009, FACT-037, FACT-035, FACT-036, FACT-038, FACT-011, FACT-014, FACT-020','RULE','Harvested SS crates release spent coco (FACT-037 bedding) -> poultry houses (FACT-035) -> eggs (FACT-036, FACT-020 intercompany) and manure with bedding at house turnover (FACT-037) + spent CS peat and perlite -> fertilizer batches (FACT-038) -> fertilizer stock and sales to farms (FACT-011, FACT-014). Leftover sprouts from stores and the logistics center go back as feed.','Laying rate, mortality, feed, fertilizer yield and prices other than the 3,300 KRW bag are PLACEHOLDER.'),
 ]
 sheet('Causal Model', ['Rule ID','Topic','Fields generated','Data type of generation','Rule (cause to effect)','Notes'], [list(r) for r in CAUS], [8,22,34,20,70,44])
 

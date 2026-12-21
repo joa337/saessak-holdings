@@ -276,6 +276,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_inventory (
     quantity_kg NUMERIC(12,3),
     storage_days INTEGER,
     storage_temp_c NUMERIC(5,2),
+    storage_location_key BIGINT,
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -306,6 +307,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_logistics (
     cargo_temp_avg_c NUMERIC(5,2),
     cargo_temp_max_c NUMERIC(5,2),
     freight_cost_usd NUMERIC(14,2),
+    wave_key BIGINT,
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -326,6 +328,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_order (
     sales_channel_key BIGINT,
     market_key BIGINT,
     order_type_key BIGINT,
+    supply_agreement_key BIGINT,
     requested_delivery_date DATE,
     ordered_qty NUMERIC(12,3),
     unit VARCHAR(8),
@@ -751,6 +754,312 @@ CREATE TABLE IF NOT EXISTS olap.fact_zone_movement (
     CONSTRAINT pk_fact_zone_movement PRIMARY KEY (zone_movement_sk)
 );
 
+-- FACT-029 Fact_Purchase_Receipt: One received line of a purchased material (food ingredient, feed, chicks, packaging) at a Saessak Holdings Korea or production company site
+CREATE TABLE IF NOT EXISTS olap.fact_purchase_receipt (
+    purchase_receipt_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    receipt_ts TIMESTAMPTZ,
+    receipt_id VARCHAR(30) NOT NULL,
+    line_no INTEGER,
+    legal_entity_key BIGINT,
+    site_key BIGINT,
+    warehouse_key BIGINT,
+    supplier_key BIGINT,
+    material_key BIGINT,
+    regional_material_key BIGINT,
+    supplier_lot_no VARCHAR(30),
+    received_qty NUMERIC(12,3),
+    unit VARCHAR(8),
+    unit_price_local NUMERIC(12,2),
+    currency_code CHAR(3),
+    amount_local NUMERIC(14,2),
+    amount_usd NUMERIC(14,2),
+    receipt_temp_c NUMERIC(5,1),
+    inspection_result VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_purchase_receipt PRIMARY KEY (purchase_receipt_sk)
+);
+
+-- FACT-030 Fact_Ingredient_Stock: One daily stock line per site, store room and purchased material
+CREATE TABLE IF NOT EXISTS olap.fact_ingredient_stock (
+    ingredient_stock_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    site_key BIGINT,
+    warehouse_key BIGINT,
+    material_key BIGINT,
+    opening_qty NUMERIC(12,3),
+    received_qty NUMERIC(12,3),
+    issued_qty NUMERIC(12,3),
+    waste_qty NUMERIC(12,3),
+    closing_qty NUMERIC(12,3),
+    unit VARCHAR(8),
+    days_of_cover NUMERIC(6,1),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_ingredient_stock PRIMARY KEY (ingredient_stock_sk)
+);
+
+-- FACT-031 Fact_Kitchen_Batch: One production batch at a central kitchen or bakery (kimchi, sauce, bread)
+CREATE TABLE IF NOT EXISTS olap.fact_kitchen_batch (
+    kitchen_batch_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    start_ts TIMESTAMPTZ,
+    end_ts TIMESTAMPTZ,
+    batch_id VARCHAR(30) NOT NULL,
+    site_key BIGINT,
+    bom_key BIGINT,
+    product_key BIGINT,
+    processing_operation_key BIGINT,
+    planned_qty NUMERIC(12,3),
+    produced_qty NUMERIC(12,3),
+    unit VARCHAR(8),
+    yield_pct NUMERIC(5,1),
+    waste_qty NUMERIC(12,3),
+    staff_count INTEGER,
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_kitchen_batch PRIMARY KEY (kitchen_batch_sk)
+);
+
+-- FACT-032 Fact_Batch_Component_Use: One component used in one kitchen or bakery batch; links bread and kimchi back to sprout LOTs and flocks
+CREATE TABLE IF NOT EXISTS olap.fact_batch_component_use (
+    batch_component_use_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    batch_id VARCHAR(30) NOT NULL,
+    bom_key BIGINT,
+    site_key BIGINT,
+    product_key BIGINT,
+    material_key BIGINT,
+    lot_key BIGINT,
+    flock_key BIGINT,
+    standard_qty NUMERIC(12,4),
+    actual_qty NUMERIC(12,4),
+    unit VARCHAR(8),
+    variance_pct NUMERIC(6,1),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_batch_component_use PRIMARY KEY (batch_component_use_sk)
+);
+
+-- FACT-033 Fact_POS_Sales: One POS summary line per store, menu item, day part and payment type (receipt-level lines stay in the store POS system)
+CREATE TABLE IF NOT EXISTS olap.fact_pos_sales (
+    pos_sales_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    store_key BIGINT,
+    menu_item_key BIGINT,
+    legal_entity_key BIGINT,
+    day_part VARCHAR(10),
+    order_channel VARCHAR(12),
+    payment_type VARCHAR(12),
+    receipts INTEGER,
+    items_sold INTEGER,
+    gross_amount_local NUMERIC(14,0),
+    discount_local NUMERIC(14,0),
+    net_amount_local NUMERIC(14,0),
+    net_amount_usd NUMERIC(14,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_pos_sales PRIMARY KEY (pos_sales_sk)
+);
+
+-- FACT-034 Fact_Store_Stock: One daily stock line per store and item (own product or purchased ingredient)
+CREATE TABLE IF NOT EXISTS olap.fact_store_stock (
+    store_stock_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    store_key BIGINT,
+    product_key BIGINT,
+    material_key BIGINT,
+    opening_qty NUMERIC(12,3),
+    delivered_qty NUMERIC(12,3),
+    used_qty NUMERIC(12,3),
+    waste_qty NUMERIC(12,3),
+    returned_feed_qty NUMERIC(12,3),
+    closing_qty NUMERIC(12,3),
+    unit VARCHAR(8),
+    count_variance NUMERIC(12,3),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_store_stock PRIMARY KEY (store_stock_sk)
+);
+
+-- FACT-035 Fact_Flock_Daily: One day of one flock in one poultry house
+CREATE TABLE IF NOT EXISTS olap.fact_flock_daily (
+    flock_daily_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    house_key BIGINT,
+    flock_key BIGINT,
+    location_key BIGINT,
+    birds_start INTEGER,
+    mortality INTEGER,
+    culled INTEGER,
+    birds_end INTEGER,
+    eggs_collected INTEGER,
+    floor_eggs INTEGER,
+    feed_kg NUMERIC(10,1),
+    sprout_feed_kg NUMERIC(10,1),
+    water_l NUMERIC(10,1),
+    range_hours NUMERIC(4,1),
+    house_temp_avg_c NUMERIC(5,1),
+    range_status VARCHAR(12),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_flock_daily PRIMARY KEY (flock_daily_sk)
+);
+
+-- FACT-036 Fact_Egg_Lot: One daily egg lot per poultry farm, graded and sent through the production company to Korea
+CREATE TABLE IF NOT EXISTS olap.fact_egg_lot (
+    egg_lot_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    egg_lot_id VARCHAR(30) NOT NULL,
+    site_key BIGINT,
+    location_key BIGINT,
+    product_key BIGINT,
+    eggs_graded INTEGER,
+    eggs_grade_a INTEGER,
+    eggs_rejected INTEGER,
+    eggs_to_korea INTEGER,
+    shell_code VARCHAR(2),
+    range_label VARCHAR(30),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_egg_lot PRIMARY KEY (egg_lot_sk)
+);
+
+-- FACT-037 Fact_Residue_Transfer: One transfer of a residue inside the resource loop (spent substrate, manure, leftover sprouts)
+CREATE TABLE IF NOT EXISTS olap.fact_residue_transfer (
+    residue_transfer_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    transfer_ts TIMESTAMPTZ,
+    transfer_id VARCHAR(30) NOT NULL,
+    from_site_key BIGINT,
+    to_site_key BIGINT,
+    location_key BIGINT,
+    residue_type VARCHAR(20),
+    purpose VARCHAR(16),
+    lot_key BIGINT,
+    house_key BIGINT,
+    weight_kg NUMERIC(12,1),
+    crate_count INTEGER,
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_residue_transfer PRIMARY KEY (residue_transfer_sk)
+);
+
+-- FACT-038 Fact_Fertilizer_Batch: One fertilizer production batch at a hub fertilizer plant
+CREATE TABLE IF NOT EXISTS olap.fact_fertilizer_batch (
+    fertilizer_batch_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    start_ts TIMESTAMPTZ,
+    fert_batch_id VARCHAR(30) NOT NULL,
+    site_key BIGINT,
+    location_key BIGINT,
+    product_key BIGINT,
+    manure_bedding_kg NUMERIC(12,1),
+    spent_coco_kg NUMERIC(12,1),
+    spent_peat_perlite_kg NUMERIC(12,1),
+    output_kg NUMERIC(12,1),
+    bags_20kg INTEGER,
+    moisture_pct NUMERIC(5,1),
+    nitrogen_pct NUMERIC(5,2),
+    quality_result VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_fertilizer_batch PRIMARY KEY (fertilizer_batch_sk)
+);
+
+-- FACT-039 Fact_LC_Task: One warehouse task at a logistics center: receive, put away, pick, stage or load
+CREATE TABLE IF NOT EXISTS olap.fact_lc_task (
+    lc_task_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    task_id VARCHAR(30) NOT NULL,
+    warehouse_key BIGINT,
+    from_location_key BIGINT,
+    to_location_key BIGINT,
+    wave_key BIGINT,
+    task_type VARCHAR(10),
+    product_key BIGINT,
+    material_key BIGINT,
+    lot_key BIGINT,
+    to_site_key BIGINT,
+    customer_key BIGINT,
+    executor_type VARCHAR(8),
+    equipment_key BIGINT,
+    employee_key BIGINT,
+    decision_id BIGINT,
+    start_ts TIMESTAMPTZ,
+    end_ts TIMESTAMPTZ,
+    quantity NUMERIC(12,3),
+    unit VARCHAR(8),
+    duration_min NUMERIC(8,2),
+    zone_temp_c NUMERIC(5,2),
+    result_code VARCHAR(10),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_lc_task PRIMARY KEY (lc_task_sk)
+);
+
+-- FACT-040 Fact_Delivery_Wave_Run: One run of one delivery wave on one day: plan against actual
+CREATE TABLE IF NOT EXISTS olap.fact_delivery_wave_run (
+    delivery_wave_run_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    wave_key BIGINT,
+    warehouse_key BIGINT,
+    service_area_key BIGINT,
+    planned_stops INTEGER,
+    actual_stops INTEGER,
+    order_lines INTEGER,
+    short_lines INTEGER,
+    fill_rate_pct NUMERIC(5,1),
+    vehicles_used INTEGER,
+    pick_tasks_amr INTEGER,
+    pick_tasks_person INTEGER,
+    pick_end_ts TIMESTAMPTZ,
+    dispatch_ts TIMESTAMPTZ,
+    last_arrival_ts TIMESTAMPTZ,
+    on_time_pct NUMERIC(5,1),
+    weight_kg NUMERIC(12,1),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_delivery_wave_run PRIMARY KEY (delivery_wave_run_sk)
+);
+
 -- Monthly partitions for olap.fact_environment. Create next month's partition ahead of time (pg_partman or a scheduled job).
 CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_01 PARTITION OF olap.fact_environment FOR VALUES FROM (20270101) TO (20270201);
 CREATE TABLE IF NOT EXISTS olap.fact_environment_default PARTITION OF olap.fact_environment DEFAULT;
@@ -1001,6 +1310,7 @@ COMMENT ON COLUMN olap.fact_inventory.quantity_boxes IS 'Boxes moved or on hand 
 COMMENT ON COLUMN olap.fact_inventory.quantity_kg IS 'Weight moved or on hand [unit: kg]';
 COMMENT ON COLUMN olap.fact_inventory.storage_days IS 'Days since harvest [unit: day]';
 COMMENT ON COLUMN olap.fact_inventory.storage_temp_c IS 'Store temperature at the snapshot [unit: degC]';
+COMMENT ON COLUMN olap.fact_inventory.storage_location_key IS 'Zone or slot in the warehouse';
 COMMENT ON COLUMN olap.fact_inventory.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_inventory.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_inventory.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1028,6 +1338,7 @@ COMMENT ON COLUMN olap.fact_logistics.transit_min IS 'Arrival minus dispatch [un
 COMMENT ON COLUMN olap.fact_logistics.cargo_temp_avg_c IS 'Average cargo temperature [unit: degC]';
 COMMENT ON COLUMN olap.fact_logistics.cargo_temp_max_c IS 'Highest cargo temperature [unit: degC]';
 COMMENT ON COLUMN olap.fact_logistics.freight_cost_usd IS 'Freight cost allocated to the line [unit: USD]';
+COMMENT ON COLUMN olap.fact_logistics.wave_key IS 'Delivery wave of the logistics center';
 COMMENT ON COLUMN olap.fact_logistics.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_logistics.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_logistics.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1045,6 +1356,7 @@ COMMENT ON COLUMN olap.fact_order.product_key IS 'Product';
 COMMENT ON COLUMN olap.fact_order.sales_channel_key IS 'Sales channel';
 COMMENT ON COLUMN olap.fact_order.market_key IS 'Market';
 COMMENT ON COLUMN olap.fact_order.order_type_key IS 'Order type';
+COMMENT ON COLUMN olap.fact_order.supply_agreement_key IS 'Direct supply agreement, if any';
 COMMENT ON COLUMN olap.fact_order.requested_delivery_date IS 'Requested delivery date';
 COMMENT ON COLUMN olap.fact_order.ordered_qty IS 'Quantity ordered [unit: by unit]';
 COMMENT ON COLUMN olap.fact_order.unit IS 'Order unit';
@@ -1281,7 +1593,7 @@ COMMENT ON COLUMN olap.fact_bundle_transfer.group_ready_ts IS 'Last bundle of th
 COMMENT ON COLUMN olap.fact_bundle_transfer.placed_ts IS 'All bundles of the group placed in their shafts';
 COMMENT ON COLUMN olap.fact_bundle_transfer.wait_min IS 'Time the ready group waited for the AMR fleet [unit: min]';
 COMMENT ON COLUMN olap.fact_bundle_transfer.amr_cycle_min IS 'AMR travel, placement and return [unit: min]';
-COMMENT ON COLUMN olap.fact_bundle_transfer.result_code IS 'OK, LATE (placed after the input window), FAILED';
+COMMENT ON COLUMN olap.fact_bundle_transfer.result_code IS 'OK, LATE (not placed before the next day descent, 24 h), FAILED';
 COMMENT ON COLUMN olap.fact_bundle_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_bundle_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_bundle_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1422,3 +1734,273 @@ COMMENT ON COLUMN olap.fact_zone_movement.data_class IS 'REAL (pilot or operatio
 COMMENT ON COLUMN olap.fact_zone_movement.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.fact_zone_movement.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.fact_zone_movement.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_purchase_receipt IS 'FACT-029. Grain: One received line of a purchased material (food ingredient, feed, chicks, packaging) at a Saessak Holdings Korea or production company site';
+COMMENT ON COLUMN olap.fact_purchase_receipt.purchase_receipt_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_purchase_receipt.date_key IS 'Receipt date';
+COMMENT ON COLUMN olap.fact_purchase_receipt.receipt_ts IS 'Receipt time';
+COMMENT ON COLUMN olap.fact_purchase_receipt.receipt_id IS 'Receipt identifier';
+COMMENT ON COLUMN olap.fact_purchase_receipt.line_no IS 'Line number';
+COMMENT ON COLUMN olap.fact_purchase_receipt.legal_entity_key IS 'Buying entity (Korea for food, production company for feed, chicks and bags)';
+COMMENT ON COLUMN olap.fact_purchase_receipt.site_key IS 'Receiving site (logistics center, central kitchen, bakery, poultry farm, fertilizer plant)';
+COMMENT ON COLUMN olap.fact_purchase_receipt.warehouse_key IS 'Store room it goes into';
+COMMENT ON COLUMN olap.fact_purchase_receipt.supplier_key IS 'Supplier (farms are bought from directly)';
+COMMENT ON COLUMN olap.fact_purchase_receipt.material_key IS 'Material received';
+COMMENT ON COLUMN olap.fact_purchase_receipt.regional_material_key IS 'Regional raw material, if bought as one';
+COMMENT ON COLUMN olap.fact_purchase_receipt.supplier_lot_no IS 'Supplier lot or delivery note number';
+COMMENT ON COLUMN olap.fact_purchase_receipt.received_qty IS 'Quantity received [unit: by unit]';
+COMMENT ON COLUMN olap.fact_purchase_receipt.unit IS 'Unit';
+COMMENT ON COLUMN olap.fact_purchase_receipt.unit_price_local IS 'Unit price [unit: KRW]';
+COMMENT ON COLUMN olap.fact_purchase_receipt.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_purchase_receipt.amount_local IS 'Quantity x unit price [unit: KRW]';
+COMMENT ON COLUMN olap.fact_purchase_receipt.amount_usd IS 'Amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_purchase_receipt.receipt_temp_c IS 'Product temperature at receipt (chilled and frozen goods) [unit: degC]';
+COMMENT ON COLUMN olap.fact_purchase_receipt.inspection_result IS 'ACCEPTED, REJECTED, PARTIAL';
+COMMENT ON COLUMN olap.fact_purchase_receipt.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_purchase_receipt.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_purchase_receipt.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_purchase_receipt.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_purchase_receipt.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_ingredient_stock IS 'FACT-030. Grain: One daily stock line per site, store room and purchased material';
+COMMENT ON COLUMN olap.fact_ingredient_stock.ingredient_stock_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_ingredient_stock.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_ingredient_stock.site_key IS 'Site';
+COMMENT ON COLUMN olap.fact_ingredient_stock.warehouse_key IS 'Store room';
+COMMENT ON COLUMN olap.fact_ingredient_stock.material_key IS 'Material';
+COMMENT ON COLUMN olap.fact_ingredient_stock.opening_qty IS 'Stock at start of day [unit: by unit]';
+COMMENT ON COLUMN olap.fact_ingredient_stock.received_qty IS 'Received (FACT-029) [unit: by unit]';
+COMMENT ON COLUMN olap.fact_ingredient_stock.issued_qty IS 'Issued to kitchen, bakery, stores, poultry houses or fertilizer batches [unit: by unit]';
+COMMENT ON COLUMN olap.fact_ingredient_stock.waste_qty IS 'Written off (expired, damaged) [unit: by unit]';
+COMMENT ON COLUMN olap.fact_ingredient_stock.closing_qty IS 'Counted stock at end of day [unit: by unit]';
+COMMENT ON COLUMN olap.fact_ingredient_stock.unit IS 'Unit';
+COMMENT ON COLUMN olap.fact_ingredient_stock.days_of_cover IS 'Closing stock / average daily issue [unit: day]';
+COMMENT ON COLUMN olap.fact_ingredient_stock.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_ingredient_stock.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_ingredient_stock.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_ingredient_stock.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_ingredient_stock.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_kitchen_batch IS 'FACT-031. Grain: One production batch at a central kitchen or bakery (kimchi, sauce, bread)';
+COMMENT ON COLUMN olap.fact_kitchen_batch.kitchen_batch_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_kitchen_batch.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_kitchen_batch.start_ts IS 'Batch start';
+COMMENT ON COLUMN olap.fact_kitchen_batch.end_ts IS 'Batch end';
+COMMENT ON COLUMN olap.fact_kitchen_batch.batch_id IS 'Batch identifier (printed on the containers)';
+COMMENT ON COLUMN olap.fact_kitchen_batch.site_key IS 'Central kitchen or bakery';
+COMMENT ON COLUMN olap.fact_kitchen_batch.bom_key IS 'Recipe';
+COMMENT ON COLUMN olap.fact_kitchen_batch.product_key IS 'Product made';
+COMMENT ON COLUMN olap.fact_kitchen_batch.processing_operation_key IS 'Main operation (kimchi, sauce, bake)';
+COMMENT ON COLUMN olap.fact_kitchen_batch.planned_qty IS 'Planned output (from tomorrow store need) [unit: by unit]';
+COMMENT ON COLUMN olap.fact_kitchen_batch.produced_qty IS 'Output [unit: by unit]';
+COMMENT ON COLUMN olap.fact_kitchen_batch.unit IS 'Unit';
+COMMENT ON COLUMN olap.fact_kitchen_batch.yield_pct IS 'Output against the recipe standard for the inputs used [unit: %]';
+COMMENT ON COLUMN olap.fact_kitchen_batch.waste_qty IS 'Rejected or wasted output [unit: by unit]';
+COMMENT ON COLUMN olap.fact_kitchen_batch.staff_count IS 'People on the batch [unit: person]';
+COMMENT ON COLUMN olap.fact_kitchen_batch.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_kitchen_batch.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_kitchen_batch.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_kitchen_batch.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_kitchen_batch.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_batch_component_use IS 'FACT-032. Grain: One component used in one kitchen or bakery batch; links bread and kimchi back to sprout LOTs and flocks';
+COMMENT ON COLUMN olap.fact_batch_component_use.batch_component_use_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_batch_component_use.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_batch_component_use.batch_id IS 'Batch (FACT-031)';
+COMMENT ON COLUMN olap.fact_batch_component_use.bom_key IS 'Recipe';
+COMMENT ON COLUMN olap.fact_batch_component_use.site_key IS 'Site';
+COMMENT ON COLUMN olap.fact_batch_component_use.product_key IS 'Own product used (sprouts, eggs)';
+COMMENT ON COLUMN olap.fact_batch_component_use.material_key IS 'Purchased ingredient used';
+COMMENT ON COLUMN olap.fact_batch_component_use.lot_key IS 'Sprout production LOT (from the box barcode)';
+COMMENT ON COLUMN olap.fact_batch_component_use.flock_key IS 'Flock the eggs came from';
+COMMENT ON COLUMN olap.fact_batch_component_use.standard_qty IS 'Recipe quantity for the output made [unit: by unit]';
+COMMENT ON COLUMN olap.fact_batch_component_use.actual_qty IS 'Quantity actually used [unit: by unit]';
+COMMENT ON COLUMN olap.fact_batch_component_use.unit IS 'Unit';
+COMMENT ON COLUMN olap.fact_batch_component_use.variance_pct IS 'Actual against standard [unit: %]';
+COMMENT ON COLUMN olap.fact_batch_component_use.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_batch_component_use.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_batch_component_use.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_batch_component_use.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_batch_component_use.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_pos_sales IS 'FACT-033. Grain: One POS summary line per store, menu item, day part and payment type (receipt-level lines stay in the store POS system)';
+COMMENT ON COLUMN olap.fact_pos_sales.pos_sales_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_pos_sales.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_pos_sales.store_key IS 'Store';
+COMMENT ON COLUMN olap.fact_pos_sales.menu_item_key IS 'Menu item';
+COMMENT ON COLUMN olap.fact_pos_sales.legal_entity_key IS 'Selling entity';
+COMMENT ON COLUMN olap.fact_pos_sales.day_part IS 'BREAKFAST, LUNCH, AFTERNOON, DINNER';
+COMMENT ON COLUMN olap.fact_pos_sales.order_channel IS 'DINE_IN, TAKEOUT, RESERVATION (prepaid buffet)';
+COMMENT ON COLUMN olap.fact_pos_sales.payment_type IS 'CARD, MOBILE, CASH, PREPAID, STAFF_CARD (deferred staff meal settlement)';
+COMMENT ON COLUMN olap.fact_pos_sales.receipts IS 'Receipts with the item [unit: receipt]';
+COMMENT ON COLUMN olap.fact_pos_sales.items_sold IS 'Units sold [unit: unit]';
+COMMENT ON COLUMN olap.fact_pos_sales.gross_amount_local IS 'List price x units [unit: KRW]';
+COMMENT ON COLUMN olap.fact_pos_sales.discount_local IS 'Discounts and event items [unit: KRW]';
+COMMENT ON COLUMN olap.fact_pos_sales.net_amount_local IS 'Gross - discount [unit: KRW]';
+COMMENT ON COLUMN olap.fact_pos_sales.net_amount_usd IS 'Net amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_pos_sales.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_pos_sales.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_pos_sales.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_pos_sales.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_pos_sales.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_store_stock IS 'FACT-034. Grain: One daily stock line per store and item (own product or purchased ingredient)';
+COMMENT ON COLUMN olap.fact_store_stock.store_stock_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_store_stock.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_store_stock.store_key IS 'Store';
+COMMENT ON COLUMN olap.fact_store_stock.product_key IS 'Own product (sprouts, eggs, kimchi, sauce, bread)';
+COMMENT ON COLUMN olap.fact_store_stock.material_key IS 'Purchased ingredient';
+COMMENT ON COLUMN olap.fact_store_stock.opening_qty IS 'Stock at start of day [unit: by unit]';
+COMMENT ON COLUMN olap.fact_store_stock.delivered_qty IS 'Delivered by the logistics center (stores do not order on their own) [unit: by unit]';
+COMMENT ON COLUMN olap.fact_store_stock.used_qty IS 'Used = POS units x recipe quantity (back-calculated) [unit: by unit]';
+COMMENT ON COLUMN olap.fact_store_stock.waste_qty IS 'Wasted in the store [unit: by unit]';
+COMMENT ON COLUMN olap.fact_store_stock.returned_feed_qty IS 'Leftover sprouts sent back as poultry feed [unit: by unit]';
+COMMENT ON COLUMN olap.fact_store_stock.closing_qty IS 'Counted stock at closing [unit: by unit]';
+COMMENT ON COLUMN olap.fact_store_stock.unit IS 'Unit';
+COMMENT ON COLUMN olap.fact_store_stock.count_variance IS 'Counted - (opening + delivered - used - waste - returned) [unit: by unit]';
+COMMENT ON COLUMN olap.fact_store_stock.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_store_stock.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_store_stock.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_store_stock.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_store_stock.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_flock_daily IS 'FACT-035. Grain: One day of one flock in one poultry house';
+COMMENT ON COLUMN olap.fact_flock_daily.flock_daily_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_flock_daily.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_flock_daily.house_key IS 'Poultry house';
+COMMENT ON COLUMN olap.fact_flock_daily.flock_key IS 'Flock';
+COMMENT ON COLUMN olap.fact_flock_daily.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_flock_daily.birds_start IS 'Birds at start of day [unit: bird]';
+COMMENT ON COLUMN olap.fact_flock_daily.mortality IS 'Birds died [unit: bird]';
+COMMENT ON COLUMN olap.fact_flock_daily.culled IS 'Birds culled [unit: bird]';
+COMMENT ON COLUMN olap.fact_flock_daily.birds_end IS 'Birds at end of day [unit: bird]';
+COMMENT ON COLUMN olap.fact_flock_daily.eggs_collected IS 'Eggs collected from nests (collection 10:00) [unit: egg]';
+COMMENT ON COLUMN olap.fact_flock_daily.floor_eggs IS 'Eggs laid on the floor [unit: egg]';
+COMMENT ON COLUMN olap.fact_flock_daily.feed_kg IS 'Purchased feed given (one afternoon feeding) [unit: kg]';
+COMMENT ON COLUMN olap.fact_flock_daily.sprout_feed_kg IS 'Unsold or under-grown sprouts fed [unit: kg]';
+COMMENT ON COLUMN olap.fact_flock_daily.water_l IS 'Water drunk [unit: L]';
+COMMENT ON COLUMN olap.fact_flock_daily.range_hours IS 'Hours on the free range (0 in an avian influenza special period) [unit: h]';
+COMMENT ON COLUMN olap.fact_flock_daily.house_temp_avg_c IS 'Average house temperature [unit: degC]';
+COMMENT ON COLUMN olap.fact_flock_daily.range_status IS 'FREE_RANGE or HOUSED (avian influenza special period)';
+COMMENT ON COLUMN olap.fact_flock_daily.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_flock_daily.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_flock_daily.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_flock_daily.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_flock_daily.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_egg_lot IS 'FACT-036. Grain: One daily egg lot per poultry farm, graded and sent through the production company to Korea';
+COMMENT ON COLUMN olap.fact_egg_lot.egg_lot_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_egg_lot.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_egg_lot.egg_lot_id IS 'Egg lot identifier';
+COMMENT ON COLUMN olap.fact_egg_lot.site_key IS 'Poultry farm';
+COMMENT ON COLUMN olap.fact_egg_lot.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_egg_lot.product_key IS 'Egg product';
+COMMENT ON COLUMN olap.fact_egg_lot.eggs_graded IS 'Eggs graded [unit: egg]';
+COMMENT ON COLUMN olap.fact_egg_lot.eggs_grade_a IS 'Grade A eggs [unit: egg]';
+COMMENT ON COLUMN olap.fact_egg_lot.eggs_rejected IS 'Cracked, dirty or floor eggs rejected [unit: egg]';
+COMMENT ON COLUMN olap.fact_egg_lot.eggs_to_korea IS 'Eggs sent to Saessak Holdings Korea [unit: egg]';
+COMMENT ON COLUMN olap.fact_egg_lot.shell_code IS 'Housing code printed on the shell; 1 = free range';
+COMMENT ON COLUMN olap.fact_egg_lot.range_label IS 'Pack label in an avian influenza special period (housed, code 1 kept)';
+COMMENT ON COLUMN olap.fact_egg_lot.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_egg_lot.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_egg_lot.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_egg_lot.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_egg_lot.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_residue_transfer IS 'FACT-037. Grain: One transfer of a residue inside the resource loop (spent substrate, manure, leftover sprouts)';
+COMMENT ON COLUMN olap.fact_residue_transfer.residue_transfer_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_residue_transfer.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_residue_transfer.transfer_ts IS 'Transfer time';
+COMMENT ON COLUMN olap.fact_residue_transfer.transfer_id IS 'Transfer identifier';
+COMMENT ON COLUMN olap.fact_residue_transfer.from_site_key IS 'Site it comes from';
+COMMENT ON COLUMN olap.fact_residue_transfer.to_site_key IS 'Site it goes to';
+COMMENT ON COLUMN olap.fact_residue_transfer.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_residue_transfer.residue_type IS 'SPENT_COCO, SPENT_PEAT_PERLITE, MANURE_BEDDING, LEFTOVER_SPROUT';
+COMMENT ON COLUMN olap.fact_residue_transfer.purpose IS 'BEDDING, FEED, FERTILIZER_INPUT';
+COMMENT ON COLUMN olap.fact_residue_transfer.lot_key IS 'Production LOT the substrate or sprouts came from, if known';
+COMMENT ON COLUMN olap.fact_residue_transfer.house_key IS 'Poultry house (bedding in, manure out)';
+COMMENT ON COLUMN olap.fact_residue_transfer.weight_kg IS 'Weight moved [unit: kg]';
+COMMENT ON COLUMN olap.fact_residue_transfer.crate_count IS 'Spent substrate crates emptied [unit: crate]';
+COMMENT ON COLUMN olap.fact_residue_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_residue_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_residue_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_residue_transfer.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_residue_transfer.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_fertilizer_batch IS 'FACT-038. Grain: One fertilizer production batch at a hub fertilizer plant';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.fertilizer_batch_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.start_ts IS 'Batch start';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.fert_batch_id IS 'Batch identifier (printed on the bags)';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.site_key IS 'Fertilizer plant';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.product_key IS 'Fertilizer product';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.manure_bedding_kg IS 'Manure with coco bedding used [unit: kg]';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.spent_coco_kg IS 'Spent coco peat used [unit: kg]';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.spent_peat_perlite_kg IS 'Spent CS peat moss and perlite used [unit: kg]';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.output_kg IS 'Fertilizer made [unit: kg]';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.bags_20kg IS '20 kg bags filled [unit: bag]';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.moisture_pct IS 'Moisture of the product [unit: %]';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.nitrogen_pct IS 'Total nitrogen (PLACEHOLDER until lab results) [unit: %]';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.quality_result IS 'PASS or HOLD';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_lc_task IS 'FACT-039. Grain: One warehouse task at a logistics center: receive, put away, pick, stage or load';
+COMMENT ON COLUMN olap.fact_lc_task.lc_task_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_lc_task.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_lc_task.task_id IS 'Task identifier';
+COMMENT ON COLUMN olap.fact_lc_task.warehouse_key IS 'Logistics center';
+COMMENT ON COLUMN olap.fact_lc_task.from_location_key IS 'Zone or slot the goods leave';
+COMMENT ON COLUMN olap.fact_lc_task.to_location_key IS 'Zone or slot the goods go to';
+COMMENT ON COLUMN olap.fact_lc_task.wave_key IS 'Delivery wave (pick, stage and load tasks)';
+COMMENT ON COLUMN olap.fact_lc_task.task_type IS 'RECEIVE, PUTAWAY, PICK, STAGE, LOAD';
+COMMENT ON COLUMN olap.fact_lc_task.product_key IS 'Own product';
+COMMENT ON COLUMN olap.fact_lc_task.material_key IS 'Purchased ingredient';
+COMMENT ON COLUMN olap.fact_lc_task.lot_key IS 'Production LOT (from the box barcode)';
+COMMENT ON COLUMN olap.fact_lc_task.to_site_key IS 'Store, kitchen or customer site the pick is for';
+COMMENT ON COLUMN olap.fact_lc_task.customer_key IS 'Customer the pick is for';
+COMMENT ON COLUMN olap.fact_lc_task.executor_type IS 'PERSON or AMR';
+COMMENT ON COLUMN olap.fact_lc_task.equipment_key IS 'AMR or lift that did the task';
+COMMENT ON COLUMN olap.fact_lc_task.employee_key IS 'Person who did or checked the task';
+COMMENT ON COLUMN olap.fact_lc_task.decision_id IS 'AI decision that assigned the task, if any';
+COMMENT ON COLUMN olap.fact_lc_task.start_ts IS 'Task start';
+COMMENT ON COLUMN olap.fact_lc_task.end_ts IS 'Task end';
+COMMENT ON COLUMN olap.fact_lc_task.quantity IS 'Quantity handled [unit: by unit]';
+COMMENT ON COLUMN olap.fact_lc_task.unit IS 'box, kg, each, tray';
+COMMENT ON COLUMN olap.fact_lc_task.duration_min IS 'End - start [unit: min]';
+COMMENT ON COLUMN olap.fact_lc_task.zone_temp_c IS 'Zone temperature during the task [unit: degC]';
+COMMENT ON COLUMN olap.fact_lc_task.result_code IS 'OK, SHORT (less than asked), DAMAGED, BLOCKED (safety stop)';
+COMMENT ON COLUMN olap.fact_lc_task.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_lc_task.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_lc_task.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_lc_task.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_lc_task.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_delivery_wave_run IS 'FACT-040. Grain: One run of one delivery wave on one day: plan against actual';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.delivery_wave_run_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.wave_key IS 'Delivery wave';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.warehouse_key IS 'Logistics center';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.service_area_key IS 'Service area';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.planned_stops IS 'Stops in the plan [unit: stop]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.actual_stops IS 'Stops served [unit: stop]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.order_lines IS 'Order lines in the wave [unit: line]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.short_lines IS 'Lines picked short [unit: line]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.fill_rate_pct IS 'Quantity shipped over quantity ordered [unit: %]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.vehicles_used IS 'Vehicles that left [unit: vehicle]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.pick_tasks_amr IS 'Pick tasks done by AMR [unit: task]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.pick_tasks_person IS 'Pick tasks done by people [unit: task]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.pick_end_ts IS 'Last pick finished';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.dispatch_ts IS 'Last vehicle left';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.last_arrival_ts IS 'Last stop reached';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.on_time_pct IS 'Stops reached by the latest arrival time [unit: %]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.weight_kg IS 'Weight shipped in the wave [unit: kg]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.loaded_at IS 'Load time into the warehouse (UTC)';

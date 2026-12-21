@@ -39,7 +39,7 @@ This follows the seven-step development order already in use (dictionary, master
 
 | Phase | Content | Data | Done when |
 |---|---|---|---|
-| 0. Design (now) | Field dictionary, star schema, simulator, this architecture | Synthetic | Schema builds from the dictionary; simulator fills all 28 facts |
+| 0. Design (now) | Field dictionary, star schema, simulator, this architecture | Synthetic | Schema builds from the dictionary; simulator fills all 40 facts |
 | 1. Platform foundation | AWS organization owned by the UK company, SCPs, kr-dev and kr-prod accounts, Aurora with the generated schema, National API (ingest, master data, AI endpoints) | Synthetic: simulator output loaded through the API | A 90-day 9-hub simulation loads through the API and passes validation V-01 to V-14 |
 | 2. AI on synthetic data | Training snapshots, demand and yield models, allocation optimiser, approval screen | Synthetic | Nightly loop runs end to end, decisions approved and recorded |
 | 3. Gongju pilot hub | Edge server, VPN, outbox and inbox, operator screen, real production data | Real (pilot) + synthetic | Pilot runs a week offline and catches up without loss; biological parameters calibrated |

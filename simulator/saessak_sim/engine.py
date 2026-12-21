@@ -18,6 +18,7 @@ import pandas as pd
 from . import params as P
 from .scenarios import SCENARIOS, active, resolve
 from .ai import DemandForecaster, LotModel, confidence_band
+from .downstream import Downstream
 from .hygiene import Hygiene
 
 HERE = os.path.dirname(__file__)
@@ -104,6 +105,7 @@ class Sim:
         self.lineage = []
         self._setup()
         self.hy = Hygiene(self, seed)    # seed, substrate and hygiene records on their own random stream
+        self.ds = Downstream(self, seed)  # stores, kitchen, purchasing, logistics center, poultry, fertilizer on their own stream
         self.events = self._draw_events() if events else []
 
     # ------------------------------------------------------------------ setup
@@ -208,11 +210,15 @@ class Sim:
         ch = {'Own store': 'STORE', 'Canteen': 'CANTEEN', 'Restaurant': 'REST', 'Internal kitchen': 'INTERNAL', 'Bakery': 'INTERNAL'}
         self.customers = defaultdict(list)
         for _, c in cus.iterrows():
+            if c.customer_type not in ch:
+                continue   # farms buy fertilizer only (downstream.py)
             if pd.isna(c.service_area_key):
                 continue   # Seoul delivery-only customers: not simulated in this version
             self.customers[sa_inv[int(c.service_area_key)]].append(dict(
                 key=int(c.iloc[0]), id=c.customer_id, type=c.customer_type, line=int(c.delivery_line_key),
                 store=store_key.get(c.customer_name), channel=self.k['DIM-406'][ch[c.customer_type]]))
+        self.agreement = {int(r.customer_key): int(r.iloc[0]) for _, r in M['DIM-413'].iterrows() if r.agreement_stage == 'DIRECT'}
+        self.plid_lot = {}
         # demand base (P-18): 85% of network capacity per profile, split by population, equal by variety
         cap = defaultdict(float)
         self.hub_cap = defaultdict(float)
@@ -615,7 +621,10 @@ class Sim:
                                 nb = len(grp); start = t0 + nfr * rate; nfr += nb * tph
                                 ready = t0 + nfr * rate
                                 cyc = P.AMR_CYCLE_MIN * (1 + self.rng_f5.normal(0, 0.05))
-                                disp = max(ready, fleet); placed = disp + cyc; fleet = placed
+                                disp = max(ready, fleet)
+                                if int((disp - t0) // (P.AMR_SHIFT_H * 60)) > int((fleet - t0) // (P.AMR_SHIFT_H * 60)) and fleet > t0:
+                                    disp += P.AMR_SWAP_MIN        # battery rotation: the charged set of 5 takes over
+                                placed = disp + cyc; fleet = placed
                                 tsm = lambda mins: (dt.datetime.combine(self.date(to), dt.time()) + dt.timedelta(minutes=float(mins))).strftime('%Y-%m-%dT%H:%M:%SZ')
                                 bt_no[to] += 1
                                 T['FACT-023'].add(date_key=dk, transfer_id=f"BTR-{dk}-{h[:2]}-{bt_no[to]:05d}", location_key=k['DIM-002'][h],
@@ -624,7 +633,7 @@ class Sim:
                                                   column_no=int(col), row_from=int(grp[0]), row_to=int(grp[-1]), bundle_count=nb, tiers_per_bundle=tph,
                                                   frame_count=nb * tph, lift_start_ts=tsm(start), group_ready_ts=tsm(ready), placed_ts=tsm(placed),
                                                   wait_min=round(disp - ready, 2), amr_cycle_min=round(cyc, 2),
-                                                  result_code='OK' if placed <= t0 + P.INPUT_WINDOW_H * 60 else 'LATE')
+                                                  result_code='OK' if placed <= t0 + P.INPUT_DEADLINE_H * 60 else 'LATE')
                 # FACT-006 resources and FACT-022 capacity for the day
                 if write:
                     act = int(sum(l['mask'].sum() for l in lots))
@@ -641,7 +650,7 @@ class Sim:
                         cost_month[(h, 'ENE-ELEC' if res == 'ELEC' else 'ENE-WATER', self.date(to).strftime('%Y%m'))] += kwh * P.ELEC_USD_PER_KWH if res == 'ELEC' else q * 1.0
 
             # ---------------- harvest (FACT-009, FACT-008, FACT-003, FACT-002 HARV) ----------------
-            harvest_kg = defaultdict(float); waste_kg = defaultdict(float); lot_out = defaultdict(list); harvested = []
+            harvest_kg = defaultdict(float); waste_kg = defaultdict(float); lot_out = defaultdict(list); harvested = []; lot_kout = defaultdict(list)
             for mi, m in enumerate(self.modules):
                 s = t - m['cycle']
                 if (mi, s) not in sown:
@@ -663,7 +672,7 @@ class Sim:
                     if self.ai:
                         x = lot.get('feat') or self.lot_features(m, lot, s)
                         self.lotm.add(t, x, float(w.sum()) / lot['crates'] / P.BASE_YIELD_KG_PER_CRATE[m['profile']], 100.0 * float(bad.sum()) / lot['crates'])
-                    lot_out[(h, v)].append((lot['id'], float(w.sum())))
+                    lot_out[(h, v)].append((lot['id'], float(w.sum()))); lot_kout[(h, v)].append((lot['key'], float(w.sum())))
                     harvested.append((m, lot, lot['crates']))
                     if write:
                         n = len(idx)
@@ -794,6 +803,8 @@ class Sim:
                 pl_seq[to] += 1
                 plid = f'PL-{self.date(to):%Y%m%d}-{h[:2]}-{pl_seq[to]:04d}'
                 stock[(h, v)].append([t, boxes, plid])
+                self.plid_lot[plid] = max(lot_kout[(h, v)], key=lambda x: x[1])[0] if lot_kout[(h, v)] else None
+                self.ds.on_receipt(h, self.var[v]['prod'], plid, boxes, self.plid_lot[plid])
                 for lid, lkg in lot_out[(h, v)]:
                     self.lineage.append(dict(parent_lot_id=lid, parent_lot_type='PRODUCTION', child_lot_id=plid, child_lot_type='PRODUCT',
                                              quantity_kg=round(lkg, 3), link_ts=self.ts(to, 6), link_event_ref=f'PRC-{plid[3:]}'))
@@ -813,17 +824,19 @@ class Sim:
                                       amount_usd=round(pr_local * boxes / P.FX_KRW_PER_USD, 2))
                     T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 7), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
                                       product_key=vd['prod'], product_lot_id=plid, movement_type='RECEIPT', quantity_boxes=boxes, quantity_kg=boxes * 5.0,
-                                      storage_days=0, storage_temp_c=round(float(rng.normal(3, 0.5)), 2))
+                                      storage_days=0, storage_temp_c=round(float(rng.normal(3, 0.5)), 2), lot_key=self.plid_lot[plid],
+                                      storage_location_key=k['DIM-414'][f'WH-{h[:2]}-LC-STORE-SPROUT'])
                     unit_cost = P.SS_CASH_COST_USD_PER_CRATE if vd['profile'] == 'MICRO' else P.CS_CASH_COST_USD_PER_CRATE
                     crates = sum(l['crates'] for mi_, mm in enumerate(self.modules) if mm['hub'] == h for l in sown.get((mi_, t - mm['cycle']), []) if l['var'] == v)
                     cost_month[(h, 'LAB-DIR', self.date(to).strftime('%Y%m'))] += crates * unit_cost
             # transfers arriving this morning
             for (h, v, b, plid, ht, src) in transfers_in.pop(t, []):
                 stock[(h, v)].append([ht, b, plid])
+                self.ds.on_receipt(h, self.var[v]['prod'], plid, b, self.plid_lot.get(plid))
                 if write:
                     T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 7), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
                                       product_key=self.var[v]['prod'], product_lot_id=plid, movement_type='RECEIPT', quantity_boxes=b, quantity_kg=b * 5.0,
-                                      storage_days=t - ht)
+                                      storage_days=t - ht, lot_key=self.plid_lot.get(plid), storage_location_key=k['DIM-414'][f'WH-{h[:2]}-LC-STORE-SPROUT'])
 
             # ---------------- demand, orders, deliveries, sales ----------------
             for h in self.hubs:
@@ -856,13 +869,17 @@ class Sim:
                         order_no += 1
                         T['FACT-013'].add(date_key=dk, order_ts=self.ts(to - 1, 15), order_id=f'ORD-{dk}-{order_no:06d}', line_no=1, customer_key=c['key'],
                                           product_key=vd['prod'], sales_channel_key=c['channel'], market_key=k['DIM-408'][f'MKT-{sa_id}'],
-                                          order_type_key=k['DIM-407']['STAND'], requested_delivery_date=self.date(to).isoformat(), ordered_qty=int(o), unit='box',
+                                          order_type_key=k['DIM-407']['STAND'], supply_agreement_key=self.agreement.get(c['key']), requested_delivery_date=self.date(to).isoformat(), ordered_qty=int(o), unit='box',
                                           order_status='Delivered' if got == o else ('Partly delivered' if got else 'Not delivered'))
+                        if not lots_used:
+                            self.ds.on_ship(h, c['key'], vd['prod'], None, 0, int(o))
                         for plid, b, ht in lots_used:
+                            self.ds.on_ship(h, c['key'], vd['prod'], plid, int(b), int(o))
                             ship_no += 1
                             T['FACT-012'].add(date_key=dk, shipment_id=f'SHP-{dk}-{ship_no:06d}', line_no=1, from_warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'],
                                               customer_key=c['key'], delivery_line_key=c['line'], distribution_channel_key=k['DIM-405']['VIA-LC'],
-                                              product_key=vd['prod'], dispatch_ts=self.ts(to, 6), arrival_ts=self.ts(to, 9), boxes=int(b), weight_kg=b * 5.0,
+                                              product_key=vd['prod'], lot_key=self.plid_lot.get(plid), wave_key=k['DIM-415'][f'WV-{h[:2]}-FRESH-1'],
+                                              dispatch_ts=self.ts(to, 6), arrival_ts=self.ts(to, 9), boxes=int(b), weight_kg=b * 5.0,
                                               transit_min=180, cargo_temp_avg_c=round(float(rng.normal(3.5, 0.5)), 2),
                                               cargo_temp_max_c=round(float(rng.normal(5, 0.7)) + (3 if self.t_out[h][t] > 28 else 0), 2),
                                               freight_cost_usd=round(b * P.DELIVERY_COST_USD_PER_BOX, 2))
@@ -878,13 +895,16 @@ class Sim:
                             cost_month[(h, 'LOG-FRT', self.date(to).strftime('%Y%m'))] += b * P.DELIVERY_COST_USD_PER_BOX
                         if got:
                             T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 6), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
-                                              product_key=vd['prod'], movement_type='ISSUE', quantity_boxes=int(got), quantity_kg=got * 5.0)
+                                              product_key=vd['prod'], movement_type='ISSUE', quantity_boxes=int(got), quantity_kg=got * 5.0,
+                                              storage_location_key=k['DIM-414'][f'WH-{h[:2]}-LC-PICK-01'])
 
             # ---------------- expiry -> feed-use sale (FACT-020 FEED) ----------------
             for (h, v), q in stock.items():
                 exp = 0
                 while q and t - q[0][0] >= P.SHELF_LIFE_DAYS:
                     exp += q[0][1]; q.popleft()
+                if exp:
+                    self.ds.on_feed(h, exp * 5.0)
                 if exp and write:
                     vd = self.var[v]
                     fl, fkey = self.price[(vd['prod'], 'Feed-use')]
@@ -1005,6 +1025,8 @@ class Sim:
             for m in self.modules:
                 hub_mods[m['hub']].append(m)
             self.hy.end_of_day(t, to, write, harvested, hub_mods)
+            # ---------------- Korea downstream and resource loop (FACT-029 to FACT-040) ----------------
+            self.ds.end_of_day(t, to, write, harvested)
             if t % 15 == 0:
                 log(f'  day {to:4d} ({self.date(to)})')
 

@@ -131,9 +131,12 @@ dim('DIM-010','Dim_Product','product (SKU, stock keeping unit)','On change',[
  A('product_name','VARCHAR(80)','Product name','','','CONTEXT'),
  R('crop_key','DIM-006','Crop'),
  R('variety_key','DIM-007','Variety'),
- A('product_type','VARCHAR(20)','Raw produce, processed, menu ingredient','Raw produce'),
+ A('product_type','VARCHAR(20)','Raw produce, egg, fertilizer, kitchen product (kimchi, sauce), bakery product','Raw produce'),
  R('packaging_key','DIM-402','Standard packaging'),
  A('net_weight_kg','DECIMAL(8,3)','Net weight per sales unit','5.000','kg'),
+ A('producing_site_type','VARCHAR(20)','Where it is made: production hub, poultry farm, fertilizer plant, central kitchen, bakery','Production hub','','CONTEXT'),
+ A('shelf_life_days','INTEGER','Shelf life from production (PLACEHOLDER where not measured)','3','day'),
+ A('temperature_zone','VARCHAR(10)','CHILLED, AMBIENT, FROZEN; bread travels on its own route','CHILLED','','CONTEXT'),
 ])
 dim('DIM-011','Dim_Organization','organization unit','On change',[
  N('org_unit_id','VARCHAR(12)','Organization unit identifier','ORG-GJ-PROD'),
@@ -153,7 +156,7 @@ dim('DIM-012','Dim_Supplier','supplier','On change',[
 dim('DIM-013','Dim_Customer','customer','On change',[
  N('customer_id','VARCHAR(12)','Customer identifier','CUS-000123'),
  A('customer_name','VARCHAR(80)','Customer name','','','NONE'),
- A('customer_type','VARCHAR(20)','Own store, canteen, restaurant, internal kitchen, bakery','Canteen'),
+ A('customer_type','VARCHAR(20)','Own store, canteen, contract caterer, restaurant, distributor, farm (fertilizer buyer), internal kitchen, bakery','Canteen'),
  A('is_internal','BOOLEAN','Customer is a group entity or site','false'),
  R('service_area_key','DIM-602','Service area of the customer'),
  R('delivery_line_key','DIM-603','Delivery line serving the customer'),
@@ -289,7 +292,7 @@ dim('DIM-116','Dim_Operating_Rule','operating rule (crop profile x harvest confi
 dim('DIM-117','Dim_Sanitation_Method','sanitation method (selectable; seed, substrate, water, crate, frame, surface, pipe, air, waste)','On every new version',[
  N('method_code','VARCHAR(12)','Method code','SD-NAOCL'),
  A('method_name','VARCHAR(50)','Method name','Seed hypochlorite soak','','CONTEXT'),
- A('target_type','VARCHAR(10)','What is treated: SEED, SUBSTRATE, WATER, CRATE, FRAME, SURFACE, PIPE, AIR, WASTE','SEED'),
+ A('target_type','VARCHAR(10)','What is treated: SEED, SUBSTRATE, WATER, CRATE, FRAME, SURFACE, PIPE, AIR, WASTE, HOUSE (poultry house turnover)','SEED'),
  A('method_category','VARCHAR(12)','Chemical, thermal, physical, filtration, disposal, none','Chemical'),
  R('agent_material_key','DIM-305','Disinfectant or cleaning agent (empty for thermal, physical or none)'),
  A('standard_concentration_ppm','DECIMAL(10,1)','Standard concentration (SETPOINT)','20000','ppm'),
@@ -335,6 +338,28 @@ dim('DIM-121','Dim_Hygiene_Zone','hygiene zone','On change',[
  A('hygiene_class','VARCHAR(12)','CLEAN, INTERMEDIATE or DIRTY; people and items move only from clean to dirty without a hygiene step','CLEAN'),
  A('gowning_required','BOOLEAN','Gowning and hand wash required to enter','true'),
 ])
+dim('DIM-122','Dim_Poultry_House','poultry house of a free-range laying farm','On change',[
+ N('house_id','VARCHAR(16)','House identifier (farm site + house number)','GJ-01-PH-03'),
+ R('site_key','DIM-607','Poultry farm site'),
+ R('location_key','DIM-002','Hub the farm belongs to'),
+ A('house_no','INTEGER','House number 1 to 10 on the ring','3'),
+ A('ring_next_house_no','INTEGER','Next house in the counter-clockwise ring (1-6 and 5-10 joined)','2'),
+ A('house_role','VARCHAR(12)','LAYING; house 10 takes in pullets, house 1 sends spent hens out','LAYING'),
+ A('capacity_birds','INTEGER','Birds the house holds (4,000 to 5,000 per house)','4500','bird'),
+ A('width_m','DECIMAL(5,1)','House width','20','m'),
+ A('has_range','BOOLEAN','Own fenced free-range plot with trees','true'),
+ A('house_basis','VARCHAR(120)','Source of the values or PLACEHOLDER','','','NONE'),
+])
+dim('DIM-123','Dim_Flock','flock of laying hens raised from chicks on the farm','On change',[
+ N('flock_id','VARCHAR(20)','Flock identifier','GJ-01-FL-2028-03'),
+ R('site_key','DIM-607','Poultry farm site'),
+ A('breed','VARCHAR(30)','Native Korean laying breed, chosen for avian influenza resistance','Korean native','','CONTEXT'),
+ A('hatch_date','DATE','Hatch date of the chicks','','','CONTEXT'),
+ A('placement_date','DATE','Date placed into house 10 from the rearing line','','','CONTEXT'),
+ A('placed_birds','INTEGER','Birds placed','4500','bird'),
+ A('planned_depletion_date','DATE','Planned date the spent hens leave from house 1 (PLACEHOLDER)','','','CONTEXT'),
+ A('flock_status','VARCHAR(10)','REARING, LAYING, DEPLETED','LAYING'),
+],scd=False)
 dim('DIM-201','Dim_Environmental_Parameter','environmental parameter','On change',[
  N('parameter_code','VARCHAR(10)','Parameter code','TEMP'),
  A('parameter_name','VARCHAR(40)','Temperature, relative humidity, CO2, PPFD, airflow, water temperature; water quality (pH, EC, free chlorine, turbidity); air quality (particulate matter, airborne spores)','Temperature','','CONTEXT'),
@@ -416,9 +441,12 @@ dim('DIM-304','Dim_Resource_Type','resource type','On change',[
 dim('DIM-305','Dim_Material','material','On change',[
  N('material_id','VARCHAR(15)','Material identifier','MAT-BOX-5KG'),
  A('material_name','VARCHAR(50)','Material name','5 kg paper box','','CONTEXT'),
- A('material_category','VARCHAR(20)','Crate, box, label, cleaning, substrate, disinfectant, spare part','Box'),
+ A('material_category','VARCHAR(20)','Crate, box, label, cleaning, substrate, disinfectant, spare part, food ingredient, poultry feed, bedding, chick, fertilizer input, packaging','Box'),
  A('specification','VARCHAR(80)','Specification','','','CONTEXT'),
  R('supplier_key','DIM-012','Main supplier'),
+ A('storage_zone','VARCHAR(10)','MEAT, SEAFOOD, CHILLED, SPROUT, LEAFY, FRUIT, DRY, FROZEN, FARM; kept apart in every store room','DRY','','CONTEXT'),
+ R('regional_material_key','DIM-609','Regional raw material it is bought as, if any'),
+ A('purchase_unit','VARCHAR(8)','Unit it is bought and stocked in','kg','','CONTEXT'),
 ])
 dim('DIM-306','Dim_Energy_Type','energy type','On change',[
  N('energy_code','VARCHAR(10)','Energy code','ELEC-GRID'),
@@ -451,6 +479,9 @@ dim('DIM-403','Dim_Warehouse','warehouse','On change',[
  A('warehouse_type','VARCHAR(30)','Shipping warehouse, logistics center, cold store','Shipping warehouse'),
  A('temperature_zone','VARCHAR(12)','Chilled, ambient, bread','Chilled'),
  A('capacity_pallets','INTEGER','Capacity','','pallet'),
+ A('segregation_group','VARCHAR(12)','FRESH (sprouts, kitchen products, eggs), BREAD, INGREDIENT, FARM_INPUT: groups never share a zone, dock or vehicle','FRESH'),
+ A('handling_mode','VARCHAR(12)','MANUAL, AMR (autonomous mobile robots) or MIXED','MIXED'),
+ A('dock_count','INTEGER','Loading docks (PLACEHOLDER)','4','dock'),
 ])
 dim('DIM-404','Dim_Transportation','vehicle','On change',[
  N('vehicle_id','VARCHAR(12)','Vehicle identifier','VH-GJ-07'),
@@ -488,6 +519,69 @@ dim('DIM-409','Dim_Price','price list entry','On every price change',[
  A('unit_price_usd','DECIMAL(14,4)','Price per unit in USD at the rate of the effective date','','USD'),
  A('effective_from','DATE','Price valid from','','','CONTEXT'),
 ])
+dim('DIM-410','Dim_Menu_Item','menu item sold at the store POS (point of sale)','On change',[
+ N('menu_item_id','VARCHAR(16)','Menu item identifier','MN-EV-BIB'),
+ A('menu_item_name','VARCHAR(60)','Menu item name','Sprout bibimbap','','CONTEXT'),
+ A('sales_line','VARCHAR(12)','Hansaedam line: EVERYDAY, PREMIUM, BREAD, BUFFET, CAFE, EGG','EVERYDAY'),
+ A('menu_category','VARCHAR(16)','Bibimbap, salad, topping, bread, buffet cover, drink, retail egg','Bibimbap'),
+ A('list_price_local','DECIMAL(10,0)','List price (KRW)','5000','KRW'),
+ R('recipe_bom_key','DIM-411','Recipe that makes one unit'),
+ A('is_event_item','BOOLEAN','Opening-event or rotation item','false'),
+ A('price_basis','VARCHAR(120)','Source of the price or PLACEHOLDER','','','NONE'),
+])
+dim('DIM-411','Dim_Recipe_BOM','recipe or bill of materials (BOM) for one output','On every new version',[
+ N('bom_id','VARCHAR(20)','Recipe identifier','BOM-MN-EV-BIB'),
+ A('output_type','VARCHAR(12)','MENU_ITEM (made in the store) or KITCHEN_PRODUCT (made in the central kitchen or bakery)','MENU_ITEM'),
+ R('output_product_key','DIM-010','Kitchen or bakery product made (KITCHEN_PRODUCT only)'),
+ A('producing_site_type','VARCHAR(20)','Store, central kitchen, bakery','Store','','CONTEXT'),
+ A('output_qty','DECIMAL(10,3)','Output of one recipe run','1','by unit'),
+ A('output_unit','VARCHAR(8)','Unit of the output','portion','','CONTEXT'),
+ A('standard_yield_pct','DECIMAL(5,1)','Expected yield of the inputs (SETPOINT)','95','%'),
+ A('bom_basis','VARCHAR(120)','Source of the quantities or PLACEHOLDER','','','NONE'),
+])
+dim('DIM-412','Dim_BOM_Component','component line of a recipe (bridge)','On every new version',[
+ N('bom_component_id','VARCHAR(30)','Component identifier = recipe + line','BOM-MN-EV-BIB-03'),
+ R('bom_key','DIM-411','Recipe'),
+ A('component_type','VARCHAR(10)','PRODUCT (own sprouts, eggs, kitchen products) or MATERIAL (purchased ingredient)','PRODUCT'),
+ R('product_key','DIM-010','Own product used'),
+ R('material_key','DIM-305','Purchased ingredient used'),
+ A('qty_per_output','DECIMAL(10,4)','Quantity per one output unit (SETPOINT)','0.060','by unit'),
+ A('component_unit','VARCHAR(8)','kg, each, L','kg','','CONTEXT'),
+ A('is_sprout','BOOLEAN','Own sprouts or leafy greens: used to turn POS sales back into demand by variety','true'),
+])
+dim('DIM-413','Dim_Supply_Agreement','direct supply agreement with a canteen, caterer or restaurant','On change',[
+ N('agreement_id','VARCHAR(16)','Agreement identifier','AGR-GJ-0012'),
+ R('customer_key','DIM-013','Customer supplied directly'),
+ A('agreement_stage','VARCHAR(12)','TASTING (free tasting), DIRECT (regular supply), ENDED','DIRECT'),
+ R('recipe_bom_key','DIM-411','Recipe provided with the supply (sprout bibimbap, sauces, salad)'),
+ A('weekly_volume_kg','DECIMAL(10,1)','Agreed weekly volume','40','kg'),
+ A('start_date','DATE','Start of the stage','','','CONTEXT'),
+ A('price_basis','VARCHAR(20)','Price list used','Customer list','','CONTEXT'),
+])
+dim('DIM-414','Dim_Storage_Location','zone or slot inside a warehouse or logistics center','On change',[
+ N('storage_location_id','VARCHAR(24)','Storage location identifier = warehouse + zone + slot','WH-GJ-LC-PICK-01'),
+ R('warehouse_key','DIM-403','Warehouse or logistics center'),
+ A('zone_code','VARCHAR(12)','RECEIVE, STORE, PICK, STAGE, DISPATCH','PICK'),
+ A('location_type','VARCHAR(20)','Receiving dock, storage rack, pick face, staging lane, dispatch dock','Pick face'),
+ A('temperature_zone','VARCHAR(12)','Chilled, ambient, bread, frozen','Chilled'),
+ A('handling_mode','VARCHAR(12)','MANUAL or AMR','AMR'),
+ A('capacity_pallets','INTEGER','Capacity (PLACEHOLDER)','','pallet'),
+ A('location_basis','VARCHAR(120)','Source of the layout or PLACEHOLDER','','','NONE'),
+])
+dim('DIM-415','Dim_Delivery_Wave','planned delivery wave of a logistics center (distribution operating plan)','On every plan change',[
+ N('wave_id','VARCHAR(24)','Wave identifier = logistics center + group + number','WV-GJ-FRESH-1'),
+ R('warehouse_key','DIM-403','Logistics center the wave leaves from'),
+ R('service_area_key','DIM-602','Service area served'),
+ A('segregation_group','VARCHAR(12)','FRESH or BREAD (never in the same wave or vehicle)','FRESH'),
+ A('customer_scope','VARCHAR(30)','Own stores, direct supply (canteens, restaurants), kitchen and bakery, farms','Own stores and direct supply'),
+ A('order_cutoff_time','TIME','Orders after this time go to the next wave','15:00'),
+ A('pick_start_time','TIME','Picking starts','02:00'),
+ A('dispatch_time','TIME','Vehicles leave','06:00'),
+ A('latest_arrival_time','TIME','Promised latest arrival','09:00'),
+ A('days_of_week','VARCHAR(20)','Days the wave runs','Daily'),
+ A('vehicle_use','VARCHAR(12)','Fresh or Bread vehicles (DIM-404 dedicated_use)','Fresh'),
+ A('plan_basis','VARCHAR(120)','Source of the times or PLACEHOLDER','','','NONE'),
+])
 dim('DIM-501','Dim_AI_Model','AI model version','On every new version',[
  N('model_id','VARCHAR(20)','Model identifier with version','MDL-YIELD-v1.0'),
  A('model_name','VARCHAR(50)','Model name','LOT yield predictor','','CONTEXT'),
@@ -503,6 +597,7 @@ dim('DIM-502','Dim_Prediction_Type','prediction type','On change',[
  A('prediction_type_name','VARCHAR(30)','Demand, growth, quality, yield, contamination risk','Yield','','CONTEXT'),
  A('target_field_id','VARCHAR(16)','Field ID of the actual value the prediction is compared with','FACT-009-F09','','CONTEXT'),
  A('standard_horizon_days','INTEGER','Usual forecast horizon','9','day'),
+ A('domain_area','VARCHAR(20)','Production, logistics center, distribution, kitchen and bakery, store, purchasing, poultry, fertilizer','Production','','CONTEXT'),
 ])
 dim('DIM-503','Dim_Optimization_Target','optimization target','On change',[
  N('optimization_code','VARCHAR(10)','Target code','COST'),
@@ -513,6 +608,9 @@ dim('DIM-504','Dim_Decision_Type','decision type','On change',[
  N('decision_type_code','VARCHAR(12)','Decision type code','ALLOC'),
  A('decision_type_name','VARCHAR(40)','Production allocation, environment adjustment, shipment, inter-hub transfer','Production allocation','','CONTEXT'),
  A('requires_human_approval','BOOLEAN','A person must approve before execution','true','','CONTEXT'),
+ A('domain_area','VARCHAR(20)','Production, logistics center, distribution, kitchen and bakery, store, purchasing, poultry, fertilizer','Production','','CONTEXT'),
+ A('executor_layer','VARCHAR(30)','Layer that carries the decision out: HUMAN, TASK_PLANNING (orchestration), PHYSICAL_AI (robots, lifts, AMR), CONTROL (controllers within set ranges)','TASK_PLANNING','','CONTEXT'),
+ A('safety_boundary','VARCHAR(120)','What the AI cannot override (safety stops, interlocks, food safety holds)','','','CONTEXT'),
 ])
 dim('DIM-505','Dim_Confidence_Level','confidence band','On change',[
  N('confidence_band_code','VARCHAR(4)','Band code','HIGH'),
@@ -581,7 +679,9 @@ dim('DIM-608','Dim_Store','store','On change',[
  N('store_id','VARCHAR(12)','Store identifier','STR-DJ-001'),
  R('site_key','DIM-607','Site of the store'),
  R('service_area_key','DIM-602','Service area'),
- A('store_type','VARCHAR(20)','Buffet, bread store, other format','Buffet'),
+ A('store_type','VARCHAR(20)','Everyday, Premium, Buffet (Hansaedam lines); proposal pending the food director','Everyday'),
+ A('has_bread_counter','BOOLEAN','Hansaedam Bread counter in the same building (Everyday stores)','true'),
+ A('seats','INTEGER','Seats (PLACEHOLDER)','40'),
  A('opening_date','DATE','Opening date','','','CONTEXT'),
 ])
 dim('DIM-609','Dim_Regional_Material','regional raw material','On change',[
@@ -725,6 +825,7 @@ fact('FACT-011','Fact_Inventory','One stock movement, or one daily snapshot, per
  m('quantity_kg','DECIMAL(12,3)','kg','OBSERVED','Weight moved or on hand'),
  m('storage_days','INTEGER','day','DERIVED','Days since harvest'),
  m('storage_temp_c','DECIMAL(5,2)','degC','MEASURED','Store temperature at the snapshot'),
+ fk('storage_location_key','DIM-414','Zone or slot in the warehouse'),
 ])
 fact('FACT-012','Fact_Logistics','One shipment line','Per shipment',[
  dk('Dispatch date'), nk('shipment_id','Shipment identifier','SHP-20261229-0102'), c('line_no','INTEGER','Line within the shipment','1','NONE'),
@@ -739,17 +840,19 @@ fact('FACT-012','Fact_Logistics','One shipment line','Per shipment',[
  m('cargo_temp_avg_c','DECIMAL(5,2)','degC','MEASURED','Average cargo temperature'),
  m('cargo_temp_max_c','DECIMAL(5,2)','degC','MEASURED','Highest cargo temperature'),
  m('freight_cost_usd','DECIMAL(14,2)','USD','TRANSACTION','Freight cost allocated to the line'),
+ fk('wave_key','DIM-415','Delivery wave of the logistics center'),
 ])
 fact('FACT-013','Fact_Order','One order line','Per order',[
  dk('Order date'), ts('order_ts','Order time'), nk('order_id','Order identifier','ORD-20261220-0451'), c('line_no','INTEGER','Line number','1','NONE'),
  fk('customer_key','DIM-013','Customer'), fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'),
  fk('market_key','DIM-408','Market'), fk('order_type_key','DIM-407','Order type'),
+ fk('supply_agreement_key','DIM-413','Direct supply agreement, if any'),
  c('requested_delivery_date','DATE','Requested delivery date'),
  m('ordered_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity ordered','LABEL'),
  c('unit','VARCHAR(8)','Order unit','box'),
  c('order_status','VARCHAR(12)','Open, confirmed, delivered, cancelled','Confirmed'),
 ])
-fact('FACT-014','Fact_Sales','One sales line','Per sale (store POS, point of sale) or invoice',[
+fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, direct supply, distributors, fertilizer); menu sales at stores are in FACT-033',[
  dk(), ts(), nk('sales_doc_id','Receipt or invoice number','INV-20261229-0088'), c('line_no','INTEGER','Line number','1','NONE'),
  fk('legal_entity_key','DIM-606','Selling entity'), fk('customer_key','DIM-013','Customer'), fk('store_key','DIM-608','Store, if store sale'),
  fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'), fk('location_key','DIM-002','Hub that supplied the product'),
@@ -864,7 +967,7 @@ fact('FACT-023','Fact_Bundle_Transfer','One AMR dispatch: the bundles for up to 
  ts('placed_ts','All bundles of the group placed in their shafts'),
  m('wait_min','DECIMAL(8,2)','min','DERIVED','Time the ready group waited for the AMR fleet'),
  m('amr_cycle_min','DECIMAL(8,2)','min','OBSERVED','AMR travel, placement and return'),
- c('result_code','VARCHAR(10)','OK, LATE (placed after the input window), FAILED','OK'),
+ c('result_code','VARCHAR(10)','OK, LATE (not placed before the next day descent, 24 h), FAILED','OK'),
 ])
 
 fact('FACT-024','Fact_Material_Receipt','One receipt of one seed lot or one substrate batch at one hub, with the receiving inspection','Per receipt',[
@@ -944,4 +1047,153 @@ fact('FACT-028','Fact_Zone_Movement','One move of one person from one hygiene zo
  m('gowning_done','BOOLEAN','flag','OBSERVED','Gowning recorded'),
  m('is_allowed_route','BOOLEAN','flag','DERIVED','Move from a dirtier to a cleaner zone only with the hygiene steps done'),
  c('result_code','VARCHAR(10)','OK or BREACH','OK'),
+])
+
+# ---------------- Korea purchasing, central kitchen and bakery, stores (POS), poultry, fertilizer (2026-12-21) ----------------
+fact('FACT-029','Fact_Purchase_Receipt','One received line of a purchased material (food ingredient, feed, chicks, packaging) at a Saessak Holdings Korea or production company site','Per receipt line',[
+ dk('Receipt date'), ts('receipt_ts','Receipt time'), nk('receipt_id','Receipt identifier','PR-20280312-0041'), c('line_no','INTEGER','Line number','1','NONE'),
+ fk('legal_entity_key','DIM-606','Buying entity (Korea for food, production company for feed, chicks and bags)'),
+ fk('site_key','DIM-607','Receiving site (logistics center, central kitchen, bakery, poultry farm, fertilizer plant)'),
+ fk('warehouse_key','DIM-403','Store room it goes into'), fk('supplier_key','DIM-012','Supplier (farms are bought from directly)'),
+ fk('material_key','DIM-305','Material received'), fk('regional_material_key','DIM-609','Regional raw material, if bought as one'),
+ c('supplier_lot_no','VARCHAR(30)','Supplier lot or delivery note number','','KEY'),
+ m('received_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity received'),
+ c('unit','VARCHAR(8)','Unit','kg'),
+ m('unit_price_local','DECIMAL(12,2)','KRW','TRANSACTION','Unit price'),
+ c('currency_code','CHAR(3)','Currency','KRW'),
+ m('amount_local','DECIMAL(14,2)','KRW','DERIVED','Quantity x unit price'),
+ m('amount_usd','DECIMAL(14,2)','USD','DERIVED','Amount in USD'),
+ m('receipt_temp_c','DECIMAL(5,1)','degC','MEASURED','Product temperature at receipt (chilled and frozen goods)'),
+ c('inspection_result','VARCHAR(10)','ACCEPTED, REJECTED, PARTIAL','ACCEPTED'),
+])
+fact('FACT-030','Fact_Ingredient_Stock','One daily stock line per site, store room and purchased material','Daily',[
+ dk(), fk('site_key','DIM-607','Site'), fk('warehouse_key','DIM-403','Store room'), fk('material_key','DIM-305','Material'),
+ m('opening_qty','DECIMAL(12,3)','by unit','DERIVED','Stock at start of day'),
+ m('received_qty','DECIMAL(12,3)','by unit','TRANSACTION','Received (FACT-029)'),
+ m('issued_qty','DECIMAL(12,3)','by unit','TRANSACTION','Issued to kitchen, bakery, stores, poultry houses or fertilizer batches'),
+ m('waste_qty','DECIMAL(12,3)','by unit','OBSERVED','Written off (expired, damaged)'),
+ m('closing_qty','DECIMAL(12,3)','by unit','MEASURED','Counted stock at end of day'),
+ c('unit','VARCHAR(8)','Unit','kg'),
+ m('days_of_cover','DECIMAL(6,1)','day','DERIVED','Closing stock / average daily issue'),
+])
+fact('FACT-031','Fact_Kitchen_Batch','One production batch at a central kitchen or bakery (kimchi, sauce, bread)','Per batch',[
+ dk(), ts('start_ts','Batch start'), ts('end_ts','Batch end'), nk('batch_id','Batch identifier (printed on the containers)','KB-GJ-20280312-07'),
+ fk('site_key','DIM-607','Central kitchen or bakery'), fk('bom_key','DIM-411','Recipe'), fk('product_key','DIM-010','Product made'),
+ fk('processing_operation_key','DIM-401','Main operation (kimchi, sauce, bake)'),
+ m('planned_qty','DECIMAL(12,3)','by unit','PLANNED','Planned output (from tomorrow store need)'),
+ m('produced_qty','DECIMAL(12,3)','by unit','OBSERVED','Output'),
+ c('unit','VARCHAR(8)','Unit','kg'),
+ m('yield_pct','DECIMAL(5,1)','%','DERIVED','Output against the recipe standard for the inputs used','LABEL'),
+ m('waste_qty','DECIMAL(12,3)','by unit','OBSERVED','Rejected or wasted output'),
+ m('staff_count','INTEGER','person','OBSERVED','People on the batch'),
+])
+fact('FACT-032','Fact_Batch_Component_Use','One component used in one kitchen or bakery batch; links bread and kimchi back to sprout LOTs and flocks','Per batch and component',[
+ dk(), nk('batch_id','Batch (FACT-031)','KB-GJ-20280312-07'), fk('bom_key','DIM-411','Recipe'), fk('site_key','DIM-607','Site'),
+ fk('product_key','DIM-010','Own product used (sprouts, eggs)'), fk('material_key','DIM-305','Purchased ingredient used'),
+ fk('lot_key','DIM-008','Sprout production LOT (from the box barcode)'), fk('flock_key','DIM-123','Flock the eggs came from'),
+ m('standard_qty','DECIMAL(12,4)','by unit','DERIVED','Recipe quantity for the output made'),
+ m('actual_qty','DECIMAL(12,4)','by unit','OBSERVED','Quantity actually used'),
+ c('unit','VARCHAR(8)','Unit','kg'),
+ m('variance_pct','DECIMAL(6,1)','%','DERIVED','Actual against standard'),
+])
+fact('FACT-033','Fact_POS_Sales','One POS summary line per store, menu item, day part and payment type (receipt-level lines stay in the store POS system)','Daily load from each store POS',[
+ dk(), fk('store_key','DIM-608','Store'), fk('menu_item_key','DIM-410','Menu item'), fk('legal_entity_key','DIM-606','Selling entity'),
+ c('day_part','VARCHAR(10)','BREAKFAST, LUNCH, AFTERNOON, DINNER','LUNCH'),
+ c('order_channel','VARCHAR(12)','DINE_IN, TAKEOUT, RESERVATION (prepaid buffet)','DINE_IN'),
+ c('payment_type','VARCHAR(12)','CARD, MOBILE, CASH, PREPAID, STAFF_CARD (deferred staff meal settlement)','CARD'),
+ m('receipts','INTEGER','receipt','TRANSACTION','Receipts with the item'),
+ m('items_sold','INTEGER','unit','TRANSACTION','Units sold','LABEL'),
+ m('gross_amount_local','DECIMAL(14,0)','KRW','TRANSACTION','List price x units'),
+ m('discount_local','DECIMAL(14,0)','KRW','TRANSACTION','Discounts and event items'),
+ m('net_amount_local','DECIMAL(14,0)','KRW','DERIVED','Gross - discount'),
+ m('net_amount_usd','DECIMAL(14,2)','USD','DERIVED','Net amount in USD'),
+])
+fact('FACT-034','Fact_Store_Stock','One daily stock line per store and item (own product or purchased ingredient)','Daily',[
+ dk(), fk('store_key','DIM-608','Store'), fk('product_key','DIM-010','Own product (sprouts, eggs, kimchi, sauce, bread)'), fk('material_key','DIM-305','Purchased ingredient'),
+ m('opening_qty','DECIMAL(12,3)','by unit','DERIVED','Stock at start of day'),
+ m('delivered_qty','DECIMAL(12,3)','by unit','TRANSACTION','Delivered by the logistics center (stores do not order on their own)'),
+ m('used_qty','DECIMAL(12,3)','by unit','DERIVED','Used = POS units x recipe quantity (back-calculated)'),
+ m('waste_qty','DECIMAL(12,3)','by unit','OBSERVED','Wasted in the store'),
+ m('returned_feed_qty','DECIMAL(12,3)','by unit','OBSERVED','Leftover sprouts sent back as poultry feed'),
+ m('closing_qty','DECIMAL(12,3)','by unit','MEASURED','Counted stock at closing'),
+ c('unit','VARCHAR(8)','Unit','kg'),
+ m('count_variance','DECIMAL(12,3)','by unit','DERIVED','Counted - (opening + delivered - used - waste - returned)'),
+])
+fact('FACT-035','Fact_Flock_Daily','One day of one flock in one poultry house','Daily',[
+ dk(), fk('house_key','DIM-122','Poultry house'), fk('flock_key','DIM-123','Flock'), fk('location_key','DIM-002','Hub'),
+ m('birds_start','INTEGER','bird','OBSERVED','Birds at start of day'),
+ m('mortality','INTEGER','bird','OBSERVED','Birds died'),
+ m('culled','INTEGER','bird','OBSERVED','Birds culled'),
+ m('birds_end','INTEGER','bird','DERIVED','Birds at end of day'),
+ m('eggs_collected','INTEGER','egg','OBSERVED','Eggs collected from nests (collection 10:00)','LABEL'),
+ m('floor_eggs','INTEGER','egg','OBSERVED','Eggs laid on the floor'),
+ m('feed_kg','DECIMAL(10,1)','kg','OBSERVED','Purchased feed given (one afternoon feeding)'),
+ m('sprout_feed_kg','DECIMAL(10,1)','kg','OBSERVED','Unsold or under-grown sprouts fed'),
+ m('water_l','DECIMAL(10,1)','L','MEASURED','Water drunk'),
+ m('range_hours','DECIMAL(4,1)','h','OBSERVED','Hours on the free range (0 in an avian influenza special period)'),
+ m('house_temp_avg_c','DECIMAL(5,1)','degC','MEASURED','Average house temperature'),
+ c('range_status','VARCHAR(12)','FREE_RANGE or HOUSED (avian influenza special period)','FREE_RANGE'),
+])
+fact('FACT-036','Fact_Egg_Lot','One daily egg lot per poultry farm, graded and sent through the production company to Korea','Daily',[
+ dk(), nk('egg_lot_id','Egg lot identifier','EG-GJ-20280312'), fk('site_key','DIM-607','Poultry farm'), fk('location_key','DIM-002','Hub'),
+ fk('product_key','DIM-010','Egg product'),
+ m('eggs_graded','INTEGER','egg','OBSERVED','Eggs graded'),
+ m('eggs_grade_a','INTEGER','egg','OBSERVED','Grade A eggs'),
+ m('eggs_rejected','INTEGER','egg','OBSERVED','Cracked, dirty or floor eggs rejected'),
+ m('eggs_to_korea','INTEGER','egg','TRANSACTION','Eggs sent to Saessak Holdings Korea'),
+ c('shell_code','VARCHAR(2)','Housing code printed on the shell; 1 = free range','1'),
+ c('range_label','VARCHAR(30)','Pack label in an avian influenza special period (housed, code 1 kept)','','NONE'),
+])
+fact('FACT-037','Fact_Residue_Transfer','One transfer of a residue inside the resource loop (spent substrate, manure, leftover sprouts)','Per transfer',[
+ dk(), ts('transfer_ts','Transfer time'), nk('transfer_id','Transfer identifier','RT-GJ-20280312-03'),
+ fk('from_site_key','DIM-607','Site it comes from'), fk('to_site_key','DIM-607','Site it goes to'), fk('location_key','DIM-002','Hub'),
+ c('residue_type','VARCHAR(20)','SPENT_COCO, SPENT_PEAT_PERLITE, MANURE_BEDDING, LEFTOVER_SPROUT','SPENT_COCO'),
+ c('purpose','VARCHAR(16)','BEDDING, FEED, FERTILIZER_INPUT','BEDDING'),
+ fk('lot_key','DIM-008','Production LOT the substrate or sprouts came from, if known'),
+ fk('house_key','DIM-122','Poultry house (bedding in, manure out)'),
+ m('weight_kg','DECIMAL(12,1)','kg','MEASURED','Weight moved'),
+ m('crate_count','INTEGER','crate','OBSERVED','Spent substrate crates emptied'),
+])
+fact('FACT-038','Fact_Fertilizer_Batch','One fertilizer production batch at a hub fertilizer plant','Per batch',[
+ dk(), ts('start_ts','Batch start'), nk('fert_batch_id','Batch identifier (printed on the bags)','FB-GJ-20280312'),
+ fk('site_key','DIM-607','Fertilizer plant'), fk('location_key','DIM-002','Hub'), fk('product_key','DIM-010','Fertilizer product'),
+ m('manure_bedding_kg','DECIMAL(12,1)','kg','MEASURED','Manure with coco bedding used'),
+ m('spent_coco_kg','DECIMAL(12,1)','kg','MEASURED','Spent coco peat used'),
+ m('spent_peat_perlite_kg','DECIMAL(12,1)','kg','MEASURED','Spent CS peat moss and perlite used'),
+ m('output_kg','DECIMAL(12,1)','kg','OBSERVED','Fertilizer made'),
+ m('bags_20kg','INTEGER','bag','OBSERVED','20 kg bags filled'),
+ m('moisture_pct','DECIMAL(5,1)','%','MEASURED','Moisture of the product'),
+ m('nitrogen_pct','DECIMAL(5,2)','%','MEASURED','Total nitrogen (PLACEHOLDER until lab results)'),
+ c('quality_result','VARCHAR(10)','PASS or HOLD','PASS'),
+])
+fact('FACT-039','Fact_LC_Task','One warehouse task at a logistics center: receive, put away, pick, stage or load','Per task',[
+ dk(), nk('task_id','Task identifier','LCT-GJ-20280312-000123'), fk('warehouse_key','DIM-403','Logistics center'),
+ fk('from_location_key','DIM-414','Zone or slot the goods leave'), fk('to_location_key','DIM-414','Zone or slot the goods go to'),
+ fk('wave_key','DIM-415','Delivery wave (pick, stage and load tasks)'),
+ c('task_type','VARCHAR(10)','RECEIVE, PUTAWAY, PICK, STAGE, LOAD','PICK'),
+ fk('product_key','DIM-010','Own product'), fk('material_key','DIM-305','Purchased ingredient'), fk('lot_key','DIM-008','Production LOT (from the box barcode)'),
+ fk('to_site_key','DIM-607','Store, kitchen or customer site the pick is for'), fk('customer_key','DIM-013','Customer the pick is for'),
+ c('executor_type','VARCHAR(8)','PERSON or AMR','AMR'),
+ fk('equipment_key','DIM-015','AMR or lift that did the task'), fk('employee_key','DIM-014','Person who did or checked the task'),
+ ('decision_id','BIGINT','','FK','FACT-018','ID','AI decision that assigned the task, if any','CONTEXT',''),
+ ts('start_ts','Task start'), ts('end_ts','Task end'),
+ m('quantity','DECIMAL(12,3)','by unit','OBSERVED','Quantity handled'),
+ c('unit','VARCHAR(8)','box, kg, each, tray','box'),
+ m('duration_min','DECIMAL(8,2)','min','DERIVED','End - start'),
+ m('zone_temp_c','DECIMAL(5,2)','degC','MEASURED','Zone temperature during the task'),
+ c('result_code','VARCHAR(10)','OK, SHORT (less than asked), DAMAGED, BLOCKED (safety stop)','OK'),
+])
+fact('FACT-040','Fact_Delivery_Wave_Run','One run of one delivery wave on one day: plan against actual','Per wave and day',[
+ dk(), fk('wave_key','DIM-415','Delivery wave'), fk('warehouse_key','DIM-403','Logistics center'), fk('service_area_key','DIM-602','Service area'),
+ m('planned_stops','INTEGER','stop','PLANNED','Stops in the plan'),
+ m('actual_stops','INTEGER','stop','OBSERVED','Stops served'),
+ m('order_lines','INTEGER','line','TRANSACTION','Order lines in the wave'),
+ m('short_lines','INTEGER','line','OBSERVED','Lines picked short'),
+ m('fill_rate_pct','DECIMAL(5,1)','%','DERIVED','Quantity shipped over quantity ordered','LABEL'),
+ m('vehicles_used','INTEGER','vehicle','OBSERVED','Vehicles that left'),
+ m('pick_tasks_amr','INTEGER','task','OBSERVED','Pick tasks done by AMR'),
+ m('pick_tasks_person','INTEGER','task','OBSERVED','Pick tasks done by people'),
+ ts('pick_end_ts','Last pick finished'), ts('dispatch_ts','Last vehicle left'), ts('last_arrival_ts','Last stop reached'),
+ m('on_time_pct','DECIMAL(5,1)','%','DERIVED','Stops reached by the latest arrival time','LABEL'),
+ m('weight_kg','DECIMAL(12,1)','kg','OBSERVED','Weight shipped in the wave'),
 ])

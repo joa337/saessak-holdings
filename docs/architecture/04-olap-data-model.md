@@ -29,11 +29,11 @@ flowchart LR
   A["A. Master and Reference Data<br/>IDs, organization, hubs, facilities,<br/>crops, varieties, growth recipes"] --> M
   B["B. Production Data<br/>plan, sowing, germination, growing, harvest"] --> M
   C["C. Environment and Control<br/>readings, commands, equipment, sensors"] --> M
-  D["D. Quality and Resource<br/>quality, resources, energy, cost,<br/>seed, substrate, hygiene"] --> M
-  E["E. Processing and Logistics<br/>processing, inventory, transport,<br/>delivery, AMR input"] --> M
-  F["F. Market and Business Data<br/>market, demand, orders, sales, customers, finance"] --> M
+  D["D. Quality and Resource<br/>quality, resources, energy, cost,<br/>seed, substrate, hygiene,<br/>poultry, fertilizer, resource loop"] --> M
+  E["E. Processing and Logistics<br/>processing, inventory, transport,<br/>delivery, AMR input,<br/>Korea logistics center and waves"] --> M
+  F["F. Market and Business Data<br/>market, demand, orders, sales, customers, finance,<br/>purchasing, kitchen and bakery, store POS, direct supply"] --> M
   subgraph M["Integrated Control Motherboard (a concept, not a device)"]
-    W[("OLAP warehouse<br/>74 dimensions, 28 facts")]
+    W[("OLAP warehouse<br/>82 dimensions, 40 facts")]
     S["Events and state<br/>FACT-002, 005, 007, 023"]
     L["LOT lineage<br/>seed lot to sale"]
     R["Rules and recipes<br/>DIM-102, DIM-116"]
@@ -49,7 +49,7 @@ This is a logical architecture: logically one motherboard, physically separate s
 
 ### 2.1 Integrated management scope
 
-The motherboard manages eight areas. Each one is already carried by the dimensions and facts of this model.
+The motherboard manages eight production areas and, since 2026-12-21, six downstream and resource-loop areas of Saessak Holdings Korea and the production companies. Each one is carried by the dimensions and facts of this model.
 
 | Area | What AI and the core manage | Dimensions | Facts |
 |---|---|---|---|
@@ -58,9 +58,15 @@ The motherboard manages eight areas. Each one is already carried by the dimensio
 | Internal logistics | Frame movement, lift and AMR dispatch, route and work order | DIM-015 Equipment (lifts, AMR), DIM-016 Control Segment, DIM-101 Production Process | FACT-023 Bundle Transfer, FACT-002 Production Event |
 | Receiving | Seed, substrate and material receipt, inspection, lot tracing | DIM-103 Seed Lot, DIM-104 Substrate, DIM-012 Supplier, DIM-305 Material | FACT-024 Material Receipt, FACT-025 Material Stock |
 | Seed and substrate treatment | Disinfection, soaking, substrate sterilization and their history | DIM-117 Sanitation Method, DIM-118 Treatment Batch, DIM-119 Substrate Mix, DIM-121 Hygiene Zone | FACT-026 Sanitation Event, FACT-027 Hygiene Test, FACT-028 Zone Movement |
-| AMR management | Position of the 5 AMRs per module, task assignment, transport, shaft input, result | DIM-015 Equipment, DIM-016 Control Segment | FACT-023 Bundle Transfer, FACT-007 Equipment Status |
+| AMR management | Position of the 11 AMRs per module (5 placing at a time, 5 charging in rotation, 1 spare), task assignment, transport, shaft input, result | DIM-015 Equipment, DIM-016 Control Segment | FACT-023 Bundle Transfer, FACT-007 Equipment Status |
 | Shipping | Harvest, quality inspection, processing, packaging, stock, dispatch | DIM-301 to DIM-303 quality, DIM-401 to DIM-409 processing, logistics and sales | FACT-008 Quality Inspection, FACT-009 Harvest, FACT-010 Processing, FACT-011 Inventory, FACT-012 Logistics, FACT-014 Sales |
 | Integrated operations | Production plan, resource allocation, cost, prediction and decisions, the national network | DIM-501 to DIM-506 AI, DIM-307 Cost Category, DIM-601 to DIM-610 national network | FACT-001 Production Plan, FACT-006 Resource Consumption, FACT-015 Cost, FACT-016 Market Demand, FACT-017 AI Prediction, FACT-018 AI Decision, FACT-019 to FACT-022 network |
+| Korea logistics center | Receiving, put-away, picking (sprouts by AMR), staging and loading; fresh, bread and ingredients kept apart | DIM-403 Warehouse (segregation group, handling mode, docks), DIM-414 Storage Location, DIM-015 Equipment (logistics center AMR), DIM-014 Employee | FACT-039 LC Task, FACT-011 Inventory (storage location) |
+| Distribution | Delivery waves, routes and vehicles to stores, direct-supply customers, the kitchen and the bakery | DIM-415 Delivery Wave, DIM-404 Transportation, DIM-603 Delivery Line, DIM-405 Distribution Channel | FACT-040 Delivery Wave Run, FACT-012 Logistics (wave) |
+| Purchasing | Ingredient receipts with inspection, stock, reorder, regional materials | DIM-305 Material (storage zone, regional material, purchase unit), DIM-012 Supplier, DIM-609 Regional Material | FACT-029 Purchase Receipt, FACT-030 Ingredient Stock |
+| Central kitchen and bakery | Kimchi, sauce, dressing and bread batches from recipes, traced to sprout LOTs and flocks | DIM-411 Recipe BOM (bill of materials), DIM-412 BOM Component, DIM-401 Processing Operation | FACT-031 Kitchen Batch, FACT-032 Batch Component Use |
+| Stores and direct supply | POS (point of sale) sales by menu item, store stock, direct supply agreements with canteens and restaurants | DIM-608 Store, DIM-410 Menu Item, DIM-413 Supply Agreement, DIM-013 Customer | FACT-033 POS Sales, FACT-034 Store Stock, FACT-013 Order (agreement) |
+| Poultry and fertilizer (resource loop) | Flocks and eggs, spent substrate as bedding, manure and fertilizer, leftover sprouts as feed | DIM-122 Poultry House, DIM-123 Flock, DIM-117 Sanitation Method (house turnover) | FACT-035 Flock Daily, FACT-036 Egg Lot, FACT-037 Residue Transfer, FACT-038 Fertilizer Batch, FACT-020 (egg sale), FACT-026 (house turnover) |
 
 ### 2.2 Cross-domain cascade
 
@@ -83,6 +89,63 @@ AI adjusts setpoints, work order and resource allocation. Real-time control of e
 * AI control (DIM-203) acts only inside the allowed range.
 * The allowed range is the lower and upper limit of each setpoint (DIM-202 lower_limit, upper_limit).
 * A command outside the range, or blocked by an interlock, is rejected by the controller. The rejection is recorded in FACT-005 (execution_status Rejected), so every AI command and its outcome can be traced.
+
+### 2.4 AI and Physical AI by area
+
+Every area has its own predictions and decisions. A decision type (DIM-504) records who carries it out (executor_layer), whether a person approves it first, and the safety boundary that AI cannot override. The executor layers follow the six-layer execution architecture: AI decision engine, task planning and orchestration, Physical AI execution, control middleware, industrial controllers, physical devices.
+
+| Area | AI predicts (DIM-502) | AI decides (DIM-504) | Executed by | Person approves | Safety boundary (not overridable by AI) |
+|---|---|---|---|---|---|
+| Production | YIELD, QUALITY, GROWTH, CONTAM | ALLOC production allocation | Task planning | Yes | Module capacity and operating rules (DIM-116) |
+| Production | – | ENV environment adjustment | Control (controllers inside set ranges) | No | Only inside DIM-202 lower and upper limits; interlocks reject anything outside |
+| Production | – | AMR_INPUT floor-5 dispatch order | Physical AI (lifts, AMR) | No | Safety stop, overload and collision protection act independently of AI |
+| Logistics center | LC_WORKLOAD order lines | LC_WAVE wave and pick plan | Task planning | No | Fresh, bread and ingredients never share a wave, zone or vehicle |
+| Logistics center | – | LC_AMR_TASK pick and put-away task | Physical AI (logistics center AMR) | No | AMR safety stop and zone access rules act independently of AI |
+| Distribution | DEMAND, ON_TIME | SHIP, ROUTE, TRANSFER | Task planning | Yes | Cargo temperature limits, driver hours; transfers only between complement hubs |
+| Kitchen and bakery | POS_DEMAND | KITCH_PLAN batch plan | Task planning | Yes | Recipe standards and food safety holds |
+| Stores | POS_DEMAND | STORE_REPL replenishment | Task planning | No | Shelf life and store storage space |
+| Purchasing | INGR_USE | PO_REORDER ingredient reorder | Human (buyer places the order) | Yes | Approved suppliers only; receiving inspection cannot be skipped |
+| Poultry | EGG_LAY | FLOCK_RANGE range rotation and house turnover | Human | Yes | Avian influenza special period (housed) overrides any plan |
+| Fertilizer | FERT_OUT | FERT_BATCH batch mix | Task planning | Yes | Batch held until the quality result is PASS |
+
+Every decision is one FACT-018 row, and the record that carried it out points back to it (FACT-001 source_decision_id, FACT-005, FACT-019 and FACT-039 decision_id). The models are listed in DIM-501 (12 models, all in development). In the simulator with `--ai on`, ALLOC, TRANSFER, KITCH_PLAN, PO_REORDER, LC_WAVE, LC_AMR_TASK, ROUTE, FLOCK_RANGE and FERT_BATCH decisions are written; ENV, SHIP, AMR_INPUT and STORE_REPL are defined but not simulated yet. The models are simple rule and smoothing models trained on synthetic data, so their accuracy says nothing until real data exists.
+
+### 2.5 Distribution operating plan
+
+Saessak Holdings Korea runs one logistics center per hub. Stores do not order; the logistics center replenishes them from POS use.
+
+1. The production company packs 5 kg boxes and sells them to Saessak Holdings Korea at the intercompany price (FACT-020 PROD). The logistics center receives and puts them away (FACT-011, FACT-039 RECEIVE and PUTAWAY).
+2. Wave FRESH-1 serves own stores and direct-supply customers (canteens and restaurants with an agreement, DIM-413) each morning. Sprouts are picked by AMR; kitchen products and eggs by people.
+3. Bread has its own wave (BREAD-1), zone and vehicles (DIM-405 BREAD-DED, DIM-404 dedicated_use Bread) and never shares a vehicle with fresh produce.
+4. Wave FRESH-K takes ingredients to the central kitchen and bakery in the evening.
+5. Back flows: leftover sprouts from stores and expired stock go to poultry feed (FACT-037 LEFTOVER_SPROUT, FACT-020 FEED); eggs go to Korea daily (FACT-020 EGG) and surplus eggs become 10-packs at stores; fertilizer goes to farms weekly (FACT-014, sales channel FARM).
+
+| Wave | From | Serves | Order cut-off | Pick | Dispatch | Arrive by |
+|---|---|---|---|---|---|---|
+| FRESH-1 | Logistics center, chilled zone | Own stores and direct supply | 15:00 the day before | 02:00 | 06:00 | 09:00 |
+| BREAD-1 | Logistics center, bread zone | Bread counters in stores | 20:00 the day before | 05:00 | 06:30 | 08:30 |
+| FRESH-K | Logistics center, ingredient zone | Central kitchen and bakery | 18:00 | 20:00 | 22:00 | 23:00 |
+
+Each hub has the three waves (27 rows in DIM-415), daily. Dispatch 06:00 and arrival by 09:00 come from the simulator delivery rule; the other times are PLACEHOLDER until the logistics lead sets them. FACT-040 records each wave run against this plan (stops, lines, fill rate, vehicles, AMR and manual picks, dispatch time, on-time share).
+
+### 2.6 Control integration interface
+
+This is the part a control system integrator connects to. The data model does not replace PLCs or controllers; it names what they report and what they receive.
+
+| Item | Where it is defined | What the controller side provides or receives |
+|---|---|---|
+| Control segment | DIM-016: one floor x shaft group of a module (floor 3 of SS in two 8-tier blocks), with the HVAC, lighting and irrigation it is served by | The unit every reading and command is addressed to |
+| Sensors | DIM-204: parameter, position, control segment, accuracy, sampling interval, calibration date and status | Readings to FACT-004 (actual value, aggregation level, sample count, data quality flag) |
+| Control devices | DIM-205: device type, control segment, controlled zone, linked equipment (DIM-015) | Receive commands; report the result to FACT-005 |
+| Setpoints and allowed range | DIM-202: target value, lower and upper limit by recipe, growth stage and parameter | The range the controller enforces; AI may move the setpoint only inside it |
+| Control mode | DIM-203: manual, automatic, AI | Recorded on each command |
+| Command and result | FACT-005: command time, control segment, parameter, setpoint, device, mode, alarm, AI decision ID, command value, execution status (Executed, Rejected, Failed, Timed out), executed value, response time | One row per command and its outcome, including rejections by limit or interlock |
+| Alarms | DIM-206: alarm code, severity, parameter | Raised by the controller; referenced by FACT-005 and FACT-007 |
+| Equipment state | DIM-015, FACT-007: status, run hours, downtime, failure, maintenance | Status changes and failures |
+| Floor-5 input | DIM-015 (3 inter-floor lifts per module, 1 spare; 1 stacking station; 11 AMRs: 5 placing at a time, 5 charging in rotation, 1 spare), FACT-023 | One row per AMR dispatch: column, rows (up to 5), bundles, tiers per bundle, lift start, ready and placed times, wait, cycle, result (LATE only if not placed before the next day's descent) |
+| Safety | Section 2.3 | Emergency stop, interlocks, overload and collision protection stay in the controllers, independent of AI; AI commands outside the range are rejected and recorded |
+
+AI decisions reach the controllers only as setpoint changes or task orders (FACT-018 to FACT-005 or FACT-023); the controller remains the authority on whether and how a command is executed.
 
 ## 3. Master ID hierarchy
 
@@ -215,7 +278,7 @@ Sixteen conformed dimensions (DIM-001 to DIM-016) are shared by every domain; DI
 |---|---|---|
 | DIM-401 | Processing Operation | Sorting, washing, packing, processing |
 | DIM-402 | Packaging | Packaging type, unit |
-| DIM-403 | Warehouse | Warehouse, storage zone |
+| DIM-403 | Warehouse | Warehouse type, temperature zone, segregation group (fresh, bread, ingredient, farm input), handling mode (manual, AMR, mixed), docks |
 | DIM-404 | Transportation | Transport mode, vehicle |
 | DIM-405 | Distribution Channel | Direct delivery, store, other distribution |
 | DIM-406 | Sales Channel | Own stores, restaurants, others |
@@ -228,9 +291,9 @@ Sixteen conformed dimensions (DIM-001 to DIM-016) are shared by every domain; DI
 | Dimension ID | Dimension | Main attributes |
 |---|---|---|
 | DIM-501 | AI Model | Model ID, model version |
-| DIM-502 | Prediction Type | Demand, growth, quality, yield |
+| DIM-502 | Prediction Type | Demand, growth, quality, yield, contamination, store menu demand, ingredient use, eggs, fertilizer, logistics workload, on-time delivery; domain area |
 | DIM-503 | Optimization Target | Quality, cost, yield, energy |
-| DIM-504 | Decision Type | Production allocation, environment adjustment, shipment |
+| DIM-504 | Decision Type | 13 decision types (section 2.4); domain area, executor layer, human approval, safety boundary |
 | DIM-505 | Confidence Level | Prediction confidence |
 | DIM-506 | Model Execution | Run time, run version, status |
 
@@ -313,6 +376,21 @@ Sensors (DIM-204) and control devices (DIM-205) now point to a control segment, 
 
 CS modules use the same five floors, with the tiers split in the same proportion (placeholder). Substrate mixes: SS 100% coco peat at 20 or 30 mm (12 or 18 L per crate). CS uses 90 mm (54 L per crate) of peat moss 80% and perlite 20%. Both mixes are placeholders.
 
+### 4.10 Korea downstream, logistics center and resource loop dimensions
+
+Eight dimensions were added on 2026-12-21, so the model now has 82. Existing dimensions were extended where one already fitted: DIM-010 Product (kitchen, bakery, egg and fertilizer products, producing site, shelf life, temperature zone), DIM-013 Customer (contract caterer, distributor, farm), DIM-305 Material (food ingredients, feed, chicks, bags; storage zone, regional material, purchase unit), DIM-403 Warehouse, DIM-608 Store (Everyday, Premium, bread counter, seats), DIM-502 and DIM-504 (section 2.4).
+
+| Dimension ID | Dimension | One row per | Key fields |
+|---|---|---|---|
+| DIM-122 | Poultry House | House in a 10-house ring (9 flocks and one empty house for turnover) | house_no, ring_next_house_no, capacity_birds, width_m, has_range |
+| DIM-123 | Flock | Flock placed in a house (created by each simulation run) | breed, hatch_date, placement_date, placed_birds, planned_depletion_date, status |
+| DIM-410 | Menu Item | Item sold at the store POS | sales line (Everyday, Premium, Bread, Buffet, Cafe, Egg), category, list price, recipe, price basis |
+| DIM-411 | Recipe BOM | Recipe of a menu item (made in the store) or a kitchen or bakery product | output type, producing site, output quantity and unit, standard yield |
+| DIM-412 | BOM Component | Component line of a recipe (bridge) | own product (sprouts, eggs, kitchen products) or purchased material, quantity per output, is_sprout |
+| DIM-413 | Supply Agreement | Direct supply agreement with a canteen, caterer or restaurant | stage (tasting, direct, ended), recipe provided, weekly volume |
+| DIM-414 | Storage Location | Zone or slot of a warehouse or logistics center | zone (receive, store, pick, stage, dispatch), location type, temperature zone, handling mode |
+| DIM-415 | Delivery Wave | Planned wave of a logistics center | segregation group, customer scope, cut-off, pick, dispatch and latest arrival times, vehicle use |
+
 ## 5. Fact catalog
 
 Eighteen fact tables hold what actually happened; each has a fixed grain, so that one sensor reading is never mixed with one harvest record. The grain column below is a proposed starting point to confirm in the Fact Dictionary.
@@ -389,9 +467,30 @@ Six more facts bring the total to 28. Use of seed and substrate per crate is not
 
 FACT-004 (environment) and FACT-005 (control) also carry the control segment key. FACT-023 and FACT-026 to FACT-028, with FACT-002, FACT-005 and FACT-007, are the sources of the real-time state layer of the Integrated Control Motherboard (section 2).
 
+### 5.3 Korea downstream, logistics center and resource loop facts
+
+Twelve more facts bring the total to 40. POS sales are summarised per store, menu item, day part and payment type; receipt-level lines stay in the store POS system. Store use is back-calculated from POS units and recipes, the same way seed use per crate is back-calculated from stock.
+
+| Fact ID | Fact | Grain | Main measures |
+|---|---|---|---|
+| FACT-029 | Purchase Receipt | One receipt line of a purchased ingredient | supplier, regional material, supplier lot, quantity, price (empty until purchase contracts exist), receipt temperature, inspection result |
+| FACT-030 | Ingredient Stock | One day per warehouse and ingredient | opening, received, issued, waste, closing, days of cover |
+| FACT-031 | Kitchen Batch | One central kitchen or bakery batch | planned and produced quantity, yield, waste, staff |
+| FACT-032 | Batch Component Use | One component of one batch | standard and actual quantity, variance; sprout LOT and flock for traceability |
+| FACT-033 | POS Sales | One store, menu item, day part and payment type per day | receipts, items sold, gross, discount, net (KRW and USD) |
+| FACT-034 | Store Stock | One day per store and item | opening, delivered, used (POS x recipe), waste, returned as feed, closing, count variance |
+| FACT-035 | Flock Daily | One day of one flock in one house | birds, mortality, culled, eggs collected, floor eggs, feed, sprout feed, water, range hours, house temperature |
+| FACT-036 | Egg Lot | One graded egg lot per farm per day | graded, grade A, rejected, sent to Korea, shell code, range label |
+| FACT-037 | Residue Transfer | One hand-over in the resource loop | residue type (spent coco, spent peat and perlite, manure with bedding, leftover sprouts), purpose, weight, crates, LOT or house |
+| FACT-038 | Fertilizer Batch | One fertilizer plant batch | manure and bedding, spent coco, spent peat and perlite in; output, 20 kg bags, moisture, nitrogen, quality result |
+| FACT-039 | LC Task | One logistics center task (receive, put away, pick, stage, load) | from and to storage location, wave, product, material or LOT, executor (person or AMR), equipment, AI decision, start, end, quantity, duration, zone temperature, result |
+| FACT-040 | Delivery Wave Run | One run of one delivery wave on one day | planned and actual stops, order lines, short lines, fill rate, vehicles, AMR and manual picks, pick end, dispatch, last arrival, on-time share, weight |
+
+FACT-011 Inventory now carries the storage location (DIM-414), FACT-012 Logistics the delivery wave (DIM-415) and production LOT, and FACT-013 Order the direct supply agreement (DIM-413).
+
 ## 6. Fact and dimension links
 
-Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2 (28 facts in all).
+Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2, and FACT-029 to FACT-040 in section 5.3 (40 facts in all).
 
 ```mermaid
 erDiagram
@@ -464,6 +563,18 @@ The goal is to trace where contamination starts and how it spreads, and later to
 | Where did a quality loss come from? | A LOT traced back to seed lot, treatment batch, substrate mix and batch, and product tests | v_lot_trace |
 | How much seed and substrate does a crate really use? | Stock consumed divided by crates sown, against standard | v_back_calculated_use |
 
+### 7.3 Stores, logistics and resource loop
+
+| Question | How it is answered | View |
+|---|---|---|
+| What sold, where and when? | POS sales by store, menu item, line and day part | v_store_menu_sales |
+| Does POS use match what stores receive? | Sprout kg from POS units x recipes against sprouts delivered and sent back as feed | v_pos_sprout_demand |
+| Which sprout LOT and flock went into a bread or kimchi batch? | Kitchen batch to component use to production LOT, seed lot and flock | v_bread_trace |
+| How do the flocks lay and what do they eat? | Birds, eggs, laying rate, purchased and sprout feed, eggs sent to Korea | v_egg_flow |
+| How much residue goes round the loop? | Spent coco, peat and perlite, manure and leftover sprouts by purpose, with fertilizer made | v_resource_loop |
+| Are waves on time? | Each wave against its plan: stops, lines, fill rate, AMR and manual picks, dispatch, on-time share | v_lc_wave_performance |
+| Who carries out each AI decision? | Decision types by area, executor layer, approval, safety boundary and count | v_ai_decision_layer |
+
 ## 8. Physical storage pattern
 
 OLAP never stores everything in one table. The same module produces records in several fact tables, each with its own grain, and they are joined through the module ID and LOT ID. The worked example below follows one LOT in one Gongju module (values are placeholders).
@@ -508,7 +619,7 @@ High-frequency raw sensor data belongs in a time-series store. The warehouse rec
 
 ## 9. Supporting structures
 
-Seven structures sit beside the 28 facts and must be managed separately; without them, AI results cannot be traced or trusted.
+Seven structures sit beside the 40 facts and must be managed separately; without them, AI results cannot be traced or trusted.
 
 | No. | Structure | Role |
 |---|---|---|
@@ -567,7 +678,7 @@ The model is judged by the questions it can answer. If a Gongju variety misses i
 
 **Field level:** the Dimension and Fact Dictionaries now define every field (ID, name, data type, unit, dimension, grain, collection frequency, AI role and generation rule).
 
-The field dictionary (version 0.3, 2026-12-21) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 74 dimension tables (including DIM-116 operating rules, DIM-016 control segments and DIM-117 to DIM-121 for seed, substrate and hygiene), 28 facts and 6 support structures, 1,667 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
+The field dictionary (version 0.4, 2026-12-21) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 40 facts and 6 support structures, 2,061 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
 
 ## 12. Glossary
 
@@ -580,3 +691,11 @@ The field dictionary (version 0.3, 2026-12-21) is in [`design/dictionary/Saessak
 | Safety interlock | Controller logic, independent of AI, that blocks an unsafe action (emergency stop, overload, collision) and rejects commands outside the allowed range |
 | Control segment | One floor x shaft group in a module (DIM-016), the unit environmental control and readings are recorded by |
 | Cross-domain cascade | The chain by which one operating change spreads through linked dimensions and facts by rule (section 2.2) |
+| POS | Point of sale: the store till system; its daily summary is FACT-033 |
+| BOM | Bill of materials: the recipe of a menu item or kitchen product (DIM-411, DIM-412) |
+| Logistics center | Saessak Holdings Korea warehouse per hub that receives, stores, picks and dispatches (DIM-403, DIM-414) |
+| Delivery wave | A planned pick and dispatch run with fixed times for one group of goods (DIM-415) |
+| Direct supply | Regular supply to a canteen, caterer or restaurant under an agreement, with recipes provided (DIM-413) |
+| Resource loop | Spent substrate to bedding, manure and bedding to fertilizer, leftover sprouts to feed, eggs to Korea (C-16) |
+| Physical AI | AI-planned actions carried out by machines (lifts, AMR) under independent safety control |
+| Executor layer | The layer that carries out a decision: human, task planning, Physical AI or control (DIM-504) |

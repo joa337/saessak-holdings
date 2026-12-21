@@ -18,7 +18,7 @@ from .scenarios import SCENARIOS
 
 GENERATOR_VERSION = 'saessak_sim 0.1'
 DIM_NAMES = {
-    'DIM-506': 'Dim_Model_Execution', 'DIM-001': 'Dim_Time', 'DIM-008': 'Dim_Production_LOT', 'DIM-103': 'Dim_Seed_Lot', 'DIM-104': 'Dim_Substrate', 'DIM-118': 'Dim_Treatment_Batch'}
+    'DIM-506': 'Dim_Model_Execution', 'DIM-001': 'Dim_Time', 'DIM-008': 'Dim_Production_LOT', 'DIM-103': 'Dim_Seed_Lot', 'DIM-104': 'Dim_Substrate', 'DIM-118': 'Dim_Treatment_Batch', 'DIM-123': 'Dim_Flock'}
 
 
 def _season(m):
@@ -84,7 +84,8 @@ def generated_dimensions(sim):
     last = sim.date(sim.N + sim.W)
     runs = pd.DataFrame(sim.model_runs, columns=SCHEMA['dim_columns']['DIM-506'][:7])
     out = {'DIM-001': time_dimension(M['DIM-001'], first, last), 'DIM-008': lots, 'DIM-506': _stamp(runs, run),
-            'DIM-103': _stamp(seeds, run), 'DIM-104': _stamp(subs, run), 'DIM-118': _stamp(batches, run)}
+            'DIM-103': _stamp(seeds, run), 'DIM-104': _stamp(subs, run), 'DIM-118': _stamp(batches, run),
+            'DIM-123': _stamp(sim.ds.flock_rows(), run)}
     for tid, df in list(out.items()):
         cols = [c for c in SCHEMA['dim_columns'][tid] if c in df.columns]
         out[tid] = df[cols + [c for c in df.columns if c not in cols]]
@@ -206,6 +207,56 @@ VIEWS = {
         LEFT JOIN Fact_Quality_Inspection q ON q.lot_key = h.lot_key
         LEFT JOIN Dim_Quality_Grade g ON g.quality_grade_key = q.grade_key
         GROUP BY lot.lot_id""",
+    'v_store_menu_sales': """
+        SELECT p.date_key, st.store_id, st.store_type, mi.menu_item_id, mi.sales_line, p.day_part,
+               SUM(p.items_sold) AS items, SUM(p.net_amount_local) AS net_krw, ROUND(SUM(p.net_amount_usd), 2) AS net_usd
+        FROM Fact_POS_Sales p JOIN Dim_Store st ON st.store_key = p.store_key JOIN Dim_Menu_Item mi ON mi.menu_item_key = p.menu_item_key
+        GROUP BY p.date_key, st.store_id, st.store_type, mi.menu_item_id, mi.sales_line, p.day_part""",
+    'v_pos_sprout_demand': """
+        WITH pos AS (
+            SELECT p.date_key, substr(st.store_id, 5, 2) AS hub, c.product_key, SUM(p.items_sold * c.qty_per_output) AS kg_from_pos
+            FROM Fact_POS_Sales p JOIN Dim_Store st ON st.store_key = p.store_key
+            JOIN Dim_Menu_Item mi ON mi.menu_item_key = p.menu_item_key
+            JOIN Dim_BOM_Component c ON c.bom_key = mi.recipe_bom_key AND c.is_sprout = 1
+            GROUP BY 1, 2, 3),
+        dlv AS (
+            SELECT s.date_key, substr(st.store_id, 5, 2) AS hub, s.product_key, SUM(s.delivered_qty) AS kg_delivered, SUM(s.returned_feed_qty) AS kg_back_to_feed
+            FROM Fact_Store_Stock s JOIN Dim_Store st ON st.store_key = s.store_key WHERE s.product_key IS NOT NULL GROUP BY 1, 2, 3)
+        SELECT pos.date_key, pos.hub, pr.product_id, ROUND(pos.kg_from_pos, 1) AS kg_from_pos, ROUND(dlv.kg_delivered, 1) AS kg_delivered,
+               ROUND(dlv.kg_back_to_feed, 1) AS kg_back_to_feed
+        FROM pos JOIN Dim_Product pr ON pr.product_key = pos.product_key
+        LEFT JOIN dlv ON dlv.date_key = pos.date_key AND dlv.hub = pos.hub AND dlv.product_key = pos.product_key""",
+    'v_bread_trace': """
+        SELECT b.batch_id, b.date_key, si.site_id, op.product_id AS product_made, cp.product_id AS component, u.actual_qty, u.unit,
+               lot.lot_id AS sprout_lot, sl.seed_lot_id, fl.flock_id
+        FROM Fact_Kitchen_Batch b JOIN Dim_Site si ON si.site_key = b.site_key JOIN Dim_Product op ON op.product_key = b.product_key
+        JOIN Fact_Batch_Component_Use u ON u.batch_id = b.batch_id
+        LEFT JOIN Dim_Product cp ON cp.product_key = u.product_key
+        LEFT JOIN Dim_Production_LOT lot ON lot.production_lot_key = u.lot_key LEFT JOIN Dim_Seed_Lot sl ON sl.seed_lot_key = lot.seed_lot_key
+        LEFT JOIN Dim_Flock fl ON fl.flock_key = u.flock_key
+        WHERE u.product_key IS NOT NULL""",
+    'v_egg_flow': """
+        SELECT f.date_key, l.hub_id, SUM(f.birds_end) AS birds, SUM(f.eggs_collected + f.floor_eggs) AS eggs_laid,
+               ROUND(1.0 * SUM(f.eggs_collected + f.floor_eggs) / NULLIF(SUM(f.birds_end), 0), 3) AS laying_rate,
+               SUM(f.sprout_feed_kg) AS sprout_feed_kg, SUM(f.feed_kg) AS feed_kg, e.eggs_to_korea
+        FROM Fact_Flock_Daily f JOIN Dim_Location l ON l.location_key = f.location_key
+        LEFT JOIN Fact_Egg_Lot e ON e.date_key = f.date_key AND e.location_key = f.location_key
+        GROUP BY f.date_key, l.hub_id""",
+    'v_resource_loop': """
+        SELECT r.date_key / 100 AS yyyymm, l.hub_id, r.residue_type, r.purpose, ROUND(SUM(r.weight_kg), 0) AS kg,
+               (SELECT ROUND(SUM(b.output_kg), 0) FROM Fact_Fertilizer_Batch b WHERE b.location_key = r.location_key AND b.date_key / 100 = r.date_key / 100) AS fertilizer_kg
+        FROM Fact_Residue_Transfer r JOIN Dim_Location l ON l.location_key = r.location_key
+        GROUP BY yyyymm, l.hub_id, r.residue_type, r.purpose""",
+    'v_lc_wave_performance': """
+        SELECT w.date_key, dw.wave_id, dw.segregation_group, w.planned_stops, w.actual_stops, w.order_lines, w.short_lines, w.fill_rate_pct,
+               w.vehicles_used, w.pick_tasks_amr, w.pick_tasks_person, w.pick_end_ts, w.dispatch_ts, dw.dispatch_time AS planned_dispatch,
+               w.on_time_pct, w.weight_kg
+        FROM Fact_Delivery_Wave_Run w JOIN Dim_Delivery_Wave dw ON dw.delivery_wave_key = w.wave_key""",
+    'v_ai_decision_layer': """
+        SELECT t.domain_area, t.decision_type_code, t.executor_layer, t.requires_human_approval, t.safety_boundary,
+               COUNT(d.decision_id) AS decisions
+        FROM Dim_Decision_Type t LEFT JOIN Fact_AI_Decision d ON d.decision_type_key = t.decision_type_key
+        GROUP BY t.domain_area, t.decision_type_code, t.executor_layer, t.requires_human_approval, t.safety_boundary""",
 }
 
 

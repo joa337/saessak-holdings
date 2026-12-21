@@ -95,10 +95,14 @@ RAMP_UP = [0.50, 0.75, 0.90, 1.00]   # PLACEHOLDER: demand as a share of steady 
 
 # ---- floor-5 input: inter-floor lift, bundle stacking, AMR placement (FACT-023) ----
 INPUT_START_HOUR = 6           # frames start going up after sowing (PLACEHOLDER)
-INPUT_WINDOW_H = 8.0           # project note 2026-11-16: what is harvested must go up within 8 hours
+INPUT_DEADLINE_H = 24.0        # CEO 2026-12-21: after sowing, transfer and placement run automatically; a group is LATE only if it
+                               # is not placed before the next day's descent (24 h after input starts); no 8-hour working window
 FLIFTS_ACTIVE = 2              # project note 2026-11-16: 3 inter-floor lifts per module including one spare
 FLIFT_CYCLE_SEC = 20.0         # PLACEHOLDER: seconds per frame per lift (continuous, one frame at a time)
 AMR_FLEET = 5                  # project note 2026-11-06: 5 AMRs place rows 1-5 (6-10, ...) of one column together
+AMR_PER_MODULE = 11            # CEO 2026-12-21: 5 working + 5 charging in rotation + 1 spare
+AMR_SHIFT_H = 4.0              # PLACEHOLDER: hours one set of 5 runs on a charge before the other set takes over
+AMR_SWAP_MIN = 5.0             # PLACEHOLDER: minutes to swap the working set for the charged set
 AMR_CYCLE_MIN = 8.0            # PLACEHOLDER: travel, placement and return per group
 
 
@@ -128,3 +132,44 @@ SPORE_BASE_CFU_M3 = 150.0
 GNAT_BASE_PER_TRAP = 3.0
 HYGIENE_STEP_P = 0.995              # hand wash and gowning done at a clean-zone door
 CRATE_SPARE_SHARE = 0.05            # spare crates and frames beyond those in the shafts
+
+# ---------------- Korea downstream: stores, kitchen, purchasing, logistics center, poultry, fertilizer ----------------
+# Generated on its own random stream (seed + 7171); none of it feeds the profit and loss model.
+# Every value below is a PLACEHOLDER unless a source is named.
+POS_MEAL_RECEIPTS = {'Everyday': 220, 'Premium': 140}   # meal receipts per store on a weekday, PLACEHOLDER
+POS_BREAD_RECEIPTS = 120                              # bread counter receipts per day, PLACEHOLDER
+POS_WEEKDAY = [1.0, 1.0, 1.0, 1.0, 1.1, 1.2, 0.9]    # store traffic Mon..Sun, PLACEHOLDER
+POS_CV = 0.12
+POS_MENU_MIX = {   # units per receipt of the line, PLACEHOLDER
+    'Everyday': {'MN-EV-BIB': 1.0, 'MN-EV-TOP-PORK': 0.25, 'MN-EV-TOP-SPAM': 0.15, 'MN-EV-TOP-TUNA': 0.15, 'MN-EV-TOP-TOFU': 0.10, 'MN-CAFE-COFFEE': 0.20},
+    'Premium': {'MN-PR-BIB-BEEF': 0.35, 'MN-PR-BIB-SALMON': 0.30, 'MN-PR-BIB-DOEN': 0.35, 'MN-PR-SALAD': 0.50, 'MN-CAFE-COFFEE': 0.30},
+    'Bread': {'MN-BR-BARLEY': 0.30, 'MN-BR-WHEAT': 0.30, 'MN-BR-OAT': 0.25, 'MN-BR-EGG-SAND': 0.25, 'MN-CAFE-COFFEE': 0.20},
+}
+POS_BUFFET_COVERS = 15            # per buffet special, Premium stores, Friday to Sunday dinner, PLACEHOLDER
+POS_DAY_PARTS = {'MEAL': {'LUNCH': 0.65, 'DINNER': 0.35}, 'BREAD': {'BREAKFAST': 0.55, 'AFTERNOON': 0.45}}
+POS_PAYMENT = {'CARD': 0.70, 'MOBILE': 0.25, 'CASH': 0.05}
+EGG_RETAIL_MAX_PACKS_PER_STORE = 60   # surplus eggs sold as 10-packs per store per day, PLACEHOLDER
+STORE_WASTE_FRAC = 0.01
+KITCHEN_YIELD_SD = 0.02
+ING_REORDER_COVER_DAYS = 3        # reorder when stock falls under this many days of use
+ING_ORDER_UP_TO_DAYS = 7
+ING_WASTE_FRAC = 0.003
+LC_PICK_MIN_PER_UNIT = {'AMR': 0.30, 'PERSON': 0.50}   # minutes per box or unit line, PLACEHOLDER
+LC_STAGE_MIN_PER_STOP = 2.0
+LC_VEHICLE_KG = 800               # usable load of a 1-ton truck, PLACEHOLDER
+LAY_PEAK = 0.92                   # laying rate at peak, PLACEHOLDER
+FLOCK_PLACE_AGE_W = 18            # point-of-lay pullets placed at 18 weeks, PLACEHOLDER
+TURNOVER_INTERVAL_DAYS = 49       # one house per ring turns over every 7 weeks (9 flocks, one empty house), PLACEHOLDER
+MORTALITY_PER_DAY = 0.0002
+FEED_KG_PER_BIRD = 0.115
+WATER_L_PER_BIRD = 0.22
+MANURE_KG_PER_BIRD_DAY = 0.12
+RANGE_HOURS = 6.0
+HOUSED_MONTHS = (11, 12, 1, 2)    # avian influenza special period, PLACEHOLDER
+EGG_KG = 0.06
+SPENT_COCO_KG_PER_SS_CRATE = 0.8  # about 934 t per SS unit-year / 1,168,000 crates (project estimate 2026-12-20)
+SPENT_PEAT_KG_PER_CS_CRATE = 8.1  # 54 L x 0.15 kg/L, PLACEHOLDER density
+BEDDING_KG_PER_HOUSE = 10000      # new bedding at turnover, PLACEHOLDER
+FERT_YIELD = 0.45                 # fertilizer out per kg of input, PLACEHOLDER
+FERT_CAP_T_PER_UNIT_YEAR = 2000   # project note 2026-12-20
+FERT_MIN_BATCH_KG = 1000

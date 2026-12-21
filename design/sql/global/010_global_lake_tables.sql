@@ -286,6 +286,9 @@ CREATE TABLE IF NOT EXISTS saessak_global.dim_product (
     product_type string,
     packaging_key bigint,
     net_weight_kg decimal(8,3),
+    producing_site_type string,
+    shelf_life_days int,
+    temperature_zone string,
     valid_from date,
     valid_to date,
     is_current boolean,
@@ -882,6 +885,57 @@ PARTITIONED BY (country_code)
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_hygiene_zone/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
+-- DIM-122 Dim_Poultry_House
+CREATE TABLE IF NOT EXISTS saessak_global.dim_poultry_house (
+    poultry_house_key bigint,
+    house_id string,
+    site_key bigint,
+    location_key bigint,
+    house_no int,
+    ring_next_house_no int,
+    house_role string,
+    capacity_birds int,
+    width_m decimal(5,1),
+    has_range boolean,
+    house_basis string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_poultry_house/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- DIM-123 Dim_Flock
+CREATE TABLE IF NOT EXISTS saessak_global.dim_flock (
+    flock_key bigint,
+    flock_id string,
+    site_key bigint,
+    breed string,
+    hatch_date date,
+    placement_date date,
+    placed_birds int,
+    planned_depletion_date date,
+    flock_status string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_flock/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
 -- DIM-201 Dim_Environmental_Parameter
 CREATE TABLE IF NOT EXISTS saessak_global.dim_environmental_parameter (
     environmental_parameter_key bigint,
@@ -1144,6 +1198,9 @@ CREATE TABLE IF NOT EXISTS saessak_global.dim_material (
     material_category string,
     specification string,
     supplier_key bigint,
+    storage_zone string,
+    regional_material_key bigint,
+    purchase_unit string,
     valid_from date,
     valid_to date,
     is_current boolean,
@@ -1256,6 +1313,9 @@ CREATE TABLE IF NOT EXISTS saessak_global.dim_warehouse (
     warehouse_type string,
     temperature_zone string,
     capacity_pallets int,
+    segregation_group string,
+    handling_mode string,
+    dock_count int,
     valid_from date,
     valid_to date,
     is_current boolean,
@@ -1403,6 +1463,165 @@ PARTITIONED BY (country_code)
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_price/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
+-- DIM-410 Dim_Menu_Item
+CREATE TABLE IF NOT EXISTS saessak_global.dim_menu_item (
+    menu_item_key bigint,
+    menu_item_id string,
+    menu_item_name string,
+    sales_line string,
+    menu_category string,
+    list_price_local decimal(10,0),
+    recipe_bom_key bigint,
+    is_event_item boolean,
+    price_basis string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_menu_item/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- DIM-411 Dim_Recipe_BOM
+CREATE TABLE IF NOT EXISTS saessak_global.dim_recipe_bom (
+    recipe_bom_key bigint,
+    bom_id string,
+    output_type string,
+    output_product_key bigint,
+    producing_site_type string,
+    output_qty decimal(10,3),
+    output_unit string,
+    standard_yield_pct decimal(5,1),
+    bom_basis string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_recipe_bom/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- DIM-412 Dim_BOM_Component
+CREATE TABLE IF NOT EXISTS saessak_global.dim_bom_component (
+    bom_component_key bigint,
+    bom_component_id string,
+    bom_key bigint,
+    component_type string,
+    product_key bigint,
+    material_key bigint,
+    qty_per_output decimal(10,4),
+    component_unit string,
+    is_sprout boolean,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_bom_component/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- DIM-413 Dim_Supply_Agreement
+CREATE TABLE IF NOT EXISTS saessak_global.dim_supply_agreement (
+    supply_agreement_key bigint,
+    agreement_id string,
+    customer_key bigint,
+    agreement_stage string,
+    recipe_bom_key bigint,
+    weekly_volume_kg decimal(10,1),
+    start_date date,
+    price_basis string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_supply_agreement/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- DIM-414 Dim_Storage_Location
+CREATE TABLE IF NOT EXISTS saessak_global.dim_storage_location (
+    storage_location_key bigint,
+    storage_location_id string,
+    warehouse_key bigint,
+    zone_code string,
+    location_type string,
+    temperature_zone string,
+    handling_mode string,
+    capacity_pallets int,
+    location_basis string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_storage_location/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- DIM-415 Dim_Delivery_Wave
+CREATE TABLE IF NOT EXISTS saessak_global.dim_delivery_wave (
+    delivery_wave_key bigint,
+    wave_id string,
+    warehouse_key bigint,
+    service_area_key bigint,
+    segregation_group string,
+    customer_scope string,
+    order_cutoff_time string,
+    pick_start_time string,
+    dispatch_time string,
+    latest_arrival_time string,
+    days_of_week string,
+    vehicle_use string,
+    plan_basis string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_delivery_wave/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
 -- DIM-501 Dim_AI_Model
 CREATE TABLE IF NOT EXISTS saessak_global.dim_ai_model (
     ai_model_key bigint,
@@ -1436,6 +1655,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.dim_prediction_type (
     prediction_type_name string,
     target_field_id string,
     standard_horizon_days int,
+    domain_area string,
     valid_from date,
     valid_to date,
     is_current boolean,
@@ -1478,6 +1698,9 @@ CREATE TABLE IF NOT EXISTS saessak_global.dim_decision_type (
     decision_type_code string,
     decision_type_name string,
     requires_human_approval boolean,
+    domain_area string,
+    executor_layer string,
+    safety_boundary string,
     valid_from date,
     valid_to date,
     is_current boolean,
@@ -1704,6 +1927,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.dim_store (
     site_key bigint,
     service_area_key bigint,
     store_type string,
+    has_bread_counter boolean,
+    seats int,
     opening_date date,
     valid_from date,
     valid_to date,
@@ -2085,6 +2310,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_inventory (
     quantity_kg decimal(12,3),
     storage_days int,
     storage_temp_c decimal(5,2),
+    storage_location_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2120,6 +2346,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_logistics (
     cargo_temp_avg_c decimal(5,2),
     cargo_temp_max_c decimal(5,2),
     freight_cost_usd decimal(14,2),
+    wave_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2145,6 +2372,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_order (
     sales_channel_key bigint,
     market_key bigint,
     order_type_key bigint,
+    supply_agreement_key bigint,
     requested_delivery_date date,
     ordered_qty decimal(12,3),
     unit string,
@@ -2648,6 +2876,372 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_zone_movement (
 )
 PARTITIONED BY (country_code, truncate(100, date_key))
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_zone_movement/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-029 Fact_Purchase_Receipt
+CREATE TABLE IF NOT EXISTS saessak_global.fact_purchase_receipt (
+    purchase_receipt_sk bigint,
+    date_key int,
+    receipt_ts timestamp,
+    receipt_id string,
+    line_no int,
+    legal_entity_key bigint,
+    site_key bigint,
+    warehouse_key bigint,
+    supplier_key bigint,
+    material_key bigint,
+    regional_material_key bigint,
+    supplier_lot_no string,
+    received_qty decimal(12,3),
+    unit string,
+    unit_price_local decimal(12,2),
+    currency_code string,
+    amount_local decimal(14,2),
+    amount_usd decimal(14,2),
+    receipt_temp_c decimal(5,1),
+    inspection_result string,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_purchase_receipt/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-030 Fact_Ingredient_Stock
+CREATE TABLE IF NOT EXISTS saessak_global.fact_ingredient_stock (
+    ingredient_stock_sk bigint,
+    date_key int,
+    site_key bigint,
+    warehouse_key bigint,
+    material_key bigint,
+    opening_qty decimal(12,3),
+    received_qty decimal(12,3),
+    issued_qty decimal(12,3),
+    waste_qty decimal(12,3),
+    closing_qty decimal(12,3),
+    unit string,
+    days_of_cover decimal(6,1),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_ingredient_stock/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-031 Fact_Kitchen_Batch
+CREATE TABLE IF NOT EXISTS saessak_global.fact_kitchen_batch (
+    kitchen_batch_sk bigint,
+    date_key int,
+    start_ts timestamp,
+    end_ts timestamp,
+    batch_id string,
+    site_key bigint,
+    bom_key bigint,
+    product_key bigint,
+    processing_operation_key bigint,
+    planned_qty decimal(12,3),
+    produced_qty decimal(12,3),
+    unit string,
+    yield_pct decimal(5,1),
+    waste_qty decimal(12,3),
+    staff_count int,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_kitchen_batch/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-032 Fact_Batch_Component_Use
+CREATE TABLE IF NOT EXISTS saessak_global.fact_batch_component_use (
+    batch_component_use_sk bigint,
+    date_key int,
+    batch_id string,
+    bom_key bigint,
+    site_key bigint,
+    product_key bigint,
+    material_key bigint,
+    lot_key bigint,
+    flock_key bigint,
+    standard_qty decimal(12,4),
+    actual_qty decimal(12,4),
+    unit string,
+    variance_pct decimal(6,1),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_batch_component_use/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-033 Fact_POS_Sales
+CREATE TABLE IF NOT EXISTS saessak_global.fact_pos_sales (
+    pos_sales_sk bigint,
+    date_key int,
+    store_key bigint,
+    menu_item_key bigint,
+    legal_entity_key bigint,
+    day_part string,
+    order_channel string,
+    payment_type string,
+    receipts int,
+    items_sold int,
+    gross_amount_local decimal(14,0),
+    discount_local decimal(14,0),
+    net_amount_local decimal(14,0),
+    net_amount_usd decimal(14,2),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_pos_sales/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-034 Fact_Store_Stock
+CREATE TABLE IF NOT EXISTS saessak_global.fact_store_stock (
+    store_stock_sk bigint,
+    date_key int,
+    store_key bigint,
+    product_key bigint,
+    material_key bigint,
+    opening_qty decimal(12,3),
+    delivered_qty decimal(12,3),
+    used_qty decimal(12,3),
+    waste_qty decimal(12,3),
+    returned_feed_qty decimal(12,3),
+    closing_qty decimal(12,3),
+    unit string,
+    count_variance decimal(12,3),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_store_stock/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-035 Fact_Flock_Daily
+CREATE TABLE IF NOT EXISTS saessak_global.fact_flock_daily (
+    flock_daily_sk bigint,
+    date_key int,
+    house_key bigint,
+    flock_key bigint,
+    location_key bigint,
+    birds_start int,
+    mortality int,
+    culled int,
+    birds_end int,
+    eggs_collected int,
+    floor_eggs int,
+    feed_kg decimal(10,1),
+    sprout_feed_kg decimal(10,1),
+    water_l decimal(10,1),
+    range_hours decimal(4,1),
+    house_temp_avg_c decimal(5,1),
+    range_status string,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_flock_daily/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-036 Fact_Egg_Lot
+CREATE TABLE IF NOT EXISTS saessak_global.fact_egg_lot (
+    egg_lot_sk bigint,
+    date_key int,
+    egg_lot_id string,
+    site_key bigint,
+    location_key bigint,
+    product_key bigint,
+    eggs_graded int,
+    eggs_grade_a int,
+    eggs_rejected int,
+    eggs_to_korea int,
+    shell_code string,
+    range_label string,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_egg_lot/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-037 Fact_Residue_Transfer
+CREATE TABLE IF NOT EXISTS saessak_global.fact_residue_transfer (
+    residue_transfer_sk bigint,
+    date_key int,
+    transfer_ts timestamp,
+    transfer_id string,
+    from_site_key bigint,
+    to_site_key bigint,
+    location_key bigint,
+    residue_type string,
+    purpose string,
+    lot_key bigint,
+    house_key bigint,
+    weight_kg decimal(12,1),
+    crate_count int,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_residue_transfer/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-038 Fact_Fertilizer_Batch
+CREATE TABLE IF NOT EXISTS saessak_global.fact_fertilizer_batch (
+    fertilizer_batch_sk bigint,
+    date_key int,
+    start_ts timestamp,
+    fert_batch_id string,
+    site_key bigint,
+    location_key bigint,
+    product_key bigint,
+    manure_bedding_kg decimal(12,1),
+    spent_coco_kg decimal(12,1),
+    spent_peat_perlite_kg decimal(12,1),
+    output_kg decimal(12,1),
+    bags_20kg int,
+    moisture_pct decimal(5,1),
+    nitrogen_pct decimal(5,2),
+    quality_result string,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_fertilizer_batch/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-039 Fact_LC_Task
+CREATE TABLE IF NOT EXISTS saessak_global.fact_lc_task (
+    lc_task_sk bigint,
+    date_key int,
+    task_id string,
+    warehouse_key bigint,
+    from_location_key bigint,
+    to_location_key bigint,
+    wave_key bigint,
+    task_type string,
+    product_key bigint,
+    material_key bigint,
+    lot_key bigint,
+    to_site_key bigint,
+    customer_key bigint,
+    executor_type string,
+    equipment_key bigint,
+    employee_key bigint,
+    decision_id bigint,
+    start_ts timestamp,
+    end_ts timestamp,
+    quantity decimal(12,3),
+    unit string,
+    duration_min decimal(8,2),
+    zone_temp_c decimal(5,2),
+    result_code string,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_lc_task/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-040 Fact_Delivery_Wave_Run
+CREATE TABLE IF NOT EXISTS saessak_global.fact_delivery_wave_run (
+    delivery_wave_run_sk bigint,
+    date_key int,
+    wave_key bigint,
+    warehouse_key bigint,
+    service_area_key bigint,
+    planned_stops int,
+    actual_stops int,
+    order_lines int,
+    short_lines int,
+    fill_rate_pct decimal(5,1),
+    vehicles_used int,
+    pick_tasks_amr int,
+    pick_tasks_person int,
+    pick_end_ts timestamp,
+    dispatch_ts timestamp,
+    last_arrival_ts timestamp,
+    on_time_pct decimal(5,1),
+    weight_kg decimal(12,1),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_delivery_wave_run/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
 -- SUP-001 LOT_Lineage

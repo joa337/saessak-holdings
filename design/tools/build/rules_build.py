@@ -16,11 +16,14 @@ def sheet(name,head,rows,widths):
     for i,w in enumerate(widths,1): ws.column_dimensions[get_column_letter(i)].width=w
     ws.freeze_panes='B2'; ws.auto_filter.ref=ws.dimensions; return ws
 
+_dd=pd.read_excel('/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx','Dimension Dictionary')
+_fd=pd.read_excel('/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx','Fact Dictionary')
+ND=_dd['Table ID'].nunique(); NF=_fd['Table ID'].nunique()
 rd=wb.create_sheet('README')
 for t,b in [('Saessak Synthetic Data Generation Rules v0.1 (2026-12-20, updated 2026-12-21)',True),
- ('Scope: 74 dimensions and 28 facts, the same as the field dictionary. FACT-023 to FACT-028 and the control segment (DIM-016) were added on 2026-12-21.',False),
+ (f'Scope: {ND} dimensions and {NF} facts, the same as the field dictionary. FACT-023 to FACT-028 and the control segment (DIM-016) were added on 2026-12-21, then FACT-029 to FACT-040 (Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, logistics center tasks and delivery waves) the same day.',False),
  ('Purpose: define how every synthetic row is produced before the generator for step 3 is built, so the simulation tests the Saessak operating architecture rather than random numbers.',False),
- ('Inputs: field dictionary v0.3 (Saessak_OLAP_Field_Dictionary_20261220.xlsx) and synthetic master data run MD-SYN-20261220-01 (Saessak_Synthetic_Master_Data_20261220.xlsx). Rules refer to tables and fields by their dictionary IDs.',False),
+ ('Inputs: field dictionary v0.4 (Saessak_OLAP_Field_Dictionary_20261220.xlsx) and synthetic master data run MD-SYN-20261220-01 (Saessak_Synthetic_Master_Data_20261220.xlsx). Rules refer to tables and fields by their dictionary IDs.',False),
  ('Physical chain: Hub > Facility > Module > Shaft > Harvest Unit. A harvest unit is the 8, 3, 2 or 1 crates of one shaft that descend and are harvested together at one harvest step. It is an event grain (FACT-002, FACT-009), not a fixed position.',False),
  ('Loop the simulation follows: physical structure > operating data > OLAP analysis > AI learning and inference > physical control > new operating data.',False),
  ('Sheets: Pipeline (order of generation), Operating Rules (8-3-2-1 against crop needs and shaft capacity), Capacity (what each module can deliver), Allocation Rules, Parameters (every number the generator uses, with its basis), Fact Rules (what creates each fact row and how each measure is computed), Scenarios (parameter changes), Validation (checks for step 4), Volumes (row counts to expect).',False),
@@ -51,6 +54,11 @@ sheet('Pipeline',['Step','What is generated','Tables','Depends on','Method','Rul
  (14.2,'Seed and substrate receipts and stock','FACT-024, FACT-025, DIM-103, DIM-104','Step 9','RULE + PROBABILISTIC','Receipt when stock runs short; use per crate back-calculated from opening + receipts - adjustment - closing','Done (simulator)'),
  (14.3,'Sanitation jobs and hygiene tests','FACT-026, FACT-027, DIM-118','Steps 9, 14.2','RULE + PROBABILISTIC','Seed and substrate batches, water, surfaces, crates, frames, pipes, air filters, waste; before/after samples give the log reduction','Done (simulator)'),
  (14.4,'People moving between hygiene zones','FACT-028','Step 9','PROBABILISTIC','Three moves per person per day; clean zones need hand wash and gowning','Done (simulator)'),
+ (14.5,'Store POS sales and store stock','FACT-033, FACT-034','Step 13 (own store deliveries)','RULE + PROBABILISTIC','Receipts by store type, weekday and area ramp-up; units by menu mix; store use = POS units x recipe; leftover sprouts go back as feed','Done (simulator)'),
+ (14.6,'Central kitchen and bakery batches','FACT-031, FACT-032','Step 14.5','RULE + PROBABILISTIC','Batch = store need of each kitchen product; components from the recipe; sprout LOT from the kitchen sprout delivery, eggs from a laying flock','Done (simulator)'),
+ (14.7,'Ingredient stock and purchasing','FACT-030, FACT-029','Steps 14.5, 14.6','RULE','Stock by warehouse; reorder under 3 days of cover up to 7 days; receipt the next day with inspection','Done (simulator)'),
+ (14.8,'Poultry, eggs, residues and fertilizer','FACT-035 to FACT-038, FACT-020 (EGG), FACT-026 (HOUSE), DIM-123','Steps 9, 13, 14.5','RULE + PROBABILISTIC','9 flocks and one empty house per 10-house ring; one turnover per ring every 7 weeks (manure out, new bedding); spent coco to bedding then fertilizer; fertilizer sold to farms weekly','Done (simulator)'),
+ (14.9,'Logistics center tasks and delivery waves','FACT-039, FACT-040, FACT-012 (wave)','Steps 12, 14.5 to 14.8','RULE + PROBABILISTIC','Receive and put away; batch picks (sprouts by AMR, kitchen products, eggs, bread and ingredients by people); staging per stop; loading per vehicle; fresh, bread and ingredients in separate waves','Done (simulator)'),
  (15,'Load into OLAP and validate','All facts','Steps 7 to 14','RULE','Validation sheet checks','Step 4'),
  (16,'9-hub simulation and scenarios','All','Step 15','SCENARIO','Scenarios sheet','Step 5'),
  (17,'AI predictions and decisions written back','FACT-017, FACT-018 then FACT-001, FACT-005, FACT-019','Step 16','AI OUTPUT','Model runs only; decisions change the next simulated day','Step 6'),
@@ -110,6 +118,17 @@ P=[ # id, parameter, value, unit, distribution, applies to, basis, status
  ('P-26','Feed-use price',300,'KRW/kg','fixed','DIM-409','PLACEHOLDER','Placeholder'),
  ('P-27','Environment output resolution','Hourly aggregate per shaft group; 60 s raw for one sample module only','-','-','FACT-004','Rule (raw 60 s for all hubs would be about 1.2 million rows per day)','Rule'),
  ('P-28','Simulation period','2027-01-01 to 2027-12-31 after a 9-day (one cycle) warm-up','-','-','all facts','Rule','Rule'),
+ ('P-29','Store meal receipts per weekday','Everyday 220, Premium 140; bread counter 120','receipt/day','lognormal CV 0.12','FACT-033','PLACEHOLDER','Placeholder'),
+ ('P-30','Menu mix','Units per receipt by menu item (params.POS_MENU_MIX)','unit/receipt','Poisson','FACT-033','PLACEHOLDER','Placeholder'),
+ ('P-31','Menu prices','Sprout bibimbap 5,000 KRW, sprout salad 4,000 KRW; other prices','KRW','fixed','DIM-410','CEO for the two named items; others PLACEHOLDER','Project'),
+ ('P-32','Recipe quantities','Per menu item and kitchen product (DIM-412)','by unit','fixed','DIM-412','PLACEHOLDER','Placeholder'),
+ ('P-33','Ingredient reorder','Reorder under 3 days of cover, order up to 7 days, lead time 1 day','day','fixed','FACT-029, FACT-030','PLACEHOLDER','Placeholder'),
+ ('P-34','Laying curve and flock life','Peak 0.92, from 20 weeks, -0.004 per week after 26 weeks; placed at 18 weeks; one turnover per ring every 49 days','rate','Poisson','FACT-035','PLACEHOLDER','Placeholder'),
+ ('P-35','Feed, water and manure per bird','0.115 kg feed, 0.22 L water, 0.12 kg manure per day','per bird','fixed','FACT-035, FACT-037','PLACEHOLDER','Placeholder'),
+ ('P-36','Spent substrate per crate','SS coco 0.8 kg (about 934 t per unit-year); CS peat and perlite 8.1 kg (54 L x 0.15 kg/L)','kg/crate','fixed','FACT-037','SS from project estimate 2026-12-20; CS density PLACEHOLDER','Placeholder'),
+ ('P-37','Fertilizer','Yield 0.45 of input; capacity 2,000 t per unit-year; 20 kg bag at 3,300 KRW','-','fixed','FACT-038, FACT-014','Capacity and bag price: CEO (2026-11-16, 2026-12-20); yield PLACEHOLDER','Project'),
+ ('P-38','Logistics center handling','AMR 0.30 min and person 0.50 min per box or case; staging 2 min + 0.01 min/kg per stop; 800 kg per vehicle','min','normal 10%','FACT-039, FACT-040','PLACEHOLDER','Placeholder'),
+ ('P-39','Delivery waves','Fresh pick 02:00, dispatch 06:00, arrive by 09:00; bread dispatch 06:30; kitchen inputs 22:00','time','fixed','DIM-415','06:00 and 09:00 from the delivery rule; others PLACEHOLDER','Placeholder'),
 ]
 sheet('Parameters',['Parameter ID','Parameter','Value','Unit','Distribution','Applies to','Basis','Status'],P,[10,46,34,18,12,24,50,12])
 
@@ -136,12 +155,24 @@ FR=[ # fact, trigger, rows, key rule, measure rules, causal rule ref
  ('FACT-020','Every hand-over between entities','Per invoice line','-','produce sale at intercompany price; feed-use sale for leftovers','C-13'),
  ('FACT-021','Weekly bulk run of regional materials','Per material per week','-','quantity PLACEHOLDER per material; onward split by hub population on the receiving axis','Rule'),
  ('FACT-022','Daily 23:59 per hub, module, profile','Per hub, module, profile, day','-','counts from shaft states; actual output = sum of FACT-009','Derived'),
- ('FACT-023','Each AMR dispatch on floor 5','Per module, column and group of up to 5 rows, day','transfer_id = BTR-date-hub-serial','lift 20 s per frame with 2 active lifts, AMR cycle 8 min (both PLACEHOLDER); LATE if placed after the 8-hour input window','Rule'),
+ ('FACT-023','Each AMR dispatch on floor 5','Per module, column and group of up to 5 rows, day','transfer_id = BTR-date-hub-serial','lift 20 s per frame with 2 active lifts, AMR cycle 8 min (both PLACEHOLDER); 11 AMRs per module (5 working, 5 charging in rotation, 1 spare; 4 h shift and 5 min swap PLACEHOLDER); LATE only if not placed before the next day descent (24 h)','Rule'),
  ('FACT-024','A seed lot or substrate batch running short','Per receipt','receipt_id = RCV-date-hub-serial','quantity = about 30 days of use x 1.1 (first) or 14 days (top-up), rounded to 1 kg or 1,000 L; inspection values with noise','Rule'),
  ('FACT-025','Daily close per hub and seed lot or substrate batch in use','Per hub, item, day with activity','-','closing = opening + received - true use + count error; consumed and use per crate back-calculated; a closed lot leftover goes to adjustment','Rule'),
  ('FACT-026','Every sanitation job','Seed and substrate batches per day; water, zones, crates, frames daily; pipes weekly; filters every 90 days','sanitation_event_id = SAN-date-hub-serial','dose = method standard x noise; low dose (1%, PLACEHOLDER) gives RETREAT','Rule'),
  ('FACT-027','Each sample and hazard','Before and after per treatment batch and pipe flush; daily water and product; weekly air, pest and swabs','sample_id = SMP-date-hub-serial','after = before - log reduction of the method; product counts follow the seed lot load and zone incidents spreading one floor down every 3 days (PLACEHOLDER)','Rule'),
  ('FACT-028','Each move between zones','3 per person per day','-','hand wash and gowning done with 99.5% probability (PLACEHOLDER); BREACH if a clean zone is entered without them','Rule'),
+ ('FACT-029','An ingredient order falling due','Per receipt line','receipt_id = PR-hub-date-serial','quantity = 7 days of average use - stock - open orders; supplier from DIM-305; price left empty until purchase contracts exist','C-15'),
+ ('FACT-030','Daily close per warehouse and ingredient','Per warehouse, material, day','-','closing = opening + received - issued - waste (P-33)','C-15'),
+ ('FACT-031','Kitchen or bakery run per product per day','Per batch','batch_id = KB-hub-date-serial','planned = store need of the product; produced = planned x (1 + noise)','C-15'),
+ ('FACT-032','Each recipe component of a batch','Per batch and component','-','standard = recipe quantity x runs; actual = standard x (1 + noise 3%); sprout LOT and flock filled for traceability','C-15'),
+ ('FACT-033','Store POS day close','Per store, menu item, day part, payment type','-','units = Poisson(receipts x menu mix); split by day part and payment','C-15'),
+ ('FACT-034','Store day close','Per store and item','-','used = POS units x recipe; sprouts delivered by the engine orders; other items delivered = yesterday use; sprouts beyond one day of use go back as feed','C-15'),
+ ('FACT-035','Each laying house per day','Per house with a flock','-','eggs = Poisson(birds x laying rate by age); mortality Poisson; feed less the sprout feed share','C-16'),
+ ('FACT-036','Egg grading per farm per day','Per hub and day','egg_lot_id = EG-hub-date','rejected = floor eggs + 2% cracked; the rest goes to Korea (FACT-020 EGG)','C-16'),
+ ('FACT-037','Residue hand-over','Per type and purpose per day; manure at each turnover','transfer_id = RT-hub-date-serial','coco = SS crates x 0.8 kg to bedding up to stock, rest to fertilizer; CS peat and perlite to fertilizer; leftover sprouts to feed','C-16'),
+ ('FACT-038','Fertilizer plant run when inputs reach 1 t','Per hub and day','fert_batch_id = FB-hub-date','output = inputs x 0.45, capped at the plant capacity; bags = output / 20','C-16'),
+ ('FACT-039','Each logistics center task','Receive and put away per receipt; pick per product in a wave; stage per stop; load per vehicle','task_id = LCT-hub-date-serial','duration = handling units x rate (AMR or person) x noise; AMR tasks carry the AI decision when --ai on','C-15'),
+ ('FACT-040','Each delivery wave per day','3 waves per hub (fresh, bread, kitchen inputs)','-','pick end = start + pick time / pickers or AMR; dispatch = later of plan and staging end; on time = stops reached by the latest arrival time','C-15'),
 ]
 sheet('Fact Rules',['Fact','What creates a row','Rows','Key rule','Measure rules','Causal rule (dictionary Causal Model)'],FR,[10,36,36,36,80,22])
 
@@ -182,5 +213,9 @@ sheet('Volumes',['Table','Rows per day (all 9 hubs, full use)','Rows per year','
  ('FACT-027 Hygiene tests','about 340','about 0.13 million','Before/after pairs, water, product, weekly air, pest and swab'),
  ('FACT-028 Zone movements','about 1,200','about 0.43 million','3 moves x production, quality, maintenance and shipping staff'),
  ('FACT-013 Orders','about 400 to 1,500','about 0.3 million','Customers x products ordered'),
+ ('FACT-033 POS sales','about 5,000','about 1.8 million','92 stores x menu items x day parts x payment types'),
+ ('FACT-034 Store stock','about 1,500','about 0.55 million','Stores x items used'),
+ ('FACT-035 Flock daily','about 170','about 0.06 million','Laying houses'),
+ ('FACT-039 Logistics center tasks','about 1,600','about 0.6 million','Receipts, picks, staging, loading'),
 ],[30,30,24,60])
 wb.save(OUT); print(OUT)

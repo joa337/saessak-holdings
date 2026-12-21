@@ -10,6 +10,9 @@ from . import params as P
 from .finance import pnl_tables
 
 
+SPROUT = "s.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG')"   # sprout boxes only; fertilizer sales are in Fact_Sales too
+
+
 def _q(con, sql):
     return pd.read_sql_query(sql, con)
 
@@ -20,7 +23,7 @@ def hub_kpis(con):
     pack = _q(con, 'SELECT location_key, SUM(output_weight_kg) packed_kg, SUM(waste_kg) packing_waste_kg FROM Fact_Processing GROUP BY 1')
     orders = _q(con, """SELECT substr(m.market_id, 8, 2) hub2, SUM(o.ordered_qty) * 5.0 ordered_kg FROM Fact_Order o
                        JOIN Dim_Market m ON m.market_key = o.market_key GROUP BY 1""")
-    sales = _q(con, 'SELECT location_key, SUM(quantity) * 5.0 sold_kg, SUM(sales_amount_usd) sales_usd FROM Fact_Sales GROUP BY 1')
+    sales = _q(con, "SELECT location_key, SUM(quantity) * 5.0 sold_kg, SUM(sales_amount_usd) sales_usd FROM Fact_Sales s WHERE s.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1")
     feed = _q(con, """SELECT substr(s.site_id, 6, 2) hub2, SUM(t.quantity_kg) expired_to_feed_kg FROM Fact_Intercompany_Transaction t
                      JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
                      JOIN Dim_Site s ON s.site_key = t.from_site_key WHERE y.transaction_type_code = 'FEED' GROUP BY 1""")
@@ -52,8 +55,8 @@ def hub_kpis(con):
 def daily(con):
     h = _q(con, 'SELECT date_key, SUM(net_weight_kg) harvest_kg FROM Fact_Harvest GROUP BY 1')
     o = _q(con, 'SELECT date_key, SUM(ordered_qty) * 5.0 ordered_kg FROM Fact_Order GROUP BY 1')
-    s = _q(con, 'SELECT date_key, SUM(quantity) * 5.0 sold_kg, SUM(sales_amount_usd) sales_usd FROM Fact_Sales GROUP BY 1')
-    st = _q(con, "SELECT date_key, SUM(quantity_kg) closing_stock_kg FROM Fact_Inventory WHERE movement_type = 'SNAPSHOT' GROUP BY 1")
+    s = _q(con, "SELECT date_key, SUM(quantity) * 5.0 sold_kg, SUM(sales_amount_usd) sales_usd FROM Fact_Sales s WHERE s.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1")
+    st = _q(con, f"SELECT date_key, SUM(quantity_kg) closing_stock_kg FROM Fact_Inventory s WHERE movement_type = 'SNAPSHOT' AND {SPROUT} GROUP BY 1")
     t = _q(con, 'SELECT date_key, SUM(shipped_boxes) * 5.0 transfer_kg FROM Fact_Inter_Hub_Transfer GROUP BY 1')
     f = _q(con, """SELECT t.date_key, SUM(t.quantity_kg) expired_to_feed_kg FROM Fact_Intercompany_Transaction t
                   JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key WHERE y.transaction_type_code = 'FEED' GROUP BY 1""")
@@ -72,7 +75,7 @@ def hub_daily(con, hubs):
     o = _q(con, """SELECT o.date_key, substr(m.market_id, 8, 2) || '-01' hub_id, SUM(o.ordered_qty) * 5.0 ordered_kg FROM Fact_Order o
                   JOIN Dim_Market m ON m.market_key = o.market_key GROUP BY 1, 2""")
     s = _q(con, """SELECT s.date_key, l.hub_id, SUM(s.quantity) * 5.0 sold_kg FROM Fact_Sales s
-                  JOIN Dim_Location l ON l.location_key = s.location_key GROUP BY 1, 2""")
+                  JOIN Dim_Location l ON l.location_key = s.location_key WHERE s.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1, 2""")
     df = h.merge(o, on=['date_key', 'hub_id'], how='outer').merge(s, on=['date_key', 'hub_id'], how='outer').fillna(0)
     df = df[df.hub_id.isin(hubs)]
     df['lost_sales_kg'] = df.ordered_kg - df.sold_kg
@@ -132,7 +135,7 @@ def _format(path):
 
 
 def floor5(con):
-    """FACT-023 by module class: daily AMR groups, frames, finish time of the last placement and share placed after the 8-hour window."""
+    """FACT-023 by module class: daily AMR groups, frames, finish time of the last placement and groups not placed before the next day's descent."""
     d = _q(con, '''SELECT m.module_class, f.date_key, f.module_key, COUNT(*) AS groups, SUM(f.frame_count) AS frames,
                           MAX(f.placed_ts) AS last_placed, SUM(f.result_code = 'LATE') AS late, AVG(f.wait_min) AS wait_min
                    FROM Fact_Bundle_Transfer f JOIN Dim_Module m USING (module_key) GROUP BY m.module_class, f.date_key, f.module_key''')
@@ -205,7 +208,7 @@ def window_kpis(db_path, hubs, d0, d1):
     r = dict(
         harvest_kg=one(f'SELECT SUM(net_weight_kg) FROM Fact_Harvest h JOIN Dim_Location l ON l.location_key = h.location_key WHERE date_key BETWEEN {d0} AND {d1} {hf}'),
         ordered_kg=one(f'SELECT SUM(ordered_qty) * 5.0 FROM Fact_Order o JOIN Dim_Market m ON m.market_key = o.market_key WHERE date_key BETWEEN {d0} AND {d1} {mf}'),
-        sold_kg=one(f'SELECT SUM(quantity) * 5.0 FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key WHERE date_key BETWEEN {d0} AND {d1} {hf}'),
+        sold_kg=one(f'SELECT SUM(quantity) * 5.0 FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key WHERE date_key BETWEEN {d0} AND {d1} {hf} AND {SPROUT}'),
         transfer_in_kg=one(f'SELECT SUM(shipped_boxes) * 5.0 FROM Fact_Inter_Hub_Transfer t JOIN Dim_Location l ON l.location_key = t.to_location_key WHERE date_key BETWEEN {d0} AND {d1} {hf}'),
         expired_to_feed_kg=one(f"""SELECT SUM(t.quantity_kg) FROM Fact_Intercompany_Transaction t JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
                                 JOIN Dim_Site st ON st.site_key = t.from_site_key JOIN Dim_Location l ON l.location_key = st.location_key
@@ -247,11 +250,18 @@ def ai_accuracy(con):
             out.append(dict(model='Defect rate predictor', target='Inspection defect rate %, predicted at the end of the dark stage', predictions=len(m),
                             mape_pct=None, bias_pct=round(float((m.pv - m.act).mean()), 3), interval_coverage_pct=round(100 * ((m.act >= m.lo) & (m.act <= m.hi)).mean(), 1),
                             mae_points=round(float((m.pv - m.act).abs().mean()), 3)))
-    dec = _q(con, """SELECT t.decision_type_code, COUNT(*) n, SUM(d.expected_benefit_usd) benefit FROM Fact_AI_Decision d
-                     JOIN Dim_Decision_Type t ON t.decision_type_key = d.decision_type_key GROUP BY 1""")
+    dec = _q(con, """SELECT t.decision_type_code, a.model_name, t.executor_layer, COUNT(*) n FROM Fact_AI_Decision d
+                     JOIN Dim_Decision_Type t ON t.decision_type_key = d.decision_type_key JOIN Dim_AI_Model a ON a.ai_model_key = d.model_key
+                     GROUP BY 1, 2, 3""")
     for r in dec.itertuples():
-        out.append(dict(model='Sowing allocation optimizer' if r.decision_type_code == 'ALLOC' else 'Inter-hub transfer optimizer',
-                        target=f'{r.decision_type_code} decisions written to Fact_AI_Decision', predictions=int(r.n)))
+        out.append(dict(model=r.model_name, target=f'{r.decision_type_code} decisions written to Fact_AI_Decision (executed by {r.executor_layer})',
+                        predictions=int(r.n)))
+    oth = _q(con, """SELECT t.prediction_type_code, a.model_name, COUNT(*) n FROM Fact_AI_Prediction p
+                     JOIN Dim_Prediction_Type t ON t.prediction_type_key = p.prediction_type_key JOIN Dim_AI_Model a ON a.ai_model_key = p.model_key
+                     WHERE t.domain_area NOT IN ('Production', 'Distribution') OR t.prediction_type_code IN ('ON_TIME') GROUP BY 1, 2""")
+    for r in oth.itertuples():
+        out.append(dict(model=r.model_name, target=f'{r.prediction_type_code} forecasts written to Fact_AI_Prediction (downstream, accuracy not scored yet)',
+                        predictions=int(r.n)))
     return pd.DataFrame(out)
 
 
@@ -267,7 +277,7 @@ def events(con):
         k0, k1 = int(d0.strftime('%Y%m%d')), int(d1.strftime('%Y%m%d'))
         h2 = p['hub'][:2]
         o = con.execute(f"SELECT SUM(o.ordered_qty) * 5.0 FROM Fact_Order o JOIN Dim_Market m ON m.market_key = o.market_key WHERE o.date_key BETWEEN {k0} AND {k1} AND substr(m.market_id, 8, 2) = '{h2}'").fetchone()[0] or 0
-        sd = con.execute(f"SELECT SUM(s.quantity) * 5.0 FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key WHERE s.date_key BETWEEN {k0} AND {k1} AND l.hub_id = '{p['hub']}'").fetchone()[0] or 0
+        sd = con.execute(f"SELECT SUM(s.quantity) * 5.0 FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key WHERE s.date_key BETWEEN {k0} AND {k1} AND l.hub_id = '{p['hub']}' AND {SPROUT}").fetchone()[0] or 0
         ti = con.execute(f"SELECT SUM(t.shipped_boxes) * 5.0 FROM Fact_Inter_Hub_Transfer t JOIN Dim_Location l ON l.location_key = t.to_location_key WHERE t.date_key BETWEEN {k0} AND {k1} AND l.hub_id = '{p['hub']}'").fetchone()[0] or 0
         rows.append(dict(event=r.entity_type, hub=p['hub'], target=r.entity_id, start=p['start'], days=p['days'], size=p['size'],
                          impact_window=f'{d0.date()} to {d1.date()}', ordered_kg=o, sold_kg=sd, lost_kg=o - sd,

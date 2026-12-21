@@ -3,3 +3,11 @@ ai_model_key,model_id,model_name,prediction_type_key,algorithm,training_data_fro
 2,MDL-QUAL-v0.1,Quality grade classifier,2,Gradient boosting,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 3,MDL-DEMAND-v0.1,Demand forecaster,3,Time-series model,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 4,MDL-GROWTH-v0.1,Growth curve model,4,Mixed-effects model,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+5,MDL-ALLOC-v0.1,Production allocation optimizer,3,Rule-based optimizer,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+6,MDL-TRANSFER-v0.1,Inter-hub transfer planner,3,Rule-based optimizer,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+7,MDL-POS-v0.1,Store menu demand forecaster,6,Time-series model,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+8,MDL-INGR-v0.1,Ingredient use forecaster,7,Time-series model,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+9,MDL-EGG-v0.1,Laying rate model,8,Mixed-effects model,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+10,MDL-FERT-v0.1,Fertilizer output model,9,Regression,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+11,MDL-LCWAVE-v0.1,Wave workload and pick planner,10,Heuristic scheduler,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+12,MDL-ROUTE-v0.1,Delivery route planner,11,Vehicle routing heuristic,,,,Development,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

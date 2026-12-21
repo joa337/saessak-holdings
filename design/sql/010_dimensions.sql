@@ -234,6 +234,9 @@ CREATE TABLE IF NOT EXISTS olap.dim_product (
     product_type VARCHAR(20),
     packaging_key BIGINT,
     net_weight_kg NUMERIC(8,3),
+    producing_site_type VARCHAR(20),
+    shelf_life_days INTEGER,
+    temperature_zone VARCHAR(10),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -705,6 +708,47 @@ CREATE TABLE IF NOT EXISTS olap.dim_hygiene_zone (
     CONSTRAINT pk_dim_hygiene_zone PRIMARY KEY (hygiene_zone_key)
 );
 
+-- DIM-122 Dim_Poultry_House: One row per poultry house of a free-range laying farm version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_poultry_house (
+    poultry_house_key BIGINT NOT NULL,
+    house_id VARCHAR(16) NOT NULL,
+    site_key BIGINT,
+    location_key BIGINT,
+    house_no INTEGER,
+    ring_next_house_no INTEGER,
+    house_role VARCHAR(12),
+    capacity_birds INTEGER,
+    width_m NUMERIC(5,1),
+    has_range BOOLEAN,
+    house_basis VARCHAR(120),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_poultry_house PRIMARY KEY (poultry_house_key)
+);
+
+-- DIM-123 Dim_Flock: One row per flock of laying hens raised from chicks on the farm
+CREATE TABLE IF NOT EXISTS olap.dim_flock (
+    flock_key BIGINT NOT NULL,
+    flock_id VARCHAR(20) NOT NULL,
+    site_key BIGINT,
+    breed VARCHAR(30),
+    hatch_date DATE,
+    placement_date DATE,
+    placed_birds INTEGER,
+    planned_depletion_date DATE,
+    flock_status VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_flock PRIMARY KEY (flock_key)
+);
+
 -- DIM-201 Dim_Environmental_Parameter: One row per environmental parameter version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_environmental_parameter (
     environmental_parameter_key BIGINT NOT NULL,
@@ -912,6 +956,9 @@ CREATE TABLE IF NOT EXISTS olap.dim_material (
     material_category VARCHAR(20),
     specification VARCHAR(80),
     supplier_key BIGINT,
+    storage_zone VARCHAR(10),
+    regional_material_key BIGINT,
+    purchase_unit VARCHAR(8),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -999,6 +1046,9 @@ CREATE TABLE IF NOT EXISTS olap.dim_warehouse (
     warehouse_type VARCHAR(30),
     temperature_zone VARCHAR(12),
     capacity_pallets INTEGER,
+    segregation_group VARCHAR(12),
+    handling_mode VARCHAR(12),
+    dock_count INTEGER,
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -1111,6 +1161,135 @@ CREATE TABLE IF NOT EXISTS olap.dim_price (
     CONSTRAINT pk_dim_price PRIMARY KEY (price_key)
 );
 
+-- DIM-410 Dim_Menu_Item: One row per menu item sold at the store POS (point of sale) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_menu_item (
+    menu_item_key BIGINT NOT NULL,
+    menu_item_id VARCHAR(16) NOT NULL,
+    menu_item_name VARCHAR(60),
+    sales_line VARCHAR(12),
+    menu_category VARCHAR(16),
+    list_price_local NUMERIC(10,0),
+    recipe_bom_key BIGINT,
+    is_event_item BOOLEAN,
+    price_basis VARCHAR(120),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_menu_item PRIMARY KEY (menu_item_key)
+);
+
+-- DIM-411 Dim_Recipe_BOM: One row per recipe or bill of materials (BOM) for one output version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_recipe_bom (
+    recipe_bom_key BIGINT NOT NULL,
+    bom_id VARCHAR(20) NOT NULL,
+    output_type VARCHAR(12),
+    output_product_key BIGINT,
+    producing_site_type VARCHAR(20),
+    output_qty NUMERIC(10,3),
+    output_unit VARCHAR(8),
+    standard_yield_pct NUMERIC(5,1),
+    bom_basis VARCHAR(120),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_recipe_bom PRIMARY KEY (recipe_bom_key)
+);
+
+-- DIM-412 Dim_BOM_Component: One row per component line of a recipe (bridge) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_bom_component (
+    bom_component_key BIGINT NOT NULL,
+    bom_component_id VARCHAR(30) NOT NULL,
+    bom_key BIGINT,
+    component_type VARCHAR(10),
+    product_key BIGINT,
+    material_key BIGINT,
+    qty_per_output NUMERIC(10,4),
+    component_unit VARCHAR(8),
+    is_sprout BOOLEAN,
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_bom_component PRIMARY KEY (bom_component_key)
+);
+
+-- DIM-413 Dim_Supply_Agreement: One row per direct supply agreement with a canteen, caterer or restaurant version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_supply_agreement (
+    supply_agreement_key BIGINT NOT NULL,
+    agreement_id VARCHAR(16) NOT NULL,
+    customer_key BIGINT,
+    agreement_stage VARCHAR(12),
+    recipe_bom_key BIGINT,
+    weekly_volume_kg NUMERIC(10,1),
+    start_date DATE,
+    price_basis VARCHAR(20),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_supply_agreement PRIMARY KEY (supply_agreement_key)
+);
+
+-- DIM-414 Dim_Storage_Location: One row per zone or slot inside a warehouse or logistics center version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_storage_location (
+    storage_location_key BIGINT NOT NULL,
+    storage_location_id VARCHAR(24) NOT NULL,
+    warehouse_key BIGINT,
+    zone_code VARCHAR(12),
+    location_type VARCHAR(20),
+    temperature_zone VARCHAR(12),
+    handling_mode VARCHAR(12),
+    capacity_pallets INTEGER,
+    location_basis VARCHAR(120),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_storage_location PRIMARY KEY (storage_location_key)
+);
+
+-- DIM-415 Dim_Delivery_Wave: One row per planned delivery wave of a logistics center (distribution operating plan) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_delivery_wave (
+    delivery_wave_key BIGINT NOT NULL,
+    wave_id VARCHAR(24) NOT NULL,
+    warehouse_key BIGINT,
+    service_area_key BIGINT,
+    segregation_group VARCHAR(12),
+    customer_scope VARCHAR(30),
+    order_cutoff_time TIME,
+    pick_start_time TIME,
+    dispatch_time TIME,
+    latest_arrival_time TIME,
+    days_of_week VARCHAR(20),
+    vehicle_use VARCHAR(12),
+    plan_basis VARCHAR(120),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_delivery_wave PRIMARY KEY (delivery_wave_key)
+);
+
 -- DIM-501 Dim_AI_Model: One row per AI model version version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_ai_model (
     ai_model_key BIGINT NOT NULL,
@@ -1139,6 +1318,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_prediction_type (
     prediction_type_name VARCHAR(30),
     target_field_id VARCHAR(16),
     standard_horizon_days INTEGER,
+    domain_area VARCHAR(20),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -1171,6 +1351,9 @@ CREATE TABLE IF NOT EXISTS olap.dim_decision_type (
     decision_type_code VARCHAR(12) NOT NULL,
     decision_type_name VARCHAR(40),
     requires_human_approval BOOLEAN,
+    domain_area VARCHAR(20),
+    executor_layer VARCHAR(30),
+    safety_boundary VARCHAR(120),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -1347,6 +1530,8 @@ CREATE TABLE IF NOT EXISTS olap.dim_store (
     site_key BIGINT,
     service_area_key BIGINT,
     store_type VARCHAR(20),
+    has_bread_counter BOOLEAN,
+    seats INTEGER,
     opening_date DATE,
     valid_from DATE,
     valid_to DATE,
@@ -1587,9 +1772,12 @@ COMMENT ON COLUMN olap.dim_product.product_id IS 'Product identifier';
 COMMENT ON COLUMN olap.dim_product.product_name IS 'Product name';
 COMMENT ON COLUMN olap.dim_product.crop_key IS 'Crop';
 COMMENT ON COLUMN olap.dim_product.variety_key IS 'Variety';
-COMMENT ON COLUMN olap.dim_product.product_type IS 'Raw produce, processed, menu ingredient';
+COMMENT ON COLUMN olap.dim_product.product_type IS 'Raw produce, egg, fertilizer, kitchen product (kimchi, sauce), bakery product';
 COMMENT ON COLUMN olap.dim_product.packaging_key IS 'Standard packaging';
 COMMENT ON COLUMN olap.dim_product.net_weight_kg IS 'Net weight per sales unit [unit: kg]';
+COMMENT ON COLUMN olap.dim_product.producing_site_type IS 'Where it is made: production hub, poultry farm, fertilizer plant, central kitchen, bakery';
+COMMENT ON COLUMN olap.dim_product.shelf_life_days IS 'Shelf life from production (PLACEHOLDER where not measured) [unit: day]';
+COMMENT ON COLUMN olap.dim_product.temperature_zone IS 'CHILLED, AMBIENT, FROZEN; bread travels on its own route';
 COMMENT ON COLUMN olap.dim_product.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_product.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_product.is_current IS 'Current version flag';
@@ -1633,7 +1821,7 @@ COMMENT ON TABLE olap.dim_customer IS 'DIM-013. Grain: One row per customer vers
 COMMENT ON COLUMN olap.dim_customer.customer_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_customer.customer_id IS 'Customer identifier';
 COMMENT ON COLUMN olap.dim_customer.customer_name IS 'Customer name';
-COMMENT ON COLUMN olap.dim_customer.customer_type IS 'Own store, canteen, restaurant, internal kitchen, bakery';
+COMMENT ON COLUMN olap.dim_customer.customer_type IS 'Own store, canteen, contract caterer, restaurant, distributor, farm (fertilizer buyer), internal kitchen, bakery';
 COMMENT ON COLUMN olap.dim_customer.is_internal IS 'Customer is a group entity or site';
 COMMENT ON COLUMN olap.dim_customer.service_area_key IS 'Service area of the customer';
 COMMENT ON COLUMN olap.dim_customer.delivery_line_key IS 'Delivery line serving the customer';
@@ -1905,7 +2093,7 @@ COMMENT ON TABLE olap.dim_sanitation_method IS 'DIM-117. Grain: One row per sani
 COMMENT ON COLUMN olap.dim_sanitation_method.sanitation_method_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_sanitation_method.method_code IS 'Method code';
 COMMENT ON COLUMN olap.dim_sanitation_method.method_name IS 'Method name';
-COMMENT ON COLUMN olap.dim_sanitation_method.target_type IS 'What is treated: SEED, SUBSTRATE, WATER, CRATE, FRAME, SURFACE, PIPE, AIR, WASTE';
+COMMENT ON COLUMN olap.dim_sanitation_method.target_type IS 'What is treated: SEED, SUBSTRATE, WATER, CRATE, FRAME, SURFACE, PIPE, AIR, WASTE, HOUSE (poultry house turnover)';
 COMMENT ON COLUMN olap.dim_sanitation_method.method_category IS 'Chemical, thermal, physical, filtration, disposal, none';
 COMMENT ON COLUMN olap.dim_sanitation_method.agent_material_key IS 'Disinfectant or cleaning agent (empty for thermal, physical or none)';
 COMMENT ON COLUMN olap.dim_sanitation_method.standard_concentration_ppm IS 'Standard concentration (SETPOINT) [unit: ppm]';
@@ -1986,6 +2174,41 @@ COMMENT ON COLUMN olap.dim_hygiene_zone.data_class IS 'REAL (pilot or operation)
 COMMENT ON COLUMN olap.dim_hygiene_zone.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.dim_hygiene_zone.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.dim_hygiene_zone.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_poultry_house IS 'DIM-122. Grain: One row per poultry house of a free-range laying farm version (history kept)';
+COMMENT ON COLUMN olap.dim_poultry_house.poultry_house_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_poultry_house.house_id IS 'House identifier (farm site + house number)';
+COMMENT ON COLUMN olap.dim_poultry_house.site_key IS 'Poultry farm site';
+COMMENT ON COLUMN olap.dim_poultry_house.location_key IS 'Hub the farm belongs to';
+COMMENT ON COLUMN olap.dim_poultry_house.house_no IS 'House number 1 to 10 on the ring';
+COMMENT ON COLUMN olap.dim_poultry_house.ring_next_house_no IS 'Next house in the counter-clockwise ring (1-6 and 5-10 joined)';
+COMMENT ON COLUMN olap.dim_poultry_house.house_role IS 'LAYING; house 10 takes in pullets, house 1 sends spent hens out';
+COMMENT ON COLUMN olap.dim_poultry_house.capacity_birds IS 'Birds the house holds (4,000 to 5,000 per house) [unit: bird]';
+COMMENT ON COLUMN olap.dim_poultry_house.width_m IS 'House width [unit: m]';
+COMMENT ON COLUMN olap.dim_poultry_house.has_range IS 'Own fenced free-range plot with trees';
+COMMENT ON COLUMN olap.dim_poultry_house.house_basis IS 'Source of the values or PLACEHOLDER';
+COMMENT ON COLUMN olap.dim_poultry_house.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_poultry_house.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_poultry_house.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_poultry_house.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_poultry_house.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_poultry_house.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_poultry_house.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_flock IS 'DIM-123. Grain: One row per flock of laying hens raised from chicks on the farm';
+COMMENT ON COLUMN olap.dim_flock.flock_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_flock.flock_id IS 'Flock identifier';
+COMMENT ON COLUMN olap.dim_flock.site_key IS 'Poultry farm site';
+COMMENT ON COLUMN olap.dim_flock.breed IS 'Native Korean laying breed, chosen for avian influenza resistance';
+COMMENT ON COLUMN olap.dim_flock.hatch_date IS 'Hatch date of the chicks';
+COMMENT ON COLUMN olap.dim_flock.placement_date IS 'Date placed into house 10 from the rearing line';
+COMMENT ON COLUMN olap.dim_flock.placed_birds IS 'Birds placed [unit: bird]';
+COMMENT ON COLUMN olap.dim_flock.planned_depletion_date IS 'Planned date the spent hens leave from house 1 (PLACEHOLDER)';
+COMMENT ON COLUMN olap.dim_flock.flock_status IS 'REARING, LAYING, DEPLETED';
+COMMENT ON COLUMN olap.dim_flock.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_flock.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_flock.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_flock.loaded_at IS 'Load time into the warehouse (UTC)';
 
 COMMENT ON TABLE olap.dim_environmental_parameter IS 'DIM-201. Grain: One row per environmental parameter version (history kept)';
 COMMENT ON COLUMN olap.dim_environmental_parameter.environmental_parameter_key IS 'Surrogate key used by every fact';
@@ -2157,9 +2380,12 @@ COMMENT ON TABLE olap.dim_material IS 'DIM-305. Grain: One row per material vers
 COMMENT ON COLUMN olap.dim_material.material_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_material.material_id IS 'Material identifier';
 COMMENT ON COLUMN olap.dim_material.material_name IS 'Material name';
-COMMENT ON COLUMN olap.dim_material.material_category IS 'Crate, box, label, cleaning, substrate, disinfectant, spare part';
+COMMENT ON COLUMN olap.dim_material.material_category IS 'Crate, box, label, cleaning, substrate, disinfectant, spare part, food ingredient, poultry feed, bedding, chick, fertilizer input, packaging';
 COMMENT ON COLUMN olap.dim_material.specification IS 'Specification';
 COMMENT ON COLUMN olap.dim_material.supplier_key IS 'Main supplier';
+COMMENT ON COLUMN olap.dim_material.storage_zone IS 'MEAT, SEAFOOD, CHILLED, SPROUT, LEAFY, FRUIT, DRY, FROZEN, FARM; kept apart in every store room';
+COMMENT ON COLUMN olap.dim_material.regional_material_key IS 'Regional raw material it is bought as, if any';
+COMMENT ON COLUMN olap.dim_material.purchase_unit IS 'Unit it is bought and stocked in';
 COMMENT ON COLUMN olap.dim_material.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_material.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_material.is_current IS 'Current version flag';
@@ -2232,6 +2458,9 @@ COMMENT ON COLUMN olap.dim_warehouse.legal_entity_key IS 'Owning entity';
 COMMENT ON COLUMN olap.dim_warehouse.warehouse_type IS 'Shipping warehouse, logistics center, cold store';
 COMMENT ON COLUMN olap.dim_warehouse.temperature_zone IS 'Chilled, ambient, bread';
 COMMENT ON COLUMN olap.dim_warehouse.capacity_pallets IS 'Capacity [unit: pallet]';
+COMMENT ON COLUMN olap.dim_warehouse.segregation_group IS 'FRESH (sprouts, kitchen products, eggs), BREAD, INGREDIENT, FARM_INPUT: groups never share a zone, dock or vehicle';
+COMMENT ON COLUMN olap.dim_warehouse.handling_mode IS 'MANUAL, AMR (autonomous mobile robots) or MIXED';
+COMMENT ON COLUMN olap.dim_warehouse.dock_count IS 'Loading docks (PLACEHOLDER) [unit: dock]';
 COMMENT ON COLUMN olap.dim_warehouse.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_warehouse.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_warehouse.is_current IS 'Current version flag';
@@ -2324,6 +2553,117 @@ COMMENT ON COLUMN olap.dim_price.simulation_run_id IS 'Simulation run that gener
 COMMENT ON COLUMN olap.dim_price.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.dim_price.loaded_at IS 'Load time into the warehouse (UTC)';
 
+COMMENT ON TABLE olap.dim_menu_item IS 'DIM-410. Grain: One row per menu item sold at the store POS (point of sale) version (history kept)';
+COMMENT ON COLUMN olap.dim_menu_item.menu_item_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_menu_item.menu_item_id IS 'Menu item identifier';
+COMMENT ON COLUMN olap.dim_menu_item.menu_item_name IS 'Menu item name';
+COMMENT ON COLUMN olap.dim_menu_item.sales_line IS 'Hansaedam line: EVERYDAY, PREMIUM, BREAD, BUFFET, CAFE, EGG';
+COMMENT ON COLUMN olap.dim_menu_item.menu_category IS 'Bibimbap, salad, topping, bread, buffet cover, drink, retail egg';
+COMMENT ON COLUMN olap.dim_menu_item.list_price_local IS 'List price (KRW) [unit: KRW]';
+COMMENT ON COLUMN olap.dim_menu_item.recipe_bom_key IS 'Recipe that makes one unit';
+COMMENT ON COLUMN olap.dim_menu_item.is_event_item IS 'Opening-event or rotation item';
+COMMENT ON COLUMN olap.dim_menu_item.price_basis IS 'Source of the price or PLACEHOLDER';
+COMMENT ON COLUMN olap.dim_menu_item.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_menu_item.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_menu_item.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_menu_item.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_menu_item.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_menu_item.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_menu_item.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_recipe_bom IS 'DIM-411. Grain: One row per recipe or bill of materials (BOM) for one output version (history kept)';
+COMMENT ON COLUMN olap.dim_recipe_bom.recipe_bom_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_recipe_bom.bom_id IS 'Recipe identifier';
+COMMENT ON COLUMN olap.dim_recipe_bom.output_type IS 'MENU_ITEM (made in the store) or KITCHEN_PRODUCT (made in the central kitchen or bakery)';
+COMMENT ON COLUMN olap.dim_recipe_bom.output_product_key IS 'Kitchen or bakery product made (KITCHEN_PRODUCT only)';
+COMMENT ON COLUMN olap.dim_recipe_bom.producing_site_type IS 'Store, central kitchen, bakery';
+COMMENT ON COLUMN olap.dim_recipe_bom.output_qty IS 'Output of one recipe run [unit: by unit]';
+COMMENT ON COLUMN olap.dim_recipe_bom.output_unit IS 'Unit of the output';
+COMMENT ON COLUMN olap.dim_recipe_bom.standard_yield_pct IS 'Expected yield of the inputs (SETPOINT) [unit: %]';
+COMMENT ON COLUMN olap.dim_recipe_bom.bom_basis IS 'Source of the quantities or PLACEHOLDER';
+COMMENT ON COLUMN olap.dim_recipe_bom.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_recipe_bom.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_recipe_bom.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_recipe_bom.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_recipe_bom.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_recipe_bom.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_recipe_bom.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_bom_component IS 'DIM-412. Grain: One row per component line of a recipe (bridge) version (history kept)';
+COMMENT ON COLUMN olap.dim_bom_component.bom_component_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_bom_component.bom_component_id IS 'Component identifier = recipe + line';
+COMMENT ON COLUMN olap.dim_bom_component.bom_key IS 'Recipe';
+COMMENT ON COLUMN olap.dim_bom_component.component_type IS 'PRODUCT (own sprouts, eggs, kitchen products) or MATERIAL (purchased ingredient)';
+COMMENT ON COLUMN olap.dim_bom_component.product_key IS 'Own product used';
+COMMENT ON COLUMN olap.dim_bom_component.material_key IS 'Purchased ingredient used';
+COMMENT ON COLUMN olap.dim_bom_component.qty_per_output IS 'Quantity per one output unit (SETPOINT) [unit: by unit]';
+COMMENT ON COLUMN olap.dim_bom_component.component_unit IS 'kg, each, L';
+COMMENT ON COLUMN olap.dim_bom_component.is_sprout IS 'Own sprouts or leafy greens: used to turn POS sales back into demand by variety';
+COMMENT ON COLUMN olap.dim_bom_component.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_bom_component.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_bom_component.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_bom_component.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_bom_component.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_bom_component.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_bom_component.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_supply_agreement IS 'DIM-413. Grain: One row per direct supply agreement with a canteen, caterer or restaurant version (history kept)';
+COMMENT ON COLUMN olap.dim_supply_agreement.supply_agreement_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_supply_agreement.agreement_id IS 'Agreement identifier';
+COMMENT ON COLUMN olap.dim_supply_agreement.customer_key IS 'Customer supplied directly';
+COMMENT ON COLUMN olap.dim_supply_agreement.agreement_stage IS 'TASTING (free tasting), DIRECT (regular supply), ENDED';
+COMMENT ON COLUMN olap.dim_supply_agreement.recipe_bom_key IS 'Recipe provided with the supply (sprout bibimbap, sauces, salad)';
+COMMENT ON COLUMN olap.dim_supply_agreement.weekly_volume_kg IS 'Agreed weekly volume [unit: kg]';
+COMMENT ON COLUMN olap.dim_supply_agreement.start_date IS 'Start of the stage';
+COMMENT ON COLUMN olap.dim_supply_agreement.price_basis IS 'Price list used';
+COMMENT ON COLUMN olap.dim_supply_agreement.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_supply_agreement.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_supply_agreement.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_supply_agreement.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_supply_agreement.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_supply_agreement.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_supply_agreement.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_storage_location IS 'DIM-414. Grain: One row per zone or slot inside a warehouse or logistics center version (history kept)';
+COMMENT ON COLUMN olap.dim_storage_location.storage_location_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_storage_location.storage_location_id IS 'Storage location identifier = warehouse + zone + slot';
+COMMENT ON COLUMN olap.dim_storage_location.warehouse_key IS 'Warehouse or logistics center';
+COMMENT ON COLUMN olap.dim_storage_location.zone_code IS 'RECEIVE, STORE, PICK, STAGE, DISPATCH';
+COMMENT ON COLUMN olap.dim_storage_location.location_type IS 'Receiving dock, storage rack, pick face, staging lane, dispatch dock';
+COMMENT ON COLUMN olap.dim_storage_location.temperature_zone IS 'Chilled, ambient, bread, frozen';
+COMMENT ON COLUMN olap.dim_storage_location.handling_mode IS 'MANUAL or AMR';
+COMMENT ON COLUMN olap.dim_storage_location.capacity_pallets IS 'Capacity (PLACEHOLDER) [unit: pallet]';
+COMMENT ON COLUMN olap.dim_storage_location.location_basis IS 'Source of the layout or PLACEHOLDER';
+COMMENT ON COLUMN olap.dim_storage_location.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_storage_location.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_storage_location.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_storage_location.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_storage_location.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_storage_location.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_storage_location.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_delivery_wave IS 'DIM-415. Grain: One row per planned delivery wave of a logistics center (distribution operating plan) version (history kept)';
+COMMENT ON COLUMN olap.dim_delivery_wave.delivery_wave_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_delivery_wave.wave_id IS 'Wave identifier = logistics center + group + number';
+COMMENT ON COLUMN olap.dim_delivery_wave.warehouse_key IS 'Logistics center the wave leaves from';
+COMMENT ON COLUMN olap.dim_delivery_wave.service_area_key IS 'Service area served';
+COMMENT ON COLUMN olap.dim_delivery_wave.segregation_group IS 'FRESH or BREAD (never in the same wave or vehicle)';
+COMMENT ON COLUMN olap.dim_delivery_wave.customer_scope IS 'Own stores, direct supply (canteens, restaurants), kitchen and bakery, farms';
+COMMENT ON COLUMN olap.dim_delivery_wave.order_cutoff_time IS 'Orders after this time go to the next wave';
+COMMENT ON COLUMN olap.dim_delivery_wave.pick_start_time IS 'Picking starts';
+COMMENT ON COLUMN olap.dim_delivery_wave.dispatch_time IS 'Vehicles leave';
+COMMENT ON COLUMN olap.dim_delivery_wave.latest_arrival_time IS 'Promised latest arrival';
+COMMENT ON COLUMN olap.dim_delivery_wave.days_of_week IS 'Days the wave runs';
+COMMENT ON COLUMN olap.dim_delivery_wave.vehicle_use IS 'Fresh or Bread vehicles (DIM-404 dedicated_use)';
+COMMENT ON COLUMN olap.dim_delivery_wave.plan_basis IS 'Source of the times or PLACEHOLDER';
+COMMENT ON COLUMN olap.dim_delivery_wave.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_delivery_wave.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_delivery_wave.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_delivery_wave.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_delivery_wave.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_delivery_wave.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_delivery_wave.loaded_at IS 'Load time into the warehouse (UTC)';
+
 COMMENT ON TABLE olap.dim_ai_model IS 'DIM-501. Grain: One row per AI model version version (history kept)';
 COMMENT ON COLUMN olap.dim_ai_model.ai_model_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_ai_model.model_id IS 'Model identifier with version';
@@ -2348,6 +2688,7 @@ COMMENT ON COLUMN olap.dim_prediction_type.prediction_type_code IS 'Prediction t
 COMMENT ON COLUMN olap.dim_prediction_type.prediction_type_name IS 'Demand, growth, quality, yield, contamination risk';
 COMMENT ON COLUMN olap.dim_prediction_type.target_field_id IS 'Field ID of the actual value the prediction is compared with';
 COMMENT ON COLUMN olap.dim_prediction_type.standard_horizon_days IS 'Usual forecast horizon [unit: day]';
+COMMENT ON COLUMN olap.dim_prediction_type.domain_area IS 'Production, logistics center, distribution, kitchen and bakery, store, purchasing, poultry, fertilizer';
 COMMENT ON COLUMN olap.dim_prediction_type.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_prediction_type.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_prediction_type.is_current IS 'Current version flag';
@@ -2374,6 +2715,9 @@ COMMENT ON COLUMN olap.dim_decision_type.decision_type_key IS 'Surrogate key use
 COMMENT ON COLUMN olap.dim_decision_type.decision_type_code IS 'Decision type code';
 COMMENT ON COLUMN olap.dim_decision_type.decision_type_name IS 'Production allocation, environment adjustment, shipment, inter-hub transfer';
 COMMENT ON COLUMN olap.dim_decision_type.requires_human_approval IS 'A person must approve before execution';
+COMMENT ON COLUMN olap.dim_decision_type.domain_area IS 'Production, logistics center, distribution, kitchen and bakery, store, purchasing, poultry, fertilizer';
+COMMENT ON COLUMN olap.dim_decision_type.executor_layer IS 'Layer that carries the decision out: HUMAN, TASK_PLANNING (orchestration), PHYSICAL_AI (robots, lifts, AMR), CONTROL (controllers within set ranges)';
+COMMENT ON COLUMN olap.dim_decision_type.safety_boundary IS 'What the AI cannot override (safety stops, interlocks, food safety holds)';
 COMMENT ON COLUMN olap.dim_decision_type.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_decision_type.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_decision_type.is_current IS 'Current version flag';
@@ -2519,7 +2863,9 @@ COMMENT ON COLUMN olap.dim_store.store_key IS 'Surrogate key used by every fact'
 COMMENT ON COLUMN olap.dim_store.store_id IS 'Store identifier';
 COMMENT ON COLUMN olap.dim_store.site_key IS 'Site of the store';
 COMMENT ON COLUMN olap.dim_store.service_area_key IS 'Service area';
-COMMENT ON COLUMN olap.dim_store.store_type IS 'Buffet, bread store, other format';
+COMMENT ON COLUMN olap.dim_store.store_type IS 'Everyday, Premium, Buffet (Hansaedam lines); proposal pending the food director';
+COMMENT ON COLUMN olap.dim_store.has_bread_counter IS 'Hansaedam Bread counter in the same building (Everyday stores)';
+COMMENT ON COLUMN olap.dim_store.seats IS 'Seats (PLACEHOLDER)';
 COMMENT ON COLUMN olap.dim_store.opening_date IS 'Opening date';
 COMMENT ON COLUMN olap.dim_store.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_store.valid_to IS 'Version valid to (9999-12-31 if current)';
