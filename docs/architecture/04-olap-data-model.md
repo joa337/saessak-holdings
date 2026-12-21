@@ -172,7 +172,7 @@ Sixteen conformed dimensions (DIM-001 to DIM-016) are shared by every domain; DI
 | DIM-404 | Transportation | Transport mode, vehicle |
 | DIM-405 | Distribution Channel | Direct delivery, store, other distribution |
 | DIM-406 | Sales Channel | Own stores, restaurants, others |
-| DIM-407 | Order | Order type, order status |
+| DIM-407 | Order Type | Order type, order status |
 | DIM-408 | Market | Market, region, sales territory |
 | DIM-409 | Price | Price type, pricing policy |
 
