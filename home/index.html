@@ -232,8 +232,8 @@ footer .fine{grid-column:1/-1;border-top:1px solid #41614f;padding-top:22px;font
 <p class="soft">Many vertical farms produced first and looked for buyers later. We plan production around the meals it will become.</p></div>
 <dl class="steps">
 <div><dt>Grow</dt><dd>Microgreens and salad greens, harvested every day in steady volume.</dd></div>
-<div><dt>Make</dt><dd>Sauces, kimchi and sprouted-grain breads, with other ingredients bought directly from local farms.</dd></div>
-<div><dt>Serve</dt><dd>Bibimbap, salads and bakery in our own stores, and direct supply to staff canteens and schools.<br><a class="vid" href="https://www.youtube.com/watch?v=pklwybmQbxg" target="_blank" rel="noopener">Watch a microgreen bibimbap video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=hW9IfWZpkkM" target="_blank" rel="noopener">Watch a microgreen salad video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=_V_XXACodHc" target="_blank" rel="noopener">Watch a salmon and microgreen salad video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=strc8eH5Y2c" target="_blank" rel="noopener">Watch a sprouted barley bread video on YouTube</a></dd></div>
+<div><dt>Make</dt><dd>Sauces, kimchi and breads baked with fresh cereal sprouts, with other ingredients bought directly from local farms.</dd></div>
+<div><dt>Serve</dt><dd>Bibimbap, salads and bakery in our own stores, and direct supply to staff canteens and schools.<br><a class="vid" href="https://www.youtube.com/watch?v=pklwybmQbxg" target="_blank" rel="noopener">Watch a microgreen bibimbap video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=hW9IfWZpkkM" target="_blank" rel="noopener">Watch a microgreen salad video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=_V_XXACodHc" target="_blank" rel="noopener">Watch a salmon and microgreen salad video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=strc8eH5Y2c" target="_blank" rel="noopener">Watch a barley sprout bread video on YouTube</a></dd></div>
 <div><dt>Return</dt><dd>Used growing medium becomes bedding for free-range hens, then fertiliser for local farms.</dd></div>
 </dl></div></div></section>
 
@@ -288,7 +288,7 @@ range=n=>[...Array(n).keys()];
 
 /* language: every English string on the page has its Korean text here */
 const KO={
-"Watch a sprouted barley bread video on YouTube": "YouTube에서 새싹 보리빵 영상 보기",
+"Watch a barley sprout bread video on YouTube": "YouTube에서 새싹 보리빵 영상 보기",
 "Watch a salmon and microgreen salad video on YouTube": "YouTube에서 연어 새싹샐러드 영상 보기",
 "Watch a microgreen salad video on YouTube": "YouTube에서 새싹샐러드 영상 보기",
 "Watch a microgreen bibimbap video on YouTube": "YouTube에서 새싹비빔밥 영상 보기",
@@ -350,7 +350,7 @@ const KO={
 "Pea shoots": "완두순",
 "Red cabbage": "적양배추",
 "Buckwheat": "메밀",
-"Sprouted barley": "새싹보리",
+"Barley sprouts": "새싹보리",
 "Planning values for the first hub: 400 shafts, 8 tiers harvested per shaft per day. Crop mixes are illustrations. Yield per tray will be confirmed by measurement.": "첫 거점의 계획값입니다. 샤프트 400개, 샤프트당 하루 8단 수확 기준이며 품종 구성은 예시입니다. 재배판당 수확량은 실측으로 확정합니다.",
 "Short, medium and long crops on one principle": "단기·중기·장기 작물을 하나의 원리로",
 "The cycle is set by how many tiers leave each shaft per day. Microgreens come first and grow on water alone, without nutrient solution. Longer-growing greens need their own frame height, tray, lighting and watering.": "재배 주기는 샤프트에서 하루에 몇 단을 내보내는지로 정해집니다. 먼저 생산하는 새싹은 양액 없이 물만으로 자랍니다. 오래 키우는 엽채소는 프레임 높이와 재배판, 조명, 급수를 따로 설계합니다.",
@@ -388,7 +388,7 @@ const KO={
 "Grow": "재배",
 "Microgreens and salad greens, harvested every day in steady volume.": "새싹과 샐러드용 엽채소를 매일 일정한 양으로 수확합니다.",
 "Make": "가공",
-"Sauces, kimchi and sprouted-grain breads, with other ingredients bought directly from local farms.": "소스와 김치, 새싹 곡물빵을 만듭니다. 다른 재료는 지역 농가에서 직접 구매합니다.",
+"Sauces, kimchi and breads baked with fresh cereal sprouts, with other ingredients bought directly from local farms.": "소스와 김치, 새싹을 넣은 빵을 만듭니다. 다른 재료는 지역 농가에서 직접 구매합니다.",
 "Serve": "판매",
 "Bibimbap, salads and bakery in our own stores, and direct supply to staff canteens and schools.": "직영 매장에서 비빔밥과 샐러드, 빵을 팔고 구내식당과 학교에 직접 납품합니다.",
 "Used growing medium becomes bedding for free-range hens, then fertiliser for local farms.": "사용한 배지는 방목 양계장의 깔짚으로 쓰고, 그다음 지역 농가의 비료가 됩니다.",
@@ -507,7 +507,7 @@ $('i2').innerHTML=R(62,28,70,182,'#263a30')+range(7).map(k=>crate(68,52+k*25,58,
 $('i3').innerHTML=range(9).map(k=>crate(38,36+k*20,96,leaf[k%2],8)).join('')+range(5).map(k=>`<g>${range(4).map(j=>`<path d="M${214+j*24} ${50+k*36}c-13-4-12-20-2-24 2 5 3 5 4-1 10 5 11 20-2 25z" fill="${k%2?'#93b56b':'#4a7d5a'}"/>`).join('')}${R(200,50+k*36,104,9,'#8b7a68')}</g>`).join('')+T(38,228,'Microgreens','')+T(200,228,'Leafy greens','');
 
 /* capacity planner */
-const crop={r:['Radish','#b8718a'],b:['Broccoli','#84ab66'],p:['Pea shoots','#dfe9c9'],c:['Red cabbage','#9486ab'],w:['Buckwheat','#cfa88b'],g:['Sprouted barley','#e0d3a0']};
+const crop={r:['Radish','#b8718a'],b:['Broccoli','#84ab66'],p:['Pea shoots','#dfe9c9'],c:['Red cabbage','#9486ab'],w:['Buckwheat','#cfa88b'],g:['Barley sprouts','#e0d3a0']};
 const mixes={'Bibimbap':{r:6,b:5,c:4,p:3,w:2},'Salad':{p:7,b:5,c:4,r:3,w:1},'Bakery week':{g:9,b:4,p:4,r:3}};
 let mix='Bibimbap',grp=4;
 /* plan view in metres: columns stand in pairs (0.4 gap), 2.3 walkway between pairs; rows 1.8 apart in groups of 5, 4.35 between groups */
