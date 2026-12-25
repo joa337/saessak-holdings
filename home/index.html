@@ -555,12 +555,11 @@ $('films').innerHTML=[['From Modular Agricultural Manufacturing to Autonomous Ag
 const ax={'West axis':[['Paju',5.12],['Hwaseong',6.54],['Gongju',2.04],['Namwon',5.6]],'East axis':[['Pocheon',2.01],['North Yeoju',3.84],['Sangju',2.23],['Gyeongju',1.91],['Miryang',7.6]]};
 $('axes').innerHTML=Object.entries(ax).map(([t,h])=>`<div><h3>${t}, north to south</h3><div>${h.map(([c,p])=>`<div class="hub${c=='Gongju'?' first':''}"><u></u><div><span>${c}${c=='Gongju'?', first hub':''}</span><div class="bar" style="width:${p/7.6*100}%"></div></div><b>${p.toFixed(1)}</b></div>`).join('')}</div></div>`).join('');
 
-/* start: a link ending in #ko or #en wins, then the last choice, then the browser's language */
-let saved=null;try{saved=localStorage.getItem('saessak-lang')}catch{}
+/* start in English, unless the link ends in #ko */
 const wanted=()=>/^#(ko|en)$/.test(location.hash)?location.hash.slice(1):null;
-setLang(wanted()||saved||(navigator.language||'').slice(0,2)=='ko'&&'ko'||'en');
+setLang(wanted()||'en');
 addEventListener('hashchange',()=>wanted()&&setLang(wanted()));
-$('lang').onclick=()=>{const l=lang=='ko'?'en':'ko';setLang(l);try{localStorage.setItem('saessak-lang',l)}catch{}};
+$('lang').onclick=()=>setLang(lang=='ko'?'en':'ko');
 }
 </script>
 </body>

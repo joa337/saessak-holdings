@@ -11,7 +11,7 @@ Data and simulation work for the Saessak Holdings gravity-descent vertical farm 
 
 ## Homepage
 
-https://joa337.github.io/saessak-holdings/home/ (add `#ko` or `#en` to open in one language)
+https://joa337.github.io/saessak-holdings/home/ (opens in English; add `#ko` to open in Korean)
 
 ## Results page
 
