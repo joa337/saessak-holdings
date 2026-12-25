@@ -112,6 +112,7 @@ button.go:disabled{opacity:.75;cursor:default}
 .play svg{width:104px;transition:transform .2s}.films:hover .play svg{transform:scale(1.07)}.films:hover .play b{text-decoration:underline}
 .list{display:block;padding:10px clamp(18px,3vw,36px)}
 .list span{display:flex;justify-content:space-between;gap:20px;padding:15px 0;border-top:1px solid var(--line);line-height:1.4;font-weight:500}.list span:first-child{border:0}.list i{flex:none;font-style:normal;color:var(--soft);font-weight:400}
+.vid{display:inline-block;padding:10px 0;font-weight:700;color:var(--stem)}
 .net{background:var(--pea)}
 .net .soft,.net .note{color:light-dark(#44524a,#b7c4bc)}
 .axes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,80px)}
@@ -232,7 +233,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid #41614f;padding-top:22px;font
 <dl class="steps">
 <div><dt>Grow</dt><dd>Microgreens and salad greens, harvested every day in steady volume.</dd></div>
 <div><dt>Make</dt><dd>Sauces, kimchi and sprouted-grain breads, with other ingredients bought directly from local farms.</dd></div>
-<div><dt>Serve</dt><dd>Bibimbap, salads and bakery in our own stores, and direct supply to staff canteens and schools.</dd></div>
+<div><dt>Serve</dt><dd>Bibimbap, salads and bakery in our own stores, and direct supply to staff canteens and schools.<br><a class="vid" href="https://www.youtube.com/watch?v=pklwybmQbxg" target="_blank" rel="noopener">Watch a microgreen bibimbap video on YouTube</a></dd></div>
 <div><dt>Return</dt><dd>Used growing medium becomes bedding for free-range hens, then fertiliser for local farms.</dd></div>
 </dl></div></div></section>
 
@@ -287,6 +288,7 @@ range=n=>[...Array(n).keys()];
 
 /* language: every English string on the page has its Korean text here */
 const KO={
+"Watch a microgreen bibimbap video on YouTube": "YouTube에서 새싹비빔밥 영상 보기",
 "Videos": "영상",
 "See the system explained on video": "영상으로 보는 중력 하강식 시스템",
 "Six short films cover the shaft, descent control, the growing stages and the wider production and sales loop.": "샤프트 구조와 하강 제어, 생육 단계, 생산과 판매의 순환을 짧은 영상 6편으로 설명합니다.",
