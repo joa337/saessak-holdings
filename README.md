@@ -4,9 +4,14 @@ Data and simulation work for the Saessak Holdings gravity-descent vertical farm 
 
 | Folder | Contents |
 |---|---|
+| `home/` | Company homepage, English and Korean, in one HTML file. |
 | `simulator/` | 9-hub synthetic operation simulator: production LOTs, environment, quality, inventory, logistics, sales and cost, plus purchasing, central kitchen and bakery, store POS (point of sale), direct supply, poultry, fertilizer and the Korea logistics center, loaded into 40 OLAP (Online Analytical Processing) fact tables and 82 dimensions, with 14 validation checks and 8 scenarios. See `simulator/README.md`. |
 | `docs/architecture/` | Platform architecture documents 01 to 10; 04 is the OLAP data model. See `docs/architecture/README.md`. |
 | `design/` | Field dictionary, generation rules and master data (`dictionary/`), dimension map (`diagrams/`), PostgreSQL DDL (`sql/`), API (`api/`), access control (`iam/`) and build and cross-check scripts (`tools/build/`). |
+
+## Homepage
+
+https://joa337.github.io/saessak-holdings/home/ (add `#ko` or `#en` to open in one language)
 
 ## Results page
 
