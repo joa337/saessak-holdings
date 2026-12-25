@@ -100,11 +100,13 @@ button.go:disabled{opacity:.75;cursor:default}
 .rank li{background:#46705d;color:#fff;padding:9px 14px;border-radius:6px;font-weight:500}
 .rank li:first-child{background:var(--btn);font-weight:700}
 
-.chain{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,5vw,72px);align-items:center}
-#bowl{width:100%;height:auto;display:block}
+.photos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.6vw,22px)}
+.photos img{display:block;width:100%;height:auto;aspect-ratio:1;object-fit:cover;border-radius:14px}
+.photos h3{margin-top:14px}.photos p{margin-top:4px;color:var(--soft)}
+#food .note{margin-top:18px}
 .steps dt{font-weight:700;font-size:21px;letter-spacing:-.01em}
-.steps div{padding:18px 0;border-top:1px solid var(--line)}
-.steps div:last-child{border-bottom:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(16px,2.4vw,32px);margin-top:clamp(28px,3.5vw,44px)}
+.steps div{padding-top:16px;border-top:4px solid #4f7a66}
 .steps dd{margin-top:4px;color:var(--soft)}
 
 .films{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);text-decoration:none;border-radius:14px;overflow:hidden;background:var(--panel)}
@@ -147,12 +149,12 @@ footer .fine{grid-column:1/-1;border-top:1px solid #41614f;padding-top:22px;font
 #menu{display:block}nav{display:none;position:absolute;inset:64px 0 auto;background:var(--pea);flex-direction:column;padding:4px max(16px,3vw) 18px;border-bottom:3px solid var(--ink)}nav.open{display:flex}nav a{padding:12px 0;font-size:18px}}
 @media(max-width:920px){
 .stages{grid-template-columns:minmax(0,1fr)}.stages li{border-top:0;border-left:8px solid var(--line);padding:2px 0 2px 16px}
-.crops{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:36px}
+.steps,.crops{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:36px}
 .loop{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.loop li,.loop li:first-child{clip-path:none;margin:0;padding:22px;border-radius:8px}
 }
 @media(max-width:680px){
 .logo{font-size:17px;gap:7px}#menu,#lang{padding:0 10px;font-size:15px}
-.films,.hero .in,.three,.tool,.two,.chain,.axes,footer .in{grid-template-columns:minmax(0,1fr)}
+.films,.hero .in,.three,.tool,.two,.photos,.axes,footer .in{grid-template-columns:minmax(0,1fr)}
 .copy{padding:14px 0 0;gap:16px}#tally{min-height:4.6em}
 #farm text{font-size:20px}#farm .d{font-size:24px}
 .three{gap:44px}}
@@ -226,16 +228,22 @@ footer .fine{grid-column:1/-1;border-top:1px solid #41614f;padding-top:22px;font
 <div><h3>What comes first when goals conflict</h3><ol class="rank" id="rank"></ol></div>
 </div></div></section>
 
-<section class="band" id="food"><div class="in chain">
-<svg id="bowl" viewBox="0 0 560 480" role="img" aria-label="A bowl of microgreen bibimbap with egg, carrot, radish and red cabbage microgreens"></svg>
-<div><div class="head" style="margin-bottom:26px"><h2>From the shaft to the bowl, in the same region</h2>
+<section class="band" id="food"><div class="in">
+<div class="head"><h2>From the shaft to the bowl, in the same region</h2>
 <p class="soft">Many vertical farms produced first and looked for buyers later. We plan production around the meals it will become.</p></div>
+<div class="photos">
+<figure><img src="images/bibimbap.jpg" width="1000" height="1000" alt="Bibimbap with beef tartare, egg yolk, vegetables and microgreens in a Korean brass bowl"><figcaption><h3>Bibimbap</h3><p>Rice and vegetables topped with microgreens.</p><a class="vid" href="https://www.youtube.com/watch?v=pklwybmQbxg" target="_blank" rel="noopener">Watch a microgreen bibimbap video on YouTube</a></figcaption></figure>
+<figure><img src="images/salad.jpg" width="800" height="800" alt="Leafy salad topped with microgreens in a Korean brass bowl"><figcaption><h3>Salad</h3><p>Leafy greens and microgreens together.</p><a class="vid" href="https://www.youtube.com/watch?v=hW9IfWZpkkM" target="_blank" rel="noopener">Watch a microgreen salad video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=_V_XXACodHc" target="_blank" rel="noopener">Watch a salmon and microgreen salad video on YouTube</a></figcaption></figure>
+<figure><img src="images/bread.jpg" width="500" height="500" alt="Sliced loaf of green bread made with cereal sprouts on a wooden board"><figcaption><h3>Bread and coffee</h3><p>Barley, oat and wheat go into the dough as green sprouts, not as powder. Each bread adds ingredients from its region and is served with coffee.</p><a class="vid" href="https://www.youtube.com/watch?v=strc8eH5Y2c" target="_blank" rel="noopener">Watch a barley sprout bread video on YouTube</a></figcaption></figure>
+</div>
+<p class="note">Photographs show serving examples.</p>
 <dl class="steps">
 <div><dt>Grow</dt><dd>Microgreens and salad greens, harvested every day in steady volume.</dd></div>
 <div><dt>Make</dt><dd>Sauces, kimchi and breads baked with fresh cereal sprouts, with other ingredients bought directly from local farms.</dd></div>
-<div><dt>Serve</dt><dd>Bibimbap, salads and bakery in our own stores, and direct supply to staff canteens and schools.<br><a class="vid" href="https://www.youtube.com/watch?v=pklwybmQbxg" target="_blank" rel="noopener">Watch a microgreen bibimbap video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=hW9IfWZpkkM" target="_blank" rel="noopener">Watch a microgreen salad video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=_V_XXACodHc" target="_blank" rel="noopener">Watch a salmon and microgreen salad video on YouTube</a><br><a class="vid" href="https://www.youtube.com/watch?v=strc8eH5Y2c" target="_blank" rel="noopener">Watch a barley sprout bread video on YouTube</a></dd></div>
+<div><dt>Serve</dt><dd>Our own stores, and direct supply to staff canteens and schools.</dd></div>
 <div><dt>Return</dt><dd>Used growing medium becomes bedding for free-range hens, then fertiliser for local farms.</dd></div>
-</dl></div></div></section>
+</dl>
+</div></section>
 
 <section class="band net" id="network"><div class="in">
 <div class="head"><h2>Nine hubs planned across Korea, starting in Gongju</h2>
@@ -390,7 +398,7 @@ const KO={
 "Make": "가공",
 "Sauces, kimchi and breads baked with fresh cereal sprouts, with other ingredients bought directly from local farms.": "소스와 김치, 새싹을 넣은 빵을 만듭니다. 다른 재료는 지역 농가에서 직접 구매합니다.",
 "Serve": "판매",
-"Bibimbap, salads and bakery in our own stores, and direct supply to staff canteens and schools.": "직영 매장에서 비빔밥과 샐러드, 빵을 팔고 구내식당과 학교에 직접 납품합니다.",
+"Our own stores, and direct supply to staff canteens and schools.": "직영 매장에서 판매하고 구내식당과 학교에 직접 납품합니다.",
 "Used growing medium becomes bedding for free-range hens, then fertiliser for local farms.": "사용한 배지는 방목 양계장의 깔짚으로 쓰고, 그다음 지역 농가의 비료가 됩니다.",
 "Nine hubs planned across Korea, starting in Gongju": "공주에서 시작해 전국 9개 거점으로",
 "Each hub grows for the cities around it and exchanges volume with its neighbours along two axes. Bars show the population of each planned service area, in millions.": "거점마다 주변 도시에 공급할 작물을 재배하고, 두 축을 따라 이웃 거점과 물량을 보완합니다. 막대는 계획 권역의 인구이며 단위는 백만 명입니다.",
@@ -438,7 +446,14 @@ const KO={
 "Saessak Holdings is being incorporated. Production, capacity and network figures on this site are planning values, not operating results. Patent pending in Korea. © 2026 Saessak Holdings": "새싹 홀딩스는 법인 설립을 준비하고 있습니다. 이 사이트의 생산량, 규모, 거점망 수치는 운영 실적이 아닌 계획값입니다. 한국 특허 출원 중. © 2026 새싹 홀딩스",
 "Cutaway of the five-storey farm. Trays are seeded on the fifth floor, germinate in the dark on the fourth, turn green on the third and second, and are dried and harvested on the first.": "5층 농장의 단면. 5층에 파종한 재배판을 투입하고 4층에서 암흑 발아, 3층과 2층에서 녹화, 1층에서 건조와 수확을 합니다.",
 "Plan view of 400 shafts, 20 columns by 20 rows, coloured by crop": "샤프트 400개(20열 × 20행)의 평면. 작물별로 색을 구분했습니다.",
-"A bowl of microgreen bibimbap with egg, carrot, radish and red cabbage microgreens": "달걀과 당근, 무, 적양배추 새싹을 올린 새싹비빔밥 한 그릇",
+"Rice and vegetables topped with microgreens.": "밥과 채소 위에 새싹을 올립니다.",
+"Leafy greens and microgreens together.": "엽채소와 새싹을 함께 담습니다.",
+"Bread and coffee": "브레드와 커피",
+"Barley, oat and wheat go into the dough as green sprouts, not as powder. Each bread adds ingredients from its region and is served with coffee.": "새싹보리, 새싹귀리, 새싹밀을 가루가 아닌 싹으로 반죽에 넣습니다. 지역마다 나는 재료를 더하고, 커피와 함께 냅니다.",
+"Sliced loaf of green bread made with cereal sprouts on a wooden board": "나무 도마 위에 자른 초록빛 새싹빵",
+"Photographs show serving examples.": "사진은 상차림 예시입니다.",
+"Bibimbap with beef tartare, egg yolk, vegetables and microgreens in a Korean brass bowl": "유기그릇에 담은 육회 새싹비빔밥",
+"Leafy salad topped with microgreens in a Korean brass bowl": "유기그릇에 담은 새싹 샐러드",
 "Main": "주 메뉴"
 };
 let lang='en';
@@ -447,6 +462,7 @@ function translate(){
  while(w.nextNode()){const x=w.currentNode,now=x.data.trim();if(!now)continue;
   if(x.shown!==x.data)x.en=x.data;
   const en=x.en.trim();x.data=ko&&KO[en]?KO[en]:x.en;x.shown=x.data}
+ document.querySelectorAll('img[alt]').forEach(e=>{e.dataset.en??=e.alt;e.alt=ko&&KO[e.dataset.en]||e.dataset.en});
  document.querySelectorAll('[aria-label]').forEach(e=>{e.dataset.en??=e.getAttribute('aria-label');e.setAttribute('aria-label',ko&&KO[e.dataset.en]||e.dataset.en)});
 }
 function setLang(l){
@@ -538,15 +554,6 @@ $('croplist').innerHTML=[['9 days','Microgreens',8],['21 days','Baby leaf',3],['
 
 /* priorities */
 $('rank').innerHTML=['Quality','Production stability','Simple processes','Resource efficiency','Economics'].map((t,i)=>`<li style="width:${100-i*11}%">${t}</li>`).join('');
-
-/* bowl */
-let b=`<ellipse cx="280" cy="428" rx="220" ry="30" fill="#1b2a23" opacity=".16"/><path d="M50 190C56 350 150 430 280 430S504 350 510 190Z" fill="#59625c"/><path d="M330 428C450 408 505 320 510 190H440C436 300 410 390 330 428Z" fill="#454d48"/><ellipse cx="280" cy="190" rx="230" ry="98" fill="#7d8780"/><ellipse cx="280" cy="194" rx="212" ry="86" fill="#2f3632"/><ellipse cx="280" cy="200" rx="200" ry="78" fill="#fbf6e6"/>`;
-b+=range(15).map(k=>`<path d="M${104+k*5} ${246-k*4}q34-20 ${62-k} -34" stroke="${k%2?'#d98b4a':'#c67738'}" stroke-width="6" fill="none" stroke-linecap="round"/>`).join('');
-b+=range(7).map(k=>`<ellipse cx="${354+k*15}" cy="${244-k*9}" rx="26" ry="15" fill="#fff" stroke="#b8718a" stroke-width="4"/>`).join('');
-const tuft=(cx,cy,n,sp,c1,c2,st)=>range(n).map(k=>{const t=k/(n-1)-.5,x=cx+t*sp,h=58+((k*29)%31),e=x+t*54,y=cy+Math.abs(t)*16;return `<path d="M${x} ${y}Q${x} ${y-h*.6} ${e} ${y-h}" stroke="${st}" stroke-width="3.5" fill="none"/>`+lf(e,y-h+2,20,9,-60+t*40,k%2?c1:c2)+lf(e,y-h+2,20,9,60+t*40,k%2?c1:c2)}).join('');
-b+=tuft(186,176,17,130,'#6c9a5b','#4a7d5a','#cddab2')+tuft(384,176,17,140,'#7a5a80','#a05a72','#d9b3bf')+tuft(286,152,13,90,'#93b56b','#7ba566','#dbe4c4');
-b+=`<path d="M208 226c-8-34 38-52 76-46s72 14 66 44-40 40-78 36-58-10-64-34Z" fill="#fffef8"/><ellipse cx="280" cy="214" rx="32" ry="24" fill="#e5ac3f"/><ellipse cx="270" cy="206" rx="10" ry="6" fill="#f3d387"/>`;
-$('bowl').innerHTML=b;
 
 /* films: titles as they appear on YouTube, in both languages */
 $('films').innerHTML=[['From Modular Agricultural Manufacturing to Autonomous Agriculture – AI and Physical AI','11:03'],['Gravity-Descent Vertical Farm: Structure, Descent Control, Quality Loop and Resource Cycle (SS · CS)','7:13'],['Saessak Holdings | Production, Closed Loop & Our Own Distribution · Poultry Farm Drawings','6:08'],['Gravity-Descent Growing Shaft | Sprouts & Salad Greens · Concept Animation','2:50'],['Gravity-Descent Stacked Cultivation for Salad Leafy Greens: A Motorless Vertical Farm','4:39'],['Gravity-Descent Stacked Cultivation: A Motorless Vertical Sprout Farm (Patent Pending)','3:29']].map(([t,d])=>`<span lang="en">${t.replace('&','&amp;')}<i>${d}</i></span>`).join('');
