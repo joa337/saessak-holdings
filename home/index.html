@@ -54,7 +54,7 @@ button.go,.pick button{font:700 16px/1.2 inherit;font-family:inherit;min-height:
 button.go{background:var(--btn);color:#fff;border:0;padding:0 22px;font-size:17px;min-height:52px}
 button.go:hover{background:#2c6350}
 button.go:disabled{opacity:.75;cursor:default}
-#tally{min-height:3.2em;font-size:16px;font-weight:500}
+#tally{min-height:6.4em;font-size:16px;font-weight:500}
 #farm{display:block;width:100%;max-height:760px}
 #farm text{font-family:inherit;font-size:15px}#farm .d{font-weight:800;font-size:19px}
 .col{will-change:transform}
@@ -155,7 +155,7 @@ footer .fine{grid-column:1/-1;border-top:1px solid #41614f;padding-top:22px;font
 @media(max-width:680px){
 .logo{font-size:17px;gap:7px}#menu,#lang{padding:0 10px;font-size:15px}
 .films,.hero .in,.three,.tool,.two,.photos,.axes,footer .in{grid-template-columns:minmax(0,1fr)}
-.copy{padding:14px 0 0;gap:16px}#tally{min-height:4.6em}
+.copy{padding:14px 0 0;gap:16px}#tally{min-height:7.8em}
 #farm text{font-size:20px}#farm .d{font-size:24px}
 .three{gap:44px}}
 @media(prefers-reduced-motion:reduce){.play svg{transition:none}html{scroll-behavior:auto}}
@@ -478,12 +478,12 @@ $('nav').onclick=()=>{$('nav').classList.remove('open');$('menu').setAttribute('
 /* hero cutaway: 72 tiers per shaft, 8 per day of growth */
 const H=8.7,TOP=62,DAY=8*H,BASE=TOP+72*H,W=26,XS=[176,210,273,307,370,404]; // three pairs of columns, walkways between pairs
 const leaf=['#6c9a5b','#a05a72','#4a7d5a','#93b56b','#75607f','#5c8f6d'];
-function tier(x,y,i,v){ // i = tiers from top, may be negative for newly seeded trays
- const d=Math.max(0,i)/72,h=i<4?0:1+d*4.4,dark=i<24;
+function tier(x,y,i,v){ // i = tiers from top, negative for the next bundle. Each bundle of 8 is seeded and inserted together, so its trays look the same
+ const day=Math.max(0,Math.floor(i/8)),d=day/8,h=day?1.2+d*3.6:0,dark=day<3;
  let stems='',tips='';
  for(let k=0;k<5;k++){const a=x+3.6+k*4.7,b=a+((k*7+i*3)%5-2)*.45;stems+=`M${a} ${y+H-3}L${b.toFixed(1)} ${(y+H-3-h).toFixed(1)}`;tips+=`M${b.toFixed(1)} ${(y+H-3-h).toFixed(1)}h.01`}
- return (h?`<path d="${stems}" stroke="${dark?'#e6dfc0':'#c9d7ae'}" stroke-width=".9"/><path d="${tips}" stroke="${dark?'#e6dba8':leaf[v]}" stroke-width="${(1.6+d*2.2).toFixed(1)}" stroke-linecap="round"/>`:'')
- +R(x,y+H-3,W,2.6,i<0?'#b5a48d':'#8b7a68')}
+ return (day?`<path d="${stems}" stroke="${dark?'#e6dfc0':'#c9d7ae'}" stroke-width=".9"/><path d="${tips}" stroke="${dark?'#e6dba8':leaf[v]}" stroke-width="${(1.6+d*2.2).toFixed(1)}" stroke-linecap="round"/>`:'')
+ +R(x,y+H-3,W,2.6,day?'#8b7a68':'#c9b797')}
 const floors=[[0,8,'#1b2a23','Day 1','Seeded','#fff'],[8,16,'#263a30','Days 2–3','In the dark','#fff'],[24,16,'#a3b896','Days 4–5','First light','#17231d'],[40,16,'#dfe8d2','Days 6–7','Full light','#17231d'],[56,16,'#fbfbf8','Days 8–9','Dry, harvest','#17231d']];
 let s='<defs><clipPath id="c"><rect x="170" y="'+TOP+'" width="260" height="'+72*H+'"/></clipPath><clipPath id="l"><rect x="444" y="'+(TOP+4)+'" width="38" height="'+(72*H-4)+'"/></clipPath></defs>';
 s+=`<path d="M4 ${TOP-6}L40 26H470L506 ${TOP-6}Z" fill="#2b4539"/><path d="M40 26H470L478 34H31Z" fill="#3d5b4c"/>`+R(4,TOP-8,502,72*H+50,'#fbfbf8')+R(494,TOP-8,12,72*H+50,'#cfd5cf');
@@ -502,15 +502,15 @@ const box=x=>`<g transform="translate(${x} ${BASE-26})">`+R(0,0,36,26,'#c9ae86')
 s+=`<g id="boxes">${box(516)}</g>`;
 $('farm').innerHTML=s;
 let n=0;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-function tally(){if(n)$('tally').textContent=lang=='ko'?`${n}번째 수확: 샤프트마다 8단을 반출했습니다. 계획된 샤프트 400개 전체로는 재배판 3,200개, 약 4톤이며 내일도 같은 양을 수확합니다.`:`Harvest ${n}: eight tiers released from each shaft. Across the planned 400 shafts that is 3,200 trays, about 4 tonnes, and the same again tomorrow.`}
+function tally(){if(n)$('tally').textContent=lang=='ko'?`${n}번째 수확: 샤프트마다 아래에서 8단을 반출하고, 새로 파종한 8단 묶음을 위에 한꺼번에 넣었습니다. 계획된 샤프트 400개 전체로는 재배판 3,200개, 약 4톤이며 내일도 같은 양을 수확합니다.`:`Harvest ${n}: eight tiers leave the bottom of each shaft, and a newly seeded bundle of eight goes in together at the top. Across the planned 400 shafts that is 3,200 trays, about 4 tonnes, and the same again tomorrow.`}
 function harvest(){
  n++;tally();
  if(calm||!document.body.animate)return;
  $('harvest').disabled=true;
  const o={easing:'cubic-bezier(.45,0,.3,1)',duration:2200};
- const all=[...document.querySelectorAll('.col')].map((g,k)=>g.animate([{transform:'none'},{transform:`translateY(${DAY}px)`}],{...o,delay:k*140,fill:'none'}).finished);
- $('lift').animate([{transform:'none'},{transform:'translateY(-70px)'}],{duration:2900,easing:'linear'});
- $('boxes').animate([{transform:'translateX(-330px)',opacity:0},{opacity:1,offset:.15},{transform:'none',opacity:1}],{duration:2900,easing:'ease-out'});
+ const all=[...document.querySelectorAll('.col')].map((g,k)=>g.animate([{transform:'none'},{transform:`translateY(${DAY}px)`}],{...o,fill:'none'}).finished);
+ $('lift').animate([{transform:'none'},{transform:'translateY(-70px)'}],{duration:2200,easing:'linear'});
+ $('boxes').animate([{transform:'translateX(-330px)',opacity:0},{opacity:1,offset:.15},{transform:'none',opacity:1}],{duration:2200,easing:'ease-out'});
  Promise.all(all).finally(()=>$('harvest').disabled=false);
 }
 $('harvest').onclick=harvest;
