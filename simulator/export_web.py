@@ -1,4 +1,4 @@
-"""Turn simulation summaries into JSON for the results web page (index.html).
+"""Turn simulation summaries into JSON for the results web page (simulation/index.html).
 
   python simulator/export_web.py <results folder> <web data folder>
 

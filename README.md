@@ -4,18 +4,19 @@ Data and simulation work for the Saessak Holdings gravity-descent vertical farm 
 
 | Folder | Contents |
 |---|---|
-| `home/` | Company homepage, English and Korean: one HTML file and its photographs in `images/`. |
+| `index.html`, `images/` | Company homepage, English and Korean: one HTML file and its photographs. `home/` only forwards older links to it. |
+| `simulation/` | Simulation results page. It reads the published sets in `data/`. |
 | `simulator/` | 9-hub synthetic operation simulator: production LOTs, environment, quality, inventory, logistics, sales and cost, plus purchasing, central kitchen and bakery, store POS (point of sale), direct supply, poultry, fertilizer and the Korea logistics center, loaded into 40 OLAP (Online Analytical Processing) fact tables and 82 dimensions, with 14 validation checks and 8 scenarios. See `simulator/README.md`. |
 | `docs/architecture/` | Platform architecture documents 01 to 10; 04 is the OLAP data model. See `docs/architecture/README.md`. |
 | `design/` | Field dictionary, generation rules and master data (`dictionary/`), dimension map (`diagrams/`), PostgreSQL DDL (`sql/`), API (`api/`), access control (`iam/`) and build and cross-check scripts (`tools/build/`). |
 
 ## Homepage
 
-https://joa337.github.io/saessak-holdings/home/ (opens in English; add `#ko` to open in Korean)
+https://joa337.github.io/saessak-holdings/ (opens in English; add `#ko` to open in Korean)
 
 ## Results page
 
-https://joa337.github.io/saessak-holdings/ shows every published simulation set: pick a set and a scenario to see key figures, daily charts, the scenario comparison, hub tables and validation results.
+https://joa337.github.io/saessak-holdings/simulation/ shows every published simulation set: pick a set and a scenario to see key figures, daily charts, the scenario comparison, hub tables and validation results.
 
 ## Run a simulation in the browser
 
