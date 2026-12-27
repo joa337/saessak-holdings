@@ -628,5 +628,15 @@ addEventListener('hashchange',()=>wanted()&&setLang(wanted()));
 $('lang').onclick=()=>setLang(lang=='ko'?'en':'ko');
 }
 </script>
+<script>
+/* visit count, public site only */
+if(/^(www\.)?saessakholdings\.com$/.test(location.hostname)){
+const g=document.createElement('script');
+g.async=true;
+g.dataset.goatcounter='https://saessak.goatcounter.com/count';
+g.src='https://gc.zgo.at/count.js';
+document.body.append(g);
+}
+</script>
 </body>
 </html>
