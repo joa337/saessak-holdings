@@ -8,7 +8,7 @@ The national platform at Saessak Holdings Korea makes every decision below. A hu
 
 | Time | Step | System | Responsible person |
 |---|---|---|---|
-| Through the day | Store sales per menu item about every 15 minutes (FACT-033), direct supply orders from the homepage as they come ([14](14-toss-integration.md)) | Store POS and order servers to National API | Sales business |
+| Through the day | Store sales per menu item about every 15 minutes (FACT-033), direct supply orders and reservations from the homepage as they come ([14](14-toss-integration.md)) | Store POS and order servers to National API | Sales business |
 | 22:00 | Store closing: final sales, leftover produce recorded as feed-use sale (FACT-020) | POS | Store manager |
 | 23:00 | Nightly load check: every hub's outbox drained, batches validated | Loader | Platform team |
 | 00:30 | Demand forecast for the next 14 to 21 days by service area, product and day (FACT-017) | AI pipeline | |

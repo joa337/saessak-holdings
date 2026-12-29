@@ -1,13 +1,11 @@
 import hashlib
 import hmac
 import os
-import sys
 
 import pytest
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import homepage_orders as H  # noqa: E402
-import store_sales as S  # noqa: E402
+import homepage_orders as H
+import store_sales as S
 
 
 def order(i, items, at='2027-03-01T03:30:00Z', state='COMPLETED', dining='HERE', pay='CARD', discount=0, updated=None, **pays):

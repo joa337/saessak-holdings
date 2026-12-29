@@ -258,6 +258,7 @@ CREATE INDEX IF NOT EXISTS ix_fact_fertilizer_batch_location_key ON olap.fact_fe
 CREATE INDEX IF NOT EXISTS ix_fact_lc_task_date_key ON olap.fact_lc_task (date_key);
 CREATE INDEX IF NOT EXISTS ix_fact_lc_task_lot_key ON olap.fact_lc_task (lot_key);
 CREATE INDEX IF NOT EXISTS ix_fact_delivery_wave_run_date_key ON olap.fact_delivery_wave_run (date_key);
+CREATE INDEX IF NOT EXISTS ix_fact_reservation_date_key ON olap.fact_reservation (date_key);
 
 -- Foreign keys. NOT VALID: enforced for new rows, existing rows are checked with VALIDATE CONSTRAINT after bulk loads.
 ALTER TABLE olap.dim_time ADD CONSTRAINT fk_dim_time_simulation_run_id FOREIGN KEY (simulation_run_id) REFERENCES meta.simulation_run (simulation_run_id) NOT VALID;
@@ -828,4 +829,10 @@ ALTER TABLE olap.fact_delivery_wave_run ADD CONSTRAINT fk_fact_delivery_wave_run
 ALTER TABLE olap.fact_delivery_wave_run ADD CONSTRAINT fk_fact_delivery_wave_run_service_area_key FOREIGN KEY (service_area_key) REFERENCES olap.dim_service_area (service_area_key) NOT VALID;
 ALTER TABLE olap.fact_delivery_wave_run ADD CONSTRAINT fk_fact_delivery_wave_run_dq_flag_code FOREIGN KEY (dq_flag_code) REFERENCES meta.data_quality_flag (dq_flag_code) NOT VALID;
 ALTER TABLE olap.fact_delivery_wave_run ADD CONSTRAINT fk_fact_delivery_wave_run_simulation_run_id FOREIGN KEY (simulation_run_id) REFERENCES meta.simulation_run (simulation_run_id) NOT VALID;
+ALTER TABLE olap.fact_reservation ADD CONSTRAINT fk_fact_reservation_date_key FOREIGN KEY (date_key) REFERENCES olap.dim_time (date_key) NOT VALID;
+ALTER TABLE olap.fact_reservation ADD CONSTRAINT fk_fact_reservation_store_key FOREIGN KEY (store_key) REFERENCES olap.dim_store (store_key) NOT VALID;
+ALTER TABLE olap.fact_reservation ADD CONSTRAINT fk_fact_reservation_menu_item_key FOREIGN KEY (menu_item_key) REFERENCES olap.dim_menu_item (menu_item_key) NOT VALID;
+ALTER TABLE olap.fact_reservation ADD CONSTRAINT fk_fact_reservation_legal_entity_key FOREIGN KEY (legal_entity_key) REFERENCES olap.dim_legal_entity (legal_entity_key) NOT VALID;
+ALTER TABLE olap.fact_reservation ADD CONSTRAINT fk_fact_reservation_dq_flag_code FOREIGN KEY (dq_flag_code) REFERENCES meta.data_quality_flag (dq_flag_code) NOT VALID;
+ALTER TABLE olap.fact_reservation ADD CONSTRAINT fk_fact_reservation_simulation_run_id FOREIGN KEY (simulation_run_id) REFERENCES meta.simulation_run (simulation_run_id) NOT VALID;
 ALTER TABLE meta.simulation_run ADD CONSTRAINT fk_simulation_run_scenario_id FOREIGN KEY (scenario_id) REFERENCES meta.scenario (scenario_id) NOT VALID;

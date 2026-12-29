@@ -1072,6 +1072,39 @@ CREATE TABLE IF NOT EXISTS olap.fact_delivery_wave_run (
     CONSTRAINT pk_fact_delivery_wave_run PRIMARY KEY (delivery_wave_run_sk)
 );
 
+-- FACT-041 Fact_Reservation: One reserved menu item of one store or buffet reservation; a change closes the line and opens a new one
+CREATE TABLE IF NOT EXISTS olap.fact_reservation (
+    reservation_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    reservation_id VARCHAR(30) NOT NULL,
+    line_no INTEGER,
+    store_key BIGINT,
+    menu_item_key BIGINT,
+    legal_entity_key BIGINT,
+    reservation_type VARCHAR(10),
+    booking_channel VARCHAR(12),
+    seat_type VARCHAR(12),
+    visit_ts TIMESTAMPTZ,
+    booked_ts TIMESTAMPTZ,
+    cancelled_ts TIMESTAMPTZ,
+    arrived_ts TIMESTAMPTZ,
+    reservation_status VARCHAR(10),
+    covers_booked INTEGER,
+    covers_arrived INTEGER,
+    prepaid_amount_local NUMERIC(14,0),
+    refund_amount_local NUMERIC(14,0),
+    payment_provider VARCHAR(20),
+    payment_key VARCHAR(200),
+    payment_status VARCHAR(12),
+    till_order_no VARCHAR(64),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_reservation PRIMARY KEY (reservation_sk)
+);
+
 -- Monthly partitions for olap.fact_environment. Create next month's partition ahead of time (pg_partman or a scheduled job).
 CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_01 PARTITION OF olap.fact_environment FOR VALUES FROM (20270101) TO (20270201);
 CREATE TABLE IF NOT EXISTS olap.fact_environment_default PARTITION OF olap.fact_environment DEFAULT;
@@ -2028,3 +2061,33 @@ COMMENT ON COLUMN olap.fact_delivery_wave_run.data_class IS 'REAL (pilot or oper
 COMMENT ON COLUMN olap.fact_delivery_wave_run.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.fact_delivery_wave_run.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.fact_delivery_wave_run.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_reservation IS 'FACT-041. Grain: One reserved menu item of one store or buffet reservation; a change closes the line and opens a new one';
+COMMENT ON COLUMN olap.fact_reservation.reservation_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_reservation.date_key IS 'Visit date';
+COMMENT ON COLUMN olap.fact_reservation.reservation_id IS 'Reservation identifier; the buyer name and phone stay on the order and customer server';
+COMMENT ON COLUMN olap.fact_reservation.line_no IS 'Line number';
+COMMENT ON COLUMN olap.fact_reservation.store_key IS 'Store or buffet visited';
+COMMENT ON COLUMN olap.fact_reservation.menu_item_key IS 'Menu item reserved; empty when only seats are reserved';
+COMMENT ON COLUMN olap.fact_reservation.legal_entity_key IS 'Selling entity';
+COMMENT ON COLUMN olap.fact_reservation.reservation_type IS 'BUFFET, PREMIUM';
+COMMENT ON COLUMN olap.fact_reservation.booking_channel IS 'HOMEPAGE, PHONE, STORE';
+COMMENT ON COLUMN olap.fact_reservation.seat_type IS 'HALL (tables for 2 or 4), ROOM_8, ROOM_10, ROOM_20, COMBINED (joined rooms)';
+COMMENT ON COLUMN olap.fact_reservation.visit_ts IS 'Reserved visit time';
+COMMENT ON COLUMN olap.fact_reservation.booked_ts IS 'Time the reservation was confirmed';
+COMMENT ON COLUMN olap.fact_reservation.cancelled_ts IS 'Time it was cancelled or changed; empty if not';
+COMMENT ON COLUMN olap.fact_reservation.arrived_ts IS 'Time the guests arrived; empty if not';
+COMMENT ON COLUMN olap.fact_reservation.reservation_status IS 'BOOKED, ARRIVED, NO_SHOW, CANCELLED, CHANGED (replaced by a new line)';
+COMMENT ON COLUMN olap.fact_reservation.covers_booked IS 'Guests reserved [unit: person]';
+COMMENT ON COLUMN olap.fact_reservation.covers_arrived IS 'Guests who came [unit: person]';
+COMMENT ON COLUMN olap.fact_reservation.prepaid_amount_local IS 'Amount paid in advance; 0 when the guest pays at the till [unit: KRW]';
+COMMENT ON COLUMN olap.fact_reservation.refund_amount_local IS 'Amount refunded after a cancellation or no-show [unit: KRW]';
+COMMENT ON COLUMN olap.fact_reservation.payment_provider IS 'Payment provider of the advance payment; empty if none';
+COMMENT ON COLUMN olap.fact_reservation.payment_key IS 'Transaction key returned by the payment provider; empty if none';
+COMMENT ON COLUMN olap.fact_reservation.payment_status IS 'Not required, ready, approved, cancelled, refunded';
+COMMENT ON COLUMN olap.fact_reservation.till_order_no IS 'Order number at the store till for this visit, when matched; empty for the prepaid buffet';
+COMMENT ON COLUMN olap.fact_reservation.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_reservation.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_reservation.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_reservation.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_reservation.loaded_at IS 'Load time into the warehouse (UTC)';

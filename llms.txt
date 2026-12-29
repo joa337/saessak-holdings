@@ -7,7 +7,7 @@ All numbers are SYNTHETIC: produced by the Saessak simulator from planning value
 ## Context files (JSON, read only)
 
 - [Index](https://saessakholdings.com/context/index.json): what is here and how to read it
-- [Field dictionary](https://saessakholdings.com/context/dictionary.json): 82 dimensions, 40 facts, meaning, unit and value class of every field
+- [Field dictionary](https://saessakholdings.com/context/dictionary.json): 82 dimensions, 41 facts, meaning, unit and value class of every field
 - [Growing standards](https://saessakholdings.com/context/growing_standards.json): varieties, cycles and recipe setpoints with allowed ranges
 - [AI models](https://saessakholdings.com/context/ai_models.json): 11 prediction types, 13 decision types, test results, the rule behind each decision and when it is stopped
 

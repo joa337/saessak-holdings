@@ -21,9 +21,9 @@ _fd=pd.read_excel('/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_2026122
 ND=_dd['Table ID'].nunique(); NF=_fd['Table ID'].nunique()
 rd=wb.create_sheet('README')
 for t,b in [('Saessak Synthetic Data Generation Rules v0.1 (2026-12-20, updated 2026-12-21)',True),
- (f'Scope: {ND} dimensions and {NF} facts, the same as the field dictionary. FACT-023 to FACT-028 and the control segment (DIM-016) were added on 2026-12-21, then FACT-029 to FACT-040 (Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, logistics center tasks and delivery waves) the same day.',False),
+ (f'Scope: {ND} dimensions and {NF} facts, the same as the field dictionary. FACT-023 to FACT-028 and the control segment (DIM-016) were added on 2026-12-21, then FACT-029 to FACT-040 (Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, logistics center tasks and delivery waves) the same day. FACT-041 (store and buffet reservations) was added on 2026-12-30 and is not generated.',False),
  ('Purpose: define how every synthetic row is produced before the generator for step 3 is built, so the simulation tests the Saessak operating architecture rather than random numbers.',False),
- ('Inputs: field dictionary v0.4 (Saessak_OLAP_Field_Dictionary_20261220.xlsx) and synthetic master data run MD-SYN-20261220-01 (Saessak_Synthetic_Master_Data_20261220.xlsx). Rules refer to tables and fields by their dictionary IDs.',False),
+ ('Inputs: field dictionary v0.6 (Saessak_OLAP_Field_Dictionary_20261220.xlsx) and synthetic master data run MD-SYN-20261220-01 (Saessak_Synthetic_Master_Data_20261220.xlsx). Rules refer to tables and fields by their dictionary IDs.',False),
  ('Physical chain: Hub > Facility > Module > Shaft > Harvest Unit. A harvest unit is the 8, 3, 2 or 1 crates of one shaft that descend and are harvested together at one harvest step. It is an event grain (FACT-002, FACT-009), not a fixed position.',False),
  ('Loop the simulation follows: physical structure > operating data > OLAP analysis > AI learning and inference > physical control > new operating data.',False),
  ('Sheets: Pipeline (order of generation), Operating Rules (8-3-2-1 against crop needs and shaft capacity), Capacity (what each module can deliver), Allocation Rules, Parameters (every number the generator uses, with its basis), Fact Rules (what creates each fact row and how each measure is computed), Scenarios (parameter changes), Validation (checks for step 4), Volumes (row counts to expect).',False),
@@ -173,6 +173,7 @@ FR=[ # fact, trigger, rows, key rule, measure rules, causal rule ref
  ('FACT-038','Fertilizer plant run when inputs reach 1 t','Per hub and day','fert_batch_id = FB-hub-date','output = inputs x 0.45, capped at the plant capacity; bags = output / 20','C-16'),
  ('FACT-039','Each logistics center task','Receive and put away per receipt; pick per product in a wave; stage per stop; load per vehicle','task_id = LCT-hub-date-serial','duration = handling units x rate (AMR or person) x noise; AMR tasks carry the AI decision when --ai on','C-15'),
  ('FACT-040','Each delivery wave per day','3 waves per hub (fresh, bread, kitchen inputs)','-','pick end = start + pick time / pickers or AMR; dispatch = later of plan and staging end; on time = stops reached by the latest arrival time','C-15'),
+ ('FACT-041','A store or buffet reservation','0 (not generated)','reservation_id = RSV-visit date-serial','Table kept empty in the simulation; the simulator writes buffet covers straight to FACT-033 (order channel RESERVATION)','C-17'),
 ]
 sheet('Fact Rules',['Fact','What creates a row','Rows','Key rule','Measure rules','Causal rule (dictionary Causal Model)'],FR,[10,36,36,36,80,22])
 

@@ -22,7 +22,7 @@ STAGES=[('Plan and grow',['FACT-001','FACT-002','FACT-023','FACT-003','FACT-009'
  ('Stock, delivery and sales',['FACT-011','FACT-012','FACT-013','FACT-014','FACT-016']),('AI',['FACT-017','FACT-018']),
  ('Network and group',['FACT-019','FACT-020','FACT-021','FACT-022']),
  ('Seed, substrate and hygiene',['FACT-024','FACT-025','FACT-026','FACT-027','FACT-028']),
- ('Purchasing, kitchen, stores',['FACT-029','FACT-030','FACT-031','FACT-032','FACT-033','FACT-034']),
+ ('Purchasing, kitchen, stores',['FACT-029','FACT-030','FACT-031','FACT-032','FACT-033','FACT-034','FACT-041']),
  ('Logistics center',['FACT-039','FACT-040']),
  ('Poultry and resource loop',['FACT-035','FACT-036','FACT-037','FACT-038'])]
 NF=len(FN)

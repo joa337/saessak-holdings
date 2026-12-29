@@ -4,9 +4,9 @@
  "title": "Saessak OLAP field dictionary",
  "counts": {
   "dimension": 82,
-  "fact": 40,
+  "fact": 41,
   "support": 6,
-  "fields": 2073
+  "fields": 2101
  },
  "reading_rules": [
   "Value Class: what kind of value the field holds. MEASURED (sensor or scale), OBSERVED (counted or judged by a person or camera), PLANNED, SETPOINT (target, only in DIM-202), SETPOINT_REF (key to a setpoint), COMMAND, CONTROL_RESULT, TRANSACTION (business document), DERIVED (computed), PREDICTION (only in FACT-017), DECISION (only in FACT-018), ID, CONTEXT, AUDIT.",
@@ -116,6 +116,12 @@
    "topic": "Resource loop",
    "fields": "FACT-009, FACT-037, FACT-035, FACT-036, FACT-038, FACT-011, FACT-014, FACT-020",
    "rule": "Harvested SS crates release spent coco (FACT-037 bedding) -> poultry houses (FACT-035) -> eggs (FACT-036, FACT-020 intercompany) and manure with bedding at house turnover (FACT-037) + spent CS peat and perlite -> fertilizer batches (FACT-038) -> fertilizer stock and sales to farms (FACT-011, FACT-014). Leftover sprouts from stores and the logistics center go back as feed."
+  },
+  {
+   "id": "C-17",
+   "topic": "Reservations",
+   "fields": "FACT-041, FACT-033, DIM-410, DIM-411, DIM-412, FACT-034",
+   "rule": "Covers booked x expected show share x recipe -> store need for that day; a prepaid buffet visit is written to FACT-033 once, on the visit day (order channel RESERVATION)."
   }
  ],
  "tables": [
@@ -21453,6 +21459,289 @@
     },
     {
      "id": "FACT-040-F23",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-041",
+   "name": "Fact_Reservation",
+   "kind": "fact",
+   "one_row_is": "One reserved menu item of one store or buffet reservation; a change closes the line and opens a new one",
+   "collected": "Per reservation; status updated until the visit is over",
+   "fields": [
+    {
+     "id": "FACT-041-F01",
+     "name": "reservation_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-041-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Visit date",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-041-F03",
+     "name": "reservation_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Reservation identifier; the buyer name and phone stay on the order and customer server",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-041-F04",
+     "name": "line_no",
+     "type": "INTEGER",
+     "meaning": "Line number",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-041-F05",
+     "name": "store_key",
+     "type": "BIGINT",
+     "meaning": "Store or buffet visited",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-608"
+     ]
+    },
+    {
+     "id": "FACT-041-F06",
+     "name": "menu_item_key",
+     "type": "BIGINT",
+     "meaning": "Menu item reserved; empty when only seats are reserved",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-410"
+     ]
+    },
+    {
+     "id": "FACT-041-F07",
+     "name": "legal_entity_key",
+     "type": "BIGINT",
+     "meaning": "Selling entity",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-041-F08",
+     "name": "reservation_type",
+     "type": "VARCHAR(10)",
+     "meaning": "BUFFET, PREMIUM",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F09",
+     "name": "booking_channel",
+     "type": "VARCHAR(12)",
+     "meaning": "HOMEPAGE, PHONE, STORE",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F10",
+     "name": "seat_type",
+     "type": "VARCHAR(12)",
+     "meaning": "HALL (tables for 2 or 4), ROOM_8, ROOM_10, ROOM_20, COMBINED (joined rooms)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F11",
+     "name": "visit_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Reserved visit time",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F12",
+     "name": "booked_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time the reservation was confirmed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F13",
+     "name": "cancelled_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time it was cancelled or changed; empty if not",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F14",
+     "name": "arrived_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time the guests arrived; empty if not",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F15",
+     "name": "reservation_status",
+     "type": "VARCHAR(10)",
+     "meaning": "BOOKED, ARRIVED, NO_SHOW, CANCELLED, CHANGED (replaced by a new line)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F16",
+     "name": "covers_booked",
+     "type": "INTEGER",
+     "unit": "person",
+     "meaning": "Guests reserved",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-041-F17",
+     "name": "covers_arrived",
+     "type": "INTEGER",
+     "unit": "person",
+     "meaning": "Guests who came",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "LABEL"
+    },
+    {
+     "id": "FACT-041-F18",
+     "name": "prepaid_amount_local",
+     "type": "DECIMAL(14,0)",
+     "unit": "KRW",
+     "meaning": "Amount paid in advance; 0 when the guest pays at the till",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-041-F19",
+     "name": "refund_amount_local",
+     "type": "DECIMAL(14,0)",
+     "unit": "KRW",
+     "meaning": "Amount refunded after a cancellation or no-show",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-041-F20",
+     "name": "payment_provider",
+     "type": "VARCHAR(20)",
+     "meaning": "Payment provider of the advance payment; empty if none",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F21",
+     "name": "payment_key",
+     "type": "VARCHAR(200)",
+     "meaning": "Transaction key returned by the payment provider; empty if none",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F22",
+     "name": "payment_status",
+     "type": "VARCHAR(12)",
+     "meaning": "Not required, ready, approved, cancelled, refunded",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F23",
+     "name": "till_order_no",
+     "type": "VARCHAR(64)",
+     "meaning": "Order number at the store till for this visit, when matched; empty for the prepaid buffet",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-041-F24",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(10)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-041-F25",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-041-F26",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-041-F27",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-041-F28",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",

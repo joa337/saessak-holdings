@@ -81,7 +81,7 @@ REVOKE SELECT ON olap.fact_environment, olap.fact_control_event, olap.fact_equip
 
 -- Hub manager: dimensions plus production-side facts, filtered by RLS below
 GRANT SELECT ON ALL TABLES IN SCHEMA olap TO grp_hub_manager;
-REVOKE SELECT ON olap.fact_order, olap.fact_sales, olap.fact_market_demand, olap.fact_logistics,
+REVOKE SELECT ON olap.fact_order, olap.fact_reservation, olap.fact_sales, olap.fact_market_demand, olap.fact_logistics,
   olap.fact_inventory, olap.fact_intercompany_transaction, olap.fact_cost FROM grp_hub_manager;
 GRANT SELECT ON sec.user_hub_scope TO grp_hub_manager;
 

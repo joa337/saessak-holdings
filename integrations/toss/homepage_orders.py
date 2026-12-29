@@ -70,14 +70,19 @@ class OrderServer:
         if x['cancelled']:
             return o
         if o['payment_status'] == 'APPROVED':
-            p = self.toss('POST', f'/v1/payments/{o["payment_key"]}/cancel', dict(cancelReason=reason, cancelAmount=x['amount']),
-                          {'Idempotency-Key': f'{oid}-L{line_no}-cancel'})
-            x['cancelled'] = True
-            self._apply(o, p)
+            self.refund(oid, x['amount'], reason, f'L{line_no}-cancel')
         x['cancelled'] = True
         if all(y['cancelled'] for y in o['lines']):
             o['order_status'] = 'CANCELLED'
         return o
+
+    def refund(self, oid, amount, reason, key):
+        """Refund part or all of a paid order or reservation. The same key never refunds twice."""
+        o = self.orders[oid]
+        if o['payment_status'] != 'APPROVED' or amount <= 0:
+            return o
+        p = self.toss('POST', f'/v1/payments/{o["payment_key"]}/cancel', dict(cancelReason=reason, cancelAmount=amount), {'Idempotency-Key': f'{oid}-{key}'})
+        return self._apply(o, p)
 
     def _order(self, toss_order_id):
         return self.orders[toss_order_id.rsplit('-P', 1)[0]]

@@ -1,12 +1,13 @@
-# 14. Toss integration: store sales and homepage orders
+# 14. Toss integration: store sales, homepage orders and reservations
 
-**Status:** proposal (2026-12-30). Decided by the founder: stores and the homepage both use Toss, and store sales and homepage direct supply orders come in by API. Everything else here is a proposal. Nothing is running, and there is no contract with Toss yet. Toss facts were read in Toss's public documentation on 2026-12-30.
+**Status:** proposal (2026-12-30). Decided by the founder: stores and the homepage both use Toss, and store sales and homepage direct supply orders come in by API, and reservations are part of the design. Everything else here is a proposal unless marked as decided. Nothing is running, and there is no contract with Toss yet. Toss facts were read in Toss's public documentation on 2026-12-30.
 
 ## In one minute
 
 * **Two Toss products, one door.** Store tills run on Toss Place (Toss POS). Homepage orders are paid through Toss Payments. Both send their events to our public API, which passes them to the right team server.
 * **An event is only a bell.** When it rings, our server reads the order or payment from Toss itself. Lost, repeated, late or forged events therefore cannot create or double a sale.
 * **Menu items become microgreens.** Toss reports "2 bibimbap". Our recipe table turns that into kg per variety, which drives store replenishment and then sowing.
+* **Reservations tell demand early.** Premium store and buffet reservations are in the design; the screen comes later.
 * **Homepage orders are already in kg.** A 5 kg box ordered is a 5 kg demand; no recipe is needed.
 
 ```mermaid
@@ -104,6 +105,67 @@ Virtual accounts (pay later by bank transfer) are left out at first, because the
 | CANCELED | REFUNDED |
 | ABORTED, EXPIRED | The try failed; the order stays READY for the next try |
 
+## Flow C: premium store and buffet reservations
+
+Added on 2026-12-30 at the founder's request. This is the design and the data structure; the reservation screen comes later, when the stores are planned.
+
+### Rules
+
+| Rule | Buffet | Premium store |
+| --- | --- | --- |
+| Payment | Paid in full in advance, not a deposit (**decided**, 2026-11-16) | Seats only, paid at the till (proposal) |
+| Menu | The special of that day: Hanwoo, sashimi or vegan. The company sets the rotation and guests choose a day (**decided**) | Chosen at the store |
+| Where to book | One national reservation service (**decided**) | The same service (proposal) |
+| Seats | Hall tables for 2 or 4, a room for 8, and flexible rooms for 10 and 20 that join into 20 or 40 (**decided**) | Tables of the store |
+| Free cancellation | Until one week before the visit (**decided**) | Any time (proposal) |
+| Later cancellation or no-show | Keep up to 40%, refund the rest (proposal) | No charge (proposal) |
+| Groups of 8 or more | As above | Pay in advance like the buffet (proposal, not in the reference code) |
+
+The 40% follows the Korean consumer dispute standard, whose December 2025 revision allows [up to 40% of the total for restaurants that prepare food for reservations, and up to 20% for other restaurants](https://www.korea.kr/news/policyNewsView.do?newsId=148956738). The amounts must be told to the guest before booking. It is a guideline, not a fixed rule; ask a legal adviser before launch, and also whether our buffet counts as a reservation-based restaurant.
+
+### Steps
+
+1. The guest chooses store, day, time and number of guests. The server holds the seats for 10 minutes (PLACEHOLDER).
+2. **Buffet:** the guest pays the full amount through Toss Payments, with the same checks as Flow B. The seats are booked only after payment. If the hold ended and the seats are gone, the payment is refused before money moves. **Premium store:** the seats are booked at once.
+3. The store sees its reservations of the day in the staff portal. The kitchen and the sales forecast see only the number of guests per menu item.
+4. Staff mark the guests as arrived, with the number who came. After closing, the rest become no-shows.
+5. The platform keeps FACT-041: guests booked and arrived, times, amounts and status. No name or phone.
+
+### How a visit meets the till
+
+Toss POS has a [reservation function of its own](https://tossplace.com/product/booking), entered by staff at the till. We found no API for it in the Open API documentation, so the homepage reservation is kept on our order server.
+
+| | Buffet | Premium store |
+| --- | --- | --- |
+| Where the money is taken | Toss Payments, in advance | Toss POS, at the visit |
+| How it reaches store sales (FACT-033) | Our server adds the guests who came to the store day once: order channel RESERVATION, payment type PREPAID. The buffet cover is **not** rung up at the till, so it cannot count twice | Through the till like any other sale |
+| Extra drinks or dishes | Through the till | Through the till |
+| Link between reservation and receipt | Not needed | Staff enter the till order number when the guests sit down (`till_order_no`). If it is missing, sales are still right; only the comparison of booked and sold is lost |
+
+A till order in the Open API has a memo field. If a note typed at the till comes back in it, the reservation number could be matched automatically. This has to be tried in a test store.
+
+### From guests to microgreens
+
+```text
+Buffet guests expected  = (booked now + usually still to come) x share who come
+Premium guests expected = usual guests + (booked now - usually booked by now) x share who come
+Need in kg              = guests expected x recipe quantity
+```
+
+Reservations are the only way into the buffet, so they are its forecast. Premium stores also have walk-in guests, who are already in the sales forecast; only the difference from a normal day is added, so nobody is counted twice.
+
+| Known before the visit | What can still change |
+| --- | --- |
+| About 10 days or more (9 days of growing and a day to deliver) | Sowing of 9-day microgreens. Buffet guests can still cancel free of charge at this point, so the plan uses expected guests, not booked guests |
+| 7 days | Buffet numbers become firm; ingredient purchases |
+| 1 to 2 days | Kitchen batches and store replenishment |
+
+Leafy greens with a 31-day cycle are sown before most reservations arrive, so reservations help little there. The stored booking and cancellation times show, after the first months, how many guests usually book how early. Until then the shares are PLACEHOLDER. Neither the AI models nor the simulator use reservations yet.
+
+### Guest data
+
+Name and phone stay on the order and customer server. The store sees the name for the day only. For a premium reservation they are deleted 30 days after the visit (PLACEHOLDER). A prepaid buffet reservation is a contract with a payment, so its records are kept separately for five years like those of an order ([11](11-operational-systems.md)).
+
 ## From sales to microgreens demand
 
 ```text
@@ -149,7 +211,8 @@ The two servers talk to Toss through one adapter each: "read store orders" and "
 | 3 | Public API, order server and store POS server on the national platform | Build decision |
 | 4 | Real homepage orders | Company registration, Toss Payments contract and live keys, online sales registration, announced prices |
 | 5 | First real store | Toss POS at the store, live review of our Open API app, app installed by the store with a service code |
-| 6 | Recipe check against stock counts | Four weeks of real sales |
+| 6 | Reservation screen for premium stores and the buffet | Store plan, seats and rotation, refund rule |
+| 7 | Recipe check against stock counts | Four weeks of real sales |
 
 ## To confirm with Toss
 
@@ -159,6 +222,7 @@ The two servers talk to Toss through one adapter each: "read store orders" and "
 | What do the Open API, its review and Data Export cost? | No price is in the documentation we read |
 | How are option prices, quantity and discounts added up on an order line? | Our code assumes (item + options) x quantity - discounts. This fits the documented example but no formula is given |
 | Which merchant tax type fits us? | Toss has separate types for tax-free, taxable and [mixed sales](https://docs.tosspayments.com/guides/v2/learn/tax). Mixed merchants must send the tax-free part of each payment. Ask a tax adviser whether fresh microgreens are tax-free |
+| Does a note typed at the till come back in the order's memo field, and is there an API for Toss POS reservations? | Decides whether reservations can be matched to receipts automatically |
 | Can Toss Place and Toss Payments be used by our companies abroad? | Decides where an adapter for a local provider is needed |
 
 ## Still ours to decide
@@ -166,5 +230,7 @@ The two servers talk to Toss through one adapter each: "read store orders" and "
 | Decision | Proposed |
 | --- | --- |
 | May agreement customers pay by monthly invoice? | Yes, only when the agreement says so; everyone else pays with Toss at the time of order |
+| What we keep after a late cancellation or no-show at the buffet | Up to 40%, refund the rest |
+| Does a premium store reservation need payment? | No for small tables; full payment in advance from 8 guests |
 | Grams of each variety per menu item | From the kitchen, before the first store opens |
 | Parts of the day, order cut-off, check intervals | PLACEHOLDER values until the first store runs |

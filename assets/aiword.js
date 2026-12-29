@@ -20,7 +20,7 @@ const G=[ // [search words, English title, Korean title, English text, Korean te
 ['ppfd light 빛 조명 광량','PPFD','PPFD (광량)','Photosynthetic photon flux density: how much usable light reaches the plants each second.','광합성에 쓰이는 빛이 1초 동안 작물에 얼마나 닿는지를 나타냅니다.'],
 ['olap 다차원','OLAP','OLAP','A multidimensional way to store data, so one harvest can be viewed by hub, variety, day or recipe.','다차원 데이터베이스 방식입니다. 같은 수확을 거점, 품종, 날짜, 레시피별로 볼 수 있습니다.'],
 ['dimension 차원','Dimension','차원','What a record is about: which hub, variety, module or day. There are 82.','기록이 무엇에 관한 것인지 나타냅니다. 거점, 품종, 모듈, 날짜 등 82개가 있습니다.'],
-['fact 사실 팩트','Fact','사실 (Fact)','What happened, with a number: one harvest, one sale, one reading. There are 40 tables.','무슨 일이 있었는지를 숫자로 남긴 기록입니다. 수확 한 번, 판매 한 건, 측정 한 번이며 표가 40개입니다.'],
+['fact 사실 팩트','Fact','사실 (Fact)','What happened, with a number: one harvest, one sale, one reading. There are 41 tables.','무슨 일이 있었는지를 숫자로 남긴 기록입니다. 수확 한 번, 판매 한 건, 측정 한 번이며 표가 41개입니다.'],
 ['amr robot 로봇','AMR','AMR','Autonomous mobile robot. It places new crates into the shafts and picks boxes in the logistics center.','스스로 움직이는 로봇입니다. 새 크레이트를 샤프트에 놓고, 물류센터에서 상자를 고릅니다.'],
 ['wave 웨이브 배송','Delivery wave','배송 웨이브','A group of orders picked and sent together. Fresh food and bread never share one.','함께 골라 함께 보내는 주문 묶음입니다. 신선식품과 빵은 섞지 않습니다.'],
 ['synthetic 가상','Synthetic data','가상 데이터','Data made by a simulator, not measured on a farm. Every record says which kind it is.','농장에서 잰 값이 아니라 시뮬레이터가 만든 값입니다. 모든 기록에 실제인지 가상인지 표시합니다.']];

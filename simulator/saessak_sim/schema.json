@@ -948,6 +948,36 @@
    "simulation_run_id",
    "source_system",
    "loaded_at"
+  ],
+  "FACT-041": [
+   "reservation_sk",
+   "date_key",
+   "reservation_id",
+   "line_no",
+   "store_key",
+   "menu_item_key",
+   "legal_entity_key",
+   "reservation_type",
+   "booking_channel",
+   "seat_type",
+   "visit_ts",
+   "booked_ts",
+   "cancelled_ts",
+   "arrived_ts",
+   "reservation_status",
+   "covers_booked",
+   "covers_arrived",
+   "prepaid_amount_local",
+   "refund_amount_local",
+   "payment_provider",
+   "payment_key",
+   "payment_status",
+   "till_order_no",
+   "dq_flag_code",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
   ]
  },
  "fact_names": {
@@ -990,7 +1020,8 @@
   "FACT-037": "Fact_Residue_Transfer",
   "FACT-038": "Fact_Fertilizer_Batch",
   "FACT-039": "Fact_LC_Task",
-  "FACT-040": "Fact_Delivery_Wave_Run"
+  "FACT-040": "Fact_Delivery_Wave_Run",
+  "FACT-041": "Fact_Reservation"
  },
  "dim_columns": {
   "DIM-001": [
@@ -2776,6 +2807,14 @@
    "wave_key": "DIM-415",
    "warehouse_key": "DIM-403",
    "service_area_key": "DIM-602",
+   "dq_flag_code": "SUP-003",
+   "simulation_run_id": "SUP-006"
+  },
+  "FACT-041": {
+   "date_key": "DIM-001",
+   "store_key": "DIM-608",
+   "menu_item_key": "DIM-410",
+   "legal_entity_key": "DIM-606",
    "dq_flag_code": "SUP-003",
    "simulation_run_id": "SUP-006"
   },
