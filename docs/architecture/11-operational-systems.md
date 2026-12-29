@@ -1,6 +1,6 @@
 # 11. Operational systems: public site and internal team servers
 
-**Status:** proposal (2026-12-29, updated 2026-12-30). The founder decided four points: the public website is separate from the internal servers; each internal server is run by the lead of its team; web-based information, internal access and the flow between servers form one structure; and there is no server at the hubs: the national platform decides for every region, on a private network. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
+**Status:** proposal (2026-12-29, updated 2026-12-30; the Toss links are detailed in [14](14-toss-integration.md)). The founder decided four points: the public website is separate from the internal servers; each internal server is run by the lead of its team; web-based information, internal access and the flow between servers form one structure; and there is no server at the hubs: the national platform decides for every region, on a private network. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
 
 This document breaks down the "Sales systems" box of [01](01-overview.md) and sits beside the site stores of the hubs. The OLAP warehouse ([04](04-olap-data-model.md)) is not an operating system. Teams work in the servers below, and the warehouse keeps the record of what they did.
 
@@ -15,7 +15,7 @@ flowchart TB
     PAGES["Public pages<br/>homepage, order form, open data"]
     GW["Internal gateway<br/>sign-in, role check, audit"]
     PAPI["Public API<br/>orders in, open data out"]
-    PAY["Payment provider<br/>(Toss Payments)"]
+    PAY["Toss<br/>Toss Payments (homepage)<br/>Toss Place (store POS)"]
   end
   subgraph INT["Inside: team servers, each run by its team lead"]
     ORD["Order and customer<br/>sales team lead"]
@@ -37,6 +37,7 @@ flowchart TB
   PAY --> PAPI
   GW -- "7 by role" --> ORD & LC & DLV & FIN & KIT & POS & PROD
   PAPI -- "1 order, payment" --> ORD
+  PAPI -- "store sale events" --> POS
   ORD -- "2 lines, no address" --> LC
   ORD -- "3 stops with address" --> DLV
   LC -- "4 loaded boxes" --> DLV
@@ -53,7 +54,7 @@ flowchart TB
 
 Three rules hold the picture together:
 
-1. **One web front, two doors.** Public pages and the staff portal are one website with two faces. The public pages hold no data and reach the system only through the public API, which accepts new orders and payment results and serves open data. Staff reach their servers only through the internal gateway after signing in. No team server can be reached directly from the internet.
+1. **One web front, two doors.** Public pages and the staff portal are one website with two faces. The public pages hold no data and reach the system only through the public API, which accepts new orders, payment results and store sale events, and serves open data. Staff reach their servers only through the internal gateway after signing in. No team server can be reached directly from the internet.
 2. **One sign-in, screens by role.** Staff sign in once (single sign-on with multi-factor authentication, as in [08](08-access-control.md)). The gateway opens only the screens of their own team's server; team leads manage their team from the same portal, and directors also see the data platform's dashboards. Every access is logged.
 3. **One order number everywhere.** The order number given at intake (order_id and line number) travels through every server and into the OLAP record, so an order can be followed from intake to invoice ([04](04-olap-data-model.md), "From order to delivery").
 
@@ -102,6 +103,8 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | From | To | What | When |
 | --- | --- | --- | --- |
 | Public API | Order and customer | New order, payment approval from the payment provider | At once |
+| Public API | Store POS | Store sale and refund events from Toss Place, signature checked; the store POS server then fetches the order from Toss | At once |
+| Store POS | National data platform | The day's sales per menu item, without receipts or customer details | About every 15 minutes and at day close |
 | Internal gateway | Each team server | Signed-in staff member, team and role; only that team's screens open | At sign-in and on each request |
 | Order and customer | Logistics center | Confirmed order lines by product and wave, without address | At the wave's order cut-off |
 | Order and customer | Delivery | Stops of the day with address, phone and time window | At the wave's order cut-off |
@@ -153,16 +156,16 @@ Homepage orders and store sales are paid in different places and reach the platf
 | Where the customer pays | Online checkout of the payment provider (Toss Payments) | Card terminal and till of the store's point-of-sale (POS) system |
 | Who is the provider | Toss Payments | Toss POS (Toss Place), chosen by the founder (2026-12-29) |
 | Which server receives it | Public API, then the order and customer server | Store POS server |
-| Where it lands in the OLAP | FACT-013 Fact_Order (payment fields), then FACT-014 Fact_Sales | FACT-033 POS sales (store, menu item, hour, payment type, daily summary) and FACT-034 store stock |
+| Where it lands in the OLAP | FACT-013 Fact_Order (payment fields), then FACT-014 Fact_Sales | FACT-033 POS sales (store, menu item, part of the day, payment type, daily summary) and FACT-034 store stock |
 
-Both paths use Toss, so online and store payments come from one provider family, and Toss is meant to go with us into other countries. Toss POS offers a plugin kit that runs inside the till (order read, create, cancel, complete, and event subscription; [Toss POS plugin SDK](https://docs.tossplace.com/reference/plugin-sdk/pos/order.html)). Whether a server-side API also exists is not yet confirmed; ask Toss. What we need from Toss POS:
+Both paths use Toss, so online and store payments come from one provider family, and Toss is meant to go with us into other countries. Toss Place offers a server API for its POS (orders, payments, menu and signed event messages; [Open API](https://docs.tossplace.com/reference/open-api/intro.html), checked 2026-12-30), so no plugin in the till is needed for sales data. The full design is in [14](14-toss-integration.md). What we need from Toss POS:
 
 | Item | Requirement |
 | --- | --- |
-| Receipt lines | Export or API per receipt line: store, time, menu item, quantity, amount, payment type, refund flag |
-| Day close | One closing record per store per day, with totals by payment type, for finance |
-| Menu codes | Each till item carries our menu code (DIM-410), so the line maps to a recipe and its ingredients |
-| Delivery to us | The store POS server pulls or receives the lines and sends them to `POST /sales/transactions` ([07](07-api-integration.md)); each batch has its own batch number, so a resend is not counted twice. The platform sums receipt lines into FACT-033 by store, menu item, hour and payment type |
+| Receipt lines | From the Open API, per order: store, time, menu item, quantity, amount, payment type, cancellation |
+| Day close | The Open API documents no day-close record, so the store POS server makes one per store per day from the orders and payments, for finance |
+| Menu codes | Each till item and topping carries our menu code (DIM-410), so the line maps to a recipe and its ingredients |
+| Delivery to us | The store POS server receives events, fetches the orders and sums them into FACT-033 by store, menu item, part of the day, order channel and payment type. It sends the whole day to `PUT /sales/pos-days/{storeId}/{date}` ([07](07-api-integration.md)), which replaces the earlier copy, so nothing is counted twice |
 | Card data | Card numbers never leave the POS vendor; we receive only the payment type and the approval reference |
 
 ## Orders and LOTs
@@ -206,6 +209,6 @@ The team servers are separate services, each with its own database on the nation
 | Which teams get a server | The seven in the table above; confirm with the sales, logistics and finance leads when they are hired |
 | Build or buy | Buy standard software for warehouse management, delivery routing and accounting where it can export by order number; build only the public API, the staff portal and gateway, and the links |
 | Order intake before the order server exists | Homepage shows the form only; no orders are taken until the public API and order server run |
-| Store POS link | Toss POS chosen; confirm with Toss whether receipt lines come by a plugin in the till or by a server API |
+| Store POS link | Toss POS chosen; its server API covers orders, payments and menu. To confirm with Toss: that a company may connect its own stores, the review and the fees ([14](14-toss-integration.md)) |
 | Payments outside Korea | Toss Payments accepts foreign cards, PayPal and Alipay+ for a Korean business (USD and JPY settlement need a separate contract). Whether Toss POS and Toss Payments run for a local company abroad is not confirmed; the public API and store POS server talk to the provider through one payment adapter, so a local provider can be added in a country where Toss does not operate |
 | Failed-delivery window on the delivery server | PLACEHOLDER days |

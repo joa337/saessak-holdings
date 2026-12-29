@@ -1,0 +1,285 @@
+openapi: 3.1.0
+info:
+  title: Saessak Sales Intake API
+  version: 0.1.0-draft
+  summary: The public door for homepage direct supply orders and for events from Toss.
+  description: |
+    Design only, not running. This is the public API of document 11, detailed for Toss in document 14.
+    It runs in the public account, stores nothing, checks each call and passes it on: orders and Toss Payments
+    events to the order and customer server, Toss Place events to the store POS server.
+
+    Prices and totals are never accepted from the browser. The Toss secret key is kept on the order server, not here.
+servers:
+  - url: https://api.saessak.example/v1
+    description: Placeholder domain
+tags:
+  - name: Homepage orders
+  - name: Toss events
+paths:
+  /products:
+    get:
+      tags: [Homepage orders]
+      operationId: listProducts
+      summary: Varieties, box price and delivery areas for the order form
+      security: [{}, {customer: []}]
+      responses:
+        '200':
+          description: Signed-in agreement customers see their agreed price
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  products:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        productId: {type: string, example: PRD-001-5KG}
+                        name: {type: string}
+                        boxKg: {type: number, const: 5}
+                        boxPrice: {type: [integer, 'null'], description: Null while the price is not announced}
+                        currencyCode: {type: string, example: KRW}
+                  areas:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        area: {type: string, example: Sejong}
+                        supplyHubId: {type: string, example: GJ-01}
+  /orders:
+    post:
+      tags: [Homepage orders]
+      operationId: createHomepageOrder
+      summary: Place a direct supply order; the server computes the amount and gives the order number
+      security: [{}, {customer: []}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}, description: "One per press of the order button, so a double press makes one order"}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/NewOrder'}
+      responses:
+        '201':
+          description: Order received. Next step is payment, unless the agreement is billed by invoice
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicOrder'}
+        '422': {$ref: '#/components/responses/Refused'}
+  /orders/{orderId}:
+    get:
+      tags: [Homepage orders]
+      operationId: getHomepageOrder
+      security: [{orderToken: []}, {customer: []}]
+      parameters: [{$ref: '#/components/parameters/OrderId'}]
+      responses:
+        '200':
+          description: Order with payment and delivery status
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicOrder'}
+  /orders/{orderId}/payment-attempts:
+    post:
+      tags: [Homepage orders]
+      operationId: startPayment
+      summary: Get the values the Toss payment widget needs for one try
+      security: [{orderToken: []}, {customer: []}]
+      parameters: [{$ref: '#/components/parameters/OrderId'}]
+      responses:
+        '201':
+          description: Values for the payment widget
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  orderId: {type: string, minLength: 6, maxLength: 64, example: ORD-20270301-000451-P1, description: Order number plus the number of the try}
+                  amount:
+                    type: object
+                    properties:
+                      currency: {type: string, const: KRW}
+                      value: {type: integer}
+        '409': {$ref: '#/components/responses/Refused'}
+  /orders/{orderId}/payment-confirmations:
+    post:
+      tags: [Homepage orders]
+      operationId: confirmPayment
+      summary: Called when the browser returns from Toss
+      description: |
+        The order server compares order number and amount with its own record, then calls `POST /v1/payments/confirm`
+        at Toss Payments with its secret key. Money moves only after this call succeeds.
+      security: [{orderToken: []}, {customer: []}]
+      parameters: [{$ref: '#/components/parameters/OrderId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentKey, orderId, amount]
+              properties:
+                paymentKey: {type: string, maxLength: 200}
+                orderId: {type: string, minLength: 6, maxLength: 64}
+                amount: {type: integer}
+      responses:
+        '200':
+          description: Paid
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicOrder'}
+        '409': {$ref: '#/components/responses/Refused'}
+  /orders/{orderId}/cancellations:
+    post:
+      tags: [Homepage orders]
+      operationId: cancelLines
+      summary: Cancel lines before the order cut-off of the delivery wave; paid lines are refunded through Toss
+      security: [{orderToken: []}, {customer: []}]
+      parameters: [{$ref: '#/components/parameters/OrderId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lineNos, reason]
+              properties:
+                lineNos: {type: array, minItems: 1, items: {type: integer}}
+                reason: {type: string, maxLength: 200}
+      responses:
+        '200':
+          description: Order after the cancellation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PublicOrder'}
+        '409': {$ref: '#/components/responses/Refused'}
+  /webhooks/toss-payments:
+    post:
+      tags: [Toss events]
+      operationId: tossPaymentsEvent
+      summary: Event from Toss Payments (homepage orders)
+      description: |
+        Used as a hint only. The order server reads the payment again with `GET /v1/payments/{paymentKey}` before it
+        changes anything, so a forged call has no effect. Any answer other than 200 makes Toss send again, up to 7 times.
+      security: [{}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventType, data]
+              properties:
+                eventType: {type: string, examples: [PAYMENT_STATUS_CHANGED]}
+                createdAt: {type: string}
+                data: {type: object, additionalProperties: true}
+      responses:
+        '200': {description: Queued}
+  /webhooks/toss-place:
+    post:
+      tags: [Toss events]
+      operationId: tossPlaceEvent
+      summary: Event from Toss Place (store POS), all stores on one address
+      description: |
+        The signature is checked on the raw body, a repeated `x-toss-webhook-id` is dropped, and only merchantId, type
+        and the order or payment id are queued for the store POS server, which fetches the order itself.
+      security: [{tossPlaceSignature: []}]
+      parameters:
+        - {name: x-toss-webhook-id, in: header, required: true, schema: {type: string}, description: Same on every retry}
+        - {name: x-toss-delivery-id, in: header, required: true, schema: {type: string}}
+        - {name: x-toss-event-id, in: header, required: true, schema: {type: string}}
+        - {name: x-toss-timestamp, in: header, required: true, schema: {type: string}, description: Epoch milliseconds}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [id, type, merchantId, data]
+              properties:
+                id: {type: string}
+                type:
+                  type: string
+                  examples: [order.order.completed.v1, order.order.cancelled.v1, payment.payment.approved.v1, payment.payment.cancelled.v1, catalog.item.updated.v1]
+                createdAt: {type: string}
+                merchantId: {type: integer, format: int64}
+                app: {type: object, additionalProperties: true}
+                data: {type: object, additionalProperties: true}
+      responses:
+        '202': {description: Queued (any 2xx counts as received)}
+        '401': {description: Wrong signature or old timestamp}
+components:
+  securitySchemes:
+    customer:
+      type: openIdConnect
+      openIdConnectUrl: https://login.saessak.example/.well-known/openid-configuration
+      description: Sign-in of direct supply customers with an agreement (DIM-413)
+    orderToken:
+      type: apiKey
+      in: header
+      name: X-Order-Token
+      description: Random token returned once with a guest order; the order number alone opens nothing
+    tossPlaceSignature:
+      type: apiKey
+      in: header
+      name: x-toss-signature
+      description: "v1= followed by hex HMAC-SHA256 of timestamp, a period and the raw body, keyed with the webhook secret"
+  parameters:
+    OrderId: {name: orderId, in: path, required: true, schema: {type: string, example: ORD-20270301-000451}}
+  responses:
+    Refused:
+      description: Refused, with a reason code
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              title: {type: string}
+              code: {type: string, enum: [AREA_NOT_SERVED, BAD_LINE, PRICE_NOT_ANNOUNCED, NOTHING_TO_PAY, ALREADY_PAID, AMOUNT_OR_ORDER_CHANGED, PAYMENT_REFUSED, AFTER_CUT_OFF]}
+  schemas:
+    NewOrder:
+      type: object
+      required: [area, requestedDeliveryDate, lines, recipient]
+      additionalProperties: false
+      properties:
+        area: {type: string, example: Sejong}
+        requestedDeliveryDate: {type: string, format: date}
+        agreementId: {type: string, example: AGR-000016, description: Only for a signed-in customer who owns the agreement}
+        lines:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            required: [productId, boxes]
+            additionalProperties: false
+            properties:
+              productId: {type: string, example: PRD-001-5KG}
+              boxes: {type: integer, minimum: 1, description: Boxes of 5 kg}
+        recipient:
+          type: object
+          description: Kept on the order server only, never sent to the data platform
+          required: [name, phone, address]
+          properties:
+            name: {type: string}
+            phone: {type: string}
+            address: {type: string}
+    PublicOrder:
+      type: object
+      properties:
+        orderId: {type: string}
+        orderToken: {type: string, description: Only in the answer that creates a guest order}
+        status: {type: string, enum: [RECEIVED, CONFIRMED, ALLOCATED, SHIPPED, DELIVERED, CANCELLED]}
+        paymentMethod: {type: string, enum: [INVOICE, ONLINE]}
+        paymentStatus: {type: string, enum: [NOT_REQUIRED, READY, APPROVED, CANCELLED, REFUNDED]}
+        totalAmount: {type: integer}
+        currencyCode: {type: string, example: KRW}
+        lines:
+          type: array
+          items:
+            type: object
+            properties:
+              lineNo: {type: integer}
+              productId: {type: string}
+              boxes: {type: integer}
+              amount: {type: integer}
+              cancelled: {type: boolean}

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toss sales and orders</title>
+<meta name="claude:search" content="Architecture diagram of how store sales and homepage orders enter an agricultural data platform through Toss. Two lanes, store point of sale and online checkout, meet at one public API and become demand for microgreens. Numbered steps, checks and open points are listed below the drawing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111417,#eef1f3);--quiet:light-dark(#4b5560,#a9b3bc);--panel:light-dark(#d5dbe0,#262b30);--box:light-dark(#ffffff,#1d2125);--red:light-dark(#d81e12,#ff5a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 34px/1.05 "Inter Tight",Inter,sans-serif;margin:8px 0 10px}
+h2{font:600 22px/1.2 "Inter Tight",Inter,sans-serif;margin:36px 0 10px}
+p{margin:0 0 12px;max-width:68ch}
+.note{color:var(--quiet);font-size:14px}
+figure{margin:18px 0 8px;background:var(--panel);border-radius:10px;padding:10px}
+svg{display:block;width:100%;height:auto;color:var(--ink)}
+figcaption{font-size:14px;color:var(--quiet);padding:8px 4px 2px}
+ol{padding-left:0;list-style:none;margin:0}
+ol li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:10px 0;border-top:1px solid var(--panel)}
+ol b.n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--panel);vertical-align:top}
+th{font-weight:600}
+.pick{border-left:4px solid var(--red);padding:10px 14px;background:var(--panel);border-radius:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--quiet)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>Every sale tells the farm what to sow</h1>
+<p>Store sales come in through Toss Place, homepage direct supply orders through Toss Payments. Both become kilograms per variety in one platform.</p>
+<p class="note">Proposal, 2026-12-30. Not running, no contract with Toss yet. Decided by the founder: Toss for the stores and the homepage, both by API.</p>
+<figure>
+<svg viewBox="0 0 400 706" role="img" aria-label="Store sales go through Toss Place and homepage orders through Toss Payments. Both send events to the public API, which passes them to the store POS server and the order server. Store sales times the recipe and boxes times 5 kg give the microgreens demand on the national data platform, which leads to store replenishment and a sowing proposal that a person approves." font-family="Inter, sans-serif" font-size="11.5"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>
+<rect x="16" y="8" width="170" height="56" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="101.0" y="25.0" font-weight="600">Store</tspan><tspan x="101.0" y="40.0" fill="var(--quiet)">till and card terminal</tspan><tspan x="101.0" y="55.0" fill="var(--quiet)">bibimbap, salad, bread</tspan></text>
+<rect x="214" y="8" width="170" height="56" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="299.0" y="25.0" font-weight="600">Homepage</tspan><tspan x="299.0" y="40.0" fill="var(--quiet)">direct supply order</tspan><tspan x="299.0" y="55.0" fill="var(--quiet)">5 kg boxes</tspan></text>
+<path d="M101 64V104" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M299 64V104" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<circle cx="101" cy="82" r="9" fill="currentColor"/><text x="101" y="86" text-anchor="middle" fill="var(--bg)" font-weight="600">1</text>
+<circle cx="299" cy="82" r="9" fill="currentColor"/><text x="299" y="86" text-anchor="middle" fill="var(--bg)" font-weight="600">1</text>
+<rect x="4" y="106" width="392" height="92" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor" stroke-dasharray="4 4"/><text x="14" y="124" font-weight="600" fill="currentColor">Toss</text>
+<rect x="16" y="132" width="170" height="54" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="101.0" y="155.5" font-weight="600">Toss Place</tspan><tspan x="101.0" y="170.5" fill="var(--quiet)">store POS, orders and menu</tspan></text>
+<rect x="214" y="132" width="170" height="54" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="299.0" y="155.5" font-weight="600">Toss Payments</tspan><tspan x="299.0" y="170.5" fill="var(--quiet)">online checkout</tspan></text>
+<path d="M76 186V242" fill="none" stroke="var(--red)" stroke-width="2" marker-end="url(#ar)"/>
+<path d="M274 186V242" fill="none" stroke="var(--red)" stroke-width="2" marker-end="url(#ar)"/>
+<circle cx="76" cy="216" r="9" fill="currentColor"/><text x="76" y="220" text-anchor="middle" fill="var(--bg)" font-weight="600">2</text>
+<circle cx="274" cy="216" r="9" fill="currentColor"/><text x="274" y="220" text-anchor="middle" fill="var(--bg)" font-weight="600">2</text>
+<text x="90" y="220" fill="var(--quiet)" text-anchor="start">signed event</text>
+<text x="288" y="220" fill="var(--quiet)" text-anchor="start">event</text>
+<rect x="16" y="244" width="368" height="50" rx="6" fill="var(--box)" stroke="var(--red)" stroke-width="2"/><text text-anchor="middle" fill="currentColor"><tspan x="200.0" y="265.5" font-weight="600">Public API</tspan><tspan x="200.0" y="280.5" fill="var(--quiet)">checks, queues, stores nothing</tspan></text>
+<path d="M76 294V344" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M274 294V344" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="16" y="346" width="170" height="64" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="101.0" y="367.0" font-weight="600">Store POS server</tspan><tspan x="101.0" y="382.0" fill="var(--quiet)">reads the order from Toss</tspan><tspan x="101.0" y="397.0" fill="var(--quiet)">item code to menu item</tspan></text>
+<rect x="214" y="346" width="170" height="64" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="299.0" y="367.0" font-weight="600">Order server</tspan><tspan x="299.0" y="382.0" fill="var(--quiet)">own prices, checks amount</tspan><tspan x="299.0" y="397.0" fill="var(--quiet)">confirms, refunds at Toss</tspan></text>
+<circle cx="76" cy="318" r="9" fill="currentColor"/><text x="76" y="322" text-anchor="middle" fill="var(--bg)" font-weight="600">3</text>
+<circle cx="274" cy="318" r="9" fill="currentColor"/><text x="274" y="322" text-anchor="middle" fill="var(--bg)" font-weight="600">3</text>
+<path d="M101 410V466" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M299 410V466" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<circle cx="101" cy="438" r="9" fill="currentColor"/><text x="101" y="442" text-anchor="middle" fill="var(--bg)" font-weight="600">4</text>
+<circle cx="299" cy="438" r="9" fill="currentColor"/><text x="299" y="442" text-anchor="middle" fill="var(--bg)" font-weight="600">4</text>
+<text x="115" y="434" fill="var(--quiet)" text-anchor="start">sales of</text>
+<text x="115" y="448" fill="var(--quiet)" text-anchor="start">the day</text>
+<text x="313" y="434" fill="var(--quiet)" text-anchor="start">order lines,</text>
+<text x="313" y="448" fill="var(--quiet)" text-anchor="start">no buyer data</text>
+<rect x="4" y="468" width="392" height="146" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor" stroke-dasharray="4 4"/><text x="14" y="486" font-weight="600" fill="currentColor">National data platform</text>
+<rect x="16" y="496" width="170" height="46" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="101.0" y="515.5" font-weight="600">Store sales x recipe</tspan><tspan x="101.0" y="530.5" fill="var(--quiet)">kg per variety</tspan></text>
+<rect x="214" y="496" width="170" height="46" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="299.0" y="515.5" font-weight="600">Boxes x 5 kg</tspan><tspan x="299.0" y="530.5" fill="var(--quiet)">kg per variety</tspan></text>
+<path d="M101 542L170 566" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<path d="M299 542L230 566" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<rect x="80" y="568" width="240" height="36" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.8"/><text text-anchor="middle" fill="currentColor"><tspan x="200.0" y="590.0" font-weight="600">Microgreens demand</tspan></text>
+<path d="M200 604V646" fill="none" stroke="currentColor" stroke-width="1.3" marker-end="url(#a)"/>
+<circle cx="200" cy="630" r="9" fill="currentColor"/><text x="200" y="634" text-anchor="middle" fill="var(--bg)" font-weight="600">5</text>
+<rect x="16" y="648" width="368" height="50" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.2"/><text text-anchor="middle" fill="currentColor"><tspan x="200.0" y="669.5" font-weight="600">Store replenishment and sowing proposal</tspan><tspan x="200.0" y="684.5" fill="var(--quiet)">a person approves before anything is sown</tspan></text>
+</svg>
+<figcaption>Red lines are event messages. An event is only a bell: our servers then read the order or payment from Toss itself, so a lost, repeated or forged message cannot create or double a sale.</figcaption>
+</figure>
+
+<h2>Store sales</h2>
+<ol>
+<li><b class="n">1</b><span>The customer pays at the till. Toss Place keeps the order.</span></li>
+<li><b class="n">2</b><span>Toss Place sends a signed event. One address serves every store.</span></li>
+<li><b class="n">3</b><span>The store POS server reads the order from Toss and turns each item code into our menu item. Unknown codes wait for a person.</span></li>
+<li><b class="n">4</b><span>About every 15 minutes the whole day so far replaces the earlier copy on the platform. No receipts or customer details are sent.</span></li>
+<li><b class="n">5</b><span>Units sold times the recipe gives kg per variety, which sets what each store receives next and what is proposed for sowing.</span></li>
+</ol>
+
+<h2>Homepage direct supply orders</h2>
+<ol>
+<li><b class="n">1</b><span>The customer chooses area, varieties and 5 kg boxes. Our server computes the price and gives one order number. The customer pays in the Toss window.</span></li>
+<li><b class="n">2</b><span>The browser returns with the payment number. Toss also sends an event, which covers a lost answer.</span></li>
+<li><b class="n">3</b><span>The order server compares the amount with its own record, then confirms the payment. A changed amount is refused before money moves.</span></li>
+<li><b class="n">4</b><span>The order goes to the logistics center and delivery. The platform gets order lines without name, address or phone.</span></li>
+<li><b class="n">5</b><span>Boxes times 5 kg is the demand. No recipe is needed.</span></li>
+</ol>
+
+<h2>The recipe is the missing number</h2>
+<p class="pick">Toss counts bowls, not grams. The grams of each variety per menu item must come from the kitchen; today they are placeholders. Daily stock counts in the stores then show whether the recipe is right.</p>
+
+<h2>To confirm with Toss</h2>
+<table>
+<thead><tr><th>Question</th><th>Why</th></tr></thead>
+<tbody>
+<tr><td>May a company connect its own stores?</td><td>Toss describes the store API as a service for solution partners</td></tr>
+<tr><td>Fees for the store API and its review</td><td>Not in the documentation we read</td></tr>
+<tr><td>Use by our companies abroad</td><td>Decides where a local provider is needed</td></tr>
+</tbody>
+</table>
+<p class="note">Full design: docs/architecture/14-toss-integration.md in the public repository.</p>
+</main>
+</body>
+</html>

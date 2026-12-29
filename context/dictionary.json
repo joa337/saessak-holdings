@@ -14942,8 +14942,8 @@
     {
      "id": "FACT-013-F15",
      "name": "order_status",
-     "type": "VARCHAR(12)",
-     "meaning": "Open, confirmed, delivered, cancelled",
+     "type": "VARCHAR(20)",
+     "meaning": "Open, confirmed, delivered, partly delivered, not delivered, cancelled",
      "key": "ATTR",
      "value_class": "CONTEXT",
      "ai_role": "CONTEXT"
@@ -14981,7 +14981,7 @@
     {
      "id": "FACT-013-F19",
      "name": "payment_key",
-     "type": "VARCHAR(64)",
+     "type": "VARCHAR(200)",
      "meaning": "Transaction key returned by the payment provider; empty for invoice orders",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -19728,7 +19728,7 @@
      "id": "FACT-033-F07",
      "name": "order_channel",
      "type": "VARCHAR(12)",
-     "meaning": "DINE_IN, TAKEOUT, RESERVATION (prepaid buffet)",
+     "meaning": "DINE_IN, TAKEOUT, DELIVERY, RESERVATION (prepaid buffet), OTHER",
      "key": "ATTR",
      "value_class": "CONTEXT",
      "ai_role": "CONTEXT"
@@ -19737,7 +19737,7 @@
      "id": "FACT-033-F08",
      "name": "payment_type",
      "type": "VARCHAR(12)",
-     "meaning": "CARD, MOBILE, CASH, PREPAID, STAFF_CARD (deferred staff meal settlement)",
+     "meaning": "CARD, MOBILE, CASH, PREPAID, TRANSFER, STAFF_CARD (deferred staff meal settlement), OTHER",
      "key": "ATTR",
      "value_class": "CONTEXT",
      "ai_role": "CONTEXT"

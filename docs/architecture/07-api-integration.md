@@ -1,20 +1,21 @@
 # 07. API integration
 
-Every system exchanges data with the platform through two APIs. These are system-to-system interfaces: a hub's site store, a POS, an AI job or the holding company calls them with machine credentials. No conversational AI is involved, so there is no per-token cost.
+Every system exchanges data with the platform through the National and Global APIs. A third, the Sales Intake API, is the public door for homepage orders and Toss events. The first two are system-to-system interfaces: a hub's site store, a POS, an AI job or the holding company calls them with machine credentials. No conversational AI is involved, so there is no per-token cost.
 
 | API | Runs in | Spec | Used by |
 |---|---|---|---|
 | National Platform API | Each country's production account (Korea: Seoul) | [`design/api/national-platform-api.yaml`](../../design/api/national-platform-api.yaml) | Site stores of the hubs, stores and sales systems, AI pipeline, dashboards, holding company (read) |
+| Sales Intake API | Public account in each country | [`design/api/sales-intake-api.yaml`](../../design/api/sales-intake-api.yaml) | Homepage order form, Toss Payments and Toss Place events ([14](14-toss-integration.md)) |
 | Global Platform API | Global data account (London) | [`design/api/global-platform-api.yaml`](../../design/api/global-platform-api.yaml) | Holding company; country platforms pull standards |
 
-Both are OpenAPI 3.1 and pass validation (`openapi-spec-validator`).
+All three are OpenAPI 3.1 and pass validation (`openapi-spec-validator`).
 
 ## Who calls what
 
 ```mermaid
 flowchart LR
   E["Site store of a hub<br/>(mTLS + hub.ingest, hub.inbox)"] -->|"POST /hubs/{hub}/batches<br/>GET /hubs/{hub}/inbox<br/>POST .../ack"| N
-  P["Stores, POS, B2B<br/>(sales.write, sales.read)"] -->|"POST /sales/transactions<br/>POST /orders<br/>GET /stock/available"| N
+  P["Order, finance and store POS servers<br/>(sales.write, sales.read)"] -->|"PUT /sales/pos-days/{store}/{date}<br/>POST /sales/transactions<br/>POST /orders<br/>GET /stock/available"| N
   AI["AI pipeline<br/>(ai.train, ai.run)"] -->|"POST /ai/training-views/.../snapshots<br/>POST /ai/models, /ai/runs<br/>POST /ai/predictions, /ai/decisions"| N
   PEOPLE["Directors, managers<br/>(decision.approve)"] -->|"GET /ai/decisions<br/>POST /ai/decisions/{id}/approval"| N
   N["National Platform API"]
@@ -27,6 +28,7 @@ flowchart LR
 
 * **Field names are the dictionary's.** A record in a batch for FACT-009 uses the Fact Dictionary field names of `fact_harvest`. Senders use natural IDs (module ID, LOT ID, variety ID); the loader turns them into surrogate keys.
 * **Idempotent uploads.** Each batch carries a `batchId` the sender generates. Sending it again is safe; the platform answers `DUPLICATE` and loads nothing twice.
+* **Store days are replaced, not added.** `PUT /sales/pos-days/{storeId}/{date}` always carries the whole day so far with a rising version number; an older version is refused.
 * **At most 10,000 records or 5 MB per call.** Larger batches go to S3 through a pre-signed URL (`POST /hubs/{hub}/upload-urls`) and are announced with `objectKey`.
 * **Asynchronous load.** `202 Accepted` means stored safely in the raw zone. Validation results are at `GET /hubs/{hub}/batches/{id}`.
 * **Errors as RFC 9457 problem details.** Record-level errors list the record index, field and reason.

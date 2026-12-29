@@ -334,11 +334,11 @@ CREATE TABLE IF NOT EXISTS olap.fact_order (
     requested_delivery_date DATE,
     ordered_qty NUMERIC(12,3),
     unit VARCHAR(8),
-    order_status VARCHAR(12),
+    order_status VARCHAR(20),
     location_key BIGINT,
     payment_method VARCHAR(16),
     payment_provider VARCHAR(20),
-    payment_key VARCHAR(64),
+    payment_key VARCHAR(200),
     payment_status VARCHAR(12),
     wave_key BIGINT,
     dq_flag_code VARCHAR(10),
@@ -1374,7 +1374,7 @@ COMMENT ON COLUMN olap.fact_order.supply_agreement_key IS 'Direct supply agreeme
 COMMENT ON COLUMN olap.fact_order.requested_delivery_date IS 'Requested delivery date';
 COMMENT ON COLUMN olap.fact_order.ordered_qty IS 'Quantity ordered [unit: by unit]';
 COMMENT ON COLUMN olap.fact_order.unit IS 'Order unit';
-COMMENT ON COLUMN olap.fact_order.order_status IS 'Open, confirmed, delivered, cancelled';
+COMMENT ON COLUMN olap.fact_order.order_status IS 'Open, confirmed, delivered, partly delivered, not delivered, cancelled';
 COMMENT ON COLUMN olap.fact_order.location_key IS 'Hub responsible for the order (its service area); stock a neighbour sends in is in FACT-019, and the LOT shows where it was grown';
 COMMENT ON COLUMN olap.fact_order.payment_method IS 'Invoice (business customers) or online payment (homepage orders)';
 COMMENT ON COLUMN olap.fact_order.payment_provider IS 'Payment provider for online orders; empty for invoice orders';
@@ -1852,8 +1852,8 @@ COMMENT ON COLUMN olap.fact_pos_sales.store_key IS 'Store';
 COMMENT ON COLUMN olap.fact_pos_sales.menu_item_key IS 'Menu item';
 COMMENT ON COLUMN olap.fact_pos_sales.legal_entity_key IS 'Selling entity';
 COMMENT ON COLUMN olap.fact_pos_sales.day_part IS 'BREAKFAST, LUNCH, AFTERNOON, DINNER';
-COMMENT ON COLUMN olap.fact_pos_sales.order_channel IS 'DINE_IN, TAKEOUT, RESERVATION (prepaid buffet)';
-COMMENT ON COLUMN olap.fact_pos_sales.payment_type IS 'CARD, MOBILE, CASH, PREPAID, STAFF_CARD (deferred staff meal settlement)';
+COMMENT ON COLUMN olap.fact_pos_sales.order_channel IS 'DINE_IN, TAKEOUT, DELIVERY, RESERVATION (prepaid buffet), OTHER';
+COMMENT ON COLUMN olap.fact_pos_sales.payment_type IS 'CARD, MOBILE, CASH, PREPAID, TRANSFER, STAFF_CARD (deferred staff meal settlement), OTHER';
 COMMENT ON COLUMN olap.fact_pos_sales.receipts IS 'Receipts with the item [unit: receipt]';
 COMMENT ON COLUMN olap.fact_pos_sales.items_sold IS 'Units sold [unit: unit]';
 COMMENT ON COLUMN olap.fact_pos_sales.gross_amount_local IS 'List price x units [unit: KRW]';

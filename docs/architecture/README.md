@@ -2,7 +2,7 @@
 
 Architecture of the data platform that links production to sales across every Saessak hub, first in Korea and then in other countries, with the data owned by Saessak Holdings Ltd (UK).
 
-**Status:** draft for review, version 0.1 (2026-12-20), data model updated 2026-12-21 (field dictionary v0.4: purchasing, kitchen and bakery, store POS, direct supply, poultry, fertilizer, Korea logistics center, AI by area, AMR 11 per module). Updated 2026-12-29: field dictionary v0.5 (homepage orders, payment fields, one order number from order to invoice) and document 11 on the public site and internal team servers (proposal). Hub codes and names marked as proposals in the data model are not final; hub grades and service areas follow the Integrated Operating Plan (2026-11-17).
+**Status:** draft for review, version 0.1 (2026-12-20), data model updated 2026-12-21 (field dictionary v0.4: purchasing, kitchen and bakery, store POS, direct supply, poultry, fertilizer, Korea logistics center, AI by area, AMR 11 per module). Updated 2026-12-29: field dictionary v0.5 (homepage orders, payment fields, one order number from order to invoice) and document 11 on the public site and internal team servers (proposal). Updated 2026-12-30: document 14 on the Toss links. Hub codes and names marked as proposals in the data model are not final; hub grades and service areas follow the Integrated Operating Plan (2026-11-17).
 
 ## In one page
 
@@ -31,6 +31,7 @@ Architecture of the data platform that links production to sales across every Sa
 | 11 | [Operational systems](11-operational-systems.md) | One web front (public pages and staff portal), public API and internal gateway, team servers run by team leads, what passes between them (proposal) |
 | 12 | [Physical AI execution and control](12-physical-ai-execution.md) | Store-then-execute design: on-site execution store, plan packages, command lifecycle, failure rules, AI limits by machine, operating modes (draft proposal) |
 | 13 | [AI models and decision rules](13-ai-models.md) | Inputs, outputs and tests of the 11 predictions; aim, rule and refusal of the 13 decisions; what happens after approval; plan for testing on real data |
+| 14 | [Toss integration](14-toss-integration.md) | Store sales through Toss Place and homepage direct supply orders through Toss Payments: flows, codes, checks, microgreens use from real sales, what needs Toss to confirm (proposal) |
 
 ## Implementation files
 
@@ -42,7 +43,8 @@ Architecture of the data platform that links production to sales across every Sa
 | [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, site store database, global lake (Athena/Iceberg) tables and views |
 | [`ai/`](../../ai/) | Saessak AI v0.2: trained models (ONNX), 13 decision planners, safety gate, tests |
 | [`context/`](../../context/) | Public context files (JSON) for outside readers and AI, and a read-only MCP server |
-| [`design/api/`](../../design/api/) | OpenAPI 3.1 specs: National Platform API, Global Platform API |
+| [`design/api/`](../../design/api/) | OpenAPI 3.1 specs: National Platform API, Global Platform API, Sales Intake API |
+| [`integrations/toss/`](../../integrations/toss/) | Reference code with tests: Toss orders to FACT-033 and microgreens use, homepage order and payment rules |
 | [`design/iam/`](../../design/iam/) | SCPs, IAM role and permission-set policies, KMS and bucket policies, CloudFormation StackSet for the holdings roles |
 
 ## Open decisions
