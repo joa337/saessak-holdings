@@ -122,7 +122,7 @@ th{font-weight:600}
 
 <h2>What passes between servers</h2>
 <ol>
-<li><b class="n">1</b><span>A customer orders on the public pages and pays with the payment provider (Toss Payments). The public API sends the new order and the payment result to the order server, which answers with an order number. That number follows the order through every server.</span></li>
+<li><b class="n">1</b><span>A customer orders on the public pages and pays with the payment provider (Toss Payments). The public API sends the new order and the payment result to the order server, which answers with an order number. That number follows the order through every server. Sale events from the store tills (Toss Place) come through the same public API and go to the store POS server.</span></li>
 <li><b class="n">2</b><span>At the wave's order cut-off, the order server sends order lines by product and wave to the logistics center, without names or addresses.</span></li>
 <li><b class="n">3</b><span>The order server sends the day's stops with address, phone and time window to the delivery server, which deletes them after delivery.</span></li>
 <li><b class="n">4</b><span>The logistics center tells delivery which boxes are loaded for each stop. Delivery reports delivered or failed per order line back to the order server, which sends delivered lines to finance for invoicing.</span></li>

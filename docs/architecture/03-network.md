@@ -56,7 +56,7 @@ flowchart LR
 | Hub to AWS | Two IPsec VPN tunnels per connection (AWS Site-to-Site VPN), terminating on the Transit Gateway; two separate ISPs at the hub | A tunnel or ISP can fail without loss. Transit Gateway lets every hub reach the platform but not each other unless a route allows it |
 | Hub backup | LTE/5G router, MQTT over TLS straight to AWS IoT Core | Alarms and the inbox keep flowing if both fixed lines fail; bulk batches wait in the outbox |
 | Logistics centers | Same VPN pattern as hubs | They run warehouse scanners and dispatch against the platform all day |
-| Stores and kitchens | HTTPS to API Gateway on the internet, OAuth client credentials, AWS WAF | Small sites, POS vendors already speak HTTPS; no VPN hardware to maintain |
+| Stores and kitchens | HTTPS on the internet. Store tills talk only to Toss; Toss sends store sale events to the public API ([14](14-toss-integration.md)). Kitchens use the staff portal | Small sites; no VPN hardware to maintain, and no store holds a key to the platform |
 | Country to global | S3 replication and cross-account role access over the AWS backbone | No public internet, no VPN to maintain between regions |
 | People | IAM Identity Center sign-in to dashboards and the API (browser, HTTPS) | No VPN for office users |
 

@@ -30,7 +30,7 @@
 | System | Credential | API scopes | Database group |
 |---|---|---|---|
 | Site store of a hub `edge-XX-nn` | X.509 certificate (IoT Core) + OAuth client | `hub.ingest`, `hub.inbox`, `master.read` for its own hub | none (through the API only) |
-| Store POS / sales system | OAuth client per system | `sales.write`, `sales.read` | none |
+| Store POS server, order server | OAuth client per server | `sales.write`, `sales.read` | none |
 | Ingest loader | IAM role | | `grp_ingest_service` (insert only) |
 | AI pipeline | IAM role `SaessakAiPipeline` + OAuth client | `ai.train`, `ai.run`, `analytics.read` | `grp_ai_service` (read all, write AI facts) |
 | Global export | IAM role `SaessakGlobalExport` | | |
