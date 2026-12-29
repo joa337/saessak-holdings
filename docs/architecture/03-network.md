@@ -9,7 +9,7 @@
 
 ## Decided by the founder (2026-12-29)
 
-Every hub has its own hub server. Hub servers are managed at country level and connected over a private network. Whether that private network uses encrypted VPN over two ordinary lines (the design below) or carrier leased lines is not yet decided. The design starts with VPN; a hub can move to a leased line later without changing its hub server or IP plan.
+Every hub has its own hub server. Hub servers are managed at country level and connected over a private network. Whether that private network uses encrypted VPN over two ordinary lines (the design below) or carrier leased lines is not yet decided. The recommendation is to start Gongju on VPN and add a private line from the third hub, keeping VPN as backup; the options are compared in [11](11-operational-systems.md).
 
 ## National picture (Korea)
 
