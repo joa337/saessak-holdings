@@ -109,6 +109,7 @@ Validation rejects a record, not the batch: good records load, bad ones are list
 |---|---|---|---|
 | Aurora | Continuous backup, 35-day point-in-time restore, daily snapshot copied to the log-archive account | 5 minutes | Under 1 hour |
 | S3 raw and curated | Versioning, Object Lock on raw, replication of curated to London | 0 (raw) / 1 day (curated) | Hours |
+| Team service databases ([11](11-operational-systems.md)) | Same as Aurora: one database per team service, continuous backup, 35-day point-in-time restore | 5 minutes | Under 1 hour |
 | Edge | Two-node cluster, nightly backup of the edge DB to S3 | 1 day for master copy; outbox is never lost while unsent | Spare server from a standard image, same day |
 
 Because every raw batch is kept in S3, the whole warehouse can be rebuilt by replaying the raw zone through the loader.

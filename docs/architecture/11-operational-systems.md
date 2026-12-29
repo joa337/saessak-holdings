@@ -81,7 +81,7 @@ Hubs, logistics centers and the internal team servers all reach the national dat
 | Public pages and public API | Platform administrator | Homepage, order form, open data pages | Stored data of any kind |
 | National data platform (already in [01](01-overview.md)) | Platform administrator | API, OLAP warehouse, data lake, AI models | Buyer names, addresses, phone numbers |
 
-Buyer names, addresses and phone numbers live only on the order server. The delivery server receives them for the day's stops only and deletes them after delivery (retention period PLACEHOLDER, to set with the privacy notice).
+Buyer names, addresses and phone numbers live only on the order server. The delivery server receives them for the day's stops only and deletes them after delivery. How long each record is kept is under [Keeping and deleting buyer data](#keeping-and-deleting-buyer-data).
 
 ## What passes between servers
 
@@ -128,6 +128,61 @@ This adds one role to [08](08-access-control.md): **Team lead (system operator)*
 
 **Recommendation: option C.** The public pages and public API run in their own AWS account and network, with only the public API exposed; the staff portal and internal gateway sit inside with the team servers. Each internal team server is its own service with its own database inside the national platform account, so a team lead operates it without touching anything else. A service can later move to its own account if a team grows large. Hub servers are already physical servers on site, because production must keep running without the internet ([01](01-overview.md)).
 
+## Two payment paths: online orders and store tills
+
+Homepage orders and store sales are paid in different places and reach the platform by different routes. They are not one system.
+
+| | Homepage order | Store sale |
+| --- | --- | --- |
+| Where the customer pays | Online checkout of the payment provider (Toss Payments) | Card terminal and till of the store's point-of-sale (POS) system |
+| Who is the provider | Payment provider for online orders | POS vendor and its card network partner (PLACEHOLDER, not chosen) |
+| Which server receives it | Public API, then the order and customer server | Store POS server |
+| Where it lands in the OLAP | FACT-013 Fact_Order (payment fields), then FACT-014 Fact_Sales | FACT-033 POS sales (store, menu item, hour, payment type, daily summary) and FACT-034 store stock |
+
+What we need from the POS vendor, whichever is chosen:
+
+| Item | Requirement |
+| --- | --- |
+| Receipt lines | Export or API per receipt line: store, time, menu item, quantity, amount, payment type, refund flag |
+| Day close | One closing record per store per day, with totals by payment type, for finance |
+| Menu codes | Each till item carries our menu code (DIM-410), so the line maps to a recipe and its ingredients |
+| Delivery to us | The store POS server pulls or receives the lines and sends them to `POST /sales/transactions` ([07](07-api-integration.md)); each batch has its own batch number, so a resend is not counted twice. The platform sums receipt lines into FACT-033 by store, menu item, hour and payment type |
+| Card data | Card numbers never leave the POS vendor; we receive only the payment type and the approval reference |
+
+## Orders and LOTs
+
+One order line can be filled from several LOTs, and one LOT can fill several orders. This many-to-many link is already in the data: every row of FACT-012 Fact_Logistics is one box movement and carries both `order_id` and `lot_key`, so it works as the link table. The view `v_order_fulfilment` lists the LOTs used per order line. In a 14-day simulation run, 754 orders were filled from more than one LOT and 1,775 LOTs went to more than one order.
+
+## When a hub comes back online
+
+A hub keeps running without the network ([06](06-process-flows.md), section 5). These rules decide what happens to records when the link returns.
+
+| Rule | How |
+| --- | --- |
+| One owner per record | The order server owns orders; the hub server owns production, harvest and boxes shipped; the logistics center owns waves and loading; delivery owns proof of delivery. Only the owner changes a record; the others send requests |
+| No double counting | Every batch has a batch number and every record its own key; a batch sent twice is answered `DUPLICATE` and nothing loads twice ([07](07-api-integration.md)) |
+| Order changes during an outage | Orders are never edited in place. A change after the wave's cut-off is a cancellation line plus a new line on the order server; the hub receives it from its inbox when the link returns |
+| Release requests during an outage | They wait in the hub's inbox. The logistics center ships from the stock it already holds and records any shortage; if the hub cannot ship in time, the platform proposes a neighbouring hub transfer as usual |
+| Shipment conflicts | On return, the platform matches boxes shipped against order lines. A difference (more, fewer, other variety) is not overwritten; it goes to the logistics center lead as an exception to settle with a correction line |
+| Two times on every record | The time the event happened on site and the time it reached the platform are both kept, so late data is placed on the right day and reports show the hub as late, not as zero |
+
+## Keeping and deleting buyer data
+
+Korean law sets minimum periods for e-commerce records (Enforcement Decree of the Act on Consumer Protection in Electronic Commerce, Article 6) and requires personal data to be destroyed without delay once the purpose ends, or stored separately when another law requires it to be kept (Personal Information Protection Act, Article 21). Periods below follow those rules; confirm them with legal advice before launch.
+
+| Record | Kept on | How long | Then |
+| --- | --- | --- | --- |
+| Address and phone for the day's stops | Delivery server | Until the stop is confirmed delivered, plus a short window for failed deliveries (PLACEHOLDER days) | Deleted |
+| Contract, cancellation, payment and supply records of an order | Order server, separate store after delivery | 5 years | Deleted |
+| Customer complaints and disputes | Order server, separate store | 3 years | Deleted |
+| Display and advertising records | Public pages archive | 6 months | Deleted |
+| Order facts without buyer identity | National data platform (OLAP) | Permanent; no name, address or phone is stored there | Kept |
+| Backups holding buyer data | Order server backups | Until the backup expires (35 days, see below) | Expire with the backup |
+
+## Backup and recovery for the team servers
+
+The team servers are separate services, each with its own database on the national platform, so they share the platform protection of [05](05-database-design.md): continuous backup with 35-day point-in-time restore, a daily snapshot in a separate account, recovery point 5 minutes, recovery time under 1 hour. Each team lead can ask for a restore of the team's own database; only the platform administrator runs it. Each hub server is a two-node cluster with a nightly backup and a spare server from a standard image, and nothing waiting in its outbox is lost. Recovery drills: one restore per team database and one hub server rebuild per year (PLACEHOLDER frequency).
+
 ## Open points
 
 | Point | Proposed |
@@ -135,4 +190,5 @@ This adds one role to [08](08-access-control.md): **Team lead (system operator)*
 | Which teams get a server | The seven in the table above; confirm with the sales, logistics and finance leads when they are hired |
 | Build or buy | Buy standard software for warehouse management, delivery routing and accounting where it can export by order number; build only the public API, the staff portal and gateway, and the links |
 | Order intake before the order server exists | Homepage shows the form only; no orders are taken until the public API and order server run |
-| Retention of buyer data on the delivery server | PLACEHOLDER |
+| Store POS vendor | Not chosen; the requirements above go into the selection |
+| Failed-delivery window on the delivery server | PLACEHOLDER days |
