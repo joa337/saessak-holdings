@@ -135,11 +135,11 @@ Homepage orders and store sales are paid in different places and reach the platf
 | | Homepage order | Store sale |
 | --- | --- | --- |
 | Where the customer pays | Online checkout of the payment provider (Toss Payments) | Card terminal and till of the store's point-of-sale (POS) system |
-| Who is the provider | Payment provider for online orders | POS vendor and its card network partner (PLACEHOLDER, not chosen) |
+| Who is the provider | Toss Payments | Toss POS (Toss Place), chosen by the founder (2026-12-29) |
 | Which server receives it | Public API, then the order and customer server | Store POS server |
 | Where it lands in the OLAP | FACT-013 Fact_Order (payment fields), then FACT-014 Fact_Sales | FACT-033 POS sales (store, menu item, hour, payment type, daily summary) and FACT-034 store stock |
 
-What we need from the POS vendor, whichever is chosen:
+Both paths use Toss, so online and store payments come from one provider family, and Toss is meant to go with us into other countries. Toss POS offers a plugin kit that runs inside the till (order read, create, cancel, complete, and event subscription; [Toss POS plugin SDK](https://docs.tossplace.com/reference/plugin-sdk/pos/order.html)). Whether a server-side API also exists is not yet confirmed; ask Toss. What we need from Toss POS:
 
 | Item | Requirement |
 | --- | --- |
@@ -190,5 +190,6 @@ The team servers are separate services, each with its own database on the nation
 | Which teams get a server | The seven in the table above; confirm with the sales, logistics and finance leads when they are hired |
 | Build or buy | Buy standard software for warehouse management, delivery routing and accounting where it can export by order number; build only the public API, the staff portal and gateway, and the links |
 | Order intake before the order server exists | Homepage shows the form only; no orders are taken until the public API and order server run |
-| Store POS vendor | Not chosen; the requirements above go into the selection |
+| Store POS link | Toss POS chosen; confirm with Toss whether receipt lines come by a plugin in the till or by a server API |
+| Payments outside Korea | Toss Payments accepts foreign cards, PayPal and Alipay+ for a Korean business (USD and JPY settlement need a separate contract). Whether Toss POS and Toss Payments run for a local company abroad is not confirmed; the public API and store POS server talk to the provider through one payment adapter, so a local provider can be added in a country where Toss does not operate |
 | Failed-delivery window on the delivery server | PLACEHOLDER days |
