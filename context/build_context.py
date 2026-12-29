@@ -16,6 +16,7 @@ import openpyxl
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, 'ai'))
+from saessak_ai.explain import DECISION, LOOP, PREDICTION, RELEASE_RULE, REVALIDATE, SIMPLE  # noqa: E402
 from saessak_ai.registry import DECISIONS, NAMES, PREDICTIONS, VERSION  # noqa: E402
 
 OUT = os.path.join(ROOT, 'context')
@@ -65,6 +66,43 @@ def dictionary():
     return T, rules, causal
 
 
+def doc13(P, D):
+    """Technical document 13, written from the same data as ai_models.json."""
+    name = {d['decision']: d['name'] for d in D}
+    pc = lambda v: f'{100 * v:.1f}%'
+    def res(p):
+        h = p.get('holdout')
+        if not h:
+            return 'nothing to learn from: ' + p['reason'].split(';')[0], '–'
+        if p['metric'] == 'AUC':
+            return f"AUC {h['auc_model']:.2f}", f"AUC {h['auc_simple_rule']:.2f}"
+        return (pc(h['wape_model']) if p['status'] == 'TRAINED' else 'not better'), pc(h['wape_simple_rule'])
+    use = dict(TRAINED='Trained model', SIMPLE_RULE='Simple rule', NOT_TRAINABLE='Not used')
+    o = ['# 13. AI models and decision rules', '', '> Written by `python context/build_context.py` from `ai/saessak_ai/explain.py` and `ai/models/metrics.json`. Do not edit by hand.', '',
+         'What the 11 predictions read and give, what the 13 decisions aim at and refuse, and what happens with the result. All figures come from SYNTHETIC data and say nothing about accuracy on a real farm.', '',
+         '## 1. Predictions', '', RELEASE_RULE, '', 'WAPE is total error as a share of the total; lower is better. AUC measures ranking: 0.5 is chance, 1.0 is perfect. Trained models use gradient boosting.', '',
+         '| Prediction | Reads | Gives | Ahead | Model error | Simple rule error | In use | Serves |', '|---|---|---|---|---|---|---|---|']
+    for p in P:
+        a, b = res(p)
+        o.append(f"| {p['name']} (`{p['prediction']}`) | {p['reads']} | {p['gives']} | {p['ahead']} | {a} | {b} | {use[p['status']] + (': ' + SIMPLE[p['prediction']].lower() if p['prediction'] in SIMPLE else '')} | {', '.join(name[c] for c in p['used_by']) or 'No decision yet; shown to people'} |")
+    o += ['', 'The separate simulation also decides the release, so its scores are slightly favourable. A model for contamination also needs at least 30 results above the limit to learn from; there are 7.', '',
+          '## 2. Decisions', '', 'The 13 decisions are planning rules that use the predictions. None is a trained model, and none solves a mathematical optimisation: there is an aim and a rule, not an objective function that is minimised. Their effect on lost sales, waste and cost has not been measured yet.', '',
+          'The rules already stay inside the limits. The safety check (`ai/saessak_ai/safety.py`) runs again on every proposal, so a wrong rule or a plan changed by a person is stopped as well. A stopped proposal is stored as Rejected with the reason.', '',
+          '| Decision | Aim | Rule | Stopped when | Not in the code yet |', '|---|---|---|---|---|']
+    o += [f"| {d['name']} (`{d['decision']}`) | {d['aim']} | {d['rule']} | {d['stopped_when']} | {d['not_in_the_code_yet']} |" for d in D]
+    o += ['', '### Example: one sowing decision', '', 'Green pea at the simulated Gongju hub, planned on the evening of 1 October 2027 for harvest on 11 October:', '',
+          '1. Expected orders on harvest day: 639 kg.', '2. Safety margin: plus 207 kg. Half of the 59 kg expected to be left in stock: minus 30 kg. Needed: 816 kg.', '3. Expected yield 1.297 kg per crate, so 629 crates.',
+          '4. All seven microgreens together need more than the 3,200 crates the module takes in a day, so each is cut to 86%: 536 crates, a whole number of 8-crate bundles.', '5. The safety check passes. The proposal waits for a person.', '',
+          'The same day can be replayed at https://saessakholdings.com/experience/.', '',
+          '## 3. After approval', '', '| Step | Status | Content |', '|---|---|---|']
+    o += [f"| {b} | {'Built' if a == 'BUILT' else 'Designed, not built'} | {c} |" for a, b, c in LOOP]
+    o += ['', 'Fields that carry the loop: FACT-018 `based_on_prediction_id`, `approval_status`, `approved_by_key`, `execution_ref`; FACT-005 `decision_id`, `execution_status`, `executed_value`; FACT-017 `predicted_value`, never written into a measured field. See [06](06-process-flows.md) and [12](12-physical-ai-execution.md).', '',
+          '## 4. Testing again with real data (plan)', '', 'None of this has happened yet, because no farm is operating. The pilot supplies equipment records; yield, quality and demand need operating data from the first hub in Gongju.', '']
+    o += [f'{i}. **{a}.** {b}' for i, (a, b) in enumerate(REVALIDATE, 1)]
+    with open(os.path.join(ROOT, 'docs', 'architecture', '13-ai-models.md'), 'w') as f:
+        f.write('\n'.join(o) + '\n')
+
+
 def main():
     T, rules, causal = dictionary()
     n = {k: sum(t['kind'] == k for t in T.values()) for k in ('dimension', 'fact', 'support')}
@@ -95,7 +133,7 @@ def main():
     P = []
     for c, p in PREDICTIONS.items():
         m = M[c]
-        x = dict(prediction=c, name=pt[c]['prediction_type_name'], area=pt[c]['domain_area'], target_field=pt[c]['target_field_id'], one_prediction_per=p['grain'], unit=p['unit'], model_id=m['model_id'], status=m['status'])
+        x = dict(prediction=c, name=pt[c]['prediction_type_name'], area=pt[c]['domain_area'], target_field=pt[c]['target_field_id'], one_prediction_per=p['grain'], unit=p['unit'], reads=PREDICTION[c]['input'], gives=PREDICTION[c]['output'], ahead=PREDICTION[c]['ahead'], used_by=PREDICTION[c]['used_by'], **({'simple_rule': SIMPLE[c]} if c in SIMPLE else {}), model_id=m['model_id'], status=m['status'])
         for k in ('champion', 'metric', 'features', 'horizons', 'note', 'reason', 'file'):
             if k in m:
                 x[k] = m[k]
@@ -104,12 +142,15 @@ def main():
                 x[k] = {a: (round(b, 4) if isinstance(b, float) else b) for a, b in m[k].items() if a != 'by_horizon'}
         P.append(x)
     D = [dict(decision=r['decision_type_code'], name=r['decision_type_name'], area=r['domain_area'], planner=f"{DECISIONS[r['decision_type_code']]}-{VERSION}", carried_out_by=r['executor_layer'],
-              person_must_approve=True, person_must_approve_after_release=r['requires_human_approval'] == 'True', safety_boundary=r['safety_boundary']) for r in master('DIM-504')]
+              person_must_approve=True, person_must_approve_after_release=r['requires_human_approval'] == 'True', kind='rule', aim=DECISION[r['decision_type_code']]['aim'], rule=DECISION[r['decision_type_code']]['rule'], stopped_when=DECISION[r['decision_type_code']]['refuses'],
+              not_in_the_code_yet=DECISION[r['decision_type_code']]['not_yet'], safety_boundary=r['safety_boundary']) for r in master('DIM-504')]
     save('ai_models.json', dict(title='Saessak AI models', version=VERSION, trained_on=M['_data'], status_meaning=dict(
         TRAINED='The trained model beat the simple rule on data it had not seen and is used.', SIMPLE_RULE='A trained model did not beat a simple rule, so the simple rule is used.',
         NOT_TRAINABLE='The data holds nothing to learn from yet.'), metric_meaning=dict(WAPE='Total absolute error as a share of the total. Lower is better.', AUC='How well cases are ranked. 0.5 is chance, 1.0 is perfect.'),
+        release_rule=RELEASE_RULE, after_approval=[dict(status=a, step=b, detail=c) for a, b, c in LOOP], revalidation_plan=[dict(step=a, detail=b) for a, b in REVALIDATE],
         predictions=P, decisions=D, limits='The models read and propose. They send no command to any machine. While in development every decision waits for a person.'))
 
+    doc13(P, D)
     hubs = [dict(hub_id=r['hub_id'], name=r['hub_name'], province=r['province'], status=r['hub_status']) for r in master('DIM-002')]
     save('index.json', dict(title='Saessak Holdings public context', version='1.0', access='Read only. Files are served over HTTPS; there is no way to write or to reach a machine.',
         about='Saessak Holdings plans gravity-descent vertical farms: crates enter at the top of a shaft, descend tier by tier as the lowest tiers are harvested, and the same data model links growing, processing, stores and sales.',
@@ -129,7 +170,7 @@ def main():
 - [Index]({SITE}index.json): what is here and how to read it
 - [Field dictionary]({SITE}dictionary.json): {n['dimension']} dimensions, {n['fact']} facts, meaning, unit and value class of every field
 - [Growing standards]({SITE}growing_standards.json): varieties, cycles and recipe setpoints with allowed ranges
-- [AI models]({SITE}ai_models.json): {len(P)} prediction types, {len(D)} decision types, test results and safety boundaries
+- [AI models]({SITE}ai_models.json): {len(P)} prediction types, {len(D)} decision types, test results, the rule behind each decision and when it is stopped
 
 ## Documents
 

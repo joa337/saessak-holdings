@@ -75,12 +75,14 @@ class Planner:
         grown['cycle'] = grown.cycle - grown.s
         tab = self.m.meta['YIELD']['simple_rule_table']
         recent = self.pred['YIELD'].groupby(['location_key', 'variety_key']).value.mean()    # LOTs growing now carry the current seed and climate
+        self.left = {}
         rows = []
         for v, g in grown.groupby('variety_key'):
             p = self.v2p[v]; h = int(g.cycle.iloc[0]) + 1
             share = (g.crates / g.crates.sum()).to_numpy()
             own = set(g.location_key)
             rest = sum(self.dem.value.get((l, p, h), 0.0) for l in self.hub.index if l not in own)      # hubs that do not grow it
+            self.left[p] = self._surplus(p, h)
             for (_, r), w in zip(g.iterrows(), share):
                 l = r.location_key
                 f = self.dem.value.get((l, p, h), 0.0) * w / g.loc[g.location_key == l].pipe(lambda x: x.crates.sum() / g.crates.sum()) + rest * w
@@ -92,6 +94,7 @@ class Planner:
                     fd = self._dem(l, p, d) + rest * w
                     inflow.append(self.harvest.get((l, p, t + d), 0.0))
                     left = min(max(0.0, left + inflow[-1] - fd), sum(inflow[-life:]))        # older stock has expired
+                left = min(left, self.left[p])                                              # hubs share: no more can stay here than the whole network has left
                 yk = recent.get((l, v), np.nan)
                 yk = tab.get(str(v), 1.0) if not np.isfinite(yk) else yk
                 need = max(0.0, f + SERVICE_Z * sd - SURPLUS_WEIGHT * left)
@@ -105,6 +108,18 @@ class Planner:
                 yield l, n, dict(variety_key=int(r.v), module_class=cls, sow=str(db.date(t + 1).date()), harvest=str(db.date(t + r.h).date()), forecast_kg=round(r.f, 1), buffer_kg=round(r.buf, 1),
                                  expected_surplus_kg=round(r.left, 1), expected_kg_per_crate=round(r.y, 3), crates=n, crates_per_harvest_unit=u, capacity_crates=c,
                                  capacity_scaled=round(k, 3)), ('DEMAND', (l, r.p, r.h)), None
+
+    def _surplus(self, p, h):
+        """Stock of one product expected to be left in all hubs together the evening before day t + h.
+
+        Hubs share: what one hub grows too much covers another. Looking at one hub alone, a surplus that
+        will be sent away seems to stay, and long crops (35 days) would not be sown at all.
+        """
+        life = int(self.prod.shelf_life_days[p]); left = sum(self.stock.get((l, p), 0.0) for l in self.hub.index); inflow = [left]
+        for d in range(1, h):
+            inflow.append(sum(self.harvest.get((l, p, self.t + d), 0.0) for l in self.hub.index))
+            left = min(max(0.0, left + inflow[-1] - sum(self._dem(l, p, d) for l in self.hub.index)), sum(inflow[-life:]))      # older stock has expired
+        return left
 
     def _dem(self, l, p, d):
         """Demand on day t + d; days between trained horizons use the same weekday pattern of the nearest one."""

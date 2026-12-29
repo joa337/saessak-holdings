@@ -98,3 +98,12 @@ def test_daily_run_writes_valid_rows(tmp_path):
     assert set(c.result) <= {'PASS', 'SKIPPED'}, c[c.result == 'FAIL']
     with pytest.raises(SystemExit):
         write(db, m, t, P, D)                                                                    # the same day is never written twice
+
+
+def test_every_type_is_explained():
+    from saessak_ai.explain import DECISION, PREDICTION, SIMPLE
+    from saessak_ai.registry import DECISIONS, PREDICTIONS
+    assert set(DECISION) == set(DECISIONS) and set(PREDICTION) == set(PREDICTIONS)
+    assert {d for p in PREDICTION.values() for d in p['used_by']} <= set(DECISIONS)
+    meta = json.load(open(os.path.join(MODELS, 'metrics.json')))
+    assert {c for c in PREDICTIONS if meta[c]['status'] == 'SIMPLE_RULE'} == set(SIMPLE)

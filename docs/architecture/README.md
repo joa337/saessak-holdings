@@ -30,6 +30,7 @@ Architecture of the data platform that links production to sales across every Sa
 | 10 | [Cost and build plan](10-cost-and-roadmap.md) | Monthly AWS cost range in USD, hub hardware, phases |
 | 11 | [Operational systems](11-operational-systems.md) | One web front (public pages and staff portal), public API and internal gateway, team servers run by team leads, what passes between them (proposal) |
 | 12 | [Physical AI execution and control](12-physical-ai-execution.md) | Store-then-execute design: on-site execution store, plan packages, command lifecycle, failure rules, AI limits by machine, operating modes (draft proposal) |
+| 13 | [AI models and decision rules](13-ai-models.md) | Inputs, outputs and tests of the 11 predictions; aim, rule and refusal of the 13 decisions; what happens after approval; plan for testing on real data |
 
 ## Implementation files
 

@@ -20,6 +20,56 @@
   "WAPE": "Total absolute error as a share of the total. Lower is better.",
   "AUC": "How well cases are ranked. 0.5 is chance, 1.0 is perfect."
  },
+ "release_rule": "Models learn from the first 120 days of a 180-day simulation. The next 30 days choose the model, the last 30 days test it, and a separate 75-day simulation with other random numbers and another season decides whether it is released. A model that does not beat the simple rule there is not used.",
+ "after_approval": [
+  {
+   "status": "BUILT",
+   "step": "Proposal stored",
+   "detail": "Every proposal is saved with its full detail and model version. Stopped proposals are saved with the reason."
+  },
+  {
+   "status": "DESIGNED",
+   "step": "A person approves",
+   "detail": "The approver and the decision are recorded. The approval screen for daily operation is not built yet."
+  },
+  {
+   "status": "DESIGNED",
+   "step": "The site carries it out",
+   "detail": "The plan is stored on site first, then executed. The controllers refuse anything outside their limits."
+  },
+  {
+   "status": "DESIGNED",
+   "step": "The result returns",
+   "detail": "Executed, refused or failed, with the measured value, linked to the same decision number."
+  },
+  {
+   "status": "DESIGNED",
+   "step": "Prediction meets result",
+   "detail": "Predicted and measured values are kept apart and compared every day. A growing error starts new training."
+  }
+ ],
+ "revalidation_plan": [
+  {
+   "step": "Test before training",
+   "detail": "The models trained on simulated data are first scored on real days as they are. This shows the gap between simulation and farm."
+  },
+  {
+   "step": "Train on real data",
+   "detail": "Real and simulated records stay separate. Later real days are kept back for the test."
+  },
+  {
+   "step": "Beat two rivals",
+   "detail": "A new model has to beat both the simple rule and the model in use, on real days it has not seen. Its range should hold in about 9 of 10 cases."
+  },
+  {
+   "step": "Run in the shadow",
+   "detail": "It predicts every day next to the current method, but no plan uses it."
+  },
+  {
+   "step": "A person releases it",
+   "detail": "Only then is it used, and the daily comparison goes on. If it gets worse, the simple rule returns."
+  }
+ ],
  "predictions": [
   {
    "prediction": "YIELD",
@@ -28,6 +78,14 @@
    "target_field": "FACT-009-F19",
    "one_prediction_per": "LOT, at the end of the dark stage",
    "unit": "kg per crate",
+   "reads": "Variety, recipe, module type and cycle; seed test and seed weight; germination counted on day 3; temperature and humidity in the dark stage",
+   "gives": "kg per crate, with a range",
+   "ahead": "From day 3 to harvest",
+   "used_by": [
+    "ALLOC",
+    "TRANSFER",
+    "SHIP"
+   ],
    "model_id": "MDL-YIELD-v0.2",
    "status": "TRAINED",
    "champion": "gradient_boosting",
@@ -71,6 +129,10 @@
    "target_field": "FACT-008-F09",
    "one_prediction_per": "LOT, at the end of the dark stage",
    "unit": "probability of a grade below A",
+   "reads": "Variety, recipe, module type and cycle; seed test and seed weight; germination counted on day 3; temperature and humidity in the dark stage",
+   "gives": "Chance of a grade below A",
+   "ahead": "From day 3 to harvest",
+   "used_by": [],
    "model_id": "MDL-QUAL-v0.2",
    "status": "TRAINED",
    "champion": "gradient_boosting",
@@ -118,6 +180,11 @@
    "target_field": "FACT-003-F11",
    "one_prediction_per": "LOT, 3 days before harvest",
    "unit": "mm",
+   "reads": "Variety, recipe, module type and cycle; seed test and seed weight; germination counted on day 3; temperature and humidity in the dark stage; the light stage so far",
+   "gives": "Plant height in mm",
+   "ahead": "3 days",
+   "used_by": [],
+   "simple_rule": "Variety average",
    "model_id": "MDL-GROWTH-v0.2",
    "status": "SIMPLE_RULE",
    "champion": "simple_rule",
@@ -159,6 +226,11 @@
    "target_field": "FACT-027-F19",
    "one_prediction_per": "hygiene zone, next 7 days",
    "unit": "risk index: latest reading as a share of the action limit (a probability once a model is released)",
+   "reads": "Latest hygiene readings by zone, results above the limit in 28 days, floor, cleanliness class, door breaches",
+   "gives": "Risk ranking of zones",
+   "ahead": "7 days",
+   "used_by": [],
+   "simple_rule": "Latest reading against its limit",
    "model_id": "MDL-CONTAM-v0.2",
    "status": "SIMPLE_RULE",
    "champion": "simple_rule",
@@ -198,6 +270,14 @@
    "target_field": "FACT-016-F07",
    "one_prediction_per": "market, product, day",
    "unit": "kg",
+   "reads": "Day of the week, days ahead, averages of the last 3, 7 and 14 days, the same weekday in recent weeks, trend and spread",
+   "gives": "kg per hub and product, with a range",
+   "ahead": "1 to 46 days",
+   "used_by": [
+    "ALLOC",
+    "TRANSFER",
+    "SHIP"
+   ],
    "model_id": "MDL-DEMAND-v0.2",
    "status": "TRAINED",
    "champion": "gradient_boosting",
@@ -250,6 +330,13 @@
    "target_field": "FACT-033-F10",
    "one_prediction_per": "store, menu item, day",
    "unit": "items",
+   "reads": "Day of the week, days ahead, averages of the last 3, 7 and 14 days, the same weekday in recent weeks, trend and spread",
+   "gives": "Items per store and menu item, with a range",
+   "ahead": "1 to 2 days",
+   "used_by": [
+    "STORE_REPL",
+    "KITCH_PLAN"
+   ],
    "model_id": "MDL-POS-v0.2",
    "status": "TRAINED",
    "champion": "gradient_boosting",
@@ -292,6 +379,12 @@
    "target_field": "FACT-030-F08",
    "one_prediction_per": "store room, material, day",
    "unit": "kg",
+   "reads": "Day of the week, days ahead, averages of the last 3, 7 and 14 days, the same weekday in recent weeks, trend and spread",
+   "gives": "kg per store room and material, with a range",
+   "ahead": "1 to 7 days",
+   "used_by": [
+    "PO_REORDER"
+   ],
    "model_id": "MDL-INGR-v0.2",
    "status": "TRAINED",
    "champion": "gradient_boosting",
@@ -337,6 +430,12 @@
    "target_field": "FACT-035-F10",
    "one_prediction_per": "flock, day",
    "unit": "eggs",
+   "reads": "Day of the week, days ahead, averages of the last 3, 7 and 14 days, the same weekday in recent weeks, trend and spread; age of the flock",
+   "gives": "Eggs per flock, with a range",
+   "ahead": "1 and 7 days",
+   "used_by": [
+    "FLOCK_RANGE"
+   ],
    "model_id": "MDL-EGG-v0.2",
    "status": "TRAINED",
    "champion": "gradient_boosting",
@@ -379,6 +478,13 @@
    "target_field": "FACT-038-F11",
    "one_prediction_per": "hub, day",
    "unit": "kg",
+   "reads": "Output on the same weekday in recent weeks",
+   "gives": "kg per hub",
+   "ahead": "1 to 14 days",
+   "used_by": [
+    "FERT_BATCH"
+   ],
+   "simple_rule": "Same-weekday average",
    "model_id": "MDL-FERT-v0.2",
    "status": "SIMPLE_RULE",
    "champion": "simple_rule",
@@ -422,6 +528,14 @@
    "target_field": "FACT-040-F08",
    "one_prediction_per": "delivery wave, day",
    "unit": "order lines",
+   "reads": "Order lines on the same weekday in recent weeks",
+   "gives": "Order lines per delivery wave",
+   "ahead": "1 day",
+   "used_by": [
+    "LC_WAVE",
+    "LC_AMR_TASK"
+   ],
+   "simple_rule": "Same-weekday average",
    "model_id": "MDL-LCWAVE-v0.2",
    "status": "SIMPLE_RULE",
    "champion": "simple_rule",
@@ -462,6 +576,10 @@
    "target_field": "FACT-040-F17",
    "one_prediction_per": "delivery wave, day",
    "unit": "%",
+   "reads": "Delivery wave records",
+   "gives": "Share of deliveries on time",
+   "ahead": "1 day",
+   "used_by": [],
    "model_id": "MDL-ROUTE-v0.2",
    "status": "NOT_TRAINABLE",
    "reason": "every value in the data is 100; there is nothing to learn from"
@@ -476,6 +594,11 @@
    "carried_out_by": "TASK_PLANNING",
    "person_must_approve": true,
    "person_must_approve_after_release": true,
+   "kind": "rule",
+   "aim": "Few lost sales without growing a surplus",
+   "rule": "Expected orders on harvest day, plus a safety margin, minus half of the stock expected to be left, divided by the expected yield. Over capacity, every crop is cut by the same share.",
+   "stopped_when": "More crates than the module holds, or not a whole harvest bundle",
+   "not_in_the_code_yet": "Profit by crop and hygiene risk",
    "safety_boundary": "Module capacity and operating rules (DIM-116); a person approves"
   },
   {
@@ -486,6 +609,11 @@
    "carried_out_by": "CONTROL",
    "person_must_approve": true,
    "person_must_approve_after_release": false,
+   "kind": "rule",
+   "aim": "Growing conditions close to the recipe",
+   "rule": "If the 3-day average is off target by more than half of the allowed margin, the setpoint moves the same distance the other way.",
+   "stopped_when": "A setpoint outside the recipe limits",
+   "not_in_the_code_yet": "Energy cost",
    "safety_boundary": "Only inside lower and upper limits of DIM-202; controller interlocks reject anything outside"
   },
   {
@@ -496,6 +624,11 @@
    "carried_out_by": "TASK_PLANNING",
    "person_must_approve": true,
    "person_must_approve_after_release": true,
+   "kind": "rule",
+   "aim": "Few lost sales tomorrow",
+   "rule": "Expected orders for tomorrow, in whole boxes, up to the stock and the morning harvest.",
+   "stopped_when": "More than the available stock",
+   "not_in_the_code_yet": "Cargo temperature",
    "safety_boundary": "Cargo temperature limits; fresh and bread never in one vehicle"
   },
   {
@@ -506,6 +639,11 @@
    "carried_out_by": "TASK_PLANNING",
    "person_must_approve": true,
    "person_must_approve_after_release": true,
+   "kind": "rule",
+   "aim": "Few lost sales between paired hubs",
+   "rule": "One hub’s spare stock covers the shortage of its paired hub, in whole boxes.",
+   "stopped_when": "Hubs that are not a pair, or more than the sender can spare",
+   "not_in_the_code_yet": "Transport cost",
    "safety_boundary": "Only between complement hubs (DIM-605); a person approves"
   },
   {
@@ -516,6 +654,11 @@
    "carried_out_by": "PHYSICAL_AI",
    "person_must_approve": true,
    "person_must_approve_after_release": false,
+   "kind": "rule",
+   "aim": "Every new crate placed before the next descent",
+   "rule": "The crop that fills the most shafts goes up first; five rows are placed at once.",
+   "stopped_when": "Placing takes longer than 24 hours",
+   "not_in_the_code_yet": "Real robot cycle times",
    "safety_boundary": "Safety stop, overload and collision protection act independently of the AI"
   },
   {
@@ -526,6 +669,11 @@
    "carried_out_by": "TASK_PLANNING",
    "person_must_approve": true,
    "person_must_approve_after_release": true,
+   "kind": "rule",
+   "aim": "Kitchen batches that match store sales",
+   "rule": "Expected menu sales two days ahead times the recipe.",
+   "stopped_when": "A product without a recipe on file",
+   "not_in_the_code_yet": "Kitchen capacity and food safety holds",
    "safety_boundary": "Recipe standards and food safety holds cannot be changed by the AI"
   },
   {
@@ -536,6 +684,11 @@
    "carried_out_by": "TASK_PLANNING",
    "person_must_approve": true,
    "person_must_approve_after_release": false,
+   "kind": "rule",
+   "aim": "Stores do not run out",
+   "rule": "Tomorrow’s expected menu sales times the recipe, minus the stock in the store.",
+   "stopped_when": "More than the store can use within the shelf life",
+   "not_in_the_code_yet": "Storage space in the store",
    "safety_boundary": "Capped by shelf life and store storage space"
   },
   {
@@ -546,6 +699,11 @@
    "carried_out_by": "HUMAN",
    "person_must_approve": true,
    "person_must_approve_after_release": true,
+   "kind": "rule",
+   "aim": "Ingredients never run out",
+   "rule": "When stock falls below 3 days of expected use, order up to 7 days.",
+   "stopped_when": "A supplier that is not approved",
+   "not_in_the_code_yet": "Price comparison and receiving inspection",
    "safety_boundary": "Approved suppliers only; receiving inspection cannot be skipped"
   },
   {
@@ -556,6 +714,11 @@
    "carried_out_by": "TASK_PLANNING",
    "person_must_approve": true,
    "person_must_approve_after_release": false,
+   "kind": "rule",
+   "aim": "Picking work known before the shift",
+   "rule": "Expected order lines per delivery wave, picked by robots in the fresh zone and by people elsewhere.",
+   "stopped_when": "Fresh food and bread in one wave",
+   "not_in_the_code_yet": "Separation of storage zones",
    "safety_boundary": "Fresh, bread and ingredients never share a wave, zone or vehicle"
   },
   {
@@ -566,6 +729,11 @@
    "carried_out_by": "PHYSICAL_AI",
    "person_must_approve": true,
    "person_must_approve_after_release": false,
+   "kind": "rule",
+   "aim": "Oldest stock leaves first",
+   "rule": "Robots pick the oldest sellable harvest first.",
+   "stopped_when": "Robot work outside the fresh zone",
+   "not_in_the_code_yet": "Zone access rules",
    "safety_boundary": "AMR safety stop and zone access rules act independently of the AI"
   },
   {
@@ -576,6 +744,11 @@
    "carried_out_by": "TASK_PLANNING",
    "person_must_approve": true,
    "person_must_approve_after_release": true,
+   "kind": "rule",
+   "aim": "Enough vehicles for each wave",
+   "rule": "Weight divided by 800 kg per vehicle, rounded up. The order of stops is not calculated.",
+   "stopped_when": "Fresh food and bread in one vehicle",
+   "not_in_the_code_yet": "Order of stops, driver hours and cargo temperature",
    "safety_boundary": "Cargo temperature limits and driver hours"
   },
   {
@@ -586,6 +759,11 @@
    "carried_out_by": "HUMAN",
    "person_must_approve": true,
    "person_must_approve_after_release": true,
+   "kind": "rule",
+   "aim": "Hens outdoors when it is safe, houses renewed on time",
+   "rule": "Range open from March to October. Houses due for renewal within 14 days are listed.",
+   "stopped_when": "An open range from November to February, the avian influenza season",
+   "not_in_the_code_yet": "Official disease alerts",
    "safety_boundary": "Avian influenza special period (housed) overrides any plan"
   },
   {
@@ -596,6 +774,11 @@
    "carried_out_by": "TASK_PLANNING",
    "person_must_approve": true,
    "person_must_approve_after_release": true,
+   "kind": "rule",
+   "aim": "Farm residues turned into fertilizer",
+   "rule": "Mix in the same shares as the last 28 days, for the expected output.",
+   "stopped_when": "Release before the quality result is a pass",
+   "not_in_the_code_yet": "Nutrient targets",
    "safety_boundary": "Batch held until the quality result is PASS"
   }
  ],
