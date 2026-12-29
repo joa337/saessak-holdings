@@ -7,6 +7,10 @@
 * **Separate zones by risk.** Control equipment, the edge server, office PCs, CCTV and guest Wi-Fi are separate networks with a firewall between them.
 * **Same template at every hub.** IP plan, VLANs and firewall rules are identical except for the hub number, so a new hub is a copy.
 
+## Decided by the founder (2026-12-29)
+
+Every hub has its own hub server. Hub servers are managed at country level and connected over a private network. Whether that private network uses encrypted VPN over two ordinary lines (the design below) or carrier leased lines is not yet decided. The design starts with VPN; a hub can move to a leased line later without changing its hub server or IP plan.
+
 ## National picture (Korea)
 
 ```mermaid
