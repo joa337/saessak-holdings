@@ -44,7 +44,7 @@ svg text{font-family:inherit}
 header{position:sticky;top:0;z-index:5;background:#fff}
 header .in{display:flex;align-items:center;gap:22px;min-height:76px}
 .logo{display:flex;align-items:center;gap:10px;font-size:20px;text-decoration:none;margin-right:auto;white-space:nowrap}
-.logo svg{width:30px;height:30px}
+.logo svg{flex:none;width:30px;height:30px}
 nav{display:flex;gap:4px}nav a{padding:12px 10px;font-size:16px;text-decoration:none;white-space:nowrap}nav a:hover{text-decoration:underline}
 #menu,#lang{min-height:44px;padding:0 14px;border:1px solid var(--ink);border-radius:3px;background:none;font-size:15px;white-space:nowrap}
 #lang{order:1}#menu{order:2;display:none}
@@ -138,7 +138,7 @@ footer h2{margin-bottom:18px}footer ul{columns:2}footer li a{display:inline-bloc
 footer .mark{grid-column:1/-1;border-top:1px solid #4c4a45;padding-top:32px}footer .mark img{display:block;width:258px;height:auto}
 footer .fine{grid-column:1/-1;margin-top:calc(24px - clamp(40px,7vw,110px));font-size:14px;color:#bdb9b0;max-width:none}
 
-@media(max-width:1180px){header .in{gap:10px}#menu{display:block}
+@media(max-width:1279px){header .in{gap:10px}#menu{display:block}
 nav{display:none;position:absolute;inset:76px 0 auto;background:#fff;flex-direction:column;padding:4px max(20px,4vw) 20px;border-bottom:1px solid var(--ink)}nav.open{display:flex}nav a{padding:12px 0;font-size:18px}}
 @media(max-width:920px){
 .hero,.tec,.cut,.tool,.order,.two,.axes,.films,.flow,.org,.now,footer .in{grid-template-columns:minmax(0,1fr)!important}
@@ -157,7 +157,7 @@ nav{display:none;position:absolute;inset:76px 0 auto;background:#fff;flex-direct
 <a class="logo" href="#top"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><path fill="#7f9f33" d="M48.2 48C48.2 23.2 31.4 8 5.8 8C5.8 32 21.8 48 48.2 48ZM51.8 48C51.8 23.2 68.6 8 94.2 8C94.2 32 78.2 48 51.8 48Z"/><path fill="#7f9f33" d="M47 47.6h6v13.6h-6Z"/><path fill="#7f9f33" d="M16 61h68v8h-68Z"/><path fill="#7f9f33" d="M16 75h68v8h-68Z"/><path fill="#7f9f33" d="M16 89h68v8h-68Z"/></svg>Saessak Holdings</a>
 <button id="lang" lang="ko">한국어</button>
 <button id="menu" aria-expanded="false" aria-controls="nav">Menu</button>
-<nav id="nav" aria-label="Main"><a href="#technology">Technology</a><a href="#capacity">Capacity</a><a href="#crops">Crops</a><a href="#business">Business</a><a href="#order">Order</a><a href="#network">Network</a><a href="#videos">Videos</a><a href="#company">Company</a><a href="#contact">Contact</a></nav>
+<nav id="nav" aria-label="Main"><a href="#technology">Technology</a><a href="#capacity">Capacity</a><a href="#crops">Crops</a><a href="#business">Business</a><a href="#order">Order</a><a href="#network">Network</a><a href="#videos">Videos</a><a href="#company">Company</a><a class="arch" href="architecture/index.html" target="_blank" rel="noopener">Architecture</a><a href="#contact">Contact</a></nav>
 </div></header>
 
 <main id="top">
@@ -313,7 +313,7 @@ nav{display:none;position:absolute;inset:76px 0 auto;background:#fff;flex-direct
 <div class="two">
 <div><h3>Work and giving stay local</h3><p class="soft">Each hub is planned to create production, kitchen and store jobs in its own region. A foundation is planned at a later stage, with donations spent in the city where they are made.</p>
 </div>
-<div><h3>Open data structure</h3><p class="soft">Our data model and simulation code are public, so anyone can see how the farm is meant to be run and measured.</p><p><a href="https://github.com/joa337/saessak-holdings">View the project on GitHub</a></p></div>
+<div><h3>Open data structure</h3><p class="soft">Our data model and simulation code are public, so anyone can see how the farm is meant to be run and measured.</p><p><a class="arch" href="architecture/index.html" target="_blank" rel="noopener">See the architecture, servers and OLAP</a></p><p><a href="https://github.com/joa337/saessak-holdings">View the project on GitHub</a></p></div>
 </div></div></section>
 </main>
 
@@ -499,6 +499,8 @@ const KO={
 "Work and giving stay local": "일자리와 나눔은 지역 안에서",
 "Each hub is planned to create production, kitchen and store jobs in its own region. A foundation is planned at a later stage, with donations spent in the city where they are made.": "거점마다 그 지역에 생산과 주방, 매장 일자리를 만들 계획입니다. 이후 재단을 세워 기부금은 모인 도시에서 쓰도록 할 예정입니다.",
 "Open data structure": "공개 데이터 구조",
+"Architecture": "아키텍처",
+"See the architecture, servers and OLAP": "아키텍처, 서버, OLAP 구조 보기",
 "Our data model and simulation code are public, so anyone can see how the farm is meant to be run and measured.": "데이터 구조와 시뮬레이션 코드를 공개해, 농장을 어떻게 운영하고 측정하려는지 누구나 볼 수 있습니다.",
 "View the project on GitHub": "GitHub에서 프로젝트 보기",
 "We welcome conversations with people in growing, food service, engineering and local government.": "재배와 외식, 엔지니어링, 지방자치단체에서 일하시는 분들의 연락을 환영합니다.",
@@ -580,6 +582,7 @@ function translate(){
  document.querySelectorAll('[aria-label]').forEach(e=>{e.dataset.en??=e.getAttribute('aria-label');e.setAttribute('aria-label',ko&&KO[e.dataset.en]||e.dataset.en)});
 }
 function setLang(l){
+ document.querySelectorAll('.arch').forEach(a=>a.href='architecture/index.html#'+l);
  lang=l;document.documentElement.lang=l;document.title=l=='ko'?'새싹 홀딩스':'Saessak Holdings';
  const b=$('lang');b.textContent=l=='ko'?'English':'한국어';b.lang=l=='ko'?'en':'ko';
  goods();plan();tally();
