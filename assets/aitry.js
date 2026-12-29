@@ -88,6 +88,15 @@ function drawMod(){put('expmod',h('ul',{class:'kinds'},KINDS().map(([k,n,t])=>{c
 function fresh(){plan=propose(t0);crates=plan.rows.map(r=>r.crates);boxes=plan.rows.map(r=>r.boxes);approved=false;show=false}
 
 /* 1. production */
+/* every crop of tomorrow's sowing; amounts are those of step 3 and follow changes made there */
+function drawAll(){const P=plan.rows,kg=r=>crates[r.v]*r.y,w=v=>M.half_width*D.mean[v],n=x=>isFinite(x)?fmt(x):'–';
+ const total=(c,t,g)=>h('tr',{class:c},h('th',{scope:'row'},t),h('td',{},n(sum(g.map(r=>crates[r.v])))),h('td',{},''),h('td',{},''),h('td',{},n(sum(g.map(kg)))));
+ put('exp1all',h('p',{},T.ai(),' ',approved?T.ok():edited()?T.you():T.prop()),h('div',{class:'scroll'},h('table',{class:'cmp all',id:'alltab'},
+  h('tr',{},h('th',{scope:'col'},L('Variety','품종')),h('th',{scope:'col'},L('Crates to sow','파종 크레이트')),h('th',{scope:'col'},L('Harvest day','수확일')),h('th',{scope:'col'},L('kg per crate','크레이트당 kg')),h('th',{scope:'col'},L('Expected kg','예상 생산량 kg'))),
+  Object.keys(D.modules).flatMap(m=>{const g=P.filter(r=>D.module[r.v]==m);return[h('tr',{class:'mod'},h('th',{colspan:5,scope:'colgroup'},MOD(m)+L(`, ${cyc(g[0].v)} days`,`, ${cyc(g[0].v)}일 재배`))),
+   g.map(r=>h('tr',{},h('th',{scope:'row'},vn(r.v)),h('td',{},n(crates[r.v])),h('td',{},day(t0+1+cyc(r.v))),h('td',{},fmt(r.y,2)),h('td',{},n(kg(r)),crates[r.v]>0&&h('small',{},`${fmt((r.y-w(r.v))*crates[r.v])}–${fmt((r.y+w(r.v))*crates[r.v])}`)))),total('sub',L('Module total','모듈 합계'),g)].flat()}),
+  total('sum',L('Hub total','거점 합계'),P))),
+  h('p',{class:'note'},L(`Sown on ${day(t0+1)}. The amounts are the plan of step 3 and change with it. Small figures are the likely range. The two modules are harvested on different days.`,`${day(t0+1)}에 파종하는 분량입니다. 파종량은 3단계의 계획이며, 거기서 바꾸면 이 표도 바뀝니다. 작은 숫자는 예상 범위입니다. 두 모듈은 수확일이 다릅니다.`)))}
 let v1,val={},touched=false;const CLS=[[8,3200],[3,480],[2,320],[1,160]];
 const mid=k=>v1.x[M.feature_index[k]],step=(n,s)=>+(Math.round(n/s)*s).toFixed(1);
 const F=()=>[['n',L(' crates','크레이트'),CLS[v1.x[1]][0],0,L('Crates sown','파종량'),[CLS[v1.x[1]][0],CLS[v1.x[1]][1]]],['test','%',.5,1,L('Seed germination test','종자 발아 시험'),[75,97]],['obs','%',.5,1,L('Germination counted on day 3','3일째에 센 발아율'),[72,98]],
@@ -113,9 +122,14 @@ function ans1(){const x=[...v1.x],i=M.feature_index;x[i.germination_seed_test]=v
 
 /* 2. demand */
 const custName=i=>{const [id,ty]=D.customers[i],n=D.customers.slice(0,i+1).filter(c=>c[1]==ty).length,one=D.customers.filter(c=>c[1]==ty).length==1;return(ko()?TYPE[ty]:ty=='Internal kitchen'?'Central kitchen':ty)+(one?'':' '+n)};
+const week=(v,c)=>{const Y=c<0?hubY[v]:D.orders[v][c]?.map(b=>b*BOX);return Y&&range(7).map(i=>({v:demand(Y,t0,i+1).v,y:Y[t0+i+1]}))};
+/* every crop over the next 7 days, for the hub or one customer */
 function draw2(){
- const cs=range(D.customers.length).filter(i=>D.orders[crop][i]).sort((a,b)=>D.customers[a][1]=='Own store'&&D.customers[b][1]!='Own store'?-1:D.customers[b][1]=='Own store'&&D.customers[a][1]!='Own store'?1:a-b);
- if(who>=0&&!cs.includes(who))who=-1;
+ const cs=range(D.customers.length).filter(i=>V().some(v=>D.orders[v][i])).sort((a,b)=>D.customers[a][1]=='Own store'&&D.customers[b][1]!='Own store'?-1:D.customers[b][1]=='Own store'&&D.customers[a][1]!='Own store'?1:a-b);
+ const has=v=>who<0||D.orders[v][who];if(!has(crop))crop=V().find(has);
+ const W=V().map(v=>week(v,who)),cols=[...range(7),7],at=(a,i,k)=>i<7?a[i][k]:sum(a.map(p=>p[k])),two=(a,b)=>h('td',{},fmt(a),show&&h('small',{},fmt(b)));
+ const total=(c,t,vs)=>{const g=vs.map(v=>W[v]).filter(Boolean);return h('tr',{class:c},h('th',{scope:'row'},t),cols.map(i=>two(sum(g.map(a=>at(a,i,'v'))),sum(g.map(a=>at(a,i,'y'))))))};
+ const G=W.filter(Boolean),all7=k=>sum(G.map(a=>at(a,7,k)));
  const Y=who<0?hubY[crop]:D.orders[crop][who].map(b=>b*BOX),fc=range(7).map(i=>{const p=demand(Y,t0,i+1),w=D.range[D.module[crop]][who<0?0:1]*p.scale;return{t:t0+i+1,v:p.v,lo:Math.max(0,p.v-w),hi:p.v+w,y:Y[t0+i+1]}});
  const past=range(28).map(i=>({t:t0-27+i,y:Y[t0-27+i]})),all=[...past,...fc],top=Math.max(BOX,...past.map(p=>p.y),...fc.map(p=>p.hi),...(show?fc.map(p=>p.y):[]))*1.08;
  const w=Math.min(1200,Math.max(320,$('exp2').clientWidth)),H=300,l=52,b=34,x=i=>l+(w-l-34)*i/34,y=k=>12+(H-b-12)*(1-k/top);
@@ -129,12 +143,16 @@ function draw2(){
  const over=e=>{const q=plot.getBoundingClientRect(),i=Math.max(0,Math.min(34,Math.round((e.clientX-q.left-l)/(w-l-34)*34))),p=all[i];plot.querySelector('.cross').setAttribute('d',`M${x(i)} 12V${H-b}`);tip.hidden=false;
   tip.replaceChildren(h('b',{},day(p.t,true)),h('span',{},i<28?L('Orders ','주문 ')+fmt(p.y)+' kg':L('Forecast ','예측 ')+fmt(p.v)+' kg'),i>27&&show?h('span',{},L('Simulated ','시뮬레이션 ')+fmt(p.y)+' kg'):'');tip.style.left=Math.min(Math.max(0,x(i)-60),w-150)+'px'};
  plot.onpointermove=plot.onpointerdown=over;plot.onpointerleave=()=>{tip.hidden=true;plot.querySelector('.cross').removeAttribute('d')};
- const tot=sum(fc.map(p=>p.v)),real=sum(fc.map(p=>p.y));
- put('exp2',h('div',{class:'pickrow'},sel('expwho',L('Store or customer','매장 또는 고객'),[[-1,L('All 27 customers','고객 27곳 전체')],...cs.map(i=>[i,custName(i)])],who,i=>{who=i;draw2()}),sel('expcrop',L('Crop','품종'),Object.keys(D.modules).map(m=>({g:MOD(m),o:V().filter(v=>D.module[v]==m).map(v=>[v,vn(v)])})),crop,i=>{crop=i;draw2()})),
-  h('p',{class:'lead3'},L('Expected orders in the next 7 days: ','앞으로 7일의 예상 주문: '),h('b',{},fmt(tot)+' kg'),show?L(`. In the simulation they were ${fmt(real)} kg.`,`. 시뮬레이션에서는 ${fmt(real)}kg이었습니다.`):''),
-  h('ul',{class:'keys'},h('li',{},h('i',{class:'l1'}),L('Past orders (simulated)','지난 주문 (시뮬레이션)')),h('li',{},h('i',{class:'l2'}),L('AI forecast, with the range that holds about 9 times in 10','AI 예측과 10번 중 9번쯤 들어맞는 범위')),show&&h('li',{},h('i',{class:'l3'}),L('What was then ordered (simulated)','이후의 주문 (시뮬레이션)'))),plot,
-  h('div',{class:'scroll'},h('table',{},h('caption',{},'kg'),h('tr',{},h('th',{},''),fc.map(p=>h('th',{scope:'col'},day(p.t,true)))),h('tr',{},h('th',{scope:'row'},L('Forecast','예측')),fc.map(p=>h('td',{},fmt(p.v)))),show&&h('tr',{},h('th',{scope:'row'},L('Simulated','시뮬레이션')),fc.map(p=>h('td',{},fmt(p.y)))))),
-  h('button',{type:'button',class:'again',id:'expshow','aria-pressed':show,onclick:()=>{show=!show;draw2();$('expshow').focus({preventScroll:true})}},show?L('Hide the later orders','이후의 주문 숨기기'):L('Compare with what was then ordered','이후의 주문과 비교하기')))}
+ put('exp2all',h('div',{class:'pickrow'},sel('expwho',L('Whole hub or one customer','거점 전체 또는 고객 한 곳'),[[-1,L('Whole hub, 27 customers','거점 전체, 고객 27곳')],...cs.map(i=>[i,custName(i)])],who,i=>{who=i;draw2()})),
+  h('p',{class:'lead3'},T.ai(),' ',L('Expected orders in the next 7 days, all crops: ','앞으로 7일의 예상 주문, 전체 품종: '),h('b',{},fmt(all7('v'))+' kg'),show?L(`. In the simulation they were ${fmt(all7('y'))} kg.`,`. 시뮬레이션에서는 ${fmt(all7('y'))}kg이었습니다.`):''),
+  h('div',{class:'scroll stick',tabindex:0,role:'region','aria-label':L('Order forecast by crop and day','품종별, 날짜별 주문 예측')},h('table',{class:'cmp all',id:'demtab'},h('caption',{},'kg'),h('tr',{},h('th',{scope:'col'},L('Variety','품종')),range(7).map(i=>h('th',{scope:'col'},day(t0+i+1),' ',h('small',{},date(t0+i+1).toLocaleDateString(ko()?'ko-KR':'en-GB',{timeZone:'UTC',weekday:'short'})))),h('th',{scope:'col'},L('7 days','7일 합계'))),
+   Object.keys(D.modules).flatMap(m=>{const vs=V().filter(v=>D.module[v]==m);return[h('tr',{class:'mod'},h('th',{scope:'colgroup',colspan:9},MOD(m))),...vs.map(v=>h('tr',{},h('th',{scope:'row'},vn(v)),W[v]?cols.map(i=>two(at(W[v],i,'v'),at(W[v],i,'y'))):h('td',{colspan:8,class:'none'},L('Not ordered by this customer','이 고객은 주문하지 않음')))),total('sub',L('Module total','모듈 합계'),vs)]}),
+   total('sum',who<0?L('Hub total','거점 합계'):L('Customer total','고객 합계'),V()))),
+  show&&h('p',{class:'note'},L('Large figures are the forecast. Small figures are what was then ordered in the simulation.','큰 숫자는 예측, 작은 숫자는 시뮬레이션에서 이후에 들어온 주문입니다.')),
+  h('button',{type:'button',class:'again',id:'expshow','aria-pressed':show,onclick:()=>{show=!show;draw2();$('expshow').focus({preventScroll:true})}},show?L('Hide the later orders','이후의 주문 숨기기'):L('Compare with what was then ordered','이후의 주문과 비교하기')));
+ put('exp2',h('div',{class:'pickrow'},sel('expcrop',L('Crop','품종'),Object.keys(D.modules).map(m=>({g:MOD(m),o:V().filter(v=>D.module[v]==m&&has(v)).map(v=>[v,vn(v)])})).filter(g=>g.o.length),crop,i=>{crop=i;draw2()})),
+  h('p',{class:'soft'},who<0?L('Whole hub','거점 전체'):custName(who)),
+  h('ul',{class:'keys'},h('li',{},h('i',{class:'l1'}),L('Past orders (simulated)','지난 주문 (시뮬레이션)')),h('li',{},h('i',{class:'l2'}),L('AI forecast, with the range that holds about 9 times in 10','AI 예측과 10번 중 9번쯤 들어맞는 범위')),show&&h('li',{},h('i',{class:'l3'}),L('What was then ordered (simulated)','이후의 주문 (시뮬레이션)'))),plot)}
 
 /* 3 and 4. proposal, change, safety check, approval */
 const edited=()=>plan.rows.some(r=>crates[r.v]!=r.crates||boxes[r.v]!=r.boxes);
@@ -149,6 +167,7 @@ function draw3(){
 function set(c,b){crates=c;boxes=b;approved=false;draw3();draw5()}
 function check(){
  const g=gate(plan,crates,boxes),ok=g.every(r=>r.ok);if(!ok)approved=false;
+ drawAll();
  for(const r of plan.rows){const y=crates[r.v]*r.y,z=boxes[r.v]*BOX;$('oc'+r.v).textContent=isFinite(y)?fmt(y):'–';$('ob'+r.v).textContent=isFinite(z)?fmt(z):'–';
   $('rc'+r.v).classList.toggle('bad',(g[0].rows.includes(r.v)&&!(crates[r.v]>=0&&Number.isInteger(crates[r.v])))||g.find(x=>x.kind=='unit').rows.includes(r.v));$('rb'+r.v).classList.toggle('bad',(!(boxes[r.v]>=0&&Number.isInteger(boxes[r.v])))||g.find(x=>x.kind=='stock').rows.includes(r.v))}
  const n=a=>isFinite(sum(a))?fmt(sum(a)):'–';$('tc').textContent=n(crates);$('kc').textContent=n(crates.map((c,v)=>c*plan.rows[v].y));$('tb').textContent=n(boxes);$('kb').textContent=n(boxes.map(b=>b*BOX));$('tc').parentElement.classList.toggle('bad',g.some(x=>x.mod&&!x.ok));
