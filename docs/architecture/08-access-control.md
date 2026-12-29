@@ -6,6 +6,7 @@
 * **Same role, three enforcement points.** A role is defined once and enforced in the AWS account (IAM permission set), in the API (OAuth scopes) and in the database (group role and row-level security).
 * **Hub scope by attribute.** A hub manager's `hub_id` attribute in the directory limits what they see in dashboards, files and the warehouse. Moving a manager to another hub is one attribute change.
 * **The holding company always reads.** The UK roles are outside the country's control ([02](02-data-sovereignty-and-accounts.md)).
+* **Reading, proposing, approving and executing are four separate rights.** No person's or system's role joins proposing with approving, and only the site store's own controllers execute ([15](15-mcp-and-control-boundary.md)).
 * **Least privilege for machines.** Each system has its own client and role with only the scopes it needs.
 
 ## Roles
@@ -32,7 +33,9 @@
 | Site store of a hub `edge-XX-nn` | X.509 certificate (IoT Core) + OAuth client | `hub.ingest`, `hub.inbox`, `master.read` for its own hub | none (through the API only) |
 | Store POS server, order server | OAuth client per server | `sales.write`, `sales.read` | none |
 | Ingest loader | IAM role | | `grp_ingest_service` (insert only) |
-| AI pipeline | IAM role `SaessakAiPipeline` + OAuth client | `ai.train`, `ai.run`, `analytics.read` | `grp_ai_service` (read all, write AI facts) |
+| AI pipeline | IAM role `SaessakAiPipeline` + OAuth client | `ai.train`, `ai.run`, `analytics.read` | `grp_ai_service` (read all, add predictions and proposals; cannot approve) |
+| Approval step | Service role, acts only on a signed-in person's answer or a released rule of DIM-504 | `decision.approve`, from the person's sign-in | `grp_approval_service` (sets approval status, approver and plan reference only) |
+| Public MCP server, outside AI | None: it reads published files | none | none ([15](15-mcp-and-control-boundary.md)) |
 | Global export | IAM role `SaessakGlobalExport` | | |
 | Holdings reader | IAM role `SaessakGlobalDataReader` + OAuth client | `global.read` | `grp_global_reader` |
 
@@ -47,7 +50,7 @@
 | Environment, control, equipment | R | R | R W | R* | - | R | W | R |
 | Inventory, logistics, orders, sales, demand | R | R | R | - | R | R | W | R |
 | Cost, intercompany transactions | R | R | - | - | - | R | W | R |
-| AI predictions and decisions | R | R | R | R* | R | R W | | R |
+| AI predictions and decisions | R | R | R | R* | R | R, W proposals only | | R |
 | Inter-hub transfers | R | R | R | R* (either end) | R | R | W | R |
 | Audit log | R | R | - | - | - | - | W (append) | R |
 

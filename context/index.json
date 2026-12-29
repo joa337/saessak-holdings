@@ -4,6 +4,12 @@
  "title": "Saessak Holdings public context",
  "version": "1.0",
  "access": "Read only. Files are served over HTTPS; there is no way to write or to reach a machine.",
+ "boundary": {
+  "open": "Data and knowledge: these files and the read-only MCP server. No account needed.",
+  "sign_in": "Running simulations on a Saessak server or changing data. Not offered yet; it will need a sign-in and have call limits.",
+  "closed": "Equipment control. It sits on a separate network that no public file, API or MCP server can reach. Emergency stop and safety interlocks work at the hub without MCP or the cloud.",
+  "document": "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/15-mcp-and-control-boundary.md"
+ },
  "about": "Saessak Holdings plans gravity-descent vertical farms: crates enter at the top of a shaft, descend tier by tier as the lowest tiers are harvested, and the same data model links growing, processing, stores and sales.",
  "files": [
   {

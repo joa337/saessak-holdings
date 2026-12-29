@@ -153,6 +153,10 @@ def main():
     doc13(P, D)
     hubs = [dict(hub_id=r['hub_id'], name=r['hub_name'], province=r['province'], status=r['hub_status']) for r in master('DIM-002')]
     save('index.json', dict(title='Saessak Holdings public context', version='1.0', access='Read only. Files are served over HTTPS; there is no way to write or to reach a machine.',
+        boundary=dict(open='Data and knowledge: these files and the read-only MCP server. No account needed.',
+                      sign_in='Running simulations on a Saessak server or changing data. Not offered yet; it will need a sign-in and have call limits.',
+                      closed='Equipment control. It sits on a separate network that no public file, API or MCP server can reach. Emergency stop and safety interlocks work at the hub without MCP or the cloud.',
+                      document='https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/15-mcp-and-control-boundary.md'),
         about='Saessak Holdings plans gravity-descent vertical farms: crates enter at the top of a shaft, descend tier by tier as the lowest tiers are harvested, and the same data model links growing, processing, stores and sales.',
         files=[dict(file='dictionary.json', use='What every table and field means, its unit and whether it is measured, planned, predicted or decided'),
                dict(file='growing_standards.json', use='Varieties, growing cycles and recipe setpoints with allowed ranges'),
@@ -172,8 +176,13 @@ def main():
 - [Growing standards]({SITE}growing_standards.json): varieties, cycles and recipe setpoints with allowed ranges
 - [AI models]({SITE}ai_models.json): {len(P)} prediction types, {len(D)} decision types, test results, the rule behind each decision and when it is stopped
 
+## What is open and what is closed
+
+Data and knowledge are open to anyone. Equipment control is closed: nothing published here can run, change or stop anything on a farm.
+
 ## Documents
 
+- [MCP and control boundary](https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/15-mcp-and-control-boundary.md)
 - [AI Experience: plan one simulated day in the browser](https://saessakholdings.com/experience/)
 - [Architecture](https://github.com/joa337/saessak-holdings/tree/main/docs/architecture)
 - [AI models: code and model files](https://github.com/joa337/saessak-holdings/tree/main/ai)

@@ -667,6 +667,9 @@ paths:
       tags: [AI]
       operationId: proposeDecisions
       summary: Propose decisions from a planning run (FACT-018, status PENDING)
+      description: |
+        Stores a proposal and nothing more. The caller cannot set the status. A client that holds `ai.run`
+        never holds `decision.approve`, and `ai.run` is not given to anyone outside the company.
       security:
         - oauth2: [ai.run]
       requestBody:

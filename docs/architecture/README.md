@@ -6,7 +6,7 @@ Architecture of the data platform that links production to sales across every Sa
 
 ## In one page
 
-* **Integrated AI control architecture.** The gravity-driven production system sits at the centre. An Integrated Control Motherboard (an architecture concept: OLAP warehouse, events and real-time state, LOT lineage, operating rules) connects every system from seed receiving to shipping; AI works inside a safety boundary held by PLCs and dedicated controllers.
+* **Integrated AI control architecture.** The gravity-driven production system sits at the centre. An Integrated Control Motherboard (an architecture concept: OLAP warehouse, events and real-time state, LOT lineage, operating rules) connects every system from seed receiving to shipping; AI works inside a safety boundary held by PLCs and dedicated controllers. Data and knowledge are open; equipment control is closed ([15](15-mcp-and-control-boundary.md)).
 * **Three layers.** Each country's operating company runs a national platform on AWS in its own country (Korea: Saessak Holdings Korea, Seoul), which decides for every hub. A hub has no server: its controllers, safety devices and a small Physical AI store carry out approved plans and keep working offline. Saessak Holdings Ltd runs the global layer in London.
 * **All Korean hub data in one place.** Production, environment, quality, harvest, inventory, logistics, orders, sales and cost from all 9 hubs, the logistics centers and the stores load into one national warehouse built from the OLAP field dictionary (82 dimensions, 41 facts).
 * **The UK owns the data.** The UK company owns the AWS organization; every country account carries read and export roles for the holding company that country administrators cannot remove; every country's full detail is replicated daily to the global lake; an intercompany data licence states the ownership.
@@ -32,6 +32,7 @@ Architecture of the data platform that links production to sales across every Sa
 | 12 | [Physical AI execution and control](12-physical-ai-execution.md) | Store-then-execute design: on-site execution store, plan packages, command lifecycle, failure rules, AI limits by machine, operating modes (draft proposal) |
 | 13 | [AI models and decision rules](13-ai-models.md) | Inputs, outputs and tests of the 11 predictions; aim, rule and refusal of the 13 decisions; what happens after approval; plan for testing on real data |
 | 14 | [Toss integration](14-toss-integration.md) | Store sales through Toss Place and homepage direct supply orders through Toss Payments: flows, codes, checks, premium store and buffet reservations, microgreens use from real sales, what needs Toss to confirm (proposal) |
+| 15 | [MCP and control boundary](15-mcp-and-control-boundary.md) | What outside AI may read, what will need a sign-in, what stays closed; the seven security rules and where each is enforced |
 
 ## Implementation files
 
