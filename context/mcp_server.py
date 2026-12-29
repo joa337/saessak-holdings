@@ -5,15 +5,18 @@
     SAESSAK_CONTEXT=https://saessakholdings.com/context/ python context/mcp_server.py    reads the published files
 
 There is no tool that writes, and none that reaches a machine or the operating database.
+Keep it that way: equipment control never belongs in this server (docs/architecture/15-mcp-and-control-boundary.md).
 """
 import json
 import os
 import urllib.request
 
 from mcp.server.mcpserver import MCPServer
+from mcp.types import ToolAnnotations
 
 BASE = os.environ.get('SAESSAK_CONTEXT', os.path.dirname(os.path.abspath(__file__)))
-mcp = MCPServer('saessak-context', instructions='Read-only context about Saessak Holdings vertical farms: field dictionary, growing standards, AI models. All numbers are synthetic planning data, not farm measurements. Say so when you quote them.')
+mcp = MCPServer('saessak-context', instructions='Read-only context about Saessak Holdings vertical farms: field dictionary, growing standards, AI models. All numbers are synthetic planning data, not farm measurements. Say so when you quote them. This server cannot run a simulation, change data or control equipment.')
+READ_ONLY = ToolAnnotations(read_only_hint=True, destructive_hint=False)
 _cache = {}
 
 
@@ -32,19 +35,19 @@ def reply(**x):
     return {'notice': load('index.json')['notice'], **x}
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def overview() -> dict:
     """What Saessak Holdings is, which context files exist and which hubs are planned."""
     return load('index.json')
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def list_tables(kind: str = '') -> dict:
     """All tables of the data model. kind: dimension, fact or support; empty for all."""
     return reply(tables=[{k: t[k] for k in ('id', 'name', 'kind', 'one_row_is')} for t in load('dictionary.json')['tables'] if kind in ('', t['kind'])])
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def describe_table(table: str) -> dict:
     """Every field of one table with meaning, unit and value class. table: ID such as FACT-009 or name such as Fact_Harvest."""
     for t in load('dictionary.json')['tables']:
@@ -53,7 +56,7 @@ def describe_table(table: str) -> dict:
     return reply(error=f'No table {table}. Use list_tables.')
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def search_fields(text: str) -> dict:
     """Find fields whose name or meaning contains every word of the text."""
     words = text.lower().split()
@@ -61,7 +64,7 @@ def search_fields(text: str) -> dict:
     return reply(count=len(hits), fields=hits[:40])
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def growing_standard(variety: str = '') -> dict:
     """Cycle, module class, seed rate and recipe setpoints of a variety. Empty lists all varieties."""
     V = load('growing_standards.json')
@@ -71,7 +74,7 @@ def growing_standard(variety: str = '') -> dict:
     return reply(status=V['status'], varieties=m[:5]) if m else reply(error=f'No variety matches {variety}.')
 
 
-@mcp.tool()
+@mcp.tool(annotations=READ_ONLY)
 def ai_model(code: str = '') -> dict:
     """What the Saessak AI predicts and decides, with test results and safety boundaries. code: for example YIELD or ALLOC; empty lists all."""
     A = load('ai_models.json')

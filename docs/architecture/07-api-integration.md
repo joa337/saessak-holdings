@@ -52,7 +52,9 @@ The AI pipeline is a client of the API like any other, with its own scopes:
 
 Because predictions, decisions and execution results are separate facts, the platform can always answer: what the model predicted, what it proposed, what a person approved, what the hub actually did, and what happened next.
 
-An outside AI service (for example a weather-based demand model from a partner) would connect the same way, with a client and scopes of its own.
+An outside AI service (for example a weather-based demand model from a partner) would connect with a client and a scope of its own that stores predictions only (scope to be added when the first one is planned). It gets neither `ai.run`, which can propose decisions, nor `decision.approve`. A client that can propose never holds the scope that approves.
+
+The public MCP (Model Context Protocol) server is not a client of this API. It reads the published context files and holds no key. What is open, what needs a sign-in and what stays closed is set out in [15](15-mcp-and-control-boundary.md).
 
 ## Push channel to hubs
 

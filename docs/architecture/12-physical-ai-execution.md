@@ -10,6 +10,7 @@ This document brings together what [01](01-overview.md), [03](03-network.md), [0
 * **Store, then execute.** A machine never waits on the network or on the cloud. It executes only what has already been written, checked and stamped valid in the on-site execution store.
 * **Safety is outside AI.** Emergency stop, interlocks, overload and collision protection stay in the PLCs and dedicated controllers. Nothing in the execution store can switch them off ([04](04-olap-data-model.md) section 2.3).
 * **A command and its execution are two records.** The decision is FACT-018; what the machine actually did is FACT-005 (environment and devices) or FACT-023 (floor-5 lifts and AMR). Every command ends in one of Executed, Rejected, Failed or Timed out, with the value actually applied.
+* **Only listed commands exist.** Each device type has a short list of commands it may receive. Anything else is refused, whoever sends it ([15](15-mcp-and-control-boundary.md)).
 * **We define what, the control vendor defines how.** PLC tags, message formats and the control API come from the control vendor. This document states what the vendor's side must accept, check and report.
 
 ## Layers
@@ -103,12 +104,12 @@ sequenceDiagram
   S-->>AI: result via outbox to OLAP (FACT-005, FACT-023)
 ```
 
-1. **Propose.** The AI engine writes a decision (FACT-018, approval_status Pending, or Auto-approved where no approval is needed).
-2. **Approve.** Where DIM-504 requires it, a person approves or rejects in the staff portal. Others pass straight on.
-3. **Check and write.** The national platform checks each step against the limits in force (DIM-202) and the package version, signs the package and writes it to the store of the hub concerned.
+1. **Propose.** The AI engine writes a decision (FACT-018, approval_status Pending). It never sets any other approval status.
+2. **Approve.** Where DIM-504 requires it, a person approves or rejects in the staff portal. After release, the platform's approval step, not the AI, marks the types that need no person as Auto-approved.
+3. **Check and write.** The national platform checks each step against the list of allowed commands, the limits in force (DIM-202) and the package version, signs the package and writes it to the store of the hub concerned.
 4. **Check again just before acting.** The executor re-checks the preconditions at the moment of execution, not only when the package was written. If the situation has changed (recipe version, machine down, LOT moved, alarm open), the step is not executed and the fallback applies.
 5. **Execute.** The executor sends the command through the control vendor's API. The controller decides whether and how to execute it.
-6. **Report.** Every command ends in one of four results with the value applied and the response time, written to the log and sent by the outbox to the OLAP (FACT-005 or FACT-023, with decision_id).
+6. **Report.** Every command ends in one of four results with the value applied and the response time, written to the log and sent by the outbox to the OLAP (FACT-005 or FACT-023, with decision_id). Where a sensor can show the effect, the reading is compared with the value applied; a difference raises an alarm.
 
 ## Failure, time-out and expiry
 
@@ -151,8 +152,8 @@ These are requirements; the format is the vendor's.
 * Accept a command addressed to a device (DIM-205) or a control segment (DIM-016) with a decision ID.
 * Answer every command with Executed, Rejected, Failed or Timed out, the value applied and the reason for a rejection.
 * Report device state and alarms (DIM-206) on change.
-* Refuse any command outside the limits loaded from DIM-202, whatever its source.
-* Keep safety functions independent of the command interface.
+* Refuse any command that is not on the device type's list, or is outside the limits loaded from DIM-202, whatever its source.
+* Keep safety functions independent of the command interface: emergency stop and interlocks work with the site store, the network, the cloud and every MCP server switched off.
 
 ## Open points
 
@@ -161,6 +162,8 @@ These are requirements; the format is the vendor's.
 | Execution store hardware | HBF structure (SSD for now) (PLACEHOLDER: size, price) |
 | Package and version fields in the data | Add plan package ID and version to FACT-018 and FACT-005 or FACT-023 when the design is confirmed |
 | Mode-change record | A small fact for mode changes (who, when, from, to, reason) |
+| List of allowed commands per device type | Drawn up with the control vendor from the table "What AI may change, by machine" |
+| Reason for a rejection | Kept in the site store's control log; a field for it in FACT-005 and FACT-023 is still to be added |
 | Time-out per device type | Set with the control vendor |
 | Validity window per package type | Set per decision type (for example, a set-point schedule for one day, a floor-5 dispatch order for one descent cycle) |
 | Models running on site | Which models run on site for inference and how a new version is rolled out to the store |

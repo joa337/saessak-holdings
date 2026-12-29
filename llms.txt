@@ -11,8 +11,13 @@ All numbers are SYNTHETIC: produced by the Saessak simulator from planning value
 - [Growing standards](https://saessakholdings.com/context/growing_standards.json): varieties, cycles and recipe setpoints with allowed ranges
 - [AI models](https://saessakholdings.com/context/ai_models.json): 11 prediction types, 13 decision types, test results, the rule behind each decision and when it is stopped
 
+## What is open and what is closed
+
+Data and knowledge are open to anyone. Equipment control is closed: nothing published here can run, change or stop anything on a farm.
+
 ## Documents
 
+- [MCP and control boundary](https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/15-mcp-and-control-boundary.md)
 - [AI Experience: plan one simulated day in the browser](https://saessakholdings.com/experience/)
 - [Architecture](https://github.com/joa337/saessak-holdings/tree/main/docs/architecture)
 - [AI models: code and model files](https://github.com/joa337/saessak-holdings/tree/main/ai)

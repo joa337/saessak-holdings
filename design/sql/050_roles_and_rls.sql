@@ -13,7 +13,8 @@ BEGIN
     'grp_hub_manager',        -- Hub manager: production and quality facts of their own hub(s) only
     'grp_sales_manager',      -- Sales business: orders, sales, logistics, inventory, demand, prices
     'grp_ingest_service',     -- Ingest API and loaders: insert only
-    'grp_ai_service',         -- AI pipeline: read all, write AI facts and model metadata
+    'grp_ai_service',         -- AI pipeline: read all, add predictions and proposals; can never approve
+    'grp_approval_service',   -- Approval step of the platform: records a person's answer on a proposal; cannot create one
     'grp_auditor'             -- Internal or external auditor: read all plus audit log
   ] LOOP
     IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
@@ -52,7 +53,7 @@ $$;
 
 -- 3. Grants --------------------------------------------------------------------------------
 GRANT USAGE ON SCHEMA olap, meta TO grp_global_reader, grp_country_executive, grp_production_director,
-  grp_hub_manager, grp_sales_manager, grp_ai_service, grp_auditor, grp_ingest_service;
+  grp_hub_manager, grp_sales_manager, grp_ai_service, grp_approval_service, grp_auditor, grp_ingest_service;
 GRANT USAGE ON SCHEMA ingest TO grp_ingest_service;
 GRANT USAGE ON SCHEMA sec TO grp_hub_manager;
 
@@ -64,8 +65,14 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA olap, meta GRANT SELECT ON TABLES TO grp_glob
 GRANT INSERT ON ALL TABLES IN SCHEMA olap, meta TO grp_ingest_service;
 GRANT INSERT, SELECT, UPDATE ON ingest.batch TO grp_ingest_service;
 
--- AI service writes its own outputs only
-GRANT INSERT, UPDATE ON olap.fact_ai_prediction, olap.fact_ai_decision, olap.dim_ai_model, olap.dim_model_execution TO grp_ai_service;
+-- AI service writes its own outputs only. A decision is insert-only for it, so AI cannot approve its own proposal
+GRANT INSERT, UPDATE ON olap.fact_ai_prediction, olap.dim_ai_model, olap.dim_model_execution TO grp_ai_service;
+REVOKE UPDATE ON olap.fact_ai_decision FROM grp_ai_service;
+GRANT INSERT ON olap.fact_ai_decision TO grp_ai_service;
+
+-- Approval step: reads proposals and sets the answer, who gave it and the plan reference; nothing else
+GRANT SELECT ON olap.fact_ai_decision TO grp_approval_service;
+GRANT UPDATE (approval_status, approved_by_key, execution_ref) ON olap.fact_ai_decision TO grp_approval_service;
 
 -- Production and quality directors: all dimensions, production and quality facts, corrections allowed (audited)
 GRANT SELECT ON ALL TABLES IN SCHEMA olap TO grp_production_director;
@@ -117,6 +124,17 @@ BEGIN
       'CREATE POLICY write_all ON olap.%I FOR ALL TO grp_ingest_service, grp_ai_service, grp_production_director USING (true) WITH CHECK (true)', t);
   END LOOP;
 END $$;
+
+-- AI decisions: proposing and approving are two roles (docs/architecture/15-mcp-and-control-boundary.md, rules 2 and 4)
+DROP POLICY IF EXISTS write_all ON olap.fact_ai_decision;
+CREATE POLICY write_all ON olap.fact_ai_decision FOR ALL TO grp_ingest_service, grp_production_director USING (true) WITH CHECK (true);
+DROP POLICY IF EXISTS ai_read ON olap.fact_ai_decision;
+CREATE POLICY ai_read ON olap.fact_ai_decision FOR SELECT TO grp_ai_service USING (true);
+DROP POLICY IF EXISTS ai_propose ON olap.fact_ai_decision;
+CREATE POLICY ai_propose ON olap.fact_ai_decision FOR INSERT TO grp_ai_service
+  WITH CHECK (approval_status IN ('Pending', 'Rejected') AND approved_by_key IS NULL AND execution_ref IS NULL);
+DROP POLICY IF EXISTS approve ON olap.fact_ai_decision;
+CREATE POLICY approve ON olap.fact_ai_decision FOR ALL TO grp_approval_service USING (true) WITH CHECK (true);
 
 -- Inter-hub transfers: a hub manager sees a transfer if either end is their hub
 ALTER TABLE olap.fact_inter_hub_transfer ENABLE ROW LEVEL SECURITY;
