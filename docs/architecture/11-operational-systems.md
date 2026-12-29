@@ -6,6 +6,8 @@ This document breaks down the "Sales systems" box of [01](01-overview.md) and si
 
 ## The picture
 
+A phone-friendly drawing of the same structure: [`design/diagrams/Server_Architecture_20261229.html`](../../design/diagrams/Server_Architecture_20261229.html).
+
 ```mermaid
 flowchart LR
   subgraph PUB["Public (visible from outside)"]
