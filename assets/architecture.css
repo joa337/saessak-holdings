@@ -25,3 +25,4 @@
 @media(max-width:400px){.box{font-size:16px}}
 .line{border-top:1px solid var(--line)}
 .top .tag{font:500 clamp(20px,2vw,27px)/1.45 Hahmlet,"Apple SD Gothic Neo",serif;letter-spacing:-.02em;color:var(--ink);max-width:28em}.top .base{color:var(--brass);font-weight:600;margin-top:12px}
+.layer+.note,.links+.note{margin-top:20px}.sub+.note{margin-top:10px}
