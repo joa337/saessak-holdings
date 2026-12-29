@@ -39,7 +39,7 @@ Error is WAPE (weighted absolute percentage error): total error as a share of th
 
 AUC (area under the curve) measures ranking: 0.5 is chance, 1.0 is perfect. On-time delivery (ON_TIME) cannot be trained: every simulated delivery is on time. Full figures, including each horizon, are in [`models/metrics.json`](models/metrics.json).
 
-The planners behind the 13 decision types are rules that use these predictions. Their effect on lost sales, waste and cost has not been measured yet.
+The planners behind the 13 decision types are rules that use these predictions; none is a trained model or a mathematical optimiser. [Document 13](../docs/architecture/13-ai-models.md) lists the aim, the rule and the reasons for refusal of each. Their effect on lost sales, waste and cost has not been measured yet.
 
 ## Run it
 
@@ -60,14 +60,14 @@ The models are stored as ONNX (Open Neural Network Exchange) files, an open form
 
 ## Try it in a browser
 
-https://saessakholdings.com/experience/ runs the yield, quality and demand models with the allocation, shipping and safety rules for one hub over 14 simulated days. Everything runs in the visitor's browser: no account, no server, no link to any equipment. Two commands write its data:
+https://saessakholdings.com/experience/ runs the yield, quality and demand models with the allocation, shipping and safety rules for one hub, with its microgreens module (SS, 7 varieties) and its salad module (CS-02, 4 varieties), over 11 simulated days. Everything runs in the visitor's browser: no account, no server, no link to any equipment. Two commands write its data:
 
 ```
 python -m saessak_ai.browser --db <training database> --out ../assets/aimodel.json
 python -m saessak_ai.demo --db <holdout database> --tune <tuning database> --out ../assets/aidemo.json --check check.json
 ```
 
-`check.json` holds this package's own answers for the same days. The page gives the same crates and boxes for all 14 days.
+`check.json` holds this package's own answers for the same days. The page gives the same crates and boxes for all 11 days.
 
 ## Rules the code follows
 
@@ -83,11 +83,14 @@ python -m saessak_ai.demo --db <holdout database> --tune <tuning database> --out
 | `saessak_ai/train.py` | Training, choice against the simple rule, export |
 | `saessak_ai/predict.py`, `plan.py` | Daily predictions, the 13 planners |
 | `saessak_ai/safety.py` | Safety boundaries of DIM-504 as code |
+| `saessak_ai/explain.py` | What each prediction reads and each decision aims at and refuses, in words; source of document 13 and the public context |
 | `saessak_ai/run.py` | The daily run |
 | `saessak_ai/browser.py`, `demo.py` | Models and simulated days for the public AI Experience page |
 
 ## Known limits
 
+* Sowing looks at the stock expected to be left in this hub, but never more than the whole network has left. Until 30 December 2026 it looked at one hub alone and proposed no CS-02 crates at all, although the simulated hubs were short of them. On two simulations the change cut the CS-02 shortage from 45% to 28% and from 40% to 27% of orders; the other modules did not change. The shortage is still large because each hub plans only for its own orders.
+* DIM-504 names some limits that the code does not check yet: cargo temperature, driver hours, storage space in stores, separation of storage zones and food safety holds. Document 13 lists them by decision.
 * Service levels, reorder points, robot cycle and picking times are the simulator's PLACEHOLDER values.
 * Transfers follow DIM-504 and are proposed only between complement hubs (DIM-605). The simulator's own rule also sends goods between other hubs, so the two give different transfer lists.
 * DIM-303 has no action limits filled in, so the zone risk uses the simulator's placeholder limits.
