@@ -72,6 +72,7 @@ flowchart LR
 | Encryption | KMS key policies that always include the holdings roles | [`design/iam/resource-policies/`](../../design/iam/resource-policies/) |
 | API | OAuth scopes per operation, hub match in the edge authorizer | [`design/api/`](../../design/api/) |
 | Database | Group roles, grants, row-level security by hub, IAM database authentication | [`design/sql/050_roles_and_rls.sql`](../../design/sql/050_roles_and_rls.sql) |
+| Web | Staff portal and internal gateway: single sign-on, team and role from the directory, only the team's screens open, every access logged ([11](11-operational-systems.md), proposal) | |
 | Edge | Local operator accounts on the edge UI, IoT policy limited to the hub's own topics | [`design/iam/roles/edge-hub-iot-policy.json`](../../design/iam/roles/edge-hub-iot-policy.json) |
 
 ## Joiners, movers, leavers

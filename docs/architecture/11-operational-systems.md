@@ -1,57 +1,56 @@
 # 11. Operational systems: public site and internal team servers
 
-**Status:** proposal (2026-12-29). The founder decided two points: the public website is separate from the internal servers, and each internal server is run by the lead of its team. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
+**Status:** proposal (2026-12-29). The founder decided three points: the public website is separate from the internal servers; each internal server is run by the lead of its team; and web-based information, internal access and the flow between servers form one structure. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
 
 This document breaks down the "Sales systems" box of [01](01-overview.md) and sits beside the hub edge servers. The OLAP warehouse ([04](04-olap-data-model.md)) is not an operating system. Teams work in the servers below, and the warehouse keeps the record of what they did.
 
 ## The picture
 
-A phone-friendly drawing of the same structure: [`design/diagrams/Server_Architecture_20261229.html`](../../design/diagrams/Server_Architecture_20261229.html).
+A phone-friendly drawing of the same structure, with the flows numbered 1 to 8: [`design/diagrams/Server_Architecture_20261229.html`](../../design/diagrams/Server_Architecture_20261229.html).
 
 ```mermaid
-flowchart LR
-  subgraph PUB["Public (visible from outside)"]
-    WEB["Homepage<br/>static pages, order form"]
+flowchart TB
+  subgraph WEB["Web: one site, two faces"]
+    PORTAL["Staff portal<br/>one sign-in, screens by team and role"]
+    PAGES["Public pages<br/>homepage, order form, open data"]
+    GW["Internal gateway<br/>sign-in, role check, audit"]
+    PAPI["Public API<br/>orders in, open data out"]
     PAY["Payment provider<br/>(Toss Payments)"]
-    INTAKE["Order intake API<br/>the only public entry"]
   end
-  subgraph INT["Internal (not reachable from the internet)"]
-    ORD["Order and customer server<br/>operator: sales team lead"]
-    LC["Logistics center server<br/>operator: logistics center lead"]
-    DLV["Delivery server<br/>operator: delivery team lead"]
-    FIN["Finance server<br/>operator: finance lead"]
-    KIT["Purchasing and kitchen server<br/>operator: kitchen lead"]
-    POS["Store POS<br/>operator: store operations lead"]
-    PLAT["National data platform<br/>API, OLAP warehouse, AI<br/>operator: platform administrator"]
+  subgraph INT["Inside: team servers, each run by its team lead"]
+    ORD["Order and customer<br/>sales team lead"]
+    LC["Logistics center<br/>logistics center lead"]
+    DLV["Delivery<br/>delivery team lead"]
+    FIN["Finance<br/>finance lead"]
+    KIT["Purchasing and kitchen<br/>kitchen lead"]
+    POS["Store POS<br/>store operations lead"]
   end
-  subgraph HUB["Each hub (on site)"]
-    EDGE["Hub edge server<br/>operator: hub manager"]
+  subgraph HUB["Each hub, on site"]
+    EDGE["Hub server: production and shipping<br/>hub manager"]
   end
-  WEB --> INTAKE
-  WEB --> PAY
-  PAY --> INTAKE
-  INTAKE --> ORD
-  ORD --> LC
-  ORD --> DLV
-  LC --> DLV
-  DLV --> ORD
+  PLAT["National data platform<br/>API, OLAP warehouse, AI<br/>platform administrator"]
+  PORTAL --> GW
+  PAGES <--> PAPI
+  PAGES --> PAY
+  PAY --> PAPI
+  GW -- "7 by role" --> ORD & LC & DLV & FIN & KIT & POS
+  PAPI -- "1 order, payment" --> ORD
+  ORD -- "2 lines, no address" --> LC
+  ORD -- "3 stops with address" --> DLV
+  LC -- "4 loaded boxes" --> DLV
+  DLV -- "delivered" --> ORD
   ORD --> FIN
-  LC <--> EDGE
-  KIT --> LC
-  POS --> FIN
-  ORD --> PLAT
-  LC --> PLAT
-  DLV --> PLAT
-  FIN --> PLAT
-  KIT --> PLAT
-  POS --> PLAT
+  LC <-- "5 release, shipped" --> EDGE
+  ORD & LC & DLV & FIN & KIT & POS -- "6 records" --> PLAT
   EDGE <--> PLAT
+  PLAT -- "8 open data, staged" --> PAPI
 ```
 
-Two rules hold the picture together:
+Three rules hold the picture together:
 
-1. **Only one door from outside.** The homepage holds no data. A homepage order passes through the order intake API, which only accepts new orders and payment results and answers with an order number. No internal server can be reached from the internet.
-2. **One order number everywhere.** The order number given at intake (order_id and line number) travels through every server and into the OLAP record, so an order can be followed from intake to invoice ([04](04-olap-data-model.md), "From order to delivery").
+1. **One web front, two doors.** Public pages and the staff portal are one website with two faces. The public pages hold no data and reach the system only through the public API, which accepts new orders and payment results and serves open data. Staff reach their servers only through the internal gateway after signing in. No team server can be reached directly from the internet.
+2. **One sign-in, screens by role.** Staff sign in once (single sign-on with multi-factor authentication, as in [08](08-access-control.md)). The gateway opens only the screens of their own team's server; team leads manage their team from the same portal, and directors also see the data platform's dashboards. Every access is logged.
+3. **One order number everywhere.** The order number given at intake (order_id and line number) travels through every server and into the OLAP record, so an order can be followed from intake to invoice ([04](04-olap-data-model.md), "From order to delivery").
 
 ## Internal servers (proposal)
 
@@ -64,6 +63,8 @@ Two rules hold the picture together:
 | Purchasing and kitchen | Kitchen lead | Ingredient orders, receipts, recipes, kitchen and bakery batches | Customer data |
 | Store POS | Store operations lead | Till sales, store stock | Customer data |
 | Hub edge (one per hub, already in [03](03-network.md)) | Hub manager | Production, shipping warehouse stock, transfer requests, control data from the control vendor's systems | Customer data |
+| Staff portal and internal gateway | Platform administrator | Sign-in, roles, team screens, access log | Business data (it stays on the team servers) |
+| Public pages and public API | Platform administrator | Homepage, order form, open data pages | Stored data of any kind |
 | National data platform (already in [01](01-overview.md)) | Platform administrator | API, OLAP warehouse, data lake, AI models | Buyer names, addresses, phone numbers |
 
 Buyer names, addresses and phone numbers live only on the order server. The delivery server receives them for the day's stops only and deletes them after delivery (retention period PLACEHOLDER, to set with the privacy notice).
@@ -72,7 +73,8 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 
 | From | To | What | When |
 | --- | --- | --- | --- |
-| Order intake API | Order and customer | New order, payment approval from the payment provider | At once |
+| Public API | Order and customer | New order, payment approval from the payment provider | At once |
+| Internal gateway | Each team server | Signed-in staff member, team and role; only that team's screens open | At sign-in and on each request |
 | Order and customer | Logistics center | Confirmed order lines by product and wave, without address | At the wave's order cut-off |
 | Order and customer | Delivery | Stops of the day with address, phone and time window | At the wave's order cut-off |
 | Logistics center | Hub edge | Boxes to release per variety for the wave | Evening before the wave |
@@ -85,6 +87,7 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | Store POS | Finance | Day close | Daily |
 | Every internal server | National data platform | Records for the OLAP facts, without buyer names, addresses or phone numbers | Near real time or nightly |
 | National data platform | Hub edge, logistics center | Approved plans: sowing, transfers, wave decisions | After approval |
+| National data platform | Public API, open data pages | Open data, without buyer names, addresses or phone numbers | In planned stages |
 
 ## Team lead as operator (proposal)
 
@@ -109,13 +112,13 @@ This adds one role to [08](08-access-control.md): **Team lead (system operator)*
 | B. One system, split by service and permission | One platform; each team's function is a separate service with its own database and role | Cheapest; one backup, one sign-in, one update cycle | A platform fault stops every team; isolation depends on correct permissions |
 | C. Hybrid (recommended) | Public part physically separate; internal teams as separate services, each with its own database and operator role, on the national platform; hub edges stay physical on site | The public door is hard-separated from internal data; each team still owns its service; cost close to B; hubs keep running offline | Internal services share the platform's availability, so the platform needs high availability from the start |
 
-**Recommendation: option C.** The public order intake runs in its own AWS account and network, with only the intake API exposed. Each internal team server is its own service with its own database inside the national platform account, so a team lead operates it without touching anything else. A service can later move to its own account if a team grows large. Hub edges are already physical servers on site, because production must keep running without the internet ([01](01-overview.md)).
+**Recommendation: option C.** The public pages and public API run in their own AWS account and network, with only the public API exposed; the staff portal and internal gateway sit inside with the team servers. Each internal team server is its own service with its own database inside the national platform account, so a team lead operates it without touching anything else. A service can later move to its own account if a team grows large. Hub edges are already physical servers on site, because production must keep running without the internet ([01](01-overview.md)).
 
 ## Open points
 
 | Point | Proposed |
 | --- | --- |
 | Which teams get a server | The seven in the table above; confirm with the sales, logistics and finance leads when they are hired |
-| Build or buy | Buy standard software for warehouse management, delivery routing and accounting where it can export by order number; build only the order intake and the links |
-| Order intake before the order server exists | Homepage shows the form only; no orders are taken until the intake API and order server run |
+| Build or buy | Buy standard software for warehouse management, delivery routing and accounting where it can export by order number; build only the public API, the staff portal and gateway, and the links |
+| Order intake before the order server exists | Homepage shows the form only; no orders are taken until the public API and order server run |
 | Retention of buyer data on the delivery server | PLACEHOLDER |

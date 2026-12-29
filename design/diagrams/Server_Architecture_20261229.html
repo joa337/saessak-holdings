@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Saessak server architecture</title>
-<meta name="claude:search" content="Server architecture diagram for an agricultural company's order and operations systems. A public homepage with one order intake door, internal servers each run by a team lead, hub servers on site, and a central data platform with an OLAP warehouse. Numbered flows explain what passes between servers.">
+<meta name="claude:search" content="Server architecture diagram for an agricultural company: one web front with public pages and a staff portal, a public API and an internal gateway, internal servers each run by a team lead, hub servers on site, and a central data platform with an OLAP warehouse that publishes open data. Numbered flows explain what passes between parts.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -33,96 +33,95 @@ th{font-weight:600}
 </head>
 <body>
 <main>
-<h1>One public door, one server per team</h1>
-<p>The homepage holds no data. Orders enter through a single intake API, internal servers are each run by their team lead, and every server sends its records to the data platform under one order number.</p>
-<p class="note">Proposal, 2026-12-29. Decided: public site separate from internal servers; each server's operator is its team lead. Team split and lead rights are not yet decided.</p>
+<h1>One web front, two doors, one flow</h1>
+<p>Public information and staff access live on one web front with two faces. Customers and the public reach the system only through the public API; staff sign in once at the staff portal and see only their team's screens. Behind both doors every order follows one flow under one order number, and open data flows back out to the public pages.</p>
+<p class="note">Proposal, 2026-12-29. Decided by the founder: public site separate from internal servers; each server run by its team lead; web information, internal access and the flow brought together. Team split and lead rights are not yet decided.</p>
 
 <figure>
-<svg viewBox="0 0 400 872" role="img" aria-label="Server architecture: one public order door, internal team servers run by team leads, hub servers on site, and a data platform that collects every record" font-family="Inter, sans-serif" font-size="11.5">
+<svg viewBox="0 0 412 896" role="img" aria-label="One web front with two faces: public pages through a public API, and a staff portal through an internal gateway. Both lead to the same team servers, hubs and data platform, and open data flows back out to the public pages." font-family="Inter, sans-serif" font-size="11.5">
 <defs>
 <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
 <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker>
 </defs>
 
-<!-- band 1: public -->
-<rect x="4" y="6" width="392" height="152" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor" stroke-dasharray="4 4"/>
-<text x="14" y="24" font-weight="600" fill="currentColor">Outside: public</text>
-<g fill="var(--box)" stroke="currentColor"><rect x="16" y="38" width="110" height="46" rx="6"/><rect x="145" y="38" width="110" height="46" rx="6"/><rect x="274" y="38" width="110" height="46" rx="6"/></g>
-<text text-anchor="middle" fill="currentColor"><tspan x="71" y="58" font-weight="600">Customer</tspan><tspan x="71" y="74" fill="var(--quiet)">phone, browser</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="200" y="58" font-weight="600">Homepage</tspan><tspan x="200" y="74" fill="var(--quiet)">static, no data</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="329" y="58" font-weight="600">Payment provider</tspan><tspan x="329" y="74" fill="var(--quiet)">Toss Payments</tspan></text>
-<rect x="100" y="108" width="200" height="40" rx="6" fill="var(--box)" stroke="var(--red)" stroke-width="2"/>
-<text text-anchor="middle" fill="currentColor"><tspan x="200" y="125" font-weight="600">Order intake API</tspan><tspan x="200" y="140" fill="var(--red)">the only door in</tspan></text>
-<g stroke="currentColor" fill="none" stroke-width="1.2">
-<path d="M126 61H143" marker-end="url(#a)"/>
-<path d="M200 84V106" marker-end="url(#a)"/>
-<path d="M329 84V96H262V106" marker-end="url(#a)"/>
-</g>
+<rect x="4" y="6" width="392" height="170" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor" stroke-dasharray="4 4"/>
+<text x="14" y="24" font-weight="600" fill="currentColor">Web: one site, two faces</text>
+<g fill="var(--box)" stroke="currentColor"><rect x="16" y="36" width="176" height="62" rx="6"/><rect x="208" y="36" width="176" height="62" rx="6"/></g>
+<text text-anchor="middle" fill="currentColor"><tspan x="104" y="56" font-weight="600">Staff portal</tspan><tspan x="104" y="72" fill="var(--quiet)">one sign-in for staff</tspan><tspan x="104" y="87" fill="var(--quiet)">screens by team and role</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="296" y="56" font-weight="600">Public pages</tspan><tspan x="296" y="72" fill="var(--quiet)">homepage, order form</tspan><tspan x="296" y="87" fill="var(--quiet)">open data</tspan></text>
+<rect x="16" y="120" width="176" height="46" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.6"/>
+<rect x="208" y="120" width="176" height="46" rx="6" fill="var(--box)" stroke="var(--red)" stroke-width="2"/>
+<text text-anchor="middle" fill="currentColor"><tspan x="104" y="139" font-weight="600">Internal gateway</tspan><tspan x="104" y="155" fill="var(--quiet)">sign-in, role check, audit</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="296" y="139" font-weight="600">Public API</tspan><tspan x="296" y="155" fill="var(--red)">orders in, open data out</tspan></text>
+<g stroke="currentColor" fill="none" stroke-width="1.2"><path d="M104 98V118" marker-end="url(#a)"/><path d="M296 100V118" marker-end="url(#a)" marker-start="url(#a)"/></g>
 
-<!-- band 2: internal team servers -->
-<rect x="4" y="176" width="392" height="336" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
-<text x="14" y="194" font-weight="600" fill="currentColor">Inside: team servers, each run by its team lead</text>
-<path d="M200 148V208" stroke="var(--red)" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-<circle cx="214" cy="163" r="9" fill="currentColor"/><text x="214" y="167" text-anchor="middle" fill="var(--bg)" font-weight="600">1</text>
-
+<rect x="4" y="196" width="392" height="336" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
+<text x="14" y="214" font-weight="600" fill="currentColor">Inside: team servers, each run by its team lead</text>
+<path d="M104 166V228" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M296 166V228" stroke="var(--red)" fill="none" stroke-width="2" marker-end="url(#ar)"/>
+<circle cx="90" cy="186" r="9" fill="currentColor"/><text x="90" y="190" text-anchor="middle" fill="var(--bg)" font-weight="600">7</text>
+<text x="112" y="190" fill="var(--quiet)" font-size="10.5">to each team server, by role</text>
+<circle cx="310" cy="186" r="9" fill="currentColor"/><text x="310" y="190" text-anchor="middle" fill="var(--bg)" font-weight="600">1</text>
 <g fill="var(--box)" stroke="currentColor">
-<rect x="90" y="210" width="220" height="58" rx="6" stroke-width="1.6"/>
-<rect x="16" y="304" width="170" height="52" rx="6"/><rect x="214" y="304" width="170" height="52" rx="6"/>
-<rect x="16" y="378" width="170" height="52" rx="6"/><rect x="214" y="378" width="170" height="52" rx="6"/>
-<rect x="115" y="446" width="170" height="52" rx="6"/>
+<rect x="90" y="230" width="220" height="58" rx="6" stroke-width="1.6"/>
+<rect x="16" y="324" width="170" height="52" rx="6"/><rect x="214" y="324" width="170" height="52" rx="6"/>
+<rect x="16" y="398" width="170" height="52" rx="6"/><rect x="214" y="398" width="170" height="52" rx="6"/>
+<rect x="115" y="466" width="170" height="52" rx="6"/>
 </g>
-<text text-anchor="middle" fill="currentColor"><tspan x="200" y="229" font-weight="600">Order and customer</tspan><tspan x="200" y="244" fill="var(--quiet)">sales team lead</tspan><tspan x="200" y="259" fill="var(--quiet)">only place with buyer address</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="101" y="325" font-weight="600">Logistics center</tspan><tspan x="101" y="342" fill="var(--quiet)">logistics center lead</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="299" y="325" font-weight="600">Delivery</tspan><tspan x="299" y="342" fill="var(--quiet)">delivery team lead</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="101" y="399" font-weight="600">Finance</tspan><tspan x="101" y="416" fill="var(--quiet)">finance lead</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="299" y="399" font-weight="600">Purchasing and kitchen</tspan><tspan x="299" y="416" fill="var(--quiet)">kitchen lead</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="200" y="467" font-weight="600">Store POS</tspan><tspan x="200" y="484" fill="var(--quiet)">store operations lead</tspan></text>
-
+<text text-anchor="middle" fill="currentColor"><tspan x="200" y="249" font-weight="600">Order and customer</tspan><tspan x="200" y="264" fill="var(--quiet)">sales team lead</tspan><tspan x="200" y="279" fill="var(--quiet)">only place with buyer address</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="101" y="345" font-weight="600">Logistics center</tspan><tspan x="101" y="362" fill="var(--quiet)">logistics center lead</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="299" y="345" font-weight="600">Delivery</tspan><tspan x="299" y="362" fill="var(--quiet)">delivery team lead</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="101" y="419" font-weight="600">Finance</tspan><tspan x="101" y="436" fill="var(--quiet)">finance lead</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="299" y="419" font-weight="600">Purchasing and kitchen</tspan><tspan x="299" y="436" fill="var(--quiet)">kitchen lead</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="200" y="487" font-weight="600">Store POS</tspan><tspan x="200" y="504" fill="var(--quiet)">store operations lead</tspan></text>
 <g stroke="currentColor" fill="none" stroke-width="1.2">
-<path d="M140 268L106 302" marker-end="url(#a)"/>
-<path d="M260 268L294 302" marker-end="url(#a)"/>
-<path d="M186 330H212" marker-end="url(#a)"/>
-<path d="M312 239H364V302" marker-start="url(#a)" stroke-dasharray="3 3"/>
+<path d="M140 288L106 322" marker-end="url(#a)"/>
+<path d="M260 288L294 322" marker-end="url(#a)"/>
+<path d="M186 350H212" marker-end="url(#a)"/>
+<path d="M312 259H364V322" marker-start="url(#a)" stroke-dasharray="3 3"/>
 </g>
-<circle cx="112" cy="282" r="9" fill="currentColor"/><text x="112" y="286" text-anchor="middle" fill="var(--bg)" font-weight="600">2</text>
-<circle cx="288" cy="282" r="9" fill="currentColor"/><text x="288" y="286" text-anchor="middle" fill="var(--bg)" font-weight="600">3</text>
-<circle cx="200" cy="316" r="9" fill="currentColor"/><text x="200" y="320" text-anchor="middle" fill="var(--bg)" font-weight="600">4</text>
-<text x="318" y="233" fill="var(--quiet)" font-size="10.5">delivered</text>
+<text x="318" y="253" fill="var(--quiet)" font-size="10.5">delivered</text>
+<circle cx="112" cy="302" r="9" fill="currentColor"/><text x="112" y="306" text-anchor="middle" fill="var(--bg)" font-weight="600">2</text>
+<circle cx="288" cy="302" r="9" fill="currentColor"/><text x="288" y="306" text-anchor="middle" fill="var(--bg)" font-weight="600">3</text>
+<circle cx="200" cy="336" r="9" fill="currentColor"/><text x="200" y="340" text-anchor="middle" fill="var(--bg)" font-weight="600">4</text>
 
-<!-- band 3: hubs -->
-<rect x="4" y="530" width="392" height="104" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
-<text x="14" y="548" font-weight="600" fill="currentColor">Each hub, on site (9 in Korea)</text>
-<g fill="var(--box)" stroke="currentColor"><rect x="16" y="562" width="214" height="58" rx="6"/><rect x="262" y="562" width="122" height="58" rx="6"/></g>
-<text text-anchor="middle" fill="currentColor"><tspan x="123" y="582" font-weight="600">Hub server: production</tspan><tspan x="123" y="597" font-weight="600">and shipping</tspan><tspan x="123" y="612" fill="var(--quiet)">hub manager</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="323" y="582" font-weight="600">PLC, SCADA</tspan><tspan x="323" y="597" fill="var(--quiet)">control vendor</tspan><tspan x="323" y="612" fill="var(--quiet)">safety stays here</tspan></text>
-<path d="M230 591H260" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
-<path d="M16 330H10V591H14" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
-<circle cx="10" cy="520" r="9" fill="currentColor"/><text x="10" y="524" text-anchor="middle" fill="var(--bg)" font-weight="600">5</text>
+<rect x="4" y="552" width="392" height="104" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
+<text x="14" y="570" font-weight="600" fill="currentColor">Each hub, on site (9 in Korea)</text>
+<g fill="var(--box)" stroke="currentColor"><rect x="16" y="584" width="214" height="58" rx="6"/><rect x="262" y="584" width="122" height="58" rx="6"/></g>
+<text text-anchor="middle" fill="currentColor"><tspan x="123" y="604" font-weight="600">Hub server: production</tspan><tspan x="123" y="619" font-weight="600">and shipping</tspan><tspan x="123" y="634" fill="var(--quiet)">hub manager</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="323" y="604" font-weight="600">PLC, SCADA</tspan><tspan x="323" y="619" fill="var(--quiet)">control vendor</tspan><tspan x="323" y="634" fill="var(--quiet)">safety stays here</tspan></text>
+<path d="M230 613H260" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<path d="M16 350H10V613H14" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<circle cx="10" cy="542" r="9" fill="currentColor"/><text x="10" y="546" text-anchor="middle" fill="var(--bg)" font-weight="600">5</text>
 
-<!-- band 4: platform -->
-<rect x="4" y="654" width="392" height="210" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
-<text x="14" y="672" font-weight="600" fill="currentColor">Data platform (records, analysis, AI)</text>
-<path d="M246 512V530M246 634V694" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/>
-<path d="M246 530V634" stroke="currentColor" fill="none" stroke-width="1.6" stroke-dasharray="2 3"/>
-<path d="M123 620V694" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
-<circle cx="262" cy="662" r="9" fill="currentColor"/><text x="262" y="666" text-anchor="middle" fill="var(--bg)" font-weight="600">6</text>
-<rect x="16" y="696" width="368" height="80" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.6"/>
-<text text-anchor="middle" fill="currentColor"><tspan x="200" y="716" font-weight="600">National data platform</tspan><tspan x="200" y="733">API, OLAP warehouse, AI models</tspan><tspan x="200" y="749" fill="var(--quiet)">platform administrator</tspan><tspan x="200" y="765" fill="var(--quiet)">no buyer names, addresses or phones</tspan></text>
-<path d="M200 776V808" stroke="currentColor" fill="none" stroke-width="1.2" marker-end="url(#a)"/>
-<rect x="100" y="810" width="200" height="42" rx="6" fill="var(--box)" stroke="currentColor"/>
-<text text-anchor="middle" fill="currentColor"><tspan x="200" y="828" font-weight="600">Global data lake (UK)</tspan><tspan x="200" y="843" fill="var(--quiet)">holding company, daily copy</tspan></text>
+<rect x="4" y="676" width="392" height="210" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
+<text x="14" y="694" font-weight="600" fill="currentColor">Data platform (records, analysis, AI)</text>
+<path d="M246 532V552M246 656V716" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M246 552V656" stroke="currentColor" fill="none" stroke-width="1.6" stroke-dasharray="2 3"/>
+<path d="M123 642V716" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<circle cx="262" cy="704" r="9" fill="currentColor"/><text x="262" y="708" text-anchor="middle" fill="var(--bg)" font-weight="600">6</text>
+<rect x="16" y="718" width="368" height="80" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.6"/>
+<text text-anchor="middle" fill="currentColor"><tspan x="200" y="738" font-weight="600">National data platform</tspan><tspan x="200" y="755">API, OLAP warehouse, AI models</tspan><tspan x="200" y="771" fill="var(--quiet)">platform administrator</tspan><tspan x="200" y="787" fill="var(--quiet)">no buyer names, addresses or phones</tspan></text>
+<path d="M200 798V830" stroke="currentColor" fill="none" stroke-width="1.2" marker-end="url(#a)"/>
+<rect x="100" y="832" width="200" height="42" rx="6" fill="var(--box)" stroke="currentColor"/>
+<text text-anchor="middle" fill="currentColor"><tspan x="200" y="850" font-weight="600">Global data lake (UK)</tspan><tspan x="200" y="865" fill="var(--quiet)">holding company, daily copy</tspan></text>
+
+<path d="M384 758H403V143H386" stroke="currentColor" fill="none" stroke-width="1.2" stroke-dasharray="5 3" marker-end="url(#a)"/>
+<circle cx="403" cy="440" r="8" fill="currentColor"/><text x="403" y="444" text-anchor="middle" fill="var(--bg)" font-weight="600" font-size="10.5">8</text>
 </svg>
-<figcaption>Red marks the only path from the internet. Numbers match the flows below.</figcaption>
+<figcaption>Two doors into one system: staff come in through the internal gateway, customers and the public through the public API (red). The dashed line on the right is open data going back out. Numbers match the flows below.</figcaption>
 </figure>
 
 <h2>What passes between servers</h2>
 <ol>
-<li><b class="n">1</b><span>The intake API sends a new order and the payment result to the order server, which answers with an order number. That number follows the order through every server.</span></li>
+<li><b class="n">1</b><span>A customer orders on the public pages and pays with the payment provider (Toss Payments). The public API sends the new order and the payment result to the order server, which answers with an order number. That number follows the order through every server.</span></li>
 <li><b class="n">2</b><span>At the wave's order cut-off, the order server sends order lines by product and wave to the logistics center, without names or addresses.</span></li>
 <li><b class="n">3</b><span>The order server sends the day's stops with address, phone and time window to the delivery server, which deletes them after delivery.</span></li>
 <li><b class="n">4</b><span>The logistics center tells delivery which boxes are loaded for each stop. Delivery reports delivered or failed per order line back to the order server, which sends delivered lines to finance for invoicing.</span></li>
 <li><b class="n">5</b><span>The logistics center asks the hub to release boxes for the wave; the hub reports boxes shipped, with the LOT barcode. If the hub is short, the platform proposes a transfer from a neighbouring hub for approval.</span></li>
 <li><b class="n">6</b><span>Every server sends its records to the data platform under the same order number, without buyer personal data. Approved plans (sowing, transfers, waves) go back to the hubs and the logistics center.</span></li>
+<li><b class="n">7</b><span>Staff sign in once at the staff portal. The internal gateway checks team and role, opens only that team's screens on its server, and logs every access. Team leads manage their team's members and settings from the same portal; directors also see the data platform's dashboards.</span></li>
+<li><b class="n">8</b><span>The data platform publishes open data in planned stages through the public API to the open data pages, never with buyer names, addresses or phone numbers.</span></li>
 </ol>
 
 <h2>Servers and operators</h2>
@@ -136,6 +135,8 @@ th{font-weight:600}
 <tr><td>Purchasing and kitchen</td><td>Kitchen lead</td><td>Ingredient orders, recipes, kitchen and bakery batches</td></tr>
 <tr><td>Store POS</td><td>Store operations lead</td><td>Till sales, store stock</td></tr>
 <tr><td>Hub server (production and shipping)</td><td>Hub manager</td><td>Production, shipping warehouse, transfer requests</td></tr>
+<tr><td>Staff portal and internal gateway</td><td>Platform administrator</td><td>Sign-in, roles, team screens, access log</td></tr>
+<tr><td>Public pages and public API</td><td>Platform administrator</td><td>Homepage, order form, open data pages; no stored data</td></tr>
 <tr><td>National data platform</td><td>Platform administrator</td><td>API, OLAP warehouse, AI, audit log</td></tr>
 </tbody>
 </table>
@@ -144,7 +145,7 @@ th{font-weight:600}
 <p>A lead adds and removes team members, sets the team's working settings, approves corrections to the team's own records and stops the team's automatic jobs. A lead cannot open another team's server, change another team's data, touch the audit log or the infrastructure, or turn off safety interlocks.</p>
 
 <h2>Recommended build</h2>
-<p class="pick">Hybrid: the public intake runs in its own separate account and network. Inside, each team server is its own service with its own database on one platform, so a lead runs it without touching anything else, and a service can move to its own machine when a team grows. Hub servers stay physical on site so production runs without the internet.</p>
+<p class="pick">Hybrid: the public pages and public API run in their own separate account and network; the staff portal and internal gateway sit inside with the team servers. Inside, each team server is its own service with its own database on one platform, so a lead runs it without touching anything else, and a service can move to its own machine when a team grows. Hub servers stay physical on site so production runs without the internet.</p>
 <p class="note">Compared with one physical server per team, this costs far less to run and back up. Compared with one shared system, it keeps the public door fully apart from internal data. The full comparison is in docs/architecture/11-operational-systems.md in the public repository.</p>
 </main>
 </body>

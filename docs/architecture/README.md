@@ -28,7 +28,7 @@ Architecture of the data platform that links production to sales across every Sa
 | 08 | [Access control](08-access-control.md) | Roles, machine identities, permission matrix, enforcement |
 | 09 | [Country roll-out](09-country-rollout.md) | Steps to add a country, global identifiers |
 | 10 | [Cost and build plan](10-cost-and-roadmap.md) | Monthly AWS cost range in USD, hub hardware, phases |
-| 11 | [Operational systems](11-operational-systems.md) | Public site and internal team servers, team lead as operator, what passes between servers (proposal) |
+| 11 | [Operational systems](11-operational-systems.md) | One web front (public pages and staff portal), public API and internal gateway, team servers run by team leads, what passes between them (proposal) |
 
 ## Implementation files
 
