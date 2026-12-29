@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Saessak Physical AI execution</title>
+<meta name="claude:search" content="Physical AI execution architecture for a vertical farm: approved AI decisions written as plan packages to an on-site execution store, read by AMR, lift and environment executors, with safety kept in PLCs and results returned to the data warehouse.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16191c);--ink:light-dark(#111417,#eef1f3);--quiet:light-dark(#4b5560,#a9b3bc);--panel:light-dark(#d5dbe0,#262b30);--box:light-dark(#ffffff,#1d2125);--red:light-dark(#d81e12,#ff5a4c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font:700 34px/1.05 "Inter Tight",Inter,sans-serif;margin:8px 0 10px}
+h2{font:600 22px/1.2 "Inter Tight",Inter,sans-serif;margin:36px 0 10px}
+p{margin:0 0 12px;max-width:68ch}
+.note{color:var(--quiet);font-size:14px}
+figure{margin:18px 0 8px;background:var(--panel);border-radius:10px;padding:10px}
+svg{display:block;width:100%;height:auto;color:var(--ink)}
+figcaption{font-size:14px;color:var(--quiet);padding:8px 4px 2px}
+ol{padding-left:0;list-style:none;margin:0}
+ol li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;padding:10px 0;border-top:1px solid var(--panel)}
+ol b.n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ink);color:var(--bg);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--panel);vertical-align:top}
+th{font-weight:600}
+.pick{border-left:4px solid var(--red);padding:10px 14px;background:var(--panel);border-radius:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--quiet)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<main>
+<h1>Store, then execute</h1>
+<p>Physical AI never waits on the network or the cloud. Approved plans and the knowledge machines need are written to a fast on-site execution store; the Physical AI layer reads its next step from there, checks it again at that moment, and sends the command through the control vendor's system. Safety stays in the controllers, outside AI.</p>
+<p class="note">Draft proposal, 2026-12-29. Decided by the founder: store, then execute, with High Bandwidth Flash as the store. The rest is proposal. Full text: docs/architecture/12-physical-ai-execution.md.</p>
+<figure>
+<svg viewBox="0 0 412 800" font-size="12.5" role="img" aria-label="Physical AI execution layers">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<rect x="4" y="6" width="380" height="150" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
+<text x="14" y="24" font-weight="600" fill="currentColor">National data platform (cloud): plans and learns</text>
+<rect x="18" y="32" width="170" height="52" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="103.0" y="54.0" font-weight="600">OLAP warehouse</tspan><tspan x="103.0" y="70.0" fill="var(--quiet)">history, every decision</tspan></text>
+<rect x="214" y="32" width="156" height="52" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="292.0" y="54.0" font-weight="600">AI decision engine</tspan><tspan x="292.0" y="70.0" fill="var(--quiet)">prediction, optimization</tspan></text>
+<path d="M188 58H212" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="110" y="100" width="192" height="46" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="206.0" y="119.0" font-weight="600">Approval</tspan><tspan x="206.0" y="135.0" fill="var(--quiet)">person, where required</tspan></text>
+<path d="M292 84V96" stroke="currentColor" fill="none" stroke-width="1.6"/><path d="M292 96H302" stroke="currentColor" stroke-width="1.6"/>
+<path d="M206 146V186" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/><circle cx="222" cy="168" r="9" fill="currentColor"/><text x="222" y="172" text-anchor="middle" fill="var(--bg)" font-weight="600">1</text>
+<text x="236" y="172" fill="var(--quiet)">approved decisions</text>
+<rect x="4" y="190" width="380" height="84" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
+<text x="14" y="208" font-weight="600" fill="currentColor">Hub server, on site</text>
+<rect x="18" y="214" width="352" height="50" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="194.0" y="235.0" font-weight="600">Plan builder and pre-write check</tspan><tspan x="194.0" y="251.0" fill="var(--quiet)">limits (DIM-202), version, validity window</tspan></text>
+<path d="M150 264V306" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/><circle cx="166" cy="286" r="9" fill="currentColor"/><text x="166" y="290" text-anchor="middle" fill="var(--bg)" font-weight="600">2</text>
+<text x="180" y="290" fill="var(--quiet)">write plan package</text>
+<rect x="4" y="310" width="380" height="140" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
+<text x="14" y="328" font-weight="600" fill="currentColor">On-site execution store: store, then execute</text>
+<rect x="18" y="336" width="206" height="100" rx="6" fill="var(--box)" stroke="var(--red)" stroke-width="2"/><text text-anchor="middle" fill="currentColor"><tspan x="121.0" y="374.0" font-weight="600">Plan packages</tspan><tspan x="121.0" y="390.0" fill="var(--red)">HBF candidate</tspan><tspan x="121.0" y="406.0" fill="var(--quiet)">and machine knowledge</tspan></text>
+<text x="121" y="425" text-anchor="middle" fill="var(--quiet)" font-size="11.5">read-mostly</text>
+<rect x="236" y="336" width="134" height="100" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="303" y="374.0" font-weight="600">State and</tspan><tspan x="303" y="390.0" fill="var(--quiet)">execution log</tspan><tspan x="303" y="406.0" fill="var(--quiet)">write-heavy</tspan></text>
+<path d="M121 436V478" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/><circle cx="137" cy="458" r="9" fill="currentColor"/><text x="137" y="462" text-anchor="middle" fill="var(--bg)" font-weight="600">3</text>
+<text x="151" y="462" fill="var(--quiet)">read next step, re-check</text>
+<rect x="4" y="482" width="380" height="110" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
+<text x="14" y="500" font-weight="600" fill="currentColor">Physical AI execution</text>
+<rect x="18" y="508" width="170" height="72" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="103.0" y="540.0" font-weight="600">Task planning</tspan><tspan x="103.0" y="556.0" fill="var(--quiet)">and orchestration</tspan></text>
+<rect x="200" y="508" width="170" height="72" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="285" y="532.0" font-weight="600">Executors</tspan><tspan x="285" y="548.0" fill="var(--quiet)">AMR fleet, lifts,</tspan><tspan x="285" y="564.0" fill="var(--quiet)">environment set points</tspan></text>
+<path d="M188 544H198" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M285 580V622" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/><circle cx="301" cy="602" r="9" fill="currentColor"/><text x="301" y="606" text-anchor="middle" fill="var(--bg)" font-weight="600">4</text>
+<text x="315" y="606" fill="var(--quiet)">command</text>
+<rect x="4" y="626" width="380" height="166" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
+<text x="14" y="644" font-weight="600" fill="currentColor">Control vendor: real-time control and safety</text>
+<rect x="18" y="652" width="352" height="40" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="194" y="676.0" font-weight="600">Control middleware and control API</tspan></text>
+<rect x="18" y="704" width="230" height="76" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="133.0" y="730.0" font-weight="600">PLCs and safety controllers</tspan><tspan x="133.0" y="746.0" fill="var(--quiet)">emergency stop, interlocks,</tspan><tspan x="133.0" y="762.0" fill="var(--quiet)">overload, collision: not AI</tspan></text>
+<rect x="258" y="704" width="112" height="76" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.4"/><text text-anchor="middle" fill="currentColor"><tspan x="314" y="730.0" font-weight="600">Devices</tspan><tspan x="314" y="746.0" fill="var(--quiet)">motors, valves,</tspan><tspan x="314" y="762.0" fill="var(--quiet)">lights, sensors</tspan></text>
+<path d="M248 742H258" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/>
+<path d="M370 672H396V400H372" stroke="currentColor" fill="none" stroke-width="1.6" marker-end="url(#a)"/><circle cx="396" cy="560" r="9" fill="currentColor"/><text x="396" y="564" text-anchor="middle" fill="var(--bg)" font-weight="600">5</text>
+
+<path d="M303 336V300H404V151H103V88" stroke="currentColor" fill="none" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#a)"/><circle cx="404" cy="250" r="9" fill="currentColor"/><text x="404" y="254" text-anchor="middle" fill="var(--bg)" font-weight="600">6</text>
+
+</svg>
+<figcaption>The red box is the execution store the founder chose High Bandwidth Flash for. The data warehouse is never in the control path: it sends plans down and receives results back. Numbers match the steps below.</figcaption>
+</figure>
+<h2>Steps</h2>
+<ol>
+<li><b class="n">1</b><span>The AI engine proposes; a person approves where the decision type requires it (FACT-018).</span></li>
+<li><b class="n">2</b><span>The hub server checks every step against the limits, version and validity window, then writes a signed plan package to the execution store.</span></li>
+<li><b class="n">3</b><span>The Physical AI layer reads the next step and re-checks its preconditions just before acting: recipe version, machine available, LOT in place, no serious alarm.</span></li>
+<li><b class="n">4</b><span>The executor sends the command through the control vendor's API. The controller decides whether and how it runs.</span></li>
+<li><b class="n">5</b><span>Every command ends as Executed, Rejected, Failed or Timed out, with the value applied, written to the execution log.</span></li>
+<li><b class="n">6</b><span>The log goes up through the outbox to the data warehouse (FACT-005, FACT-023), where it trains the next decisions.</span></li>
+</ol>
+<h2>Why the store is split</h2>
+<table class="stack"><thead><tr><th>Part</th><th>Holds</th><th>Store</th></tr></thead><tbody>
+<tr><td>Plan packages and machine knowledge</td><td>Approved work, recipes, limits, layout, on-site models</td><td>High Bandwidth Flash when available for on-site use; enterprise solid-state storage until then</td></tr>
+<tr><td>State and execution log</td><td>Machine state, results, alarms, written many times a second</td><td>A separate store built for constant writing, because flash wears with heavy writing</td></tr>
+</tbody></table>
+<h2>When something goes wrong</h2>
+<table class="stack"><thead><tr><th>Case</th><th>Rule</th></tr></thead><tbody>
+<tr><td>Rejected by controller</td><td>No retry; recorded; hub manager told where approval applies</td></tr>
+<tr><td>Failed</td><td>One retry if allowed, then hold and tell the operator</td></tr>
+<tr><td>Timed out</td><td>Read the device state first, so nothing runs twice; then as failed</td></tr>
+<tr><td>Package expired</td><td>Not executed; machines keep the last safe state</td></tr>
+<tr><td>Network down</td><td>No change for machines; they read from the store</td></tr>
+</tbody></table>
+</main>
+</body>
+</html>

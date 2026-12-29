@@ -145,7 +145,7 @@ This is the part a control system integrator connects to. The data model does no
 | Floor-5 input | DIM-015 (3 inter-floor lifts per module, 1 spare; 1 stacking station; 11 AMRs: 5 placing at a time, 5 charging in rotation, 1 spare), FACT-023 | One row per AMR dispatch: column, rows (up to 5), bundles, tiers per bundle, lift start, ready and placed times, wait, cycle, result (LATE only if not placed before the next day's descent) |
 | Safety | Section 2.3 | Emergency stop, interlocks, overload and collision protection stay in the controllers, independent of AI; AI commands outside the range are rejected and recorded |
 
-AI decisions reach the controllers only as setpoint changes or task orders (FACT-018 to FACT-005 or FACT-023); the controller remains the authority on whether and how a command is executed.
+AI decisions reach the controllers only as setpoint changes or task orders (FACT-018 to FACT-005 or FACT-023); the controller remains the authority on whether and how a command is executed. How approved decisions are stored on site and read by the Physical AI layer is in [12](12-physical-ai-execution.md).
 
 ## 3. Master ID hierarchy
 
