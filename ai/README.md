@@ -17,25 +17,25 @@ Predictions feed each other's decisions along the chain. Expected yield and dema
 
 ## Results on data the models had not seen
 
-The models learned from 180 simulated days (January to June 2027, of which the last 60 were kept for choosing and testing). They were then scored on a separate simulation with other random numbers and another season (75 days from September 2027). "Simple rule" is what a planner would do by hand: the average of the same weekday in recent weeks, or the variety average.
+The models learned from 180 simulated days (January to June 2027, of which the last 60 were kept for choosing and testing). They were then scored on a separate simulation with other random numbers and another season (110 days from September 2027). "Simple rule" is what a planner would do by hand: the average of the same weekday in recent weeks, or the variety average.
 
 Error is WAPE (weighted absolute percentage error): total error as a share of the total. Lower is better.
 
 | Prediction | Model error | Simple rule error | In use |
 |---|---|---|---|
-| Yield per crate (YIELD) | 0.6% | 2.0% | Trained model |
-| Demand (DEMAND) | 13.4% | 14.7% | Trained model |
-| Store menu demand (POS_DEMAND) | 13.3% | 14.7% | Trained model |
-| Ingredient use (INGR_USE) | 5.3% | 6.0% | Trained model |
-| Eggs collected (EGG_LAY) | 2.0% | 3.5% | Trained model |
+| Yield per crate (YIELD) | 0.5% | 1.9% | Trained model |
+| Demand (DEMAND) | 13.4% | 14.4% | Trained model |
+| Store menu demand (POS_DEMAND) | 13.3% | 14.6% | Trained model |
+| Ingredient use (INGR_USE) | – | 6.0% | Simple rule: the model was not better |
+| Eggs collected (EGG_LAY) | 2.1% | 3.5% | Trained model |
 | Logistics order lines (LC_WORKLOAD) | – | 2.6% | Simple rule: the model was not better |
 | Canopy height (GROWTH) | – | 4.0% | Simple rule: the model was not better |
-| Fertilizer output (FERT_OUT) | – | 20.3% | Simple rule: the model lost on the separate simulation |
+| Fertilizer output (FERT_OUT) | – | 24.0% | Simple rule: the model lost on the separate simulation |
 
 | Prediction | Model AUC | Simple rule AUC | In use |
 |---|---|---|---|
-| LOT below grade A (QUALITY) | 0.66 | 0.61 | Trained model, weak |
-| Contamination by zone (CONTAM) | 0.40 | 0.61 | Simple rule: only 7 events to learn from |
+| LOT below grade A (QUALITY) | 0.66 | 0.65 | Trained model, weak |
+| Contamination by zone (CONTAM) | 0.73 | 0.71 | Simple rule: too few events to learn from (the rule asks for 30) |
 
 AUC (area under the curve) measures ranking: 0.5 is chance, 1.0 is perfect. On-time delivery (ON_TIME) cannot be trained: every simulated delivery is on time. Full figures, including each horizon, are in [`models/metrics.json`](models/metrics.json).
 
@@ -46,7 +46,7 @@ The planners behind the 13 decision types are rules that use these predictions; 
 ```
 pip install -r ai/requirements.txt
 python simulator/run_sim.py --days 180 --events --out sim                                  # training data
-python simulator/run_sim.py --days 75 --start 2027-09-01 --seed 11 --events --out sim      # separate test data
+python simulator/run_sim.py --days 110 --start 2027-09-01 --seed 11 --events --out sim      # separate test data
 cd ai
 python -m saessak_ai.train --db <first database> --holdout <second database> --out models
 python -m saessak_ai.run --db <database>              # shows what it would write
@@ -89,7 +89,8 @@ python -m saessak_ai.demo --db <holdout database> --tune <tuning database> --out
 
 ## Known limits
 
-* Sowing looks at the stock expected to be left in this hub, but never more than the whole network has left. Until 30 December 2026 it looked at one hub alone and proposed no CS-02 crates at all, although the simulated hubs were short of them. On two simulations the change cut the CS-02 shortage from 45% to 28% and from 40% to 27% of orders; the other modules did not change. The shortage is still large because each hub plans only for its own orders.
+* Sowing counts on stock left in this hub only as far as the whole network has it. When less than a day of orders is left in all hubs together, they share it in line with their orders. On two simulations with 31-day leafy greens this cut the CS-02 shortage from 42% to 18% and from 39% to 18% of orders, compared with looking at one hub alone; the other modules changed by less than 1%. The shortage remains partly because each hub plans mainly for its own orders.
+* The environment rule corrects only the share of a deviation that has lasted in the past 31 days. In three simulations this left humidity alone and brought temperature closer to target than no action (0.28 instead of 0.32 to 0.44 of the allowed margin); the rule before it made humidity twice as bad. On a farm, past readings will already contain the corrections, so this needs a trial with and without the rule.
 * DIM-504 names some limits that the code does not check yet: cargo temperature, driver hours, storage space in stores, separation of storage zones and food safety holds. Document 13 lists them by decision.
 * Service levels, reorder points, robot cycle and picking times are the simulator's PLACEHOLDER values.
 * Transfers follow DIM-504 and are proposed only between complement hubs (DIM-605). The simulator's own rule also sends goods between other hubs, so the two give different transfer lists.

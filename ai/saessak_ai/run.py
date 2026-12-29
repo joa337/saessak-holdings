@@ -19,7 +19,7 @@ from .olap import Olap
 from .plan import Planner
 from .predict import Models
 from .registry import DECISIONS, NAMES, OPT_TARGET, PREDICTIONS, VERSION
-from .safety import check
+from .safety import check_plan
 
 
 def clean(x):
@@ -51,7 +51,8 @@ def daily(db_path, models, asof=None):
         raise SystemExit(f'--asof must be at least 28 days after {db.first.date()} and not after {db.last.date()}')
     pl = Planner(db, m, t)
     P = pl.predict(); D = pl.decide(); ctx = pl.ctx()
-    checked = [(c, l, v, p, ref, mod, check(c, p, ctx)) for c, rows in D.items() for l, v, p, ref, mod in rows]
+    why = check_plan(D, ctx)
+    checked = [(c, *r, w) for c, rows in D.items() for r, w in zip(rows, why[c])]
     return db, m, t, P, checked
 
 

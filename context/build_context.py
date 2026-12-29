@@ -85,14 +85,14 @@ def doc13(P, D):
     for p in P:
         a, b = res(p)
         o.append(f"| {p['name']} (`{p['prediction']}`) | {p['reads']} | {p['gives']} | {p['ahead']} | {a} | {b} | {use[p['status']] + (': ' + SIMPLE[p['prediction']].lower() if p['prediction'] in SIMPLE else '')} | {', '.join(name[c] for c in p['used_by']) or 'No decision yet; shown to people'} |")
-    o += ['', 'The separate simulation also decides the release, so its scores are slightly favourable. A model for contamination also needs at least 30 results above the limit to learn from; there are 7.', '',
+    o += ['', f'The separate simulation also decides the release, so its scores are slightly favourable. A model for contamination also needs at least 30 results above the limit to learn from; there are {json.load(open(os.path.join(ROOT, "ai", "models", "metrics.json")))["CONTAM"]["train_events"]}.', '',
           '## 2. Decisions', '', 'The 13 decisions are planning rules that use the predictions. None is a trained model, and none solves a mathematical optimisation: there is an aim and a rule, not an objective function that is minimised. Their effect on lost sales, waste and cost has not been measured yet.', '',
-          'The rules already stay inside the limits. The safety check (`ai/saessak_ai/safety.py`) runs again on every proposal, so a wrong rule or a plan changed by a person is stopped as well. A stopped proposal is stored as Rejected with the reason.', '',
+          'The rules already stay inside the limits. The safety check (`ai/saessak_ai/safety.py`) runs again on every proposal, so a wrong rule or a plan changed by a person is stopped as well. It reads capacity, stock and setpoint limits from the database, never from the proposal, and adds up everything that shares one module or one stock. A new proposal is stored as Pending, a stopped one as Rejected with the reason. While the models are in development a person decides on every proposal, also on the types that DIM-504 lets run without approval after release.', '',
           '| Decision | Aim | Rule | Stopped when | Not in the code yet |', '|---|---|---|---|---|']
     o += [f"| {d['name']} (`{d['decision']}`) | {d['aim']} | {d['rule']} | {d['stopped_when']} | {d['not_in_the_code_yet']} |" for d in D]
     o += ['', '### Example: one sowing decision', '', 'Green pea at the simulated Gongju hub, planned on the evening of 1 October 2027 for harvest on 11 October:', '',
-          '1. Expected orders on harvest day: 639 kg.', '2. Safety margin: plus 207 kg. Half of the 59 kg expected to be left in stock: minus 30 kg. Needed: 816 kg.', '3. Expected yield 1.297 kg per crate, so 629 crates.',
-          '4. All seven microgreens together need more than the 3,200 crates the module takes in a day, so each is cut to 86%: 536 crates, a whole number of 8-crate bundles.', '5. The safety check passes. The proposal waits for a person.', '',
+          '1. Expected orders on harvest day: 635 kg.', '2. Safety margin: plus 210 kg. Half of the 266 kg expected to be left in stock: minus 133 kg. Needed: 712 kg.', '3. Expected yield 1.301 kg per crate, so 547 crates.',
+          '4. All seven microgreens together need more than the 3,200 crates the module takes in a day, so each is cut to 82%: 448 crates, a whole number of 8-crate bundles.', '5. The safety check passes. The proposal waits for a person.', '',
           'The same day can be replayed at https://saessakholdings.com/experience/.', '',
           '## 3. After approval', '', '| Step | Status | Content |', '|---|---|---|']
     o += [f"| {b} | {'Built' if a == 'BUILT' else 'Designed, not built'} | {c} |" for a, b, c in LOOP]

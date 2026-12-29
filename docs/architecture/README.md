@@ -10,8 +10,8 @@ Architecture of the data platform that links production to sales across every Sa
 * **Three layers.** Each country's operating company runs a national platform on AWS in its own country (Korea: Saessak Holdings Korea, Seoul), which decides for every hub. A hub has no server: its controllers, safety devices and a small Physical AI store carry out approved plans and keep working offline. Saessak Holdings Ltd runs the global layer in London.
 * **All Korean hub data in one place.** Production, environment, quality, harvest, inventory, logistics, orders, sales and cost from all 9 hubs, the logistics centers and the stores load into one national warehouse built from the OLAP field dictionary (82 dimensions, 40 facts).
 * **The UK owns the data.** The UK company owns the AWS organization; every country account carries read and export roles for the holding company that country administrators cannot remove; every country's full detail is replicated daily to the global lake; an intercompany data licence states the ownership.
-* **Production linked to sales.** Each night demand is forecast, an optimiser proposes what each hub should sow and which hubs should cover each other, a director approves, and the plan goes to the hubs. Box barcodes trace every sale back to its LOT.
-* **AI through APIs.** Prediction and optimisation models are clients of the National Platform API: they read frozen training data, write predictions and propose decisions. People approve; hubs report what they did. No conversational AI, no token cost.
+* **Production linked to sales.** Each night demand is forecast, a planning rule proposes what each hub should sow and which hubs should cover each other, a director approves, and the plan goes to the hubs. Box barcodes trace every sale back to its LOT.
+* **AI through APIs.** Prediction models and planning rules are clients of the National Platform API: they read frozen training data, write predictions and propose decisions. People approve; hubs report what they did. No conversational AI, no token cost.
 * **Repeatable.** A new country is the same templates with a new region, currency and hub network.
 
 ## Documents

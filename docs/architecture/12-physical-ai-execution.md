@@ -18,7 +18,7 @@ This document brings together what [01](01-overview.md), [03](03-network.md), [0
 flowchart TB
   subgraph CLOUD["National platform, Saessak Holdings Korea: decision point for every hub"]
     OLAP[("OLAP warehouse<br/>dimensions, facts, history")]
-    AI["AI decision engine<br/>prediction, optimization"]
+    AI["AI decision engine<br/>predictions, planning rules"]
     APR["Approval<br/>person approves where DIM-504 requires"]
     PLAN["Plan builder<br/>turns approved decisions into plan packages"]
     CHK["Pre-write check<br/>limits, version, validity window"]
@@ -48,7 +48,7 @@ flowchart TB
 | --- | --- | --- | --- |
 | OLAP warehouse | National platform | History of production, environment, equipment and every decision; training data | Saessak |
 | AI decision engine | National platform | Predicts and proposes decisions (FACT-017, FACT-018) | Saessak |
-| Approval | Staff portal | A person approves decision types that require it (DIM-504 requires_human_approval) | Team lead or hub manager |
+| Approval | Staff portal | A person approves decision types that require it (DIM-504 requires_human_approval; every type while the models are in development) | Team lead or hub manager |
 | Plan builder and pre-write check | National platform | Turns approved decisions into plan packages; checks limits, version and validity before writing | Saessak |
 | Execution store | Hub, a small unit in the control cabinet | Holds the packages that machines read and the state and log they write | Saessak specifies; hardware PLACEHOLDER |
 | Physical AI execution | Hub, in the equipment controllers (AMR fleet, lift, environment) | Reads the next task from the store and puts tasks in order; AMR fleet, lifts, environment set-point execution | Saessak specifies; vendor implements |

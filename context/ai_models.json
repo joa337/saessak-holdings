@@ -20,7 +20,7 @@
   "WAPE": "Total absolute error as a share of the total. Lower is better.",
   "AUC": "How well cases are ranked. 0.5 is chance, 1.0 is perfect."
  },
- "release_rule": "Models learn from the first 120 days of a 180-day simulation. The next 30 days choose the model, the last 30 days test it, and a separate 75-day simulation with other random numbers and another season decides whether it is released. A model that does not beat the simple rule there is not used.",
+ "release_rule": "Models learn from the first 120 days of a 180-day simulation. The next 30 days choose the model, the last 30 days test it, and a separate 110-day simulation with other random numbers and another season decides whether it is released. A model that does not beat the simple rule there is not used.",
  "after_approval": [
   {
    "status": "BUILT",
@@ -111,15 +111,15 @@
    "file": "MDL-YIELD-v0.2.onnx",
    "test": {
     "rows": 6030,
-    "wape_model": 0.0066,
-    "wape_simple_rule": 0.0204,
-    "interval_coverage": 0.8788
+    "wape_model": 0.0059,
+    "wape_simple_rule": 0.0174,
+    "interval_coverage": 0.9114
    },
    "holdout": {
-    "rows": 11698,
-    "wape_model": 0.0061,
-    "wape_simple_rule": 0.0201,
-    "interval_coverage": 0.9077
+    "rows": 18765,
+    "wape_model": 0.0052,
+    "wape_simple_rule": 0.019,
+    "interval_coverage": 0.9358
    }
   },
   {
@@ -158,19 +158,19 @@
    "file": "MDL-QUAL-v0.2.onnx",
    "test": {
     "rows": 6030,
-    "event_rate": 0.1595,
-    "auc_model": 0.6981,
-    "auc_simple_rule": 0.6842,
-    "brier_model": 0.1225,
-    "brier_simple_rule": 0.1243
+    "event_rate": 0.1536,
+    "auc_model": 0.7107,
+    "auc_simple_rule": 0.6902,
+    "brier_model": 0.1219,
+    "brier_simple_rule": 0.1139
    },
    "holdout": {
-    "rows": 11698,
-    "event_rate": 0.1493,
-    "auc_model": 0.6618,
-    "auc_simple_rule": 0.6095,
-    "brier_model": 0.1218,
-    "brier_simple_rule": 0.1241
+    "rows": 18765,
+    "event_rate": 0.1398,
+    "auc_model": 0.6613,
+    "auc_simple_rule": 0.6485,
+    "brier_model": 0.1164,
+    "brier_simple_rule": 0.1175
    }
   },
   {
@@ -207,16 +207,16 @@
     "light_ppfd",
     "light_co2"
    ],
-   "note": "The trained model (gradient_boosting) was not at least 1% better than the variety mean, so the mean stays: what is left is random plant-to-plant variation.",
+   "note": "The trained model (ridge) was not at least 1% better than the variety mean, so the mean stays: what is left is random plant-to-plant variation.",
    "test": {
     "rows": 3990,
-    "wape_model": 0.0402,
-    "wape_simple_rule": 0.0402
-   },
-   "holdout": {
-    "rows": 8778,
     "wape_model": 0.04,
     "wape_simple_rule": 0.04
+   },
+   "holdout": {
+    "rows": 13433,
+    "wape_model": 0.0401,
+    "wape_simple_rule": 0.0401
    }
   },
   {
@@ -247,20 +247,20 @@
     "floor_above_load",
     "door_breach_7d"
    ],
-   "note": "Only 7 results above the limit in the training period, and the trained model did not beat the simple rule. The rule stays: zones are ranked by their latest reading as a share of the action limit.",
+   "note": "Only 8 results above the limit in the training period, and the trained model did not beat the simple rule. The rule stays: zones are ranked by their latest reading as a share of the action limit.",
    "test": {
     "rows": 360,
-    "events": 10,
-    "event_rate": 0.0278,
-    "auc_model": 0.3614,
-    "auc_simple_rule": 0.6183
+    "events": 11,
+    "event_rate": 0.0306,
+    "auc_model": 0.6598,
+    "auc_simple_rule": 0.7017
    },
    "holdout": {
-    "rows": 270,
-    "events": 7,
-    "event_rate": 0.0259,
-    "auc_model": 0.4003,
-    "auc_simple_rule": 0.6105
+    "rows": 495,
+    "events": 11,
+    "event_rate": 0.0222,
+    "auc_model": 0.7316,
+    "auc_simple_rule": 0.7141
    }
   },
   {
@@ -272,7 +272,7 @@
    "unit": "kg",
    "reads": "Day of the week, days ahead, averages of the last 3, 7 and 14 days, the same weekday in recent weeks, trend and spread",
    "gives": "kg per hub and product, with a range",
-   "ahead": "1 to 46 days",
+   "ahead": "1 to 62 days",
    "used_by": [
     "ALLOC",
     "TRANSFER",
@@ -306,21 +306,21 @@
     10,
     14,
     22,
-    36,
-    46
+    32,
+    62
    ],
    "file": "MDL-DEMAND-v0.2.onnx",
    "test": {
-    "rows": 54778,
-    "wape_model": 0.1629,
-    "wape_simple_rule": 0.1765,
-    "interval_coverage": 0.8871
+    "rows": 54954,
+    "wape_model": 0.1625,
+    "wape_simple_rule": 0.1782,
+    "interval_coverage": 0.8846
    },
    "holdout": {
-    "rows": 64230,
-    "wape_model": 0.134,
-    "wape_simple_rule": 0.1473,
-    "interval_coverage": 0.9152
+    "rows": 126684,
+    "wape_model": 0.1336,
+    "wape_simple_rule": 0.1441,
+    "interval_coverage": 0.9179
    }
   },
   {
@@ -361,15 +361,15 @@
    "file": "MDL-POS-v0.2.onnx",
    "test": {
     "rows": 58800,
-    "wape_model": 0.154,
-    "wape_simple_rule": 0.1755,
-    "interval_coverage": 0.9001
+    "wape_model": 0.1537,
+    "wape_simple_rule": 0.1733,
+    "interval_coverage": 0.8986
    },
    "holdout": {
-    "rows": 91140,
-    "wape_model": 0.1334,
-    "wape_simple_rule": 0.1474,
-    "interval_coverage": 0.9224
+    "rows": 159740,
+    "wape_model": 0.1333,
+    "wape_simple_rule": 0.1457,
+    "interval_coverage": 0.9227
    }
   },
   {
@@ -385,9 +385,10 @@
    "used_by": [
     "PO_REORDER"
    ],
+   "simple_rule": "Same-weekday average",
    "model_id": "MDL-INGR-v0.2",
-   "status": "TRAINED",
-   "champion": "gradient_boosting",
+   "status": "SIMPLE_RULE",
+   "champion": "simple_rule",
    "metric": "WAPE",
    "features": [
     "horizon",
@@ -409,18 +410,17 @@
     5,
     7
    ],
-   "file": "MDL-INGR-v0.2.onnx",
    "test": {
     "rows": 33750,
-    "wape_model": 0.1006,
-    "wape_simple_rule": 0.1128,
-    "interval_coverage": 0.8715
+    "wape_model": 0.1134,
+    "wape_simple_rule": 0.1134,
+    "interval_coverage": 0.8718
    },
    "holdout": {
-    "rows": 49950,
-    "wape_model": 0.0534,
-    "wape_simple_rule": 0.0601,
-    "interval_coverage": 0.9503
+    "rows": 89325,
+    "wape_model": 0.0603,
+    "wape_simple_rule": 0.0603,
+    "interval_coverage": 0.9338
    }
   },
   {
@@ -461,14 +461,14 @@
    "test": {
     "rows": 9886,
     "wape_model": 0.0208,
-    "wape_simple_rule": 0.0362,
-    "interval_coverage": 0.8977
+    "wape_simple_rule": 0.0356,
+    "interval_coverage": 0.9002
    },
    "holdout": {
-    "rows": 14447,
-    "wape_model": 0.0202,
-    "wape_simple_rule": 0.0345,
-    "interval_coverage": 0.9075
+    "rows": 25950,
+    "wape_model": 0.0207,
+    "wape_simple_rule": 0.0347,
+    "interval_coverage": 0.9015
    }
   },
   {
@@ -507,18 +507,18 @@
     7,
     14
    ],
-   "note": "The trained model (gradient_boosting) won on validation but lost to the simple rule on the unseen run (0.268 against 0.203), so the simple rule stays.",
+   "note": "The trained model (gradient_boosting) won on validation but lost to the simple rule on the unseen run (0.268 against 0.240), so the simple rule stays.",
    "test": {
     "rows": 810,
-    "wape_model": 0.3763,
-    "wape_simple_rule": 0.3763,
+    "wape_model": 0.3765,
+    "wape_simple_rule": 0.3765,
     "interval_coverage": 0.8802
    },
    "holdout": {
-    "rows": 1098,
-    "wape_model": 0.2031,
-    "wape_simple_rule": 0.2031,
-    "interval_coverage": 0.9472
+    "rows": 2043,
+    "wape_model": 0.2396,
+    "wape_simple_rule": 0.2396,
+    "interval_coverage": 0.9251
    }
   },
   {
@@ -556,17 +556,18 @@
    "horizons": [
     1
    ],
+   "note": "The trained model (gradient_boosting) won on validation but lost to the simple rule on the unseen run (0.029 against 0.026), so the simple rule stays.",
    "test": {
     "rows": 810,
-    "wape_model": 0.0389,
-    "wape_simple_rule": 0.0389,
-    "interval_coverage": 0.8753
+    "wape_model": 0.0381,
+    "wape_simple_rule": 0.0381,
+    "interval_coverage": 0.8679
    },
    "holdout": {
-    "rows": 1269,
+    "rows": 2214,
     "wape_model": 0.0264,
     "wape_simple_rule": 0.0264,
-    "interval_coverage": 0.9102
+    "interval_coverage": 0.9006
    }
   },
   {
@@ -597,7 +598,7 @@
    "kind": "rule",
    "aim": "Few lost sales without growing a surplus",
    "rule": "Expected orders on harvest day, plus a safety margin, minus half of the stock expected to be left, divided by the expected yield. Over capacity, every crop is cut by the same share.",
-   "stopped_when": "More crates than the module holds, or not a whole harvest bundle",
+   "stopped_when": "More crates than the module holds, for one crop or all crops together, or not a whole harvest bundle",
    "not_in_the_code_yet": "Profit by crop and hygiene risk",
    "safety_boundary": "Module capacity and operating rules (DIM-116); a person approves"
   },
@@ -611,7 +612,7 @@
    "person_must_approve_after_release": false,
    "kind": "rule",
    "aim": "Growing conditions close to the recipe",
-   "rule": "If the 3-day average is off target by more than half of the allowed margin, the setpoint moves the same distance the other way.",
+   "rule": "If the 3-day average is off target by more than half of the allowed margin, the setpoint moves the other way, but only by the share of such deviations that has lasted in the past month. Random day-to-day changes are left alone.",
    "stopped_when": "A setpoint outside the recipe limits",
    "not_in_the_code_yet": "Energy cost",
    "safety_boundary": "Only inside lower and upper limits of DIM-202; controller interlocks reject anything outside"

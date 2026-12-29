@@ -1773,7 +1773,7 @@
    "dark_days": 3,
    "seed_g_per_crate": 28,
    "tiers_per_harvest": 3,
-   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; 21-day cycle under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-008-v1.0",
@@ -1938,7 +1938,7 @@
    "dark_days": 3,
    "seed_g_per_crate": 24,
    "tiers_per_harvest": 3,
-   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; 21-day cycle under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-009-v1.0",
@@ -2103,7 +2103,7 @@
    "dark_days": 3,
    "seed_g_per_crate": 23,
    "tiers_per_harvest": 3,
-   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; 21-day cycle under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-010-v1.0",
@@ -2268,7 +2268,7 @@
    "dark_days": 3,
    "seed_g_per_crate": 26,
    "tiers_per_harvest": 3,
-   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; 21-day cycle under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-011-v1.0",
@@ -2429,11 +2429,11 @@
    "crop": "Leaf lettuce",
    "profile": "Leafy greens",
    "module_class": "CS-02",
-   "cycle_days": 35,
+   "cycle_days": 31,
    "dark_days": 3,
    "seed_g_per_crate": null,
    "tiers_per_harvest": 2,
-   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; 31-day cycle, 62 tiers, under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-012-v1.0",
@@ -2594,11 +2594,11 @@
    "crop": "Leaf lettuce",
    "profile": "Leafy greens",
    "module_class": "CS-02",
-   "cycle_days": 35,
+   "cycle_days": 31,
    "dark_days": 3,
    "seed_g_per_crate": null,
    "tiers_per_harvest": 2,
-   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; 31-day cycle, 62 tiers, under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-013-v1.0",
@@ -2759,11 +2759,11 @@
    "crop": "Romaine",
    "profile": "Leafy greens",
    "module_class": "CS-02",
-   "cycle_days": 35,
+   "cycle_days": 31,
    "dark_days": 3,
    "seed_g_per_crate": null,
    "tiers_per_harvest": 2,
-   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; 31-day cycle, 62 tiers, under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-014-v1.0",
@@ -2924,11 +2924,11 @@
    "crop": "Kale",
    "profile": "Leafy greens",
    "module_class": "CS-02",
-   "cycle_days": 35,
+   "cycle_days": 31,
    "dark_days": 3,
    "seed_g_per_crate": null,
    "tiers_per_harvest": 2,
-   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; 31-day cycle, 62 tiers, under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-015-v1.0",
@@ -3089,11 +3089,11 @@
    "crop": "Butterhead lettuce",
    "profile": "Large crop",
    "module_class": "CS-01",
-   "cycle_days": 45,
+   "cycle_days": 61,
    "dark_days": 3,
    "seed_g_per_crate": null,
    "tiers_per_harvest": 1,
-   "rule_basis": "Project decision (2026-12-20): CS-01 = 1-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-01 = 1-tier harvest; 61-day cycle under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-016-v1.0",
@@ -3254,11 +3254,11 @@
    "crop": "Pak choi",
    "profile": "Large crop",
    "module_class": "CS-01",
-   "cycle_days": 45,
+   "cycle_days": 61,
    "dark_days": 3,
    "seed_g_per_crate": null,
    "tiers_per_harvest": 1,
-   "rule_basis": "Project decision (2026-12-20): CS-01 = 1-tier harvest; cycle PLACEHOLDER",
+   "rule_basis": "Project decision (2026-12-20): CS-01 = 1-tier harvest; 61-day cycle under study",
    "recipes": [
     {
      "recipe_id": "RCP-VAR-017-v1.0",

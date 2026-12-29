@@ -13,7 +13,7 @@ sys.path[:0] = [AI, os.path.join(os.path.dirname(AI), 'simulator')]
 from saessak_ai import features as F, registry as R  # noqa: E402
 from saessak_ai.olap import Olap, series             # noqa: E402
 from saessak_ai.run import daily, write              # noqa: E402
-from saessak_ai.safety import check                  # noqa: E402
+from saessak_ai.safety import check, check_plan      # noqa: E402
 
 DB = os.environ.get('SAESSAK_DB'); MODELS = os.path.join(AI, 'models')
 need_db = pytest.mark.skipif(not DB, reason='SAESSAK_DB not set')
@@ -59,18 +59,62 @@ def test_zone_features_ignore_the_future(db):
         db._cache['zones'] = (z, E, Q, tested, B)
 
 
-BASE = dict(complement_pairs={frozenset(('GJ-01', 'NW-01'))}, approved_suppliers={1}, boms={'BOM-1'}, housed=True)
-BAD = [('ALLOC', dict(crates=17, capacity_crates=16, crates_per_harvest_unit=1)), ('ALLOC', dict(crates=9, capacity_crates=16, crates_per_harvest_unit=8)),
-       ('ENV', dict(setpoint=24, lower_limit=21, upper_limit=23)), ('TRANSFER', {'from': 'GJ-01', 'to': 'PJ-01', 'boxes': 1, 'surplus_boxes': 5}),
-       ('TRANSFER', {'from': 'GJ-01', 'to': 'NW-01', 'boxes': 6, 'surplus_boxes': 5}), ('SHIP', dict(lines=[dict(boxes=3, kg_per_box=5, available_kg=10)])),
-       ('ROUTE', dict(segregation_group='BREAD', vehicle_use='Fresh')), ('LC_WAVE', dict(segregation_group='BREAD', vehicle_use='Fresh')), ('LC_AMR_TASK', dict(segregation_group='BREAD')),
-       ('AMR_INPUT', dict(hours=25)), ('PO_REORDER', dict(supplier_key=None)), ('STORE_REPL', dict(lines=[dict(cover_days=9, shelf_life_days=7)])),
-       ('KITCH_PLAN', dict(bom_id='BOM-X')), ('FLOCK_RANGE', dict(range='OPEN')), ('FERT_BATCH', dict(hold_until_quality_pass=False)), ('OPEN_VALVE', {})]
+BASE = dict(complement_pairs={frozenset(('GJ-01', 'NW-01'))}, approved_suppliers={1}, boms={'BOM-1'}, housed=True, capacity={(1, 'SS'): 16.0}, unit={'SS': 8}, variety_class={1: 'SS', 2: 'SS'},
+            module_recipe={'M1': 1}, setpoint_limits={(1, 3, 'TEMP'): (21.0, 23.0)}, box_kg={'P1': 5.0}, spare_kg={('GJ-01', 'P1'): 25.0}, available_kg={(1, 'P1'): 10.0},
+            waves={'W-F': ('FRESH', 'Fresh'), 'W-B': ('BREAD', 'Bread')}, amr_rows=5, amr_cycle_min=8.0, store_use={(1, 'P1'): (1.0, 0.0)}, shelf_life={'P1': 7.0})
+A = lambda n, v=1: dict(module_class='SS', variety_key=v, crates=n)
+S = lambda x, **k: dict(module='M1', stage_key=3, parameter='TEMP', setpoint=x, **k)
+M = lambda n, to='NW-01', **k: {'from': 'GJ-01', 'to': to, 'product': 'P1', 'boxes': n, **k}
+W = lambda w, g, v, **k: dict(wave=w, segregation_group=g, vehicle_use=v, lines=1, kg=1.0)
+GOOD = [('ALLOC', A(16)), ('ENV', S(23)), ('TRANSFER', M(5)), ('SHIP', dict(lines=[dict(product='P1', boxes=2)])), ('ROUTE', W('W-B', 'BREAD', 'Bread')), ('LC_WAVE', W('W-F', 'FRESH', 'Fresh')),
+        ('LC_AMR_TASK', W('W-F', 'FRESH', 'Fresh')), ('AMR_INPUT', dict(order=[dict(shafts=900)])), ('PO_REORDER', dict(supplier_key=1, qty=1.0)), ('STORE_REPL', dict(store_key=1, lines=[dict(item='P1', qty=7.0)])),
+        ('KITCH_PLAN', dict(bom_id='BOM-1', qty=1.0)), ('FLOCK_RANGE', dict(range='HOUSED')), ('FERT_BATCH', dict(hold_until_quality_pass=True, output_kg=1.0))]
+BAD = [('ALLOC', A(24)), ('ALLOC', A(9)), ('ALLOC', A(-8)), ('ALLOC', A(float('nan'))), ('ALLOC', dict(A(24), capacity_crates=1e9)), ('ALLOC', A(8, v=9)), ('ENV', S(24)), ('ENV', S(40, lower_limit=0, upper_limit=99)),
+       ('ENV', dict(S(22), module='M9')), ('TRANSFER', M(1, to='PJ-01')), ('TRANSFER', M(6)), ('TRANSFER', M(6, surplus_boxes=99)), ('SHIP', dict(lines=[dict(product='P1', boxes=3, kg_per_box=5, available_kg=999)])),
+       ('SHIP', dict(lines=[dict(product='P1', boxes=2), dict(product='P1', boxes=1)])), ('SHIP', dict(lines=[dict(product='P1', boxes=-1)])), ('ROUTE', W('W-B', 'BREAD', 'Fresh')), ('LC_WAVE', W('W-B', 'FRESH', 'Fresh')),
+       ('LC_AMR_TASK', W('W-B', 'BREAD', 'Bread')), ('AMR_INPUT', dict(order=[dict(shafts=901)], hours=1)), ('PO_REORDER', dict(supplier_key=None, qty=1.0)),
+       ('STORE_REPL', dict(store_key=1, lines=[dict(item='P1', qty=9.0, cover_days=1, shelf_life_days=99)])), ('KITCH_PLAN', dict(bom_id='BOM-X', qty=1.0)), ('FLOCK_RANGE', dict(range='OPEN')),
+       ('FERT_BATCH', dict(hold_until_quality_pass=False, output_kg=1.0)), ('OPEN_VALVE', {})]
 
 
 @pytest.mark.parametrize('code,p', BAD)
 def test_safety_gate_stops(code, p):
-    assert check(code, p, BASE)
+    """Several of these state a wider limit in the proposal itself; the gate must not believe it."""
+    assert check(code, p, BASE, 1)
+
+
+@pytest.mark.parametrize('code,p', GOOD)
+def test_safety_gate_lets_through(code, p):
+    assert check(code, p, BASE, 1) == ''
+
+
+def test_safety_gate_adds_up_shared_limits():
+    day = lambda *n: check_plan({'ALLOC': [(1, x, A(x, v)) for v, x in enumerate(n, 1)]}, BASE)['ALLOC']
+    assert day(8, 8) == ['', ''] and all(day(16, 8))
+    assert all(check_plan({'TRANSFER': [(1, 3, M(3)), (1, 3, M(3))]}, BASE)['TRANSFER'])
+
+
+@need_db
+def test_edited_plan_is_stopped_with_real_limits(db):
+    from saessak_ai.plan import Planner
+    from saessak_ai.predict import Models
+    P = Planner(db, Models(MODELS), 35); P.predict(); D = P.decide(); ctx = P.ctx()
+    assert not any(any(w) for w in check_plan(D, ctx).values())                 # what the planners propose passes
+    hub, cls = D['ALLOC'][0][0], D['ALLOC'][0][2]['module_class']; cap = ctx['capacity'][(hub, cls)]; u = ctx['unit'][cls]
+    rows = [r for r in D['ALLOC'] if r[0] == hub and r[2]['module_class'] == cls]; n = int(cap * .75) // u * u
+    assert all(check_plan({'ALLOC': [(hub, n, dict(r[2], crates=n, capacity_crates=1e9)) for r in rows]}, ctx)['ALLOC'])
+
+
+@need_db
+def test_environment_rule_leaves_noise_alone(db):
+    """Deviations that do not last must not move a setpoint; the ones that do are corrected only by the share that lasts."""
+    from saessak_ai.plan import ENV_MIN_LASTS, Planner
+    from saessak_ai.predict import Models
+    P = Planner(db, Models(MODELS), 35); rows = [r[2] for r in P.env()]
+    assert all(ENV_MIN_LASTS <= p['share_that_lasts'] <= 1 and p['lower_limit'] <= p['setpoint'] <= p['upper_limit'] for p in rows)
+    W, X = P._climate(); rng = np.random.default_rng(0); half = ((W.upper_limit - W.lower_limit) / 2).to_numpy()[:, None]
+    P._climate = lambda: (W, W.target_value.to_numpy()[:, None] + rng.normal(0, .8, X.shape) * half)
+    assert not list(P.env())                                                    # pure day-to-day noise
 
 
 def test_every_decision_type_has_a_gate():

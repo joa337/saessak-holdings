@@ -94,6 +94,8 @@ AI adjusts setpoints, work order and resource allocation. Real-time control of e
 
 Every area has its own predictions and decisions. A decision type (DIM-504) records who carries it out (executor_layer), whether a person approves it first, and the safety boundary that AI cannot override. The executor layers follow the six-layer execution architecture: AI decision engine, task planning and orchestration, Physical AI execution, control middleware, industrial controllers, physical devices.
 
+Today each decision type is a planning rule that uses the predictions; none solves a mathematical optimisation yet ([13](13-ai-models.md)). "Person approves" below applies after a model is released. While the models are in development, a person decides on every proposal.
+
 | Area | AI predicts (DIM-502) | AI decides (DIM-504) | Executed by | Person approves | Safety boundary (not overridable by AI) |
 |---|---|---|---|---|---|
 | Production | YIELD, QUALITY, GROWTH, CONTAM | ALLOC production allocation | Task planning | Yes | Module capacity and operating rules (DIM-116) |

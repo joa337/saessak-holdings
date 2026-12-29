@@ -10,7 +10,7 @@ info:
     Callers are systems, not people typing questions:
     * **Site stores of the hubs** (no server at the hub) upload fact batches and receive plans, setpoints, recipes and approved AI decisions.
     * **Stores and sales systems** (POS, B2B orders) upload sales and read available stock.
-    * **AI pipeline** (prediction and optimisation models running in the country account) reads training
+    * **AI pipeline** (prediction models and planning rules running in the country account) reads training
       snapshots, writes predictions and proposes decisions; a responsible person approves them.
     * **Holding company (UK)** reads through the same API with the `global.read` scope.
 
@@ -40,7 +40,7 @@ tags:
   - name: Sales
   - name: Traceability
   - name: AI
-    description: Prediction and optimisation models. No conversational AI.
+    description: Prediction models and planning rules. No conversational AI.
   - name: Analytics
 paths:
   /hubs/{hubId}/batches:
@@ -516,7 +516,7 @@ paths:
     post:
       tags: [AI]
       operationId: startModelRun
-      summary: Run a prediction or optimisation model (DIM-506)
+      summary: Run a prediction model or planning rule (DIM-506)
       security:
         - oauth2: [ai.run]
       requestBody:
@@ -609,7 +609,7 @@ paths:
     post:
       tags: [AI]
       operationId: proposeDecisions
-      summary: Propose decisions from an optimisation run (FACT-018, status PROPOSED)
+      summary: Propose decisions from a planning run (FACT-018, status PENDING)
       security:
         - oauth2: [ai.run]
       requestBody:
@@ -636,7 +636,7 @@ paths:
       parameters:
         - name: status
           in: query
-          schema: {type: string, enum: [PROPOSED, APPROVED, REJECTED, DISPATCHED, APPLIED, EXPIRED]}
+          schema: {type: string, enum: [PENDING, APPROVED, REJECTED, DISPATCHED, APPLIED, EXPIRED]}
         - name: decisionType
           in: query
           schema: {$ref: '#/components/schemas/DecisionType'}
@@ -991,7 +991,7 @@ components:
         proposedValues:
           type: object
           additionalProperties: true
-        status: {type: string, readOnly: true, enum: [PROPOSED, APPROVED, REJECTED, DISPATCHED, APPLIED, EXPIRED]}
+        status: {type: string, readOnly: true, enum: [PENDING, APPROVED, REJECTED, DISPATCHED, APPLIED, EXPIRED]}
         approvedBy: {type: string, readOnly: true}
         approvedAt: {type: string, format: date-time, readOnly: true}
         expiresAt: {type: string, format: date-time}
