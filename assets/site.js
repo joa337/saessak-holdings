@@ -19,6 +19,10 @@ function setLang(l){
  lang=l;document.documentElement.lang=l;document.title=document.body.dataset['title'+(l=='ko'?'Ko':'En')];
  const b=$('lang');b.textContent=l=='ko'?'English':'한국어';b.lang=l=='ko'?'en':'ko';
  before.forEach(f=>f());translate();after.forEach(f=>f());
+ // email buttons open a message with the subject and a short outline filled in
+ document.querySelectorAll('a[data-topic]').forEach(a=>{const ko=l=='ko',t=ko?KO[a.dataset.topic]:a.dataset.topic,
+  body=ko?'성함과 소속:\r\n나라와 지역:\r\n내용:\r\n':'Name and organisation:\r\nCountry and region:\r\nMessage:\r\n';
+  a.href=a.href.split('?')[0]+'?subject='+encodeURIComponent((ko?'[새싹 홀딩스] ':'[Saessak Holdings] ')+t)+'&body='+encodeURIComponent(body)});
  // every link inside the site carries the language, so moving between directories keeps it
  document.querySelectorAll('a[data-in]').forEach(a=>a.href=a.getAttribute('href').split('#')[0]+(l=='ko'?'#ko':''));
 }
