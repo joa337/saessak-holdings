@@ -21,7 +21,7 @@ PREDICTIONS = {
 }
 
 HORIZONS = {
-    'DEMAND': [1, 2, 3, 4, 5, 6, 7, 10, 14, 22, 36, 46],   # cycles of 9, 21, 35 and 45 days, sown tomorrow; 1-7 cover every weekday
+    'DEMAND': [1, 2, 3, 4, 5, 6, 7, 10, 14, 22, 32, 62],   # cycles of 9, 21, 31 and 61 days, sown tomorrow; 1-7 cover every weekday
     'POS_DEMAND': [1, 2], 'INGR_USE': [1, 2, 3, 5, 7], 'EGG_LAY': [1, 7], 'FERT_OUT': [1, 7, 14],
     'LC_WORKLOAD': [1], 'ON_TIME': [1],
 }

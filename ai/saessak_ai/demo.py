@@ -18,7 +18,7 @@ from .olap import Olap, panel
 from .plan import Planner
 from .predict import Models
 
-HUB, FIRST, DAYS = 'GJ-01', 28, 11           # 28 days of history before, 36 days to the CS-02 harvest after
+HUB, FIRST, DAYS = 'GJ-01', 28, 11           # 28 days of history before, 32 days to the CS-02 harvest after
 CLASSES = ('SS', 'CS-02')                     # the two modules of this hub
 
 
@@ -65,7 +65,7 @@ def main():
         if t < FIRST + DAYS:
             P = Planner(db, m, t); P.predict(); P.state(); A = {p['variety_key']: p for h, _, p, _, _ in P.alloc() if h == l and p['module_class'] in CLASSES}
             list(P.transfer()); ship = next(p for h, _, p, _, _ in P.ship() if h == l); boxes = {x['product']: x['boxes'] for x in ship['lines']}
-            net.append([round(P.left[p], 4) for p in ps]); moved.append([float(P.moved.get((l, p), 0)) for p in ps]); st = P.stock
+            net.append([round(P._stays(l, p, int(cyc[v]) + 1), 4) for p, v in zip(ps, vs)]); moved.append([float(P.moved.get((l, p), 0)) for p in ps]); st = P.stock
             check.append(dict(t=t, crates=[A[v]['crates'] for v in vs], forecast=[A[v]['forecast_kg'] for v in vs], left=[A[v]['expected_surplus_kg'] for v in vs], buffer=[A[v]['buffer_kg'] for v in vs], y=[A[v]['expected_kg_per_crate'] for v in vs], k=[A[v]['capacity_scaled'] for v in vs], boxes=[boxes.get(f'PRD-{p:03d}-5KG', 0) for p in ps]))
         else:
             st = db.q(f"""SELECT i.product_key p, SUM(i.quantity_kg) kg FROM Fact_Inventory i JOIN Dim_Warehouse w ON w.warehouse_key = i.warehouse_key JOIN Dim_Site s ON s.site_key = w.site_key WHERE i.movement_type = 'SNAPSHOT'

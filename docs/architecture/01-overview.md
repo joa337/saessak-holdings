@@ -28,7 +28,7 @@ flowchart TB
     API["National Platform API"]
     WH[("National warehouse<br/>82 dimensions, 40 facts")]
     LK[("Country data lake<br/>raw, curated, ML")]
-    AI["AI pipeline<br/>prediction and optimisation"]
+    AI["AI pipeline<br/>predictions and planning rules"]
     SALES["Team servers<br/>orders, logistics center, delivery, finance, kitchen, POS (see 11)"]
   end
   subgraph E["Site layer: each hub (9 in Korea), no server"]
@@ -59,13 +59,13 @@ flowchart TB
 1. **Decide nationally, act locally.** Saessak Holdings Korea decides what every hub does and writes approved plans to each site store. The controllers at the hub carry them out in real time and keep safety; the cloud never sits in the control loop.
 2. **One data contract everywhere.** Every hub in every country sends the same facts with the same field names (the field dictionary). A new hub or a new country adds rows, not new structures.
 3. **The holding company owns the data.** Ownership is written into the AWS account structure and into an intercompany data licence ([02](02-data-sovereignty-and-accounts.md)).
-4. **AI proposes, people approve.** Optimisation results are stored as proposed decisions; the responsible director or manager approves them before they reach a hub ([06](06-process-flows.md)).
+4. **AI proposes, people approve.** Planning results are stored as proposed decisions (status Pending); the responsible director or manager approves them before they reach a hub ([06](06-process-flows.md)).
 5. **Real and synthetic data never mix by accident.** Every row carries `data_class` (REAL or SYNTHETIC) and `simulation_run_id`, so the simulator's 9-hub data can train models now and be filtered out once pilot data exists.
 6. **Money in local currency plus USD.** Facts keep the local amount and currency code; the platform adds USD at the group's daily rate for consolidation.
 
 ## What "AI" means here
 
-AI on this platform is prediction and optimisation models (demand, yield, quality, growth, equipment failure, production allocation, environment adjustment) trained on the warehouse and run on schedule inside the country account. Systems exchange data with them through the National Platform API. There is no paid conversational model in the loop, so there is no per-token cost.
+AI on this platform is prediction models trained on the warehouse (demand, yield, quality, growth and others; equipment failure is planned) and planning rules that turn predictions into proposals (production allocation, environment adjustment and others). Both run on schedule inside the country account. The rules do not solve a mathematical optimisation today; that is a later option once real data can show it does better ([13](13-ai-models.md)). Systems exchange data with them through the National Platform API. There is no paid conversational model in the loop, so there is no per-token cost.
 
 ## Where the rest is
 

@@ -99,7 +99,7 @@ for h in HUBS:
             nn='08' if cls=='SS' else cls[3:]
             ser=SERIAL.setdefault((fac,cls),0)+1; SERIAL[(fac,cls)]=ser
             mid=f'{fac}-{mt}-{nn}-{ser:02d}'
-            tiers={'SS':72,'CS-03':63,'CS-02':70,'CS-01':45}[cls]
+            tiers={'SS':72,'CS-03':63,'CS-02':62,'CS-01':61}[cls]
             mk=add('DIM-004',mid,facility_key=k('DIM-003',fac),module_type=mt,module_class=cls,module_serial=f'{nn}-{ser:02d}',column_count=cols,row_count=rows,shaft_count=cols*rows,tiers_per_shaft=tiers,module_status='planned')
             n=0
             for r in range(1,rows+1):
@@ -112,9 +112,9 @@ for code,nm,tph,dens in [('8',"Microgreens / SS",8,'High density'),('3','Small S
     add('DIM-111',code,tiers_per_harvest=tph,configuration_name=nm,density_class=dens)
 for code,nm in [('MICRO','Micro'),('SMALL','Small'),('STANDARD','Standard'),('LARGE','Large')]:
     add('DIM-112',code,size_class_name=nm,typical_max_height_mm=None)
-PROF=[('MICRO','Microgreens','8','MICRO','SS',9,3),('SMALL_SALAD','Small salad','3','SMALL','CS-03',21,3),('LEAFY','Leafy greens','2','STANDARD','CS-02',35,3),('LARGE','Large crop','1','LARGE','CS-01',45,3)]
+PROF=[('MICRO','Microgreens','8','MICRO','SS',9,3),('SMALL_SALAD','Small salad','3','SMALL','CS-03',21,3),('LEAFY','Leafy greens','2','STANDARD','CS-02',31,3),('LARGE','Large crop','1','LARGE','CS-01',61,3)]
 CLASS_OF={p[0]:p[4] for p in PROF}
-A('DIM-114','cycle_days, dark_days','Microgreens 9 days (3 dark); small salad 21; leafy 35; large 45 (3 dark each)','Microgreens from project shaft design (9-day, 72-tier cycle); others SYNTHETIC placeholders to calibrate in the pilot')
+A('DIM-114','cycle_days, dark_days','Microgreens 9 days (3 dark); small salad 21; leafy 31; large 61 (3 dark each)','Project plan: microgreens from the shaft design (9 days, 72 tiers); CS cycles of 21, 31 and 61 days (2026-11-24, 2026-12-19), still under study. Dark days of CS crops are SYNTHETIC placeholders')
 A('DIM-110','module_class','SS = 8-tier only; CS-03 small salad, CS-02 leafy greens, CS-01 large crop','Project decision (2026-12-20)')
 for code,nm,hc,sc,mts,cyc,dark in PROF:
     add('DIM-110',code,operating_profile_name=nm,harvest_configuration_key=k('DIM-111',hc),crop_size_class_key=k('DIM-112',sc),module_class=mts)
@@ -155,9 +155,9 @@ for cid,nm,cat,prof,mt,vars_ in CROPS:
 # operating rules (DIM-116): profile x harvest configuration x shaft configuration x module type
 SHC={p[0]:f"SHC-{int(p[2])*p[5]}T-H{p[2]}" for p in PROF}
 OR=[('MICRO','SS',True,'Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch'),
-    ('SMALL_SALAD','CS-03',True,'Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER'),
-    ('LEAFY','CS-02',True,'Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER'),
-    ('LARGE','CS-01',True,'Project decision (2026-12-20): CS-01 = 1-tier harvest; cycle PLACEHOLDER')]
+    ('SMALL_SALAD','CS-03',True,'Project decision (2026-12-20): CS-03 = 3-tier harvest; 21-day cycle under study'),
+    ('LEAFY','CS-02',True,'Project decision (2026-12-20): CS-02 = 2-tier harvest; 31-day cycle, 62 tiers, under study'),
+    ('LARGE','CS-01',True,'Project decision (2026-12-20): CS-01 = 1-tier harvest; 61-day cycle under study')]
 for prof,mt,ok,basis in OR:
     p=[x for x in PROF if x[0]==prof][0]; tph=int(p[2])
     add('DIM-116',f"OR-{mt.replace('-','')}-H{p[2]}",operating_profile_key=k('DIM-110',prof),harvest_configuration_key=k('DIM-111',p[2]),shaft_configuration_key=k('DIM-113',SHC[prof]),module_class=mt,crates_per_harvest_unit=tph,harvest_steps_per_day=1,shaft_capacity_crates_per_day=tph,min_tier_pitch_mm=250 if prof=='MICRO' else None,max_plant_height_mm=100 if prof=='MICRO' else None,changeover_days=None,is_allowed=ok,rule_basis=basis)

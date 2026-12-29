@@ -44,7 +44,7 @@ The AI pipeline is a client of the API like any other, with its own scopes:
 | Register a trained model | `POST /ai/models` | DIM-501 model version |
 | Run a model | `POST /ai/runs` | DIM-506 run |
 | Store predictions | `POST /ai/predictions` | FACT-017 |
-| Propose decisions | `POST /ai/decisions` | FACT-018, status PROPOSED |
+| Propose decisions | `POST /ai/decisions` | FACT-018, status PENDING (Pending in the warehouse) |
 | Human approval | `POST /ai/decisions/{id}/approval` | Status APPROVED or REJECTED; approved ones go to the hub inbox |
 | Execution feedback | Site store `POST /hubs/{hub}/inbox/{id}/ack` | Execution status on FACT-018 and FACT-005 |
 
@@ -60,7 +60,7 @@ The inbox is delivered by MQTT through AWS IoT Core on `saessak/{country}/hub/{h
 |---|---|---|
 | PRODUCTION_PLAN | Approved allocation | Production director |
 | TRANSFER_ORDER | Approved inter-hub transfer | Production director |
-| SETPOINT_CHANGE | Approved environment adjustment | Hub manager or production director |
+| SETPOINT_CHANGE | Approved environment adjustment | Hub manager or production director; for a released model, none inside the DIM-202 limits (DIM-504) |
 | RECIPE_RELEASE | Holdings recipe release, loaded by the country | Quality director |
 | AI_DECISION | Any other approved decision | By decision type |
 | MASTER_DATA | Change to a dimension the hub uses | |

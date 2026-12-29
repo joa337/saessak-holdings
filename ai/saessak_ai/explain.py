@@ -12,7 +12,7 @@ PREDICTION = {
     'QUALITY': dict(input=_LOT, output='Chance of a grade below A', ahead='From day 3 to harvest', used_by=[]),
     'GROWTH': dict(input=_LOT + '; the light stage so far', output='Plant height in mm', ahead='3 days', used_by=[]),
     'CONTAM': dict(input='Latest hygiene readings by zone, results above the limit in 28 days, floor, cleanliness class, door breaches', output='Risk ranking of zones', ahead='7 days', used_by=[]),
-    'DEMAND': dict(input=_SER, output='kg per hub and product, with a range', ahead='1 to 46 days', used_by=['ALLOC', 'TRANSFER', 'SHIP']),
+    'DEMAND': dict(input=_SER, output='kg per hub and product, with a range', ahead='1 to 62 days', used_by=['ALLOC', 'TRANSFER', 'SHIP']),
     'POS_DEMAND': dict(input=_SER, output='Items per store and menu item, with a range', ahead='1 to 2 days', used_by=['STORE_REPL', 'KITCH_PLAN']),
     'INGR_USE': dict(input=_SER, output='kg per store room and material, with a range', ahead='1 to 7 days', used_by=['PO_REORDER']),
     'EGG_LAY': dict(input=_SER + '; age of the flock', output='Eggs per flock, with a range', ahead='1 and 7 days', used_by=['FLOCK_RANGE']),
@@ -22,15 +22,15 @@ PREDICTION = {
 }
 
 # what is used where no trained model was released
-SIMPLE = {'GROWTH': 'Variety average', 'CONTAM': 'Latest reading against its limit', 'FERT_OUT': 'Same-weekday average', 'LC_WORKLOAD': 'Same-weekday average'}
+SIMPLE = {'INGR_USE': 'Same-weekday average', 'GROWTH': 'Variety average', 'CONTAM': 'Latest reading against its limit', 'FERT_OUT': 'Same-weekday average', 'LC_WORKLOAD': 'Same-weekday average'}
 
 # decision: aim, rule (what the code does), refuses (what the gate stops), not_yet (named in DIM-504 or needed later, not in the code)
 DECISION = {
     'ALLOC': dict(aim='Few lost sales without growing a surplus', rule='Expected orders on harvest day, plus a safety margin, minus half of the stock expected to be left, divided by the expected yield. Over capacity, every crop is cut by the same share.',
-                  refuses='More crates than the module holds, or not a whole harvest bundle', not_yet='Profit by crop and hygiene risk'),
+                  refuses='More crates than the module holds, for one crop or all crops together, or not a whole harvest bundle', not_yet='Profit by crop and hygiene risk'),
     'AMR_INPUT': dict(aim='Every new crate placed before the next descent', rule='The crop that fills the most shafts goes up first; five rows are placed at once.',
                       refuses='Placing takes longer than 24 hours', not_yet='Real robot cycle times'),
-    'ENV': dict(aim='Growing conditions close to the recipe', rule='If the 3-day average is off target by more than half of the allowed margin, the setpoint moves the same distance the other way.',
+    'ENV': dict(aim='Growing conditions close to the recipe', rule='If the 3-day average is off target by more than half of the allowed margin, the setpoint moves the other way, but only by the share of such deviations that has lasted in the past month. Random day-to-day changes are left alone.',
                 refuses='A setpoint outside the recipe limits', not_yet='Energy cost'),
     'TRANSFER': dict(aim='Few lost sales between paired hubs', rule='One hub’s spare stock covers the shortage of its paired hub, in whole boxes.',
                      refuses='Hubs that are not a pair, or more than the sender can spare', not_yet='Transport cost'),
@@ -69,5 +69,5 @@ REVALIDATE = [
     ('Run in the shadow', 'It predicts every day next to the current method, but no plan uses it.'),
     ('A person releases it', 'Only then is it used, and the daily comparison goes on. If it gets worse, the simple rule returns.'),
 ]
-RELEASE_RULE = ('Models learn from the first 120 days of a 180-day simulation. The next 30 days choose the model, the last 30 days test it, and a separate 75-day simulation with other random numbers and another season decides whether it is released. '
+RELEASE_RULE = ('Models learn from the first 120 days of a 180-day simulation. The next 30 days choose the model, the last 30 days test it, and a separate 110-day simulation with other random numbers and another season decides whether it is released. '
                 'A model that does not beat the simple rule there is not used.')

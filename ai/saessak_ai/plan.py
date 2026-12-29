@@ -14,9 +14,10 @@ from .olap import series
 SERVICE_Z = 1.0; SURPLUS_WEIGHT = 0.5                       # same as simulator params AI_SERVICE_Z, AI_SURPLUS_WEIGHT
 AMR_CYCLE_MIN = 8.0; ROWS_PER_AMR_CYCLE = 5                  # PLACEHOLDER cycle; 5 rows of a column at once (CEO 2026-12-21)
 PICK_MIN = {'AMR': 0.30, 'PERSON': 0.50}; VEHICLE_KG = 800   # PLACEHOLDER
-REORDER_COVER_DAYS = 3; ORDER_UP_TO_DAYS = 7                 # PLACEHOLDER
+REORDER_COVER_DAYS = 3; ORDER_UP_TO_DAYS = 7; MATERIAL_LIFE_DAYS = 7.0   # PLACEHOLDER
 HOUSED_MONTHS = (11, 12, 1, 2)                               # PLACEHOLDER avian influenza special period
-ENV_MIN_SHARE = 0.5; ENV_DAYS = 3                            # act only if the 3-day mean is off by more than half of the allowed half band
+ENV_MIN_SHARE = 0.5; ENV_DAYS = 3                            # act only if the 3-day mean is off by more than half of the allowed margin
+ENV_HISTORY = 31; ENV_MIN_LASTS = 0.2                        # days that show how long deviations last; below this share they count as noise (PLACEHOLDER)
 
 
 class Planner:
@@ -39,12 +40,32 @@ class Planner:
         P['CONTAM'] = self.m.zones(self.db, self.t)
         return P
 
-    def ctx(self):
+    def _pairs(self):
         r = self.db.q("SELECT hub_a_key a, hub_b_key b FROM Dim_Hub_Relationship WHERE relationship_type = 'Volume complement' AND is_current = 1")
         h = self.hub.hub_id
-        return dict(complement_pairs={frozenset((h[a], h[b])) for a, b in zip(r.a, r.b)},
-                    approved_suppliers=set(self.db.q('SELECT supplier_key k FROM Dim_Supplier WHERE is_current = 1').k),
-                    boms=set(self.db.dim('Dim_Recipe_BOM').bom_id), housed=self.db.date(self.t + 1).month in HOUSED_MONTHS)
+        return {frozenset((h[a], h[b])) for a, b in zip(r.a, r.b)}
+
+    def ctx(self):
+        """Everything the safety gate compares with, read from the database and not from the proposals. Call after decide()."""
+        db, t = self.db, self.t; h, pid = self.hub.hub_id, self.prod.product_id
+        o = db.q("""SELECT f.location_key l, m.module_class c, SUM(m.shaft_count * o.shaft_capacity_crates_per_day) cap, MIN(o.crates_per_harvest_unit) u FROM Dim_Module m JOIN Dim_Facility f ON f.facility_key = m.facility_key
+                    JOIN Dim_Operating_Rule o ON o.module_class = m.module_class WHERE o.is_allowed = 1 GROUP BY 1, 2""")
+        var = db.q('SELECT v.variety_key v, c.module_class c FROM Dim_Variety v JOIN Dim_Crop c ON c.crop_key = v.crop_key')
+        mod = db.dim('Dim_Module', 'module_key', 'module_id').set_index('module_key').module_id
+        sp = db.q("""SELECT s.recipe_key r, s.growth_stage_key g, p.parameter_code c, s.lower_limit lo, s.upper_limit hi FROM Dim_Environmental_Setpoint s
+                     JOIN Dim_Environmental_Parameter p ON p.environmental_parameter_key = s.parameter_key""")
+        w = db.dim('Dim_Delivery_Wave', 'wave_id', 'segregation_group', 'vehicle_use')
+        fresh = self.prod.index[self.prod.variety_key.notna()]
+        come = lambda l, p: self.stock.get((l, p), 0.0) + self.harvest.get((l, p, t + 1), 0.0)
+        mat = db.dim('Dim_Material', 'material_id').material_id
+        return dict(complement_pairs=self._pairs(), approved_suppliers=set(db.q('SELECT supplier_key k FROM Dim_Supplier WHERE is_current = 1').k),
+                    boms=set(db.dim('Dim_Recipe_BOM').bom_id), housed=db.date(t + 1).month in HOUSED_MONTHS,
+                    capacity={(int(a), b): float(c) for a, b, c in zip(o.l, o.c, o.cap)}, unit={b: int(u) for b, u in zip(o.c, o.u)}, variety_class={int(a): b for a, b in zip(var.v, var.c)},
+                    module_recipe={mod[k]: int(r) for k, r in self._recipes().items()}, setpoint_limits={(int(a), int(b), c): (x, y) for a, b, c, x, y in zip(sp.r, sp.g, sp.c, sp.lo, sp.hi)},
+                    box_kg={pid[p]: float(self.prod.net_weight_kg[p]) for p in fresh}, spare_kg={(h[l], pid[p]): come(l, p) - self.dem.upper.get((l, p, 1), 0.0) for l in self.hub.index for p in fresh},
+                    available_kg={(l, pid[p]): max(0.0, come(l, p) + self.moved.get((l, p), 0.0)) for l in self.hub.index for p in fresh},
+                    waves={a: (b, c) for a, b, c in zip(w.wave_id, w.segregation_group, w.vehicle_use)}, amr_rows=ROWS_PER_AMR_CYCLE, amr_cycle_min=AMR_CYCLE_MIN,
+                    store_use=self.store_use, shelf_life={**{m: MATERIAL_LIFE_DAYS for m in mat}, **{pid[p]: float(self.prod.shelf_life_days[p]) for p in self.prod.index if pd.notna(self.prod.shelf_life_days[p])}})
 
     # ---------------------------------------------------------------- shared state
     def state(self):
@@ -94,7 +115,7 @@ class Planner:
                     fd = self._dem(l, p, d) + rest * w
                     inflow.append(self.harvest.get((l, p, t + d), 0.0))
                     left = min(max(0.0, left + inflow[-1] - fd), sum(inflow[-life:]))        # older stock has expired
-                left = min(left, self.left[p])                                              # hubs share: no more can stay here than the whole network has left
+                left = min(left, self._stays(l, p, h))
                 yk = recent.get((l, v), np.nan)
                 yk = tab.get(str(v), 1.0) if not np.isfinite(yk) else yk
                 need = max(0.0, f + SERVICE_Z * sd - SURPLUS_WEIGHT * left)
@@ -109,11 +130,20 @@ class Planner:
                                  expected_surplus_kg=round(r.left, 1), expected_kg_per_crate=round(r.y, 3), crates=n, crates_per_harvest_unit=u, capacity_crates=c,
                                  capacity_scaled=round(k, 3)), ('DEMAND', (l, r.p, r.h)), None
 
+    def _stays(self, l, p, h):
+        """Most of one product that can still be in hub l the evening before day t + h.
+
+        With less than a day of orders left in the network, hubs share it in line with their orders.
+        With more than that nobody is short, so goods stay where they are, up to what the network has.
+        """
+        day = sum(self.dem.value.get((x, p, h), 0.0) for x in self.hub.index)
+        return self.left[p] * (self.dem.value.get((l, p, h), 0.0) / day if self.left[p] < day else 1.0)
+
     def _surplus(self, p, h):
         """Stock of one product expected to be left in all hubs together the evening before day t + h.
 
         Hubs share: what one hub grows too much covers another. Looking at one hub alone, a surplus that
-        will be sent away seems to stay, and long crops (35 days) would not be sown at all.
+        will be sent away seems to stay, and long crops (31 days) would not be sown at all.
         """
         life = int(self.prod.shelf_life_days[p]); left = sum(self.stock.get((l, p), 0.0) for l in self.hub.index); inflow = [left]
         for d in range(1, h):
@@ -140,31 +170,47 @@ class Planner:
                 cyc = sum(math.ceil(s / ROWS_PER_AMR_CYCLE) for _, s in q)
                 yield l, cyc, dict(module=r.module_id, order=[dict(variety_key=v, shafts=s) for v, s in q], amr_cycles=cyc, hours=round(cyc * AMR_CYCLE_MIN / 60, 1)), None, r.module_key
 
-    def env(self):
-        """Setpoint advice where the last 3 days sat off target; single-day noise is left alone. Stays inside the DIM-202 range by construction and is checked again by the gate."""
-        d = self.db.q(f"""SELECT f.module_key, s.growth_stage_key st, s.shaft_group_id g, f.parameter_key pk, AVG(f.actual_value) v FROM Fact_Environment f
+    def _climate(self):
+        """Daily temperature and humidity of the last 31 days per module, stage and shaft group, with the target and limits of the recipe growing there."""
+        d = self.db.q(f"""SELECT f.date_key, f.module_key, s.growth_stage_key st, s.shaft_group_id g, f.parameter_key pk, p.parameter_code code, AVG(f.actual_value) v FROM Fact_Environment f
                           JOIN Dim_Control_Segment s ON s.control_segment_key = f.segment_key JOIN Dim_Environmental_Parameter p ON p.environmental_parameter_key = f.parameter_key
-                          WHERE f.date_key > {int(self.db.date(self.t - ENV_DAYS).strftime('%Y%m%d'))} AND f.date_key <= {self.dk} AND p.parameter_code IN ('TEMP', 'RH') GROUP BY 1, 2, 3, 4""")
-        L = F.lots(self.db); L = L[(L.s <= self.t) & (L.e > self.t)]
-        rec = L.groupby('module_key').recipe_key.agg(lambda x: x.mode().iloc[0])
+                          WHERE f.date_key > {int(self.db.date(self.t - ENV_HISTORY).strftime('%Y%m%d'))} AND f.date_key <= {self.dk} AND p.parameter_code IN ('TEMP', 'RH') GROUP BY 1, 2, 3, 4, 5, 6""")
+        W = d.pivot_table(index=['code', 'module_key', 'st', 'g', 'pk'], columns='date_key', values='v').reset_index()
+        days = [c for c in W.columns if isinstance(c, (int, np.integer))]
+        W['recipe_key'] = W.module_key.map(self._recipes())
         sp = self.db.dim('Dim_Environmental_Setpoint', 'recipe_key', 'growth_stage_key', 'parameter_key', 'target_value', 'lower_limit', 'upper_limit')
-        d['recipe_key'] = d.module_key.map(rec)
-        d = d.merge(sp, left_on=['recipe_key', 'st', 'pk'], right_on=['recipe_key', 'growth_stage_key', 'parameter_key'])
+        W = W.merge(sp, left_on=['recipe_key', 'st', 'pk'], right_on=['recipe_key', 'growth_stage_key', 'parameter_key'])
+        return W, W[days].to_numpy(float)
+
+    def _recipes(self):
+        """The recipe most lots in a module follow today."""
+        L = F.lots(self.db); L = L[(L.s <= self.t) & (L.e > self.t)]
+        return L.groupby('module_key').recipe_key.agg(lambda x: x.mode().iloc[0])
+
+    def env(self):
+        """Setpoint advice where the last 3 days sat off target. Only the share of a deviation that has lasted in the past 31 days is corrected:
+        humidity that jumps from day to day is left alone, because moving the setpoint after a random day adds a second error to the first."""
+        W, A = self._climate(); D = ENV_DAYS
         loc = self.db.q('SELECT m.module_key, m.module_id, f.location_key FROM Dim_Module m JOIN Dim_Facility f ON f.facility_key = m.facility_key').set_index('module_key')
-        name = {1: 'TEMP', 2: 'RH'}
-        off = d.v - d.target_value; half = (d.upper_limit - d.lower_limit) / 2
-        for r, o, hb in zip(d.itertuples(), off, half):
-            if hb <= 0 or abs(o) <= ENV_MIN_SHARE * hb:
+        for code, idx in W.groupby('code').groups.items():
+            w = W.loc[idx]; half = ((w.upper_limit - w.lower_limit) / 2).to_numpy(); dev = (A[idx] - w.target_value.to_numpy()[:, None]) / half[:, None]     # in units of the allowed margin
+            m3 = np.stack([dev[:, i:i + D].mean(1) for i in range(dev.shape[1] - D + 1)], 1)
+            x, y = m3[:, :-D].ravel(), m3[:, D:].ravel(); ok = np.isfinite(x) & np.isfinite(y)
+            lasts = float(np.clip((x[ok] * y[ok]).sum() / max((x[ok] ** 2).sum(), 1e-9), 0, 1))     # share of a 3-day deviation still there in the next 3 days
+            if lasts < ENV_MIN_LASTS:
                 continue
-            new = float(np.clip(r.target_value - o, r.lower_limit, r.upper_limit))
-            yield loc.location_key[r.module_key], round(new, 2), dict(module=loc.module_id[r.module_key], shaft_group=r.g, stage_key=int(r.st), parameter=name.get(r.pk, str(r.pk)),
-                measured=round(r.v, 2), target=r.target_value, setpoint=round(new, 2), lower_limit=r.lower_limit, upper_limit=r.upper_limit,
-                outside_limits=bool(r.v < r.lower_limit or r.v > r.upper_limit)), None, r.module_key
+            for r, o, hb in zip(w.itertuples(), m3[:, -1], half):
+                if not np.isfinite(o) or abs(o) <= ENV_MIN_SHARE:
+                    continue
+                new = float(np.clip(r.target_value - lasts * o * hb, r.lower_limit, r.upper_limit)); v = r.target_value + o * hb
+                yield loc.location_key[r.module_key], round(new, 2), dict(module=loc.module_id[r.module_key], recipe_key=int(r.recipe_key), shaft_group=r.g, stage_key=int(r.st), parameter=code,
+                    measured=round(v, 2), target=r.target_value, share_that_lasts=round(lasts, 2), setpoint=round(new, 2), lower_limit=r.lower_limit, upper_limit=r.upper_limit,
+                    outside_limits=bool(v < r.lower_limit or v > r.upper_limit)), None, r.module_key
 
     # ---------------------------------------------------------------- distribution
     def transfer(self):
         t, h = self.t, self.hub.hub_id
-        pairs = [tuple(p) for p in self.ctx()['complement_pairs']]
+        pairs = [tuple(p) for p in self._pairs()]
         back = {v: k for k, v in h.items()}
         self.moved = {}
         for a, b in pairs:
@@ -229,12 +275,14 @@ class Planner:
         s = self.db.q(f'SELECT store_key, COALESCE(product_key, -1) product_key, COALESCE(material_key, -1) material_key, SUM(closing_qty) have FROM Fact_Store_Stock WHERE date_key = {self.dk} GROUP BY 1, 2, 3')
         x = use.merge(s, how='left', on=['store_key', 'product_key', 'material_key']).fillna({'have': 0.0})
         mat = self.db.dim('Dim_Material', 'material_key', 'material_id').set_index('material_key').material_id
+        self.store_use = {}                                                                 # expected use tomorrow and stock tonight, for the safety gate
         for (l, st), g in x.groupby(['location_key', 'store_key']):
             lines = []
             for r in g.itertuples():
+                self.store_use[(int(st), self.prod.product_id[r.product_key] if r.product_key > 0 else mat[r.material_key])] = (r.qty, r.have)
                 n = max(0.0, r.qty - r.have)
                 if n > 1e-3:
-                    life = float(self.prod.shelf_life_days.get(r.product_key, 7)) if r.product_key > 0 else 7.0
+                    life = float(self.prod.shelf_life_days.get(r.product_key, MATERIAL_LIFE_DAYS)) if r.product_key > 0 else MATERIAL_LIFE_DAYS
                     lines.append(dict(item=self.prod.product_id[r.product_key] if r.product_key > 0 else mat[r.material_key], qty=round(n, 2), cover_days=round((n + r.have) / max(r.qty, 1e-9), 2), shelf_life_days=life))
             yield l, len(lines), dict(store_key=int(st), lines=lines), None, None
 

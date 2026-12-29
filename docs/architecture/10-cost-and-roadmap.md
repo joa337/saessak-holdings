@@ -11,7 +11,7 @@ Order-of-magnitude figures from AWS public list prices for Seoul and London, rou
 | Transit Gateway | 12 VPN attachments + 2 VPC attachments + data processing (can start with a Virtual Private Gateway and no Transit Gateway while there are few hubs) | 0 to 900 |
 | API, IoT Core, Lambda, loaders | Tens of millions of messages and requests a month | 50 to 200 |
 | S3 zones and Athena | Raw, curated, ML; under 2 TB in year one | 50 to 150 |
-| AI training and batch scoring | Nightly forecasts and optimisation on small instances, weekly retraining | 100 to 400 |
+| AI training and batch scoring | Nightly forecasts and planning on small instances, weekly retraining | 100 to 400 |
 | NAT, VPC endpoints, data transfer | Two zones | 100 to 250 |
 | Security and logging | CloudTrail, Config, GuardDuty, Security Hub, log archive | 100 to 250 |
 | Dashboards | QuickSight, about 5 authors and 30 readers | 100 to 300 |
@@ -41,7 +41,7 @@ This follows the seven-step development order already in use (dictionary, master
 |---|---|---|---|
 | 0. Design (now) | Field dictionary, star schema, simulator, this architecture | Synthetic | Schema builds from the dictionary; simulator fills all 40 facts |
 | 1. Platform foundation | AWS organization owned by the UK company, SCPs, kr-dev and kr-prod accounts, Aurora with the generated schema, National API (ingest, master data, AI endpoints) | Synthetic: simulator output loaded through the API | A 90-day 9-hub simulation loads through the API and passes validation V-01 to V-14 |
-| 2. AI on synthetic data | Training snapshots, demand and yield models, allocation optimiser, approval screen | Synthetic | Nightly loop runs end to end, decisions approved and recorded |
+| 2. AI on synthetic data | Training snapshots, demand and yield models, allocation planner, approval screen | Synthetic | Nightly loop runs end to end, decisions approved and recorded |
 | 3. Gongju, first hub | Site store, VPN, outbox and inbox, control panel screen, real production data | Real + synthetic | The hub runs a week offline and catches up without loss; biological parameters calibrated on its operating data |
 | 4. Production to sales link | POS and order integration, stock available-to-promise, box barcode traceability | Real | Every sale traces back to a production LOT |
 | 5. All Korean hubs | Hub roll-out by template, inter-hub transfers | Real | 9 hubs reporting, transfers proposed and executed |

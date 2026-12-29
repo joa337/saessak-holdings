@@ -66,9 +66,9 @@ sheet('Pipeline',['Step','What is generated','Tables','Depends on','Method','Rul
 
 sheet('Operating Rules',['Rule ID','Module class','Module family','Profile','Harvest configuration (tiers per harvest)','Shaft configuration','Tiers per shaft','Cycle days','Dark tiers','Crates per harvest unit','Harvest steps per day','Shaft capacity (crates/day)','Min tier pitch (mm)','Max plant height (mm)','Crop condition to apply','Basis'],[
  ('OR-SS-H8','SS','SS','Microgreens (MICRO)',8,'SHC-72T-H8',72,9,24,8,1,8,250,100,'Crop size class Micro; final height under 100 mm; dense sowing in crate type A','Project shaft design: 72 tiers, 9 days, 8 per day, 25 cm per tier; SS = 8-tier harvest only'),
- ('OR-CS03-H3','CS-03','CS','Small salad (SMALL_SALAD)',3,'SHC-63T-H3',63,21,9,3,1,3,'PLACEHOLDER','PLACEHOLDER','Crop size class Small; baby leaf cut; deeper crate type B','Classification SS / CS-03 / CS-02 / CS-01 (2026-12-20); cycle PLACEHOLDER'),
- ('OR-CS02-H2','CS-02','CS','Leafy greens (LEAFY)',2,'SHC-70T-H2',70,35,6,2,1,2,'PLACEHOLDER','PLACEHOLDER','Crop size class Standard; cut leaves or head','Same; cycle PLACEHOLDER'),
- ('OR-CS01-H1','CS-01','CS','Large crop (LARGE)',1,'SHC-45T-H1',45,45,3,1,1,1,'PLACEHOLDER','PLACEHOLDER','Crop size class Large; one plant needs a full tier; whole-head harvest','Same; cycle PLACEHOLDER'),
+ ('OR-CS03-H3','CS-03','CS','Small salad (SMALL_SALAD)',3,'SHC-63T-H3',63,21,9,3,1,3,'PLACEHOLDER','PLACEHOLDER','Crop size class Small; baby leaf cut; deeper crate type B','Classification SS / CS-03 / CS-02 / CS-01 (2026-12-20); 21-day cycle from the project plan, under study'),
+ ('OR-CS02-H2','CS-02','CS','Leafy greens (LEAFY)',2,'SHC-62T-H2',62,31,6,2,1,2,'PLACEHOLDER','PLACEHOLDER','Crop size class Standard; cut leaves or head','Same; 31-day cycle and 62 tiers from the project plan, under study'),
+ ('OR-CS01-H1','CS-01','CS','Large crop (LARGE)',1,'SHC-61T-H1',61,61,3,1,1,1,'PLACEHOLDER','PLACEHOLDER','Crop size class Large; one plant needs a full tier; whole-head harvest','Same; 61-day cycle from the project plan, under study'),
 ],[12,9,8,24,14,15,9,9,9,11,10,12,11,11,44,48])
 
 sheet('Capacity',['Module class (one module)','Grid','Shafts','Crates per shaft per day','Crates per module per day','Crates per module per year','Yield per crate (kg)','Output per module per day (kg)','Basis'],[

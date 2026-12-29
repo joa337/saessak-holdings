@@ -12,7 +12,7 @@ The national platform at Saessak Holdings Korea makes every decision below. A hu
 | 22:00 | Store closing: final sales, leftover produce recorded as feed-use sale (FACT-020) | POS | Store manager |
 | 23:00 | Nightly load check: every hub's outbox drained, batches validated | Loader | Platform team |
 | 00:30 | Demand forecast for the next 14 to 21 days by service area, product and day (FACT-017) | AI pipeline | |
-| 01:30 | Allocation optimisation: which hub, module, column and rows sow which variety, and which inter-hub transfers are needed (FACT-018, status PROPOSED) | AI pipeline | |
+| 01:30 | Allocation planning: which hub, module, column and rows sow which variety, and which inter-hub transfers are needed (FACT-018, status Pending) | AI pipeline | |
 | 02:30 | Curated export to S3 and replication to the global lake | Export job | |
 | 06:30 | Production director reviews and approves proposals on the dashboard | Approval UI to API | Production director |
 | 07:00 | Approved plans and transfer orders go to each hub's inbox | API to IoT Core | |
@@ -37,7 +37,7 @@ sequenceDiagram
   API->>W: load
   AI->>W: read sales, orders, stock, capacity (FACT-011, FACT-022)
   AI->>API: demand forecast (FACT-017)
-  AI->>API: proposed allocation and transfers (FACT-018 PROPOSED)
+  AI->>API: proposed allocation and transfers (FACT-018, Pending)
   PD->>API: approve, change or reject
   API->>W: plan lines (FACT-001) with source_decision_id
   API->>E: inbox PRODUCTION_PLAN (MQTT)
@@ -48,7 +48,7 @@ sequenceDiagram
   E->>API: production events, new LOT (FACT-002, DIM-008)
 ```
 
-The allocation follows the system's own structure: **column = variety mix, row = output volume, shaft group = environment.** The optimiser chooses rows per variety per module within the operating rules of the module class (DIM-116: SS 8-tier, CS-03, CS-02, CS-01).
+The allocation follows the system's own structure: **column = variety mix, row = output volume, shaft group = environment.** The planning rule chooses rows per variety per module within the operating rules of the module class (DIM-116: SS 8-tier, CS-03, CS-02, CS-01).
 
 ## 2. Seed to customer (production execution and traceability)
 
@@ -87,7 +87,7 @@ sequenceDiagram
   A-->>AI: FACT-019 received
 ```
 
-Complement pairs (for example Gongju and Namwon, Gyeongju and Miryang) are the first choice; the optimiser looks at other hubs on the same axis next. If the shortage is structural (repeats for weeks), the proposal becomes a change to the sowing allocation instead of transfers.
+Complement pairs (for example Gongju and Namwon, Gyeongju and Miryang) are the first choice; the planner looks at other hubs on the same axis next. If the shortage is structural (repeats for weeks), the proposal becomes a change to the sowing allocation instead of transfers.
 
 ## 4. Environment: recipe, control and AI adjustment
 
@@ -107,12 +107,14 @@ sequenceDiagram
     PLC->>E: readings and results
   end
   E->>C: 1-minute aggregates (FACT-004), commands and results (FACT-005)
-  AI->>C: proposed ENVIRONMENT_ADJUSTMENT (FACT-018)
-  HM->>C: approve
+  AI->>C: proposed ENVIRONMENT_ADJUSTMENT (FACT-018, Pending)
+  HM->>C: approve (every change while the models are in development)
   C->>E: inbox SETPOINT_CHANGE
   E->>PLC: apply within the recipe's allowed range
   E->>C: ack APPLIED
 ```
+
+Environment adjustments follow the same approval rule as the other decisions: pending until a person approves while the models are in development; once a type is released, changes inside the DIM-202 limits may go on without approval (DIM-504). The controllers refuse anything outside the limits in both cases. The rule corrects only deviations that last; humidity that jumps from day to day is left alone ([13](13-ai-models.md)).
 
 Safety rule enforced at the site, by the controllers: a setpoint change from the cloud is applied only inside the tolerance range of the recipe in force (DIM-202). Anything outside it is rejected locally, whatever the cloud says.
 

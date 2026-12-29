@@ -34,7 +34,7 @@ function propose(t){
   const at=n=>demand(Y,t,n),f=at(H),known=d=>near(d),sd=buffer(H)*f.scale/1.645;
   let left=D.stock[day][v];const flow=[left];
   for(let d=1;d<H;d++){flow.push(inc(d));left=Math.min(Math.max(0,left+flow[d]-at(known(d)).v),sum(flow.slice(-LIFE)))}
-  left=Math.min(left,D.network_left[day][v]); // hubs share: no more can stay here than the whole network has left
+  left=Math.min(left,D.network_left[day][v]); // no more can stay here than plan.py's _stays allows
   const y=seen.length?sum(seen.map(l=>kgPerCrate(l.x,D.mean[v])))/seen.length:D.mean[v],need=Math.max(0,f.v+sd-.5*left);
   const have=Math.max(0,D.stock[day][v]+inc(1)+D.moved[day][v]),want=at(1).v;
   return{v,f:f.v,left,y,raw:need/y,have,want,moved:D.moved[day][v],boxes:Math.min(pyRound(want/BOX),Math.floor(have/BOX))}});
@@ -144,8 +144,7 @@ function draw3(){
  put('exp3',h('p',{id:'state3'}),h('div',{class:'plans'},
   col('c',L('Sow tomorrow','내일 파종'),L('Two modules: one for microgreens, one for salad greens.','새싹 모듈과 샐러드 엽채 모듈, 두 곳에 파종합니다.'),L('Crates','크레이트'),r=>L(`Orders expected ${fmt(r.f)} kg, left in stock ${fmt(r.left)} kg`,`예상 주문 ${fmt(r.f)}kg, 남을 재고 ${fmt(r.left)}kg`)),
   col('b',L('Ship tomorrow','내일 출고'),L('In boxes of 5 kg, from stock and tomorrow morning’s harvest.','재고와 내일 아침 수확분에서 5kg 상자로 보냅니다.'),L('Boxes','상자'),r=>L(`Orders expected ${fmt(r.want)} kg, available ${fmt(r.have)} kg`,`예상 주문 ${fmt(r.want)}kg, 보낼 수 있는 양 ${fmt(r.have)}kg`)+(r.moved>0?L(`, of which ${fmt(r.moved)} kg from another hub`,` (다른 거점에서 오는 ${fmt(r.moved)}kg 포함)`):''))),
-  Object.keys(plan.k).filter(m=>plan.k[m]<1).map(m=>h('p',{class:'note'},L(`${MOD(m)}: orders and a safety margin need more than the module holds, so every crop is cut to ${Math.round(plan.k[m]*100)}% of its need.`,`${MOD(m)}: 주문량과 여유분을 모두 맞추려면 모듈 용량을 넘어서, 모든 품종을 필요량의 ${Math.round(plan.k[m]*100)}%로 줄였습니다.`))),
-  h('p',{class:'note'},L('The simulation grows salad greens for 35 days. The plan on our crops page is 31 days, still under study, so this value will change.','시뮬레이션은 샐러드 엽채를 35일 재배로 계산합니다. 작물 화면의 계획은 31일이고 아직 검토 중이므로, 이 값은 바뀔 예정입니다.')));
+  Object.keys(plan.k).filter(m=>plan.k[m]<1).map(m=>h('p',{class:'note'},L(`${MOD(m)}: orders and a safety margin need more than the module holds, so every crop is cut to ${Math.round(plan.k[m]*100)}% of its need.`,`${MOD(m)}: 주문량과 여유분을 모두 맞추려면 모듈 용량을 넘어서, 모든 품종을 필요량의 ${Math.round(plan.k[m]*100)}%로 줄였습니다.`))));
  check()}
 function set(c,b){crates=c;boxes=b;approved=false;draw3();draw5()}
 function check(){
@@ -181,5 +180,5 @@ function draw(){if(!D)return;drawDay();drawMod();draw1();draw2();draw3();draw5()
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
 let wide=innerWidth;addEventListener('resize',()=>{if(D&&innerWidth!=wide){wide=innerWidth;draw2()}});
 const get=f=>fetch(root+'assets/'+f+'?v='+ver).then(r=>{if(!r.ok)throw 0;return r.json()});
-const start=()=>{put('exp',h('p',{},L('Loading the models…','모델을 불러오는 중입니다…')));Promise.all([get('aimodel.json'),get('aidemo.json')]).then(([m,d])=>{M=m;D=d;W0=(date(0).getUTCDay()+6)%7;hubY=V().map(v=>range(d.orders[v].find(o=>o).length).map(t=>sum(d.orders[v].map(o=>o?o[t]:0))*BOX));v1=M.varieties[0];t0=D.first;reset1();fresh();draw()},()=>put('exp',h('p',{},L('The models could not be loaded.','모델을 불러오지 못했습니다.')),h('button',{type:'button',class:'again',onclick:start},L('Try again','다시 시도'))))};start();
+const start=()=>{put('exp',h('p',{},L('Loading the models…','모델을 불러오는 중입니다…')));Promise.all([get('aimodel.json'),get('aidemo.json')]).then(([m,d])=>{M=m;D=d;W0=(date(0).getUTCDay()+6)%7;hubY=V().map(v=>range(d.orders[v].find(o=>o).length).map(t=>sum(d.orders[v].map(o=>o?o[t]:0))*BOX));v1=M.varieties[0];t0=D.first+2;reset1();fresh();draw()},()=>put('exp',h('p',{},L('The models could not be loaded.','모델을 불러오지 못했습니다.')),h('button',{type:'button',class:'again',onclick:start},L('Try again','다시 시도'))))};start();
 })();
