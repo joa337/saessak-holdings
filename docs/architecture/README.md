@@ -47,6 +47,7 @@ Architecture of the data platform that links production to sales across every Sa
 |---|---|---|
 | Global region | London (`eu-west-2`) or another | London, next to the holding company |
 | Hub link at the start | Virtual Private Gateway per VPC, or Transit Gateway from day one | VGW for the pilot, Transit Gateway from the third hub |
+| National private network | Encrypted VPN over the internet, carrier private line, or both ([11](11-operational-systems.md)) | VPN for the pilot and Gongju, carrier private line from the third hub, VPN and LTE or 5G kept as backup |
 | Approval rules | Which AI decisions can be auto-approved within limits | All manual until models have three months of real accuracy |
 | Edge hardware vendor | | To choose at the Gongju pilot |
 | Domain names | `*.platform.saessak.example` are placeholders | |

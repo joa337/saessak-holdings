@@ -1,6 +1,6 @@
 # 11. Operational systems: public site and internal team servers
 
-**Status:** proposal (2026-12-29). The founder decided three points: the public website is separate from the internal servers; each internal server is run by the lead of its team; and web-based information, internal access and the flow between servers form one structure. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
+**Status:** proposal (2026-12-29). The founder decided four points: the public website is separate from the internal servers; each internal server is run by the lead of its team; web-based information, internal access and the flow between servers form one structure; and every hub has its own hub server, managed by country, on a private network. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
 
 This document breaks down the "Sales systems" box of [01](01-overview.md) and sits beside the hub edge servers. The OLAP warehouse ([04](04-olap-data-model.md)) is not an operating system. Teams work in the servers below, and the warehouse keeps the record of what they did.
 
@@ -42,7 +42,7 @@ flowchart TB
   ORD --> FIN
   LC <-- "5 release, shipped" --> EDGE
   ORD & LC & DLV & FIN & KIT & POS -- "6 records" --> PLAT
-  EDGE <--> PLAT
+  EDGE <-- "private network" --> PLAT
   PLAT -- "8 open data, staged" --> PAPI
 ```
 
@@ -51,6 +51,20 @@ Three rules hold the picture together:
 1. **One web front, two doors.** Public pages and the staff portal are one website with two faces. The public pages hold no data and reach the system only through the public API, which accepts new orders and payment results and serves open data. Staff reach their servers only through the internal gateway after signing in. No team server can be reached directly from the internet.
 2. **One sign-in, screens by role.** Staff sign in once (single sign-on with multi-factor authentication, as in [08](08-access-control.md)). The gateway opens only the screens of their own team's server; team leads manage their team from the same portal, and directors also see the data platform's dashboards. Every access is logged.
 3. **One order number everywhere.** The order number given at intake (order_id and line number) travels through every server and into the OLAP record, so an order can be followed from intake to invoice ([04](04-olap-data-model.md), "From order to delivery").
+
+## Hub servers and the national private network
+
+Every hub has its own hub server (the edge server of [03](03-network.md)). It runs production and the shipping warehouse on site and keeps working when the network is down. The country platform (Saessak Holdings Korea) manages all hub servers from one place: software updates, settings, master data, monitoring and backups. The hub manager runs the hub server day to day; the platform administrator manages the fleet.
+
+Hubs, logistics centers and the internal team servers all reach the national data platform over one national private network. Nothing on that network is reachable from the internet; the only public entry stays the public API.
+
+| Option | How | Good | Bad |
+| --- | --- | --- | --- |
+| A. Encrypted VPN over the internet | Two encrypted tunnels per hub over two internet providers, into one network hub at the country platform; LTE or 5G as a third path | Fast to set up, lowest cost, same design at every hub; already the design in [03](03-network.md) | Speed and delay depend on the internet providers |
+| B. Carrier private line | A dedicated line or managed private network from a Korean carrier between each hub and the country platform | Fixed speed and delay, carrier service-level agreement | Monthly cost per hub (PLACEHOLDER, quote needed); longer lead time; one carrier |
+| C. Mixed (recommended) | Start Gongju on A; add a carrier private line into the cloud region for the country platform once three hubs run, and keep A as the backup path at every hub | Cheap at the start, dedicated capacity when volume grows, two independent paths | Two link types to operate |
+
+**Recommendation: option C**, in line with the open decision in the [README](README.md): VPN for the pilot and Gongju, a private line from the third hub, the LTE or 5G path kept at every hub for alarms.
 
 ## Internal servers (proposal)
 
@@ -62,7 +76,7 @@ Three rules hold the picture together:
 | Finance | Finance lead | Invoices, payment settlement, cost entries, intercompany invoices | Delivery addresses |
 | Purchasing and kitchen | Kitchen lead | Ingredient orders, receipts, recipes, kitchen and bakery batches | Customer data |
 | Store POS | Store operations lead | Till sales, store stock | Customer data |
-| Hub edge (one per hub, already in [03](03-network.md)) | Hub manager | Production, shipping warehouse stock, transfer requests, control data from the control vendor's systems | Customer data |
+| Hub server (one per hub, the edge server of [03](03-network.md)) | Hub manager; the country platform manages the fleet | Production, shipping warehouse stock, transfer requests, control data from the control vendor's systems | Customer data |
 | Staff portal and internal gateway | Platform administrator | Sign-in, roles, team screens, access log | Business data (it stays on the team servers) |
 | Public pages and public API | Platform administrator | Homepage, order form, open data pages | Stored data of any kind |
 | National data platform (already in [01](01-overview.md)) | Platform administrator | API, OLAP warehouse, data lake, AI models | Buyer names, addresses, phone numbers |
@@ -77,8 +91,8 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | Internal gateway | Each team server | Signed-in staff member, team and role; only that team's screens open | At sign-in and on each request |
 | Order and customer | Logistics center | Confirmed order lines by product and wave, without address | At the wave's order cut-off |
 | Order and customer | Delivery | Stops of the day with address, phone and time window | At the wave's order cut-off |
-| Logistics center | Hub edge | Boxes to release per variety for the wave | Evening before the wave |
-| Hub edge | Logistics center | Boxes shipped, with box barcode and LOT | On shipment |
+| Logistics center | Hub server (over the national private network) | Boxes to release per variety for the wave | Evening before the wave |
+| Hub server | Logistics center | Boxes shipped, with box barcode and LOT | On shipment |
 | Logistics center | National data platform | Shortage that the responsible hub cannot cover | At once; the platform proposes a neighbouring hub transfer for approval |
 | Logistics center | Delivery | Boxes loaded per stop | At loading |
 | Delivery | Order and customer | Delivered, partly delivered or failed, per order line | At each stop |
