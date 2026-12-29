@@ -1,0 +1,3417 @@
+{
+ "notice": "All numbers are SYNTHETIC: produced by the Saessak simulator from planning values and placeholders, not measured on a farm. They show how the data is structured and that the models run. They do not show real yields or real accuracy.",
+ "site": "https://saessakholdings.com/context/",
+ "title": "Varieties, cycles and recipe setpoints",
+ "status": "Planning values. Setpoints and seed rates are placeholders until measured.",
+ "varieties": [
+  {
+   "variety_id": "VAR-001",
+   "variety": "Red radish",
+   "crop": "Radish microgreens",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": 133,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-001-v1.0",
+     "version": "v1.0",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    },
+    {
+     "recipe_id": "RCP-VAR-001-v1.1-T",
+     "version": "v1.1-T",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 24,
+       "lower": 23,
+       "upper": 25
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 24,
+       "lower": 23,
+       "upper": 25
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    },
+    {
+     "recipe_id": "RCP-VAR-001-v1.1-L",
+     "version": "v1.1-L",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 188,
+       "lower": 169,
+       "upper": 207
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 188,
+       "lower": 169,
+       "upper": 207
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-002",
+   "variety": "Daikon radish",
+   "crop": "Radish microgreens",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": 124,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-002-v1.0",
+     "version": "v1.0",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-003",
+   "variety": "Broccoli",
+   "crop": "Broccoli microgreens",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": 71,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-003-v1.0",
+     "version": "v1.0",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    },
+    {
+     "recipe_id": "RCP-VAR-003-v1.1-T",
+     "version": "v1.1-T",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 24,
+       "lower": 23,
+       "upper": 25
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 24,
+       "lower": 23,
+       "upper": 25
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    },
+    {
+     "recipe_id": "RCP-VAR-003-v1.1-L",
+     "version": "v1.1-L",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 188,
+       "lower": 169,
+       "upper": 207
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 188,
+       "lower": 169,
+       "upper": 207
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-004",
+   "variety": "Green pea",
+   "crop": "Pea shoots",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": 180,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-004-v1.0",
+     "version": "v1.0",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-005",
+   "variety": "Black oil sunflower",
+   "crop": "Sunflower microgreens",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": 127,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-005-v1.0",
+     "version": "v1.0",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-006",
+   "variety": "Red cabbage",
+   "crop": "Red cabbage microgreens",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": 87,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-006-v1.0",
+     "version": "v1.0",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-007",
+   "variety": "Buckwheat",
+   "crop": "Buckwheat microgreens",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": 102,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-007-v1.0",
+     "version": "v1.0",
+     "irrigation": "on-off-on-off by 8-tier block; none on floor 1",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 22,
+       "lower": 21,
+       "upper": 23
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 90,
+       "lower": 85,
+       "upper": 95
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 55,
+       "lower": 50,
+       "upper": 60
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 800,
+       "lower": 700,
+       "upper": 900
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 150,
+       "lower": 135,
+       "upper": 165
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-008",
+   "variety": "Baby leaf mix",
+   "crop": "Baby leaf mix",
+   "profile": "Small salad",
+   "module_class": "CS-03",
+   "cycle_days": 21,
+   "dark_days": 3,
+   "seed_g_per_crate": 28,
+   "tiers_per_harvest": 3,
+   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-008-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 85,
+       "lower": 80,
+       "upper": 90
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 85,
+       "lower": 80,
+       "upper": 90
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-009",
+   "variety": "Wild arugula",
+   "crop": "Arugula",
+   "profile": "Small salad",
+   "module_class": "CS-03",
+   "cycle_days": 21,
+   "dark_days": 3,
+   "seed_g_per_crate": 24,
+   "tiers_per_harvest": 3,
+   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-009-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 85,
+       "lower": 80,
+       "upper": 90
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 85,
+       "lower": 80,
+       "upper": 90
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-010",
+   "variety": "Salad arugula",
+   "crop": "Arugula",
+   "profile": "Small salad",
+   "module_class": "CS-03",
+   "cycle_days": 21,
+   "dark_days": 3,
+   "seed_g_per_crate": 23,
+   "tiers_per_harvest": 3,
+   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-010-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 85,
+       "lower": 80,
+       "upper": 90
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 85,
+       "lower": 80,
+       "upper": 90
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-011",
+   "variety": "Green mizuna",
+   "crop": "Mizuna",
+   "profile": "Small salad",
+   "module_class": "CS-03",
+   "cycle_days": 21,
+   "dark_days": 3,
+   "seed_g_per_crate": 26,
+   "tiers_per_harvest": 3,
+   "rule_basis": "Project decision (2026-12-20): CS-03 = 3-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-011-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 85,
+       "lower": 80,
+       "upper": 90
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 85,
+       "lower": 80,
+       "upper": 90
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 900,
+       "lower": 800,
+       "upper": 1000
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 200,
+       "lower": 180,
+       "upper": 220
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-012",
+   "variety": "Green leaf lettuce",
+   "crop": "Leaf lettuce",
+   "profile": "Leafy greens",
+   "module_class": "CS-02",
+   "cycle_days": 35,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 2,
+   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-012-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 300,
+       "lower": 270,
+       "upper": 330
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-013",
+   "variety": "Red leaf lettuce",
+   "crop": "Leaf lettuce",
+   "profile": "Leafy greens",
+   "module_class": "CS-02",
+   "cycle_days": 35,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 2,
+   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-013-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 300,
+       "lower": 270,
+       "upper": 330
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-014",
+   "variety": "Romaine",
+   "crop": "Romaine",
+   "profile": "Leafy greens",
+   "module_class": "CS-02",
+   "cycle_days": 35,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 2,
+   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-014-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 300,
+       "lower": 270,
+       "upper": 330
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-015",
+   "variety": "Curly kale",
+   "crop": "Kale",
+   "profile": "Leafy greens",
+   "module_class": "CS-02",
+   "cycle_days": 35,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 2,
+   "rule_basis": "Project decision (2026-12-20): CS-02 = 2-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-015-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 300,
+       "lower": 270,
+       "upper": 330
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-016",
+   "variety": "Butterhead whole head",
+   "crop": "Butterhead lettuce",
+   "profile": "Large crop",
+   "module_class": "CS-01",
+   "cycle_days": 45,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 1,
+   "rule_basis": "Project decision (2026-12-20): CS-01 = 1-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-016-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 350,
+       "lower": 315,
+       "upper": 385
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 300,
+       "lower": 270,
+       "upper": 330
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "variety_id": "VAR-017",
+   "variety": "Large pak choi",
+   "crop": "Pak choi",
+   "profile": "Large crop",
+   "module_class": "CS-01",
+   "cycle_days": 45,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 1,
+   "rule_basis": "Project decision (2026-12-20): CS-01 = 1-tier harvest; cycle PLACEHOLDER",
+   "recipes": [
+    {
+     "recipe_id": "RCP-VAR-017-v1.0",
+     "version": "v1.0",
+     "irrigation": "by stage",
+     "setpoints": [
+      {
+       "stage": "SOW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "SOW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "SOW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "DARK",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "DARK",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 80,
+       "lower": 75,
+       "upper": 85
+      },
+      {
+       "stage": "DARK",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 0,
+       "lower": 0,
+       "upper": 0
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 21,
+       "lower": 20,
+       "upper": 22
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 70,
+       "lower": 65,
+       "upper": 75
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GREEN",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 250,
+       "lower": 225,
+       "upper": 275
+      },
+      {
+       "stage": "GROW",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 20,
+       "lower": 19,
+       "upper": 21
+      },
+      {
+       "stage": "GROW",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 65,
+       "lower": 60,
+       "upper": 70
+      },
+      {
+       "stage": "GROW",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "GROW",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 350,
+       "lower": 315,
+       "upper": 385
+      },
+      {
+       "stage": "DRY",
+       "parameter": "TEMP",
+       "unit": "degC",
+       "target": 19,
+       "lower": 18,
+       "upper": 20
+      },
+      {
+       "stage": "DRY",
+       "parameter": "RH",
+       "unit": "%",
+       "target": 60,
+       "lower": 55,
+       "upper": 65
+      },
+      {
+       "stage": "DRY",
+       "parameter": "CO2",
+       "unit": "ppm",
+       "target": 1000,
+       "lower": 900,
+       "upper": 1100
+      },
+      {
+       "stage": "DRY",
+       "parameter": "PPFD",
+       "unit": "umol/m2/s",
+       "target": 300,
+       "lower": 270,
+       "upper": 330
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,143 @@
+"""Build the public, read-only context files from the field dictionary, the master data and the model results.
+
+    python context/build_context.py
+
+Nothing here is written by hand: change the dictionary, the master data or the models, then run this again.
+Customer, employee and supplier rows are never exported, only the description of those tables.
+"""
+import csv
+import glob
+import json
+import os
+import re
+import sys
+
+import openpyxl
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, 'ai'))
+from saessak_ai.registry import DECISIONS, NAMES, PREDICTIONS, VERSION  # noqa: E402
+
+OUT = os.path.join(ROOT, 'context')
+SITE = 'https://saessakholdings.com/context/'
+AUDIT = {'valid_from', 'valid_to', 'is_current', 'data_class', 'simulation_run_id', 'source_system', 'loaded_at'}
+NOTICE = ('All numbers are SYNTHETIC: produced by the Saessak simulator from planning values and placeholders, not measured on a farm. '
+          'They show how the data is structured and that the models run. They do not show real yields or real accuracy.')
+
+
+def master(dim, drop=()):
+    f = glob.glob(os.path.join(ROOT, 'simulator', 'master', f'{dim}_*.csv'))[0]
+    return [{k: v for k, v in r.items() if k not in AUDIT and k not in drop} for r in csv.DictReader(open(f, encoding='utf-8'))]
+
+
+def num(v):
+    try:
+        x = float(v)
+        return int(x) if x == int(x) else x
+    except (TypeError, ValueError):
+        return v or None
+
+
+def save(name, obj):
+    with open(os.path.join(OUT, name), 'w', encoding='utf-8') as f:
+        json.dump({'notice': NOTICE, 'site': SITE, **obj}, f, ensure_ascii=False, indent=1)
+    print(name, os.path.getsize(os.path.join(OUT, name)))
+
+
+def dictionary():
+    wb = openpyxl.load_workbook(os.path.join(ROOT, 'design', 'dictionary', 'Saessak_OLAP_Field_Dictionary_20261220.xlsx'), read_only=True)
+    T = {}
+    for sheet, kind in (('Dimension Dictionary', 'dimension'), ('Fact Dictionary', 'fact'), ('Support Structures', 'support')):
+        it = wb[sheet].iter_rows(values_only=True); h = next(it)
+        for r in it:
+            r = dict(zip(h, r))
+            if not r['Table ID']:
+                continue
+            t = T.setdefault(r['Table ID'], dict(id=r['Table ID'], name=r['Table Name'], kind=kind, one_row_is=r['Grain'], collected=r.get('Collection Frequency'), fields=[]))
+            f = dict(id=r['Field ID'], name=r['Field Name'], type=r['Data Type'], unit=r['Unit'], meaning=r['Description'], key=r['Key Role'], value_class=r.get('Value Class'), ai_role=r.get('AI Role'))
+            ref = re.findall(r'(?:DIM|FACT|SUP)-\d{3}', str(r.get('Dimension') or ''))
+            if 'FK' in str(r['Key Role']) and ref:
+                f['refers_to'] = ref
+            t['fields'].append({k: v for k, v in f.items() if v not in (None, '', '-')})
+    rules = [r[0] for r in wb['README'].iter_rows(values_only=True) if r[0]]
+    rules = [x for x in rules if re.match(r'\d\. |Value Class', x)]
+    causal = [dict(id=r[0], topic=r[1], fields=r[2], rule=r[4]) for r in list(wb['Causal Model'].iter_rows(values_only=True))[1:] if r[0]]
+    return T, rules, causal
+
+
+def main():
+    T, rules, causal = dictionary()
+    n = {k: sum(t['kind'] == k for t in T.values()) for k in ('dimension', 'fact', 'support')}
+    save('dictionary.json', dict(title='Saessak OLAP field dictionary', counts={**n, 'fields': sum(len(t['fields']) for t in T.values())}, reading_rules=rules, cause_and_effect=causal, tables=list(T.values())))
+
+    # growing standards: variety, cycle, recipe setpoints with the range a controller may use
+    stage = {r['growth_stage_key']: r for r in master('DIM-009')}; par = {r['environmental_parameter_key']: r for r in master('DIM-201')}
+    crop = {r['crop_key']: r['crop_name'] for r in master('DIM-006')}; prof = {r['crop_operating_profile_key']: r for r in master('DIM-110')}
+    rule = {r['operating_profile_key']: r for r in master('DIM-116')}
+    recipes = {}
+    for r in master('DIM-102'):
+        recipes.setdefault(r['variety_key'], []).append(r)
+    sp = {}
+    for r in master('DIM-202'):
+        sp.setdefault(r['recipe_key'], []).append(dict(stage=stage[r['growth_stage_key']]['stage_code'], parameter=par[r['parameter_key']]['parameter_code'], unit=par[r['parameter_key']]['standard_unit'],
+                                                      target=num(r['target_value']), lower=num(r['lower_limit']), upper=num(r['upper_limit'])))
+    V = []
+    for v in master('DIM-007'):
+        p = prof[v['operating_profile_key']]; o = rule[v['operating_profile_key']]
+        V.append(dict(variety_id=v['variety_id'], variety=v['variety_name'], crop=crop[v['crop_key']], profile=p['operating_profile_name'], module_class=p['module_class'], cycle_days=num(v['standard_cycle_days']),
+                      dark_days=num(v['standard_dark_days']), seed_g_per_crate=num(v['seed_rate_g_per_crate']), tiers_per_harvest=num(o['crates_per_harvest_unit']), rule_basis=o['rule_basis'],
+                      recipes=[dict(recipe_id=r['recipe_id'], version=r['recipe_version'], irrigation=r['irrigation_pattern'], setpoints=sp.get(r['production_recipe_key'], [])) for r in recipes.get(v['variety_key'], [])]))
+    save('growing_standards.json', dict(title='Varieties, cycles and recipe setpoints', status='Planning values. Setpoints and seed rates are placeholders until measured.', varieties=V))
+
+    # AI: what is predicted, what is decided, how well it did
+    M = json.load(open(os.path.join(ROOT, 'ai', 'models', 'metrics.json')))
+    pt = {r['prediction_type_code']: r for r in master('DIM-502')}
+    P = []
+    for c, p in PREDICTIONS.items():
+        m = M[c]
+        x = dict(prediction=c, name=pt[c]['prediction_type_name'], area=pt[c]['domain_area'], target_field=pt[c]['target_field_id'], one_prediction_per=p['grain'], unit=p['unit'], model_id=m['model_id'], status=m['status'])
+        for k in ('champion', 'metric', 'features', 'horizons', 'note', 'reason', 'file'):
+            if k in m:
+                x[k] = m[k]
+        for k in ('test', 'holdout'):
+            if m.get(k):
+                x[k] = {a: (round(b, 4) if isinstance(b, float) else b) for a, b in m[k].items() if a != 'by_horizon'}
+        P.append(x)
+    D = [dict(decision=r['decision_type_code'], name=r['decision_type_name'], area=r['domain_area'], planner=f"{DECISIONS[r['decision_type_code']]}-{VERSION}", carried_out_by=r['executor_layer'],
+              person_must_approve=True, person_must_approve_after_release=r['requires_human_approval'] == 'True', safety_boundary=r['safety_boundary']) for r in master('DIM-504')]
+    save('ai_models.json', dict(title='Saessak AI models', version=VERSION, trained_on=M['_data'], status_meaning=dict(
+        TRAINED='The trained model beat the simple rule on data it had not seen and is used.', SIMPLE_RULE='A trained model did not beat a simple rule, so the simple rule is used.',
+        NOT_TRAINABLE='The data holds nothing to learn from yet.'), metric_meaning=dict(WAPE='Total absolute error as a share of the total. Lower is better.', AUC='How well cases are ranked. 0.5 is chance, 1.0 is perfect.'),
+        predictions=P, decisions=D, limits='The models read and propose. They send no command to any machine. While in development every decision waits for a person.'))
+
+    hubs = [dict(hub_id=r['hub_id'], name=r['hub_name'], province=r['province'], status=r['hub_status']) for r in master('DIM-002')]
+    save('index.json', dict(title='Saessak Holdings public context', version='1.0', access='Read only. Files are served over HTTPS; there is no way to write or to reach a machine.',
+        about='Saessak Holdings plans gravity-descent vertical farms: crates enter at the top of a shaft, descend tier by tier as the lowest tiers are harvested, and the same data model links growing, processing, stores and sales.',
+        files=[dict(file='dictionary.json', use='What every table and field means, its unit and whether it is measured, planned, predicted or decided'),
+               dict(file='growing_standards.json', use='Varieties, growing cycles and recipe setpoints with allowed ranges'),
+               dict(file='ai_models.json', use='What the AI predicts and decides, test results, safety boundaries')],
+        planned_hubs=hubs, documents='https://github.com/joa337/saessak-holdings/tree/main/docs/architecture', source='https://github.com/joa337/saessak-holdings', mcp='https://github.com/joa337/saessak-holdings/tree/main/context'))
+    with open(os.path.join(ROOT, 'llms.txt'), 'w') as f:
+        f.write(f"""# Saessak Holdings
+
+> Gravity-descent vertical farms planned across Korea, with one data model from sowing to sales. Being incorporated; nothing is in operation yet.
+
+{NOTICE}
+
+## Context files (JSON, read only)
+
+- [Index]({SITE}index.json): what is here and how to read it
+- [Field dictionary]({SITE}dictionary.json): {n['dimension']} dimensions, {n['fact']} facts, meaning, unit and value class of every field
+- [Growing standards]({SITE}growing_standards.json): varieties, cycles and recipe setpoints with allowed ranges
+- [AI models]({SITE}ai_models.json): {len(P)} prediction types, {len(D)} decision types, test results and safety boundaries
+
+## Documents
+
+- [Architecture](https://github.com/joa337/saessak-holdings/tree/main/docs/architecture)
+- [AI models: code and model files](https://github.com/joa337/saessak-holdings/tree/main/ai)
+- [MCP server: lets an AI assistant query these files](https://github.com/joa337/saessak-holdings/tree/main/context)
+""")
+
+
+if __name__ == '__main__':
+    main()

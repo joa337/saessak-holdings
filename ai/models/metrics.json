@@ -1,0 +1,762 @@
+{
+ "_data": {
+  "version": "v0.2",
+  "training_run": "SIM-20270101-SCN-000-EV-S1",
+  "data_class": "SYNTHETIC",
+  "training_from": "2027-01-01",
+  "training_to": "2027-06-29",
+  "holdout_run": "SIM-20270901-SCN-000-EV-S11"
+ },
+ "YIELD": {
+  "status": "TRAINED",
+  "features": [
+   "cycle_days",
+   "module_class",
+   "variety",
+   "recipe",
+   "germination_seed_test",
+   "germination_observed",
+   "seed_weight_g",
+   "dark_temp",
+   "dark_temp_max",
+   "dark_rh",
+   "dark_rh_max",
+   "light_temp",
+   "light_temp_max",
+   "light_rh",
+   "light_ppfd",
+   "light_co2"
+  ],
+  "train_rows": 20743,
+  "metric": "WAPE",
+  "simple_rule_table": {
+   "1": 1.2828502156727053,
+   "2": 1.296561284437306,
+   "3": 1.2770626388040573,
+   "4": 1.2892353299398545,
+   "5": 1.2875652538908309,
+   "6": 1.2889738551010161,
+   "7": 1.286928983377801,
+   "8": 0.5923529105873551,
+   "9": 0.5901648918416974,
+   "10": 0.5902557936507937,
+   "11": 0.5993244034257924,
+   "12": 0.7938757153361344,
+   "13": 0.7945195959383754,
+   "14": 0.7938819535480859,
+   "15": 0.7851415542717086,
+   "16": 0.9937141507936508,
+   "17": 0.9975424107142856
+  },
+  "half_width": 0.014343576202808475,
+  "champion": "gradient_boosting",
+  "validation": {
+   "simple_rule": 0.02321482150215267,
+   "gradient_boosting": 0.0062216086386100555,
+   "ridge": 0.007105215576426552
+  },
+  "test": {
+   "rows": 6030,
+   "wape_model": 0.00660979983931152,
+   "wape_simple_rule": 0.020376988871017486,
+   "interval_coverage": 0.8787728026533996
+  },
+  "holdout": {
+   "rows": 11698,
+   "wape_model": 0.006067639751671523,
+   "wape_simple_rule": 0.020080375388085086,
+   "interval_coverage": 0.9076765259018635
+  },
+  "model_id": "MDL-YIELD-v0.2",
+  "file": "MDL-YIELD-v0.2.onnx",
+  "export_max_difference": 7.367252807810587e-08
+ },
+ "QUALITY": {
+  "status": "TRAINED",
+  "features": [
+   "cycle_days",
+   "module_class",
+   "variety",
+   "recipe",
+   "germination_seed_test",
+   "germination_observed",
+   "seed_weight_g",
+   "dark_temp",
+   "dark_temp_max",
+   "dark_rh",
+   "dark_rh_max",
+   "light_temp",
+   "light_temp_max",
+   "light_rh",
+   "light_ppfd",
+   "light_co2"
+  ],
+  "train_rows": 20743,
+  "metric": "AUC",
+  "simple_rule_table": {
+   "1": 0.08677098150782361,
+   "2": 0.0990990990990991,
+   "3": 0.11569464201043149,
+   "4": 0.09009009009009009,
+   "5": 0.09293504030346135,
+   "6": 0.09103840682788052,
+   "7": 0.08771929824561403,
+   "8": 0.2202020202020202,
+   "9": 0.24444444444444444,
+   "10": 0.23232323232323232,
+   "11": 0.25252525252525254,
+   "12": 0.3588235294117647,
+   "13": 0.3458823529411765,
+   "14": 0.3623529411764706,
+   "15": 0.3552941176470588,
+   "16": 0.29333333333333333,
+   "17": 0.3
+  },
+  "champion": "gradient_boosting",
+  "validation": {
+   "simple_rule": 0.2619426323391085,
+   "gradient_boosting": 0.42317918855826686,
+   "logistic": 0.35272422602105113
+  },
+  "test": {
+   "rows": 6030,
+   "event_rate": 0.15953565505804312,
+   "auc_model": 0.6980577657373237,
+   "auc_simple_rule": 0.684239662830823,
+   "brier_model": 0.12253225154348527,
+   "brier_simple_rule": 0.12433013944064852
+  },
+  "holdout": {
+   "rows": 11698,
+   "event_rate": 0.14925628312532058,
+   "auc_model": 0.6617602982287488,
+   "auc_simple_rule": 0.6094898122672678,
+   "brier_model": 0.12182917508065162,
+   "brier_simple_rule": 0.12411888027583728
+  },
+  "model_id": "MDL-QUAL-v0.2",
+  "file": "MDL-QUAL-v0.2.onnx",
+  "export_max_difference": 1.006286939053691e-07
+ },
+ "GROWTH": {
+  "status": "SIMPLE_RULE",
+  "features": [
+   "cycle_days",
+   "module_class",
+   "variety",
+   "recipe",
+   "germination_seed_test",
+   "germination_observed",
+   "seed_weight_g",
+   "dark_temp",
+   "dark_temp_max",
+   "dark_rh",
+   "dark_rh_max",
+   "light_temp",
+   "light_temp_max",
+   "light_rh",
+   "light_ppfd",
+   "light_co2"
+  ],
+  "train_rows": 14763,
+  "metric": "WAPE",
+  "simple_rule_table": {
+   "1": 79.433475580844,
+   "2": 79.48705547652916,
+   "3": 79.42318634423897,
+   "4": 79.55708866761498,
+   "5": 79.47235656709341,
+   "6": 79.54419155998103,
+   "7": 79.48525367472737
+  },
+  "half_width": 0.0826999078798524,
+  "note": "The trained model (gradient_boosting) was not at least 1% better than the variety mean, so the mean stays: what is left is random plant-to-plant variation.",
+  "champion": "simple_rule",
+  "validation": {
+   "simple_rule": 0.040137897882904214,
+   "gradient_boosting": 0.040090358727248705,
+   "ridge": 0.04011186620637397
+  },
+  "test": {
+   "rows": 3990,
+   "wape_model": 0.04018113475215217,
+   "wape_simple_rule": 0.04018113475215217
+  },
+  "holdout": {
+   "rows": 8778,
+   "wape_model": 0.04003868292865153,
+   "wape_simple_rule": 0.04003868292865153
+  },
+  "model_id": "MDL-GROWTH-v0.2"
+ },
+ "CONTAM": {
+  "status": "SIMPLE_RULE",
+  "metric": "AUC",
+  "champion": "simple_rule",
+  "features": [
+   "floor",
+   "cleanliness",
+   "exceed_28d",
+   "load_last",
+   "load_mean_28d",
+   "load_slope",
+   "facility_exceed_28d",
+   "facility_load",
+   "floor_above_load",
+   "door_breach_7d"
+  ],
+  "train_rows": 585,
+  "train_events": 7,
+  "test": {
+   "rows": 360,
+   "events": 10,
+   "event_rate": 0.027777777777777776,
+   "auc_model": 0.36142857142857143,
+   "auc_simple_rule": 0.6182857142857143
+  },
+  "holdout": {
+   "rows": 270,
+   "events": 7,
+   "event_rate": 0.025925925925925925,
+   "auc_model": 0.40032590983161326,
+   "auc_simple_rule": 0.6105377512221619
+  },
+  "note": "Only 7 results above the limit in the training period, and the trained model did not beat the simple rule. The rule stays: zones are ranked by their latest reading as a share of the action limit.",
+  "model_id": "MDL-CONTAM-v0.2"
+ },
+ "DEMAND": {
+  "status": "TRAINED",
+  "metric": "WAPE",
+  "champion": "gradient_boosting",
+  "features": [
+   "horizon",
+   "target_weekday",
+   "last",
+   "mean_3",
+   "mean_7",
+   "mean_14",
+   "same_weekday",
+   "same_weekday_last",
+   "trend",
+   "cv",
+   "flock_age_weeks"
+  ],
+  "horizons": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   10,
+   14,
+   22,
+   36,
+   46
+  ],
+  "half_width": {
+   "1": 0.6162822035496238,
+   "2": 0.6397709342933591,
+   "3": 0.633627578484336,
+   "4": 0.6295776157539239,
+   "5": 0.6252111252594417,
+   "6": 0.6282522031159866,
+   "7": 0.6239111069420362,
+   "10": 0.6335740538581123,
+   "14": 0.6249717706392355,
+   "22": 0.641558538412372,
+   "36": 0.6611579281702092,
+   "46": 0.6743671156070533
+  },
+  "train_rows": 146374,
+  "validation": {
+   "simple_rule": 0.16332459058644383,
+   "gradient_boosting": 0.1492253505306959,
+   "ridge": 0.16527417445920164
+  },
+  "test": {
+   "rows": 54778,
+   "wape_model": 0.16294281689354936,
+   "wape_simple_rule": 0.17651029259227569,
+   "interval_coverage": 0.8870897075468254,
+   "by_horizon": {
+    "1": [
+     0.1662,
+     0.1807
+    ],
+    "2": [
+     0.1688,
+     0.1807
+    ],
+    "3": [
+     0.1669,
+     0.1807
+    ],
+    "4": [
+     0.1661,
+     0.1807
+    ],
+    "5": [
+     0.1661,
+     0.1807
+    ],
+    "6": [
+     0.1673,
+     0.1807
+    ],
+    "7": [
+     0.1659,
+     0.1807
+    ],
+    "10": [
+     0.1606,
+     0.1767
+    ],
+    "14": [
+     0.1609,
+     0.1767
+    ],
+    "22": [
+     0.1581,
+     0.1677
+    ],
+    "36": [
+     0.1543,
+     0.1663
+    ],
+    "46": [
+     0.1542,
+     0.1661
+    ]
+   }
+  },
+  "holdout": {
+   "rows": 64230,
+   "wape_model": 0.13399979286884978,
+   "wape_simple_rule": 0.14727934290372058,
+   "interval_coverage": 0.9151953915615756,
+   "by_horizon": {
+    "1": [
+     0.1313,
+     0.1453
+    ],
+    "2": [
+     0.1316,
+     0.1455
+    ],
+    "3": [
+     0.1324,
+     0.146
+    ],
+    "4": [
+     0.1342,
+     0.1469
+    ],
+    "5": [
+     0.1345,
+     0.1471
+    ],
+    "6": [
+     0.1343,
+     0.1469
+    ],
+    "7": [
+     0.1343,
+     0.1469
+    ],
+    "10": [
+     0.1344,
+     0.148
+    ],
+    "14": [
+     0.1347,
+     0.1487
+    ],
+    "22": [
+     0.1369,
+     0.1496
+    ],
+    "36": [
+     0.1458,
+     0.1599
+    ],
+    "46": [
+     0.1374,
+     0.1483
+    ]
+   }
+  },
+  "model_id": "MDL-DEMAND-v0.2",
+  "file": "MDL-DEMAND-v0.2.onnx",
+  "export_max_difference": 5.131949412096048e-07
+ },
+ "POS_DEMAND": {
+  "status": "TRAINED",
+  "metric": "WAPE",
+  "champion": "gradient_boosting",
+  "features": [
+   "horizon",
+   "target_weekday",
+   "last",
+   "mean_3",
+   "mean_7",
+   "mean_14",
+   "same_weekday",
+   "same_weekday_last",
+   "trend",
+   "cv",
+   "flock_age_weeks"
+  ],
+  "horizons": [
+   1,
+   2
+  ],
+  "half_width": {
+   "1": 0.36863606369039253,
+   "2": 0.3704755617439779
+  },
+  "train_rows": 179340,
+  "validation": {
+   "simple_rule": 0.1571383375055486,
+   "gradient_boosting": 0.14530445950786663,
+   "ridge": 0.15431146110306052
+  },
+  "test": {
+   "rows": 58800,
+   "wape_model": 0.15399782781140173,
+   "wape_simple_rule": 0.17553904958752084,
+   "interval_coverage": 0.9000680272108843,
+   "by_horizon": {
+    "1": [
+     0.1524,
+     0.1755
+    ],
+    "2": [
+     0.1556,
+     0.1755
+    ]
+   }
+  },
+  "holdout": {
+   "rows": 91140,
+   "wape_model": 0.1334116393040169,
+   "wape_simple_rule": 0.14743390492831332,
+   "interval_coverage": 0.9224160631994733,
+   "by_horizon": {
+    "1": [
+     0.1331,
+     0.1477
+    ],
+    "2": [
+     0.1338,
+     0.1472
+    ]
+   }
+  },
+  "model_id": "MDL-POS-v0.2",
+  "file": "MDL-POS-v0.2.onnx",
+  "export_max_difference": 4.041633858697935e-07
+ },
+ "INGR_USE": {
+  "status": "TRAINED",
+  "metric": "WAPE",
+  "champion": "gradient_boosting",
+  "features": [
+   "horizon",
+   "target_weekday",
+   "last",
+   "mean_3",
+   "mean_7",
+   "mean_14",
+   "same_weekday",
+   "same_weekday_last",
+   "trend",
+   "cv",
+   "flock_age_weeks"
+  ],
+  "horizons": [
+   1,
+   2,
+   3,
+   5,
+   7
+  ],
+  "half_width": {
+   "1": 0.2083219695555681,
+   "2": 0.22325359781030563,
+   "3": 0.2301040818457827,
+   "5": 0.22953877450304774,
+   "7": 0.22228133576037185
+  },
+  "train_rows": 100575,
+  "validation": {
+   "simple_rule": 0.07685613882319316,
+   "gradient_boosting": 0.07266656538041755,
+   "ridge": 0.07642869746943343
+  },
+  "test": {
+   "rows": 33750,
+   "wape_model": 0.10064821677224613,
+   "wape_simple_rule": 0.11276236424497618,
+   "interval_coverage": 0.8715259259259259,
+   "by_horizon": {
+    "1": [
+     0.0893,
+     0.1128
+    ],
+    "2": [
+     0.0974,
+     0.1128
+    ],
+    "3": [
+     0.1014,
+     0.1128
+    ],
+    "5": [
+     0.1078,
+     0.1128
+    ],
+    "7": [
+     0.1073,
+     0.1128
+    ]
+   }
+  },
+  "holdout": {
+   "rows": 49950,
+   "wape_model": 0.053435346229673046,
+   "wape_simple_rule": 0.06007910286250972,
+   "interval_coverage": 0.9503103103103103,
+   "by_horizon": {
+    "1": [
+     0.0508,
+     0.06
+    ],
+    "2": [
+     0.0516,
+     0.0603
+    ],
+    "3": [
+     0.0536,
+     0.0603
+    ],
+    "5": [
+     0.0552,
+     0.0598
+    ],
+    "7": [
+     0.0564,
+     0.0601
+    ]
+   }
+  },
+  "model_id": "MDL-INGR-v0.2",
+  "file": "MDL-INGR-v0.2.onnx",
+  "export_max_difference": 1.3357557060444947e-07
+ },
+ "EGG_LAY": {
+  "status": "TRAINED",
+  "metric": "WAPE",
+  "champion": "gradient_boosting",
+  "features": [
+   "horizon",
+   "target_weekday",
+   "last",
+   "mean_3",
+   "mean_7",
+   "mean_14",
+   "same_weekday",
+   "same_weekday_last",
+   "trend",
+   "cv",
+   "flock_age_weeks"
+  ],
+  "horizons": [
+   1,
+   7
+  ],
+  "half_width": {
+   "1": 0.04169069822975108,
+   "7": 0.04276013040110578
+  },
+  "train_rows": 29309,
+  "validation": {
+   "simple_rule": 0.03503974041309705,
+   "gradient_boosting": 0.020431815517801866,
+   "ridge": 0.02938409648491514
+  },
+  "test": {
+   "rows": 9886,
+   "wape_model": 0.020849516227633782,
+   "wape_simple_rule": 0.03617298037399531,
+   "interval_coverage": 0.8977341695326725,
+   "by_horizon": {
+    "1": [
+     0.0207,
+     0.0286
+    ],
+    "7": [
+     0.021,
+     0.0438
+    ]
+   }
+  },
+  "holdout": {
+   "rows": 14447,
+   "wape_model": 0.02024144844093442,
+   "wape_simple_rule": 0.03451959636000651,
+   "interval_coverage": 0.9075240534366996,
+   "by_horizon": {
+    "1": [
+     0.0202,
+     0.0281
+    ],
+    "7": [
+     0.0203,
+     0.0419
+    ]
+   }
+  },
+  "model_id": "MDL-EGG-v0.2",
+  "file": "MDL-EGG-v0.2.onnx",
+  "export_max_difference": 3.6826827169988974e-06
+ },
+ "FERT_OUT": {
+  "status": "SIMPLE_RULE",
+  "metric": "WAPE",
+  "champion": "simple_rule",
+  "features": [
+   "horizon",
+   "target_weekday",
+   "last",
+   "mean_3",
+   "mean_7",
+   "mean_14",
+   "same_weekday",
+   "same_weekday_last",
+   "trend",
+   "cv",
+   "flock_age_weeks"
+  ],
+  "horizons": [
+   1,
+   7,
+   14
+  ],
+  "half_width": {
+   "1": 1.2466388592492,
+   "7": 1.3573876854953604,
+   "14": 1.4299140208577232
+  },
+  "train_rows": 2313,
+  "validation": {
+   "simple_rule": 0.3695493003763853,
+   "gradient_boosting": 0.2652380493494553,
+   "ridge": 0.32085558613573806
+  },
+  "test": {
+   "rows": 810,
+   "wape_model": 0.3763240691743982,
+   "wape_simple_rule": 0.3763240691743982,
+   "interval_coverage": 0.8802469135802469,
+   "by_horizon": {
+    "1": [
+     0.3718,
+     0.3718
+    ],
+    "7": [
+     0.3718,
+     0.3718
+    ],
+    "14": [
+     0.3854,
+     0.3854
+    ]
+   }
+  },
+  "holdout": {
+   "rows": 1098,
+   "wape_model": 0.20309842525477176,
+   "wape_simple_rule": 0.20309842525477176,
+   "interval_coverage": 0.9471766848816029,
+   "by_horizon": {
+    "1": [
+     0.2039,
+     0.2039
+    ],
+    "7": [
+     0.2007,
+     0.2007
+    ],
+    "14": [
+     0.2048,
+     0.2048
+    ]
+   }
+  },
+  "note": "The trained model (gradient_boosting) won on validation but lost to the simple rule on the unseen run (0.268 against 0.203), so the simple rule stays.",
+  "model_id": "MDL-FERT-v0.2"
+ },
+ "LC_WORKLOAD": {
+  "status": "SIMPLE_RULE",
+  "metric": "WAPE",
+  "champion": "simple_rule",
+  "features": [
+   "horizon",
+   "target_weekday",
+   "last",
+   "mean_3",
+   "mean_7",
+   "mean_14",
+   "same_weekday",
+   "same_weekday_last",
+   "trend",
+   "cv",
+   "flock_age_weeks"
+  ],
+  "horizons": [
+   1
+  ],
+  "half_width": {
+   "1": 0.0363681345868382
+  },
+  "train_rows": 2484,
+  "validation": {
+   "simple_rule": 0.03289713696565945,
+   "gradient_boosting": 0.03306716323712052,
+   "ridge": 0.03348076385148966
+  },
+  "test": {
+   "rows": 810,
+   "wape_model": 0.038894200373174606,
+   "wape_simple_rule": 0.038894200373174606,
+   "interval_coverage": 0.8753086419753087,
+   "by_horizon": {
+    "1": [
+     0.0389,
+     0.0389
+    ]
+   }
+  },
+  "holdout": {
+   "rows": 1269,
+   "wape_model": 0.026390471001931554,
+   "wape_simple_rule": 0.026390471001931554,
+   "interval_coverage": 0.9101654846335697,
+   "by_horizon": {
+    "1": [
+     0.0264,
+     0.0264
+    ]
+   }
+  },
+  "model_id": "MDL-LCWAVE-v0.2"
+ },
+ "ON_TIME": {
+  "status": "NOT_TRAINABLE",
+  "reason": "every value in the data is 100; there is nothing to learn from",
+  "constant": 100.0,
+  "model_id": "MDL-ROUTE-v0.2"
+ }
+}

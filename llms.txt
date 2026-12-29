@@ -1,0 +1,18 @@
+# Saessak Holdings
+
+> Gravity-descent vertical farms planned across Korea, with one data model from sowing to sales. Being incorporated; nothing is in operation yet.
+
+All numbers are SYNTHETIC: produced by the Saessak simulator from planning values and placeholders, not measured on a farm. They show how the data is structured and that the models run. They do not show real yields or real accuracy.
+
+## Context files (JSON, read only)
+
+- [Index](https://saessakholdings.com/context/index.json): what is here and how to read it
+- [Field dictionary](https://saessakholdings.com/context/dictionary.json): 82 dimensions, 40 facts, meaning, unit and value class of every field
+- [Growing standards](https://saessakholdings.com/context/growing_standards.json): varieties, cycles and recipe setpoints with allowed ranges
+- [AI models](https://saessakholdings.com/context/ai_models.json): 11 prediction types, 13 decision types, test results and safety boundaries
+
+## Documents
+
+- [Architecture](https://github.com/joa337/saessak-holdings/tree/main/docs/architecture)
+- [AI models: code and model files](https://github.com/joa337/saessak-holdings/tree/main/ai)
+- [MCP server: lets an AI assistant query these files](https://github.com/joa337/saessak-holdings/tree/main/context)

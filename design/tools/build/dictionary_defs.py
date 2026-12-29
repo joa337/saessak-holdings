@@ -703,7 +703,7 @@ def fact(fid, table, grain, freq, fields):
 fk = lambda n, ref, d, ai='CONTEXT': (n, 'BIGINT', '', 'FK', ref, 'ID', d, ai, '')
 dk = lambda d='Date of the record': ('date_key','INTEGER','','FK','DIM-001','ID',d,'CONTEXT','20261219')
 ts = lambda n='event_ts', d='Exact time of the record (UTC; shown in KST, Korea Standard Time)': (n,'TIMESTAMP','','ATTR','','CONTEXT',d,'CONTEXT','')
-nk = lambda n, d, ex='': (n,'VARCHAR(30)','','NK','','ID',d,'KEY',ex)
+nk = lambda n, d, ex='', L=30: (n,f'VARCHAR({L})','','NK','','ID',d,'KEY',ex)
 m = lambda n, t, u, vc, d, ai='FEATURE', ex='': (n,t,u,'MEASURE','',vc,d,ai,ex)
 c = lambda n, t, d, ex='', ai='CONTEXT': (n,t,'','ATTR','','CONTEXT',d,ai,ex)
 
@@ -902,14 +902,14 @@ fact('FACT-017','Fact_AI_Prediction','One prediction per model run and target','
  c('feature_snapshot_id','VARCHAR(40)','Frozen inputs used, for audit and retraining','','NONE'),
 ])
 fact('FACT-018','Fact_AI_Decision','One decision and its execution status','Every decision',[
- dk(), ts('decision_ts','Decision time'), nk('decision_id','Decision identifier','DEC-20261220-0007'),
+ dk(), ts('decision_ts','Decision time'), nk('decision_id','Decision identifier','DEC-20261220-0007',L=40),
  fk('run_key','DIM-506','Model run'), fk('model_key','DIM-501','Model version'), fk('decision_type_key','DIM-504','Decision type'),
  fk('optimization_target_key','DIM-503','Optimization target'), fk('location_key','DIM-002','Hub'),
  fk('module_key','DIM-004','Module'), fk('position_key','DIM-005','Shaft group, if any'),
  ('based_on_prediction_id','BIGINT','','FK','FACT-017','ID','Prediction the decision used','NONE',''),
  m('decision_value','DECIMAL(14,4)','by decision','DECISION','Decided quantity or value (for example rows to allocate)','NONE'),
  c('decision_payload','JSON','Full decision detail','','NONE'),
- c('approval_status','VARCHAR(12)','Auto-approved, approved, rejected, pending','Approved','NONE'),
+ c('approval_status','VARCHAR(30)','Auto-approved, approved, rejected, pending','Approved','NONE'),
  fk('approved_by_key','DIM-014','Person who approved','NONE'),
  c('execution_ref','VARCHAR(30)','ID of the plan line, control event or transfer that executed it','','NONE'),
  m('expected_benefit_usd','DECIMAL(14,2)','USD','DECISION','Benefit the model expected','NONE'),

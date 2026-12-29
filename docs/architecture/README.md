@@ -39,6 +39,8 @@ Architecture of the data platform that links production to sales across every Sa
 | [`design/diagrams/`](../../design/diagrams/) | Dimension map: how the 82 dimensions and 40 facts connect ([HTML](../../design/diagrams/OLAP_Dimension_Map_20261221.html), [PDF](../../design/diagrams/OLAP_Dimension_Map_20261221.pdf)) |
 | [`design/tools/build/`](../../design/tools/build/) | Scripts that build the dictionary, master data, rules workbook and diagram, and `cross_check.py`, which checks that dictionary, SQL, master data, simulator output and documents agree |
 | [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, edge database, global lake (Athena/Iceberg) tables and views |
+| [`ai/`](../../ai/) | Saessak AI v0.2: trained models (ONNX), 13 decision planners, safety gate, tests |
+| [`context/`](../../context/) | Public context files (JSON) for outside readers and AI, and a read-only MCP server |
 | [`design/api/`](../../design/api/) | OpenAPI 3.1 specs: National Platform API, Global Platform API |
 | [`design/iam/`](../../design/iam/) | SCPs, IAM role and permission-set policies, KMS and bucket policies, CloudFormation StackSet for the holdings roles |
 
