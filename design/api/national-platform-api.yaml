@@ -8,7 +8,7 @@ info:
     (Korea: Saessak Holdings Korea, Seoul region `ap-northeast-2`).
 
     Callers are systems, not people typing questions:
-    * **Hub edge servers** upload fact batches and receive plans, setpoints, recipes and approved AI decisions.
+    * **Site stores of the hubs** (no server at the hub) upload fact batches and receive plans, setpoints, recipes and approved AI decisions.
     * **Stores and sales systems** (POS, B2B orders) upload sales and read available stock.
     * **AI pipeline** (prediction and optimisation models running in the country account) reads training
       snapshots, writes predictions and proposes decisions; a responsible person approves them.
@@ -33,9 +33,9 @@ security:
   - oauth2: []
 tags:
   - name: Hub ingest
-    description: Edge server to country platform
+    description: Site store of a hub to country platform
   - name: Hub inbox
-    description: Country platform to edge server (plans, setpoints, recipes, decisions)
+    description: Country platform to the site store of a hub (plans, setpoints, recipes, decisions)
   - name: Master data
   - name: Sales
   - name: Traceability
@@ -763,7 +763,7 @@ components:
     edgeMtls:
       type: mutualTLS
       description: |
-        X.509 client certificate of the hub edge server, issued through AWS IoT Core. The certificate's
+        X.509 client certificate of the site store of a hub, issued through AWS IoT Core. The certificate's
         thing name (edge-GJ-01) must match the hubId in the path; the API authorizer rejects any other hub.
   parameters:
     HubId:

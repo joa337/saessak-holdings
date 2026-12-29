@@ -2,6 +2,8 @@
 
 The platform closes one loop: **demand decides what is sown, what is sown decides what is harvested, what is sold teaches the next forecast.** The flows below are that loop in detail. Times are Korea Standard Time.
 
+The national platform at Saessak Holdings Korea makes every decision below. A hub has no server; its site store receives approved plans and its controllers carry them out ([01](01-overview.md), [12](12-physical-ai-execution.md)).
+
 ## Daily cycle
 
 | Time | Step | System | Responsible person |
@@ -14,7 +16,7 @@ The platform closes one loop: **demand decides what is sown, what is sown decide
 | 02:30 | Curated export to S3 and replication to the global lake | Export job | |
 | 06:30 | Production director reviews and approves proposals on the dashboard | Approval UI to API | Production director |
 | 07:00 | Approved plans and transfer orders go to each hub's inbox | API to IoT Core | |
-| 07:00 to 18:00 | Sowing, harvest, quality inspection, packing into 5 kg barcoded boxes, shipping | Edge to API | Hub manager, quality director |
+| 07:00 to 18:00 | Sowing, harvest, quality inspection, packing into 5 kg barcoded boxes, shipping | Handheld scanners and site store to API | Hub manager, quality director |
 | 08:00 to 20:00 | Delivery along service-area delivery lines | Logistics | Sales business |
 
 The cycle time of the crops (days to weeks) is longer than one day, so each night's plan only changes the rows being sown that day; rows already growing are not disturbed.
@@ -29,7 +31,7 @@ sequenceDiagram
   participant W as Warehouse
   participant AI as AI pipeline
   participant PD as Production director
-  participant E as Hub edge
+  participant E as Site store and controllers
   participant OP as Hub operator
   S->>API: sales lines, orders (FACT-013, FACT-014)
   API->>W: load
@@ -39,7 +41,7 @@ sequenceDiagram
   PD->>API: approve, change or reject
   API->>W: plan lines (FACT-001) with source_decision_id
   API->>E: inbox PRODUCTION_PLAN (MQTT)
-  E->>OP: show plan on local screen
+  E->>OP: show plan on the control panel screen
   OP->>E: accept
   E->>API: ack ACCEPTED
   OP->>E: sow rows (barcode scan of shaft lid and crates)
@@ -93,7 +95,7 @@ Complement pairs (for example Gongju and Namwon, Gyeongju and Miryang) are the f
 sequenceDiagram
   participant G as Holdings (UK)
   participant C as Country platform
-  participant E as Hub edge
+  participant E as Site store and controllers
   participant PLC as PLC
   participant AI as AI pipeline
   participant HM as Hub manager
@@ -101,8 +103,8 @@ sequenceDiagram
   C->>E: inbox RECIPE_RELEASE
   E->>PLC: setpoints by shaft group and growth stage
   loop every minute
-    PLC->>E: readings
-    E->>PLC: control commands (local loop)
+    PLC->>PLC: control inside the limits (local loop)
+    PLC->>E: readings and results
   end
   E->>C: 1-minute aggregates (FACT-004), commands and results (FACT-005)
   AI->>C: proposed ENVIRONMENT_ADJUSTMENT (FACT-018)
@@ -112,7 +114,7 @@ sequenceDiagram
   E->>C: ack APPLIED
 ```
 
-Safety rule enforced at the edge: a setpoint change from the cloud is applied only inside the tolerance range of the recipe in force (DIM-202). Anything outside it is rejected locally, whatever the cloud says.
+Safety rule enforced at the site, by the controllers: a setpoint change from the cloud is applied only inside the tolerance range of the recipe in force (DIM-202). Anything outside it is rejected locally, whatever the cloud says.
 
 ## 5. Running without the internet
 
@@ -120,13 +122,14 @@ Safety rule enforced at the edge: a setpoint change from the cloud is applied on
 stateDiagram-v2
   [*] --> Online
   Online --> Offline: both lines and LTE lost
-  Offline --> Offline: control continues on local recipe and plan;<br/>facts queue in outbox;<br/>operator enters manual decisions locally
+  Offline --> Offline: controllers continue on the stored recipe and plan;<br/>facts queue in outbox;<br/>operator uses manual mode at the control panel
   Offline --> Catching_up: link back
   Catching_up --> Online: outbox drained in time order,<br/>inbox fetched with since=last applied
 ```
 
-* The plan in force at the time of the outage keeps running. If an outage lasts past the plan horizon, the operator repeats the last approved plan or enters a manual plan, recorded with `control_mode = MANUAL`.
-* Nothing is lost: the outbox holds 14 days or more.
+* The plan in force at the time of the outage keeps running. If an outage lasts past the plan horizon, the controllers hold the environment on the recipe in force and the operator works in manual mode at the control panel, recorded with `control_mode = MANUAL`.
+* Nothing is lost: the site store holds 14 days of records or more.
+* No new decision is made at the hub during an outage. Decisions come from the national platform when the link returns.
 * The country platform shows the hub as late, not as zero production, so forecasts are not distorted while data is in transit.
 
 ## 6. AI model lifecycle

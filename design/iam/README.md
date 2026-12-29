@@ -12,8 +12,8 @@ Replace the placeholders before use: `<ORG_ID>`, `<GLOBAL_DATA_ACCOUNT_ID>`, `<C
 | `roles/` | `global-data-reader.trust.json` + `.permissions.json` | `SaessakGlobalDataReader` in each country account | The holding company (UK) reads every table and file of the country |
 | `roles/` | `global-export.permissions.json` | `SaessakGlobalExport` in each country account | Daily replication of curated country data into the global lake, into that country's own landing prefix only |
 | `roles/` | `ai-pipeline.permissions.json` | `SaessakAiPipeline` in each country account | Training and batch scoring jobs: read curated data, write models and predictions, publish decisions for approval |
-| `roles/` | `edge-hub-iot-policy.json` | AWS IoT Core policy on each hub edge certificate | An edge server can publish and subscribe only under its own hub's MQTT topics |
-| `roles/` | `edge-hub-ingest.permissions.json` | IoT credentials-provider role alias | Edge uploads of large batches go only to its own prefix |
+| `roles/` | `edge-hub-iot-policy.json` | AWS IoT Core policy on the certificate of each site store | A site store can publish and subscribe only under its own hub's MQTT topics |
+| `roles/` | `edge-hub-ingest.permissions.json` | IoT credentials-provider role alias | Site store uploads of large batches go only to its own prefix |
 | `permission-sets/` | `holdings-board.json` | IAM Identity Center permission set, global data account | UK board and global data team: query the global lake, assume the reader role in any country, publish standards |
 | `permission-sets/` | `country-executive.json` | Permission set, country account | Country CEO and finance: all country dashboards, queries and costs |
 | `permission-sets/` | `hub-manager.json` | Permission set, country account | Hub manager: dashboards and files of their own hub only (attribute-based on the `hub_id` tag) |

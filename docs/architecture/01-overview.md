@@ -8,12 +8,14 @@ The gravity-descent vertical farm system produces at each hub. Production and qu
 
 | Responsibility | Owner | What the platform gives them |
 |---|---|---|
-| Vertical growing system (shafts, modules, control logic) | Founder | Standard edge software and data contract that every hub runs |
+| Vertical growing system (shafts, modules, control logic) | Founder | Standard controller interface, site store and data contract that every hub uses |
 | Production and quality at each hub | Production and quality directors | Plans, recipes and setpoints in; harvest, quality and environment data out; AI proposals to approve |
 | Production-to-sales link inside a country | Country operating company (Korea: Saessak Holdings Korea) | National data platform: all hubs, stores and customers in one warehouse, demand forecast, allocation, inter-hub transfers |
 | Group decisions across countries | Saessak Holdings Ltd (UK) | Every country's varieties, supply prices, output, cost and margin in one global lake; the right to set standards |
 
 ## Three layers
+
+**Decided by the founder (2026-12-30):** there is no server at the hubs. The national platform at Saessak Holdings Korea controls every region and is the decision point for what is written to every site store. Each hub keeps only its equipment controllers, its safety devices and a small Physical AI store that holds approved plans and records for a while. The store follows the HBF (High Bandwidth Flash) structure, with SSD (solid-state drives) used for now. Nothing is in operation yet. This replaces the hub server decision of 2026-12-29.
 
 ```mermaid
 flowchart TB
@@ -29,9 +31,9 @@ flowchart TB
     AI["AI pipeline<br/>prediction and optimisation"]
     SALES["Team servers<br/>orders, logistics center, delivery, finance, kitchen, POS (see 11)"]
   end
-  subgraph E["Edge layer: each hub (9 in Korea)"]
-    ES["Hub edge server<br/>local DB, outbox, inbox"]
-    PLC["PLC and sensors<br/>shafts, HVAC, lighting, irrigation"]
+  subgraph E["Site layer: each hub (9 in Korea), no server"]
+    ES[("Physical AI store<br/>HBF structure (SSD for now)<br/>approved plans, records waiting to be sent")]
+    PLC["Equipment controllers and safety devices<br/>shafts, HVAC, lighting, irrigation, AMR"]
   end
   PLC <--> ES
   ES -- "fact batches, alarms" --> API
@@ -48,13 +50,13 @@ flowchart TB
 
 | Layer | Where it runs | Keeps working when the link above is down? | Holds |
 |---|---|---|---|
-| Edge | On-premises server at each hub | Yes. Control of shafts, environment and harvest never depends on the internet | Raw sensor streams, local copy of master data, outbox of facts not yet sent, inbox of plans and decisions |
-| Country | Country production AWS account, in-country region | Yes. Country operations do not depend on the UK | All hubs, stores and customers of the country: the full star schema, the country data lake, the AI models |
+| Site | Equipment controllers, safety devices and a small Physical AI store at each hub; no server | Yes. The controllers keep working from the plans already in the store; new decisions wait for the link | Approved plans, recipes and limits in force, recent readings, records not yet sent |
+| Country | Country production AWS account, in-country region | Yes. Country operations do not depend on the UK. This is the decision point for every hub | All hubs, stores and customers of the country: the full star schema, the country data lake, the AI models |
 | Global | Global data account, London | Not needed for daily operations | Replica of every country's curated data, group reference data, standards and decisions |
 
 ## Design principles
 
-1. **Control stays local.** The edge runs the hub on its own. The cloud plans, learns and proposes; it never sits in the control loop.
+1. **Decide nationally, act locally.** Saessak Holdings Korea decides what every hub does and writes approved plans to each site store. The controllers at the hub carry them out in real time and keep safety; the cloud never sits in the control loop.
 2. **One data contract everywhere.** Every hub in every country sends the same facts with the same field names (the field dictionary). A new hub or a new country adds rows, not new structures.
 3. **The holding company owns the data.** Ownership is written into the AWS account structure and into an intercompany data licence ([02](02-data-sovereignty-and-accounts.md)).
 4. **AI proposes, people approve.** Optimisation results are stored as proposed decisions; the responsible director or manager approves them before they reach a hub ([06](06-process-flows.md)).

@@ -6,9 +6,9 @@ The logical model is one star schema ([04](04-olap-data-model.md)). Physically i
 
 ```mermaid
 flowchart LR
-  subgraph EDGE["Edge (each hub)"]
-    TS[("Time-series store<br/>raw sensor readings, 90 days")]
-    EDB[("Edge DB<br/>master copy, outbox, inbox")]
+  subgraph EDGE["Site store (each hub, no server)"]
+    TS[("Record part<br/>recent sensor readings, results")]
+    EDB[("Plans, inbox, outbox")]
   end
   subgraph CTRY["Country account (Seoul)"]
     RAW[("S3 raw<br/>every batch as received,<br/>kept for good")]
@@ -31,8 +31,8 @@ flowchart LR
 
 | Store | Technology | Holds | Retention |
 |---|---|---|---|
-| Edge time-series | PostgreSQL + TimescaleDB on the edge server | Raw readings at sensor frequency (seconds) | 90 days on site |
-| Edge DB | PostgreSQL ([`070_edge_hub.sql`](../../design/sql/070_edge_hub.sql)) | Master data the hub needs, outbox, inbox, control log | Outbox rows deleted 30 days after acknowledgement |
+| Site readings | Record part of the site store ([03](03-network.md)) | Recent raw readings at sensor frequency (seconds) | PLACEHOLDER days on site; 1-minute aggregates go to the warehouse |
+| Site tables | Tables of [`070_edge_hub.sql`](../../design/sql/070_edge_hub.sql) in the site store; database engine open | Plans, recipes and limits in force, inbox, outbox, control log | Outbox rows deleted 30 days after acknowledgement |
 | Raw zone | S3 (`saessak-kr-core-raw`), KMS encrypted, versioned | Every API batch and batch file exactly as received | Permanent (S3 Glacier after 1 year). This is the replay source if a loader bug is found |
 | Landing | `ingest.batch` table in Aurora ([`000_schemas.sql`](../../design/sql/000_schemas.sql)) | Batches waiting for validation | 30 days |
 | National warehouse | Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), Serverless v2, Multi-AZ | The full star schema: 82 dimensions, 40 facts, 6 support structures | Facts online for 3 years, older months detached to the curated lake |
@@ -62,7 +62,7 @@ Keys, indexes and foreign keys are in [`040_foreign_keys.sql`](../../design/sql/
 
 ### Rules the generated schema follows
 
-* **Surrogate keys in facts, natural keys at the edge.** Facts reference dimensions by `*_key` (BIGINT). Edges and stores send natural IDs (`GJ-01-F01-SS-08-01`, `LOT-20261219-0001`); the loader resolves them to the dimension version valid at the event time.
+* **Surrogate keys in facts, natural keys at the site.** Facts reference dimensions by `*_key` (BIGINT). Hubs and stores send natural IDs (`GJ-01-F01-SS-08-01`, `LOT-20261219-0001`); the loader resolves them to the dimension version valid at the event time.
 * **History in dimensions (SCD type 2).** Dimensions with `valid_from`, `valid_to`, `is_current` keep every version. Only one current version per natural key is allowed (partial unique index).
 * **Big facts are partitioned.** `fact_environment` (FACT-004) and `fact_control_event` (FACT-005) are range-partitioned by `date_key`, one partition per month; old months are detached and kept in the lake.
 * **Foreign keys are created `NOT VALID`** so bulk loads are fast; they are validated after each load window.
@@ -84,7 +84,7 @@ The schema was tested by creating it on PostgreSQL 16 (all files in order, 100 t
 
 ```mermaid
 sequenceDiagram
-  participant E as Hub edge
+  participant E as Site store
   participant A as National API
   participant R as S3 raw
   participant L as ingest.batch
@@ -101,7 +101,7 @@ sequenceDiagram
   E->>A: GET /hubs/GJ-01/batches/{id} (optional check)
 ```
 
-Validation rejects a record, not the batch: good records load, bad ones are listed with the field and reason, and the hub sees them on its operator screen.
+Validation rejects a record, not the batch: good records load, bad ones are listed with the field and reason, and the hub manager sees them in the staff portal.
 
 ## Backup and recovery
 
@@ -110,6 +110,6 @@ Validation rejects a record, not the batch: good records load, bad ones are list
 | Aurora | Continuous backup, 35-day point-in-time restore, daily snapshot copied to the log-archive account | 5 minutes | Under 1 hour |
 | S3 raw and curated | Versioning, Object Lock on raw, replication of curated to London | 0 (raw) / 1 day (curated) | Hours |
 | Team service databases ([11](11-operational-systems.md)) | Same as Aurora: one database per team service, continuous backup, 35-day point-in-time restore | 5 minutes | Under 1 hour |
-| Edge | Two-node cluster, nightly backup of the edge DB to S3 | 1 day for master copy; outbox is never lost while unsent | Spare server from a standard image, same day |
+| Site store | Plans can be written again from the national platform at any time; unsent records are kept on two drives (proposal) | Plans: 0; records: up to the last one stored | Spare unit at the hub, plans reloaded from the platform (time PLACEHOLDER) |
 
 Because every raw batch is kept in S3, the whole warehouse can be rebuilt by replaying the raw zone through the loader.

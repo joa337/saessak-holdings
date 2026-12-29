@@ -35,7 +35,7 @@ th{font-weight:600}
 <main>
 <h1>One web front, two doors, one flow</h1>
 <p>Public information and staff access live on one web front with two faces. Customers and the public reach the system only through the public API; staff sign in once at the staff portal and see only their team's screens. Behind both doors every order follows one flow under one order number, and open data flows back out to the public pages.</p>
-<p class="note">Proposal, 2026-12-29. Decided by the founder: public site separate from internal servers; each server run by its team lead; web information, internal access and the flow brought together. Team split and lead rights are not yet decided.</p>
+<p class="note">Proposal, 2026-12-29, updated 2026-12-30. Decided by the founder: no server at the hubs, Saessak Holdings Korea decides for every region; public site separate from internal servers; each server run by its team lead; web information, internal access and the flow brought together. Team split and lead rights are not yet decided.</p>
 
 <figure>
 <svg viewBox="0 0 412 944" role="img" aria-label="One web front with two faces: public pages through a public API, and a staff portal through an internal gateway. Both lead to the same team servers, hubs and data platform, and open data flows back out to the public pages." font-family="Inter, sans-serif" font-size="11.5">
@@ -66,14 +66,15 @@ th{font-weight:600}
 <rect x="90" y="230" width="220" height="58" rx="6" stroke-width="1.6"/>
 <rect x="16" y="324" width="170" height="52" rx="6"/><rect x="214" y="324" width="170" height="52" rx="6"/>
 <rect x="16" y="398" width="170" height="52" rx="6"/><rect x="214" y="398" width="170" height="52" rx="6"/>
-<rect x="115" y="466" width="170" height="52" rx="6"/>
+<rect x="16" y="466" width="170" height="52" rx="6"/><rect x="214" y="466" width="170" height="52" rx="6"/>
 </g>
 <text text-anchor="middle" fill="currentColor"><tspan x="200" y="249" font-weight="600">Order and customer</tspan><tspan x="200" y="264" fill="var(--quiet)">sales team lead</tspan><tspan x="200" y="279" fill="var(--quiet)">only place with buyer address</tspan></text>
 <text text-anchor="middle" fill="currentColor"><tspan x="101" y="345" font-weight="600">Logistics center</tspan><tspan x="101" y="362" fill="var(--quiet)">logistics center lead</tspan></text>
 <text text-anchor="middle" fill="currentColor"><tspan x="299" y="345" font-weight="600">Delivery</tspan><tspan x="299" y="362" fill="var(--quiet)">delivery team lead</tspan></text>
 <text text-anchor="middle" fill="currentColor"><tspan x="101" y="419" font-weight="600">Finance</tspan><tspan x="101" y="436" fill="var(--quiet)">finance lead</tspan></text>
 <text text-anchor="middle" fill="currentColor"><tspan x="299" y="419" font-weight="600">Purchasing and kitchen</tspan><tspan x="299" y="436" fill="var(--quiet)">kitchen lead</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="200" y="487" font-weight="600">Store POS</tspan><tspan x="200" y="504" fill="var(--quiet)">store operations lead</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="101" y="487" font-weight="600">Store POS</tspan><tspan x="101" y="504" fill="var(--quiet)">store operations lead</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="299" y="487" font-weight="600">Production and shipping</tspan><tspan x="299" y="504" fill="var(--quiet)">hub managers, own hub only</tspan></text>
 <g stroke="currentColor" fill="none" stroke-width="1.2">
 <path d="M140 288L106 322" marker-end="url(#a)"/>
 <path d="M260 288L294 322" marker-end="url(#a)"/>
@@ -86,19 +87,19 @@ th{font-weight:600}
 <circle cx="200" cy="336" r="9" fill="currentColor"/><text x="200" y="340" text-anchor="middle" fill="var(--bg)" font-weight="600">4</text>
 
 <rect x="4" y="552" width="392" height="104" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
-<text x="14" y="570" font-weight="600" fill="currentColor">Each hub, on site (9 in Korea)</text>
+<text x="14" y="570" font-weight="600" fill="currentColor">Each hub, on site (9 in Korea): no server</text>
 <g fill="var(--box)" stroke="currentColor"><rect x="16" y="584" width="214" height="58" rx="6"/><rect x="262" y="584" width="122" height="58" rx="6"/></g>
-<text text-anchor="middle" fill="currentColor"><tspan x="123" y="604" font-weight="600">Hub server, one per hub</tspan><tspan x="123" y="619">production and shipping</tspan><tspan x="123" y="634" fill="var(--quiet)">hub manager</tspan></text>
-<text text-anchor="middle" fill="currentColor"><tspan x="323" y="604" font-weight="600">PLC, SCADA</tspan><tspan x="323" y="619" fill="var(--quiet)">control vendor</tspan><tspan x="323" y="634" fill="var(--quiet)">safety stays here</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="123" y="604" font-weight="600">Physical AI store</tspan><tspan x="123" y="619">HBF structure (SSD for now)</tspan><tspan x="123" y="634" fill="var(--quiet)">approved plans, records</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="323" y="604" font-weight="600">Controllers</tspan><tspan x="323" y="619" fill="var(--quiet)">and safety devices</tspan><tspan x="323" y="634" fill="var(--quiet)">control vendor</tspan></text>
 <path d="M230 613H260" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
-<path d="M16 350H10V613H14" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
-<circle cx="10" cy="542" r="9" fill="currentColor"/><text x="10" y="546" text-anchor="middle" fill="var(--bg)" font-weight="600">5</text>
+<path d="M188 364H200V492H212" stroke="currentColor" fill="none" stroke-width="1.2" marker-start="url(#a)" marker-end="url(#a)"/>
+<circle cx="200" cy="424" r="9" fill="currentColor"/><text x="200" y="428" text-anchor="middle" fill="var(--bg)" font-weight="600">5</text>
 
 <g transform="translate(0,44)">
 <rect x="4" y="676" width="392" height="210" rx="8" fill="var(--box)" fill-opacity="0.45" stroke="currentColor"/>
 <text x="14" y="694" font-weight="600" fill="currentColor">Data platform (records, analysis, AI)</text>
 <rect x="16" y="718" width="368" height="80" rx="6" fill="var(--box)" stroke="currentColor" stroke-width="1.6"/>
-<text text-anchor="middle" fill="currentColor"><tspan x="200" y="738" font-weight="600">National data platform</tspan><tspan x="200" y="755">API, OLAP warehouse, AI models</tspan><tspan x="200" y="771" fill="var(--quiet)">platform administrator</tspan><tspan x="200" y="787" fill="var(--quiet)">no buyer names, addresses or phones</tspan></text>
+<text text-anchor="middle" fill="currentColor"><tspan x="200" y="738" font-weight="600">National data platform</tspan><tspan x="200" y="755">API, OLAP warehouse, AI models</tspan><tspan x="200" y="771">Saessak Holdings Korea: decides for every hub</tspan><tspan x="200" y="787" fill="var(--quiet)">no buyer names, addresses or phones</tspan></text>
 <path d="M200 798V830" stroke="currentColor" fill="none" stroke-width="1.2" marker-end="url(#a)"/>
 <rect x="100" y="832" width="200" height="42" rx="6" fill="var(--box)" stroke="currentColor"/>
 <text text-anchor="middle" fill="currentColor"><tspan x="200" y="850" font-weight="600">Global data lake (UK)</tspan><tspan x="200" y="865" fill="var(--quiet)">holding company, daily copy</tspan></text>
@@ -116,7 +117,7 @@ th{font-weight:600}
 <path d="M384 802H403V143H386" stroke="currentColor" fill="none" stroke-width="1.2" stroke-dasharray="5 3" marker-end="url(#a)"/>
 <circle cx="403" cy="440" r="8" fill="currentColor"/><text x="403" y="444" text-anchor="middle" fill="var(--bg)" font-weight="600" font-size="10.5">8</text>
 </svg>
-<figcaption>Two doors into one system: staff come in through the internal gateway, customers and the public through the public API (red). The dashed line on the right is open data going back out. Every hub, logistics center and team server reaches the data platform over one national private network. Numbers match the flows below.</figcaption>
+<figcaption>Two doors into one system: staff come in through the internal gateway, customers and the public through the public API (red). The dashed line on the right is open data going back out. The hubs have no server: the national platform decides, and writes approved plans to the store at each hub. Every hub, logistics center and team server reaches the data platform over one national private network. Numbers match the flows below.</figcaption>
 </figure>
 
 <h2>What passes between servers</h2>
@@ -125,8 +126,8 @@ th{font-weight:600}
 <li><b class="n">2</b><span>At the wave's order cut-off, the order server sends order lines by product and wave to the logistics center, without names or addresses.</span></li>
 <li><b class="n">3</b><span>The order server sends the day's stops with address, phone and time window to the delivery server, which deletes them after delivery.</span></li>
 <li><b class="n">4</b><span>The logistics center tells delivery which boxes are loaded for each stop. Delivery reports delivered or failed per order line back to the order server, which sends delivered lines to finance for invoicing.</span></li>
-<li><b class="n">5</b><span>Over the national private network, the logistics center asks the hub to release boxes for the wave; the hub reports boxes shipped, with the LOT barcode. If the hub is short, the platform proposes a transfer from a neighbouring hub for approval.</span></li>
-<li><b class="n">6</b><span>Every server sends its records to the data platform under the same order number, without buyer personal data. Approved plans (sowing, transfers, waves) go back to the hubs and the logistics center.</span></li>
+<li><b class="n">5</b><span>The logistics center asks the production and shipping service to release boxes for the wave; it reports boxes shipped, with the LOT barcode scanned at the hub. If the hub is short, the platform proposes a transfer from a neighbouring hub for approval.</span></li>
+<li><b class="n">6</b><span>Every server sends its records to the data platform under the same order number, without buyer personal data. Approved plans (sowing, transfers, waves) are written to the store at each hub over the national private network, and go to the logistics center.</span></li>
 <li><b class="n">7</b><span>Staff sign in once at the staff portal. The internal gateway checks team and role, opens only that team's screens on its server, and logs every access. Team leads manage their team's members and settings from the same portal; directors also see the data platform's dashboards.</span></li>
 <li><b class="n">8</b><span>The data platform publishes open data in planned stages through the public API to the open data pages, never with buyer names, addresses or phone numbers.</span></li>
 </ol>
@@ -141,7 +142,8 @@ th{font-weight:600}
 <tr><td>Finance</td><td>Finance lead</td><td>Invoices, refunds, payment settlement, costs</td></tr>
 <tr><td>Purchasing and kitchen</td><td>Kitchen lead</td><td>Ingredient orders, recipes, kitchen and bakery batches</td></tr>
 <tr><td>Store POS</td><td>Store operations lead</td><td>Till sales, store stock</td></tr>
-<tr><td>Hub server (production and shipping), one per hub</td><td>Hub manager runs it; the country platform manages software, settings and monitoring for all hubs</td><td>Production, shipping warehouse, transfer requests; keeps running if the network is down</td></tr>
+<tr><td>Production and shipping (one service for all hubs)</td><td>Hub managers, own hub only</td><td>Production, shipping warehouse, transfer requests</td></tr>
+<tr><td>Physical AI store at each hub (not a server)</td><td>Written by the national platform</td><td>Approved plans and records; machines keep working from it if the network is down</td></tr>
 <tr><td>Staff portal and internal gateway</td><td>Platform administrator</td><td>Sign-in, roles, team screens, access log</td></tr>
 <tr><td>Public pages and public API</td><td>Platform administrator</td><td>Homepage, order form, open data pages; no stored data</td></tr>
 <tr><td>National data platform</td><td>Platform administrator</td><td>API, OLAP warehouse, AI, audit log</td></tr>
@@ -152,7 +154,7 @@ th{font-weight:600}
 <p>A lead adds and removes team members, sets the team's working settings, approves corrections to the team's own records and stops the team's automatic jobs. A lead cannot open another team's server, change another team's data, touch the audit log or the infrastructure, or turn off safety interlocks.</p>
 
 <h2>Recommended build</h2>
-<p class="pick">Hybrid: the public pages and public API run in their own separate account and network; the staff portal and internal gateway sit inside with the team servers. Inside, each team server is its own service with its own database on one platform, so a lead runs it without touching anything else, and a service can move to its own machine when a team grows. Hub servers stay physical on site so production runs without the internet.</p>
+<p class="pick">Hybrid: the public pages and public API run in their own separate account and network; the staff portal and internal gateway sit inside with the team servers. Inside, each team server is its own service with its own database on one platform, so a lead runs it without touching anything else, and a service can move to its own machine when a team grows. The hubs have no server: controllers, safety devices and a small store with approved plans keep production running without the internet.</p>
 <p class="note">Compared with one physical server per team, this costs far less to run and back up. Compared with one shared system, it keeps the public door fully apart from internal data. The full comparison is in docs/architecture/11-operational-systems.md in the public repository.</p>
 </main>
 </body>

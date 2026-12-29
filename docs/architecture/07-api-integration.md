@@ -1,10 +1,10 @@
 # 07. API integration
 
-Every system exchanges data with the platform through two APIs. These are system-to-system interfaces: a hub edge, a POS, an AI job or the holding company calls them with machine credentials. No conversational AI is involved, so there is no per-token cost.
+Every system exchanges data with the platform through two APIs. These are system-to-system interfaces: a hub's site store, a POS, an AI job or the holding company calls them with machine credentials. No conversational AI is involved, so there is no per-token cost.
 
 | API | Runs in | Spec | Used by |
 |---|---|---|---|
-| National Platform API | Each country's production account (Korea: Seoul) | [`design/api/national-platform-api.yaml`](../../design/api/national-platform-api.yaml) | Hub edges, stores and sales systems, AI pipeline, dashboards, holding company (read) |
+| National Platform API | Each country's production account (Korea: Seoul) | [`design/api/national-platform-api.yaml`](../../design/api/national-platform-api.yaml) | Site stores of the hubs, stores and sales systems, AI pipeline, dashboards, holding company (read) |
 | Global Platform API | Global data account (London) | [`design/api/global-platform-api.yaml`](../../design/api/global-platform-api.yaml) | Holding company; country platforms pull standards |
 
 Both are OpenAPI 3.1 and pass validation (`openapi-spec-validator`).
@@ -13,7 +13,7 @@ Both are OpenAPI 3.1 and pass validation (`openapi-spec-validator`).
 
 ```mermaid
 flowchart LR
-  E["Hub edge<br/>(mTLS + hub.ingest, hub.inbox)"] -->|"POST /hubs/{hub}/batches<br/>GET /hubs/{hub}/inbox<br/>POST .../ack"| N
+  E["Site store of a hub<br/>(mTLS + hub.ingest, hub.inbox)"] -->|"POST /hubs/{hub}/batches<br/>GET /hubs/{hub}/inbox<br/>POST .../ack"| N
   P["Stores, POS, B2B<br/>(sales.write, sales.read)"] -->|"POST /sales/transactions<br/>POST /orders<br/>GET /stock/available"| N
   AI["AI pipeline<br/>(ai.train, ai.run)"] -->|"POST /ai/training-views/.../snapshots<br/>POST /ai/models, /ai/runs<br/>POST /ai/predictions, /ai/decisions"| N
   PEOPLE["Directors, managers<br/>(decision.approve)"] -->|"GET /ai/decisions<br/>POST /ai/decisions/{id}/approval"| N
@@ -46,7 +46,7 @@ The AI pipeline is a client of the API like any other, with its own scopes:
 | Store predictions | `POST /ai/predictions` | FACT-017 |
 | Propose decisions | `POST /ai/decisions` | FACT-018, status PROPOSED |
 | Human approval | `POST /ai/decisions/{id}/approval` | Status APPROVED or REJECTED; approved ones go to the hub inbox |
-| Execution feedback | Edge `POST /hubs/{hub}/inbox/{id}/ack` | Execution status on FACT-018 and FACT-005 |
+| Execution feedback | Site store `POST /hubs/{hub}/inbox/{id}/ack` | Execution status on FACT-018 and FACT-005 |
 
 Because predictions, decisions and execution results are separate facts, the platform can always answer: what the model predicted, what it proposed, what a person approved, what the hub actually did, and what happened next.
 
@@ -69,7 +69,7 @@ The inbox is delivered by MQTT through AWS IoT Core on `saessak/{country}/hub/{h
 
 | Caller | Method |
 |---|---|
-| Hub edge | Mutual TLS with the hub's X.509 certificate (issued by AWS IoT Core) plus an OAuth token; the authorizer checks that the certificate's hub matches `{hubId}` in the path |
+| Site store of a hub | Mutual TLS with the hub's X.509 certificate (issued by AWS IoT Core) plus an OAuth token; the authorizer checks that the certificate's hub matches `{hubId}` in the path |
 | Stores, sales systems, AI pipeline | OAuth 2.0 client credentials from the country's Amazon Cognito user pool; one client per system |
 | People (dashboards, approvals) | Sign-in through IAM Identity Center, OAuth authorization code flow |
 | Holding company | `global.read` scope from a client in the global account, trusted by every country's user pool |

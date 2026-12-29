@@ -1,5 +1,5 @@
 -- Saessak national data platform: schemas and extensions.
--- Run order: 000 -> 010 -> 020 -> 030 -> 040 -> 050. 070 is for hub edge servers only.
+-- Run order: 000 -> 010 -> 020 -> 030 -> 040 -> 050. 070 is for the site stores of the hubs only.
 -- Target: Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), one cluster per country, in that country's AWS account.
 
 CREATE SCHEMA IF NOT EXISTS olap;   -- conformed dimensions and the 40 fact tables (star schema)

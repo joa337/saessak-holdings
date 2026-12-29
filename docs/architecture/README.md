@@ -7,7 +7,7 @@ Architecture of the data platform that links production to sales across every Sa
 ## In one page
 
 * **Integrated AI control architecture.** The gravity-driven production system sits at the centre. An Integrated Control Motherboard (an architecture concept: OLAP warehouse, events and real-time state, LOT lineage, operating rules) connects every system from seed receiving to shipping; AI works inside a safety boundary held by PLCs and dedicated controllers.
-* **Three layers.** Each hub runs on its own edge server and keeps working offline. Each country's operating company runs a national platform on AWS in its own country (Korea: Saessak Holdings Korea, Seoul). Saessak Holdings Ltd runs the global layer in London.
+* **Three layers.** Each country's operating company runs a national platform on AWS in its own country (Korea: Saessak Holdings Korea, Seoul), which decides for every hub. A hub has no server: its controllers, safety devices and a small Physical AI store carry out approved plans and keep working offline. Saessak Holdings Ltd runs the global layer in London.
 * **All Korean hub data in one place.** Production, environment, quality, harvest, inventory, logistics, orders, sales and cost from all 9 hubs, the logistics centers and the stores load into one national warehouse built from the OLAP field dictionary (82 dimensions, 40 facts).
 * **The UK owns the data.** The UK company owns the AWS organization; every country account carries read and export roles for the holding company that country administrators cannot remove; every country's full detail is replicated daily to the global lake; an intercompany data licence states the ownership.
 * **Production linked to sales.** Each night demand is forecast, an optimiser proposes what each hub should sow and which hubs should cover each other, a director approves, and the plan goes to the hubs. Box barcodes trace every sale back to its LOT.
@@ -20,7 +20,7 @@ Architecture of the data platform that links production to sales across every Sa
 |---|---|---|
 | 01 | [Overview](01-overview.md) | Purpose, responsibilities, three layers, principles |
 | 02 | [Data sovereignty and AWS accounts](02-data-sovereignty-and-accounts.md) | Organization structure, guardrails, how the UK reads everything, data licence |
-| 03 | [Network](03-network.md) | Hub to AWS links, hub VLANs, edge server, IP plan |
+| 03 | [Network](03-network.md) | Hub to AWS links, hub VLANs, site store, IP plan |
 | 04 | [OLAP data model](04-olap-data-model.md) | Identifiers, dimensions, facts, star schema, analysis scenarios (moved from the earlier Claude Doc) |
 | 05 | [Database design](05-database-design.md) | Stores by layer, warehouse schemas, loading, backup |
 | 06 | [Process flows](06-process-flows.md) | Daily cycle, demand to sowing, seed to customer, transfers, environment, offline, AI lifecycle, standards |
@@ -39,7 +39,7 @@ Architecture of the data platform that links production to sales across every Sa
 | [`design/dictionary/`](../../design/dictionary/) | OLAP field dictionary v0.5 (source of truth for the schema: 82 dimensions, 40 facts, 6 support structures, 2,073 fields), synthetic data generation rules, synthetic master data workbook |
 | [`design/diagrams/`](../../design/diagrams/) | Dimension map: how the 82 dimensions and 40 facts connect ([HTML](../../design/diagrams/OLAP_Dimension_Map_20261221.html), [PDF](../../design/diagrams/OLAP_Dimension_Map_20261221.pdf)) |
 | [`design/tools/build/`](../../design/tools/build/) | Scripts that build the dictionary, master data, rules workbook and diagram, and `cross_check.py`, which checks that dictionary, SQL, master data, simulator output and documents agree |
-| [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, edge database, global lake (Athena/Iceberg) tables and views |
+| [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, site store database, global lake (Athena/Iceberg) tables and views |
 | [`ai/`](../../ai/) | Saessak AI v0.2: trained models (ONNX), 13 decision planners, safety gate, tests |
 | [`context/`](../../context/) | Public context files (JSON) for outside readers and AI, and a read-only MCP server |
 | [`design/api/`](../../design/api/) | OpenAPI 3.1 specs: National Platform API, Global Platform API |
@@ -53,5 +53,5 @@ Architecture of the data platform that links production to sales across every Sa
 | Hub link at the start | Virtual Private Gateway per VPC, or Transit Gateway from day one | VGW for the pilot, Transit Gateway from the third hub |
 | National private network | Encrypted VPN over the internet, carrier private line, or both ([11](11-operational-systems.md)) | VPN for the pilot and Gongju, carrier private line from the third hub, VPN and LTE or 5G kept as backup |
 | Approval rules | Which AI decisions can be auto-approved within limits | All manual until models have three months of real accuracy |
-| Edge hardware vendor | | To choose at the Gongju pilot |
+| Site store hardware | HBF structure (SSD for now) ([12](12-physical-ai-execution.md)) | To choose before the Gongju hub |
 | Domain names | `*.platform.saessak.example` are placeholders | |

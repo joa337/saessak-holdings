@@ -4,19 +4,21 @@
 
 * **The hub runs without the internet.** Control traffic (PLC, sensors, actuators) never leaves the hub. The internet link carries data up and plans down, and can be lost for days without stopping production.
 * **Private links only.** Hubs reach AWS over encrypted Site-to-Site VPN into a private network. Nothing on the farm floor is reachable from the internet.
-* **Separate zones by risk.** Control equipment, the edge server, office PCs, CCTV and guest Wi-Fi are separate networks with a firewall between them.
+* **Separate zones by risk.** Control equipment, the site store, office PCs, CCTV and guest Wi-Fi are separate networks with a firewall between them.
 * **Same template at every hub.** IP plan, VLANs and firewall rules are identical except for the hub number, so a new hub is a copy.
 
-## Decided by the founder (2026-12-29)
+## Decisions
 
-Every hub has its own hub server. Hub servers are managed at country level and connected over a private network. Whether that private network uses encrypted VPN over two ordinary lines (the design below) or carrier leased lines is not yet decided. The recommendation is to start Gongju on VPN and add a private line from the third hub, keeping VPN as backup; the options are compared in [11](11-operational-systems.md).
+**Decided by the founder (2026-12-30):** there is no server at the hubs. The national platform at Saessak Holdings Korea controls every region and is the decision point for what is written to every site store. Each hub keeps only its equipment controllers, its safety devices and a small Physical AI store that holds approved plans and records for a while. The store follows the HBF (High Bandwidth Flash) structure, with SSD (solid-state drives) used for now. Nothing is in operation yet. This replaces the hub server decision of 2026-12-29.
+
+Hubs connect to the national platform over a national private network. Whether it uses encrypted VPN over two ordinary lines (the design below) or carrier leased lines is not yet decided. The recommendation is to start Gongju on VPN and add a private line from the third hub, keeping VPN as backup; the options are compared in [11](11-operational-systems.md). Because decisions are made nationally, the link matters more than before: two providers and an LTE or 5G backup at every hub are part of the minimum.
 
 ## National picture (Korea)
 
 ```mermaid
 flowchart LR
   subgraph HUBS["9 hubs (on-premises)"]
-    H1["GJ-01 Gongju<br/>edge server + firewall"]
+    H1["GJ-01 Gongju<br/>site store + firewall"]
     H2["NW-01 Namwon"]
     H3["SJ-01, GY-01, MY-01,<br/>HS-01, PJ-01, PC-01, YJ-01"]
   end
@@ -66,7 +68,7 @@ flowchart TB
   ISP2["ISP B"] --- FW
   LTE["LTE/5G router"] --- FW
   FW["Hub firewall / VPN gateway<br/>(HA pair)"]
-  FW --- DMZ["VLAN 50 Edge DMZ<br/>edge server (2 nodes)"]
+  FW --- DMZ["VLAN 50 Site store<br/>Physical AI store unit"]
   DMZ --- OT["VLAN 10 Control (OT)<br/>PLCs, shaft drives, HVAC, lighting,<br/>irrigation, sensor gateways"]
   FW --- OFF["VLAN 30 Office<br/>PCs, printers, handheld scanners"]
   FW --- CCTV["VLAN 40 CCTV<br/>cameras + local recorder<br/>(no route out)"]
@@ -76,33 +78,32 @@ flowchart TB
 
 | Zone | VLAN | Example subnet (Gongju, hub 01) | Can talk to | Cannot talk to |
 |---|---|---|---|---|
-| Control (OT) | 10 | 10.101.10.0/24 | Edge server only (Modbus TCP, OPC UA, MQTT) | Internet, office, cloud |
-| Office | 30 | 10.101.30.0/24 | Edge server web UI (HTTPS), internet, platform dashboards | Control zone |
+| Control (OT) | 10 | 10.101.10.0/24 | Site store only (Modbus TCP, OPC UA, MQTT) | Internet, office, cloud |
+| Office | 30 | 10.101.30.0/24 | Staff portal and platform dashboards (HTTPS), internet | Control zone |
 | CCTV | 40 | 10.101.40.0/24 | Local recorder | Anything else; never leaves the site |
-| Edge DMZ | 50 | 10.101.50.0/24 | Control zone; AWS over the VPN; IoT Core over TLS | Internet in general |
+| Site store | 50 | 10.101.50.0/24 | Control zone; AWS over the VPN; IoT Core over TLS | Internet in general |
 | Guest | 60 | 10.101.60.0/24 | Internet | Every internal zone |
 | Management | 90 | 10.101.90.0/24 | Network devices | |
 
 IP plan: hub `n` in Korea uses `10.(100+n).0.0/16` (Gongju 101, Namwon 102, and so on), AWS Korea uses `10.20.0.0/16` (prod) and `10.21.0.0/16` (staging). The next country takes `10.30.0.0/16` and its own hub range, so no ranges overlap when countries are linked later.
 
-## Edge server
+## Site store
 
-Two small industrial servers in a cluster (one active, one standby) with a UPS that covers at least 30 minutes and a clean shutdown.
+There is no server at a hub. A small storage unit sits in the control cabinet next to the equipment controllers. It is the Physical AI store of [12](12-physical-ai-execution.md).
 
-| Component | Role |
-|---|---|
-| Control gateway (OPC UA / Modbus / MQTT broker) | Talks to the PLCs and sensor gateways on the control VLAN |
-| Time-series store (PostgreSQL with TimescaleDB, or similar) | Keeps raw sensor readings for 90 days on site |
-| Edge database (PostgreSQL, [`design/sql/070_edge_hub.sql`](../../design/sql/070_edge_hub.sql)) | Local copy of master data, outbox, inbox, control log |
-| AWS IoT Greengrass v2 | Runs the sync components, holds the hub's X.509 certificate, delivers MQTT messages, updates software from the cloud |
-| Sync agent | Builds fact batches from the outbox every minute, uploads them, marks them sent only after the platform acknowledges them |
-| Local operator UI | Shows the inbox (plans, setpoint changes, AI proposals) for the operator to accept or reject; works offline |
+| Part | Role |
+| --- | --- |
+| Plan part: HBF structure (SSD for now) | Approved plan packages, recipes and limits in force. Written by the national platform, read by the controllers |
+| Record part (separate storage for constant writing) | Machine state, command results, recent readings and records waiting to be sent |
+| Built-in link function | Receives plans from AWS IoT Core, holds the hub's X.509 certificate, sends waiting records and marks them sent only after the platform acknowledges them |
 
-Storage is sized for at least **14 days without any link**: everything waits in the outbox and is sent in order when the link returns.
+The local tables (inbox, outbox, control log) are in [`design/sql/070_edge_hub.sql`](../../design/sql/070_edge_hub.sql). In file names, certificates and API names, "edge" now means this unit. Whether the unit runs PostgreSQL or a smaller embedded database is open.
+
+Plans are shown on the control panel screen at the hub and on the staff portal. The record part is sized for at least **14 days without any link**: records wait there and are sent in order when the link returns. How long raw sensor readings stay at the site is PLACEHOLDER, because a small unit may not hold the 90 days planned for the earlier server. The unit has a battery or UPS for a clean stop.
 
 ## Security on the wire
 
 * All traffic is encrypted: IPsec for VPN, TLS 1.2 or higher (1.3 preferred) for HTTPS and MQTT.
-* Each edge server has its own certificate. The certificate's thing name (`edge-GJ-01`) decides which hub it may write for; a stolen certificate from one hub cannot write data for another ([IoT policy](../../design/iam/roles/edge-hub-iot-policy.json)).
+* Each site store has its own certificate. The certificate's thing name (`edge-GJ-01`) decides which hub it may write for; a stolen certificate from one hub cannot write data for another ([IoT policy](../../design/iam/roles/edge-hub-iot-policy.json)).
 * AWS services are reached through VPC endpoints (S3, API Gateway, Secrets Manager, KMS) so platform traffic stays off the public internet.
 * VPC Flow Logs, Transit Gateway Flow Logs and firewall logs go to log-archive.

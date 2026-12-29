@@ -18,7 +18,7 @@
 | Production director | Director responsible for production | All production-side data in the country, all hubs | Production plans, recipes in use, setpoints, production fact corrections (audited) | Production allocation, inter-hub transfers, environment adjustments |
 | Quality director | Director responsible for quality | All production and quality data in the country | Quality standards, quality fact corrections (audited) | Recipe adoption, quality holds |
 | Hub manager | Manager of one or more hubs | Production, environment, quality, harvest, capacity of their own hubs only; transfers touching their hubs | Operator decisions at the hub | Environment adjustments for their hub |
-| Hub operator | Staff at a hub | The local operator screen on the edge only | Accept or reject inbox messages, record work | |
+| Hub operator | Staff at a hub | The control panel screen at the hub and the hub screens of the staff portal | Accept or reject inbox messages, record work | |
 | Sales manager | Sales business management | Orders, sales, stock, logistics, demand, prices; no environment, cost or intercompany data | Orders, customer master, store master | Price changes within the holdings guideline |
 | Team lead (system operator) | Lead of a team that runs an internal server ([11](11-operational-systems.md), proposal) | Their own server and their team's records in the warehouse | Team members and roles, the team's working settings, corrections to the team's own records (audited) | AI decisions for the team's area within limits |
 | Store staff | Store employees | POS only | Sales at the till | |
@@ -29,7 +29,7 @@
 
 | System | Credential | API scopes | Database group |
 |---|---|---|---|
-| Hub edge `edge-XX-nn` | X.509 certificate (IoT Core) + OAuth client | `hub.ingest`, `hub.inbox`, `master.read` for its own hub | none (through the API only) |
+| Site store of a hub `edge-XX-nn` | X.509 certificate (IoT Core) + OAuth client | `hub.ingest`, `hub.inbox`, `master.read` for its own hub | none (through the API only) |
 | Store POS / sales system | OAuth client per system | `sales.write`, `sales.read` | none |
 | Ingest loader | IAM role | | `grp_ingest_service` (insert only) |
 | AI pipeline | IAM role `SaessakAiPipeline` + OAuth client | `ai.train`, `ai.run`, `analytics.read` | `grp_ai_service` (read all, write AI facts) |
@@ -70,10 +70,10 @@ flowchart LR
 | Organization | Service control policies | [`design/iam/scp/`](../../design/iam/scp/) |
 | AWS account | IAM Identity Center permission sets, IAM roles, attribute-based conditions on `hub_id` | [`design/iam/permission-sets/`](../../design/iam/permission-sets/), [`design/iam/roles/`](../../design/iam/roles/) |
 | Encryption | KMS key policies that always include the holdings roles | [`design/iam/resource-policies/`](../../design/iam/resource-policies/) |
-| API | OAuth scopes per operation, hub match in the edge authorizer | [`design/api/`](../../design/api/) |
+| API | OAuth scopes per operation, hub match in the API authorizer | [`design/api/`](../../design/api/) |
 | Database | Group roles, grants, row-level security by hub, IAM database authentication | [`design/sql/050_roles_and_rls.sql`](../../design/sql/050_roles_and_rls.sql) |
 | Web | Staff portal and internal gateway: single sign-on, team and role from the directory, only the team's screens open, every access logged ([11](11-operational-systems.md), proposal) | |
-| Edge | Local operator accounts on the edge UI, IoT policy limited to the hub's own topics | [`design/iam/roles/edge-hub-iot-policy.json`](../../design/iam/roles/edge-hub-iot-policy.json) |
+| Site | Operator accounts on the control panel, IoT policy limited to the hub's own topics | [`design/iam/roles/edge-hub-iot-policy.json`](../../design/iam/roles/edge-hub-iot-policy.json) |
 
 ## Joiners, movers, leavers
 
@@ -82,5 +82,5 @@ flowchart LR
 | New hub manager | Add to group `kr-hub-managers`, set `hub_id = GJ-01` | Dashboards, files and warehouse rows for GJ-01 only |
 | Manager moves hub | Change `hub_id` | Access moves with the attribute; no policy edits |
 | Person leaves | Disable in IAM Identity Center | All AWS, API and database access ends at once |
-| Edge server replaced | Revoke old certificate, issue new one for the same thing name | Old server can no longer connect |
+| Site store replaced | Revoke old certificate, issue new one for the same thing name | Old unit can no longer connect |
 | Quarterly | Access review exported from IAM Identity Center and `sec.user_hub_scope`, signed off by the country executive and sent to holdings | |

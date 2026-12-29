@@ -36,7 +36,7 @@ flowchart TB
 | security-audit | London | Holdings | GuardDuty and Security Hub administrator for all accounts |
 | network-kr | Seoul (`ap-northeast-2`) | Holdings, operated for Korea | Transit Gateway, Site-to-Site VPN to every hub, shared with kr-prod and kr-staging |
 | global-data | London | Holdings | Global lake (S3 + Iceberg), Athena, QuickSight board dashboards, Global Platform API |
-| kr-prod | Seoul | Saessak Holdings Korea | National Platform API, national warehouse, country lake, AI pipeline, IoT Core for hub edges |
+| kr-prod | Seoul | Saessak Holdings Korea | National Platform API, national warehouse, country lake, AI pipeline, IoT Core for the site stores of the hubs |
 | kr-staging, kr-dev | Seoul | Saessak Holdings Korea | Same stack for testing; kr-dev also runs the simulator to produce synthetic data |
 
 ## Guardrails country administrators cannot remove

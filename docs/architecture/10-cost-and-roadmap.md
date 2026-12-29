@@ -24,12 +24,12 @@ The largest swing items are the Transit Gateway (avoidable early on) and the dat
 
 | Item | USD |
 |---|---|
-| Edge servers, two industrial units in a cluster | 3,000 to 6,000 |
+| Physical AI store unit in the control cabinet, plus one spare: HBF structure (SSD for now) | PLACEHOLDER, quote needed |
 | Firewall / VPN gateway, high-availability pair | 2,000 to 5,000 |
 | Switches for the VLAN layout | 1,000 to 3,000 |
-| UPS for edge and network (30 minutes or more) | 1,000 to 2,000 |
+| UPS for site store and network (30 minutes or more) | 1,000 to 2,000 |
 | LTE/5G backup router | 300 to 800 |
-| **Per hub** | **about 7,300 to 16,800** |
+| **Per hub, without the store unit** | **about 4,300 to 10,800** |
 
 PLCs, sensors and field wiring are part of the growing system, not of this platform.
 
@@ -42,7 +42,7 @@ This follows the seven-step development order already in use (dictionary, master
 | 0. Design (now) | Field dictionary, star schema, simulator, this architecture | Synthetic | Schema builds from the dictionary; simulator fills all 40 facts |
 | 1. Platform foundation | AWS organization owned by the UK company, SCPs, kr-dev and kr-prod accounts, Aurora with the generated schema, National API (ingest, master data, AI endpoints) | Synthetic: simulator output loaded through the API | A 90-day 9-hub simulation loads through the API and passes validation V-01 to V-14 |
 | 2. AI on synthetic data | Training snapshots, demand and yield models, allocation optimiser, approval screen | Synthetic | Nightly loop runs end to end, decisions approved and recorded |
-| 3. Gongju, first hub | Edge server, VPN, outbox and inbox, operator screen, real production data | Real + synthetic | The hub runs a week offline and catches up without loss; biological parameters calibrated on its operating data |
+| 3. Gongju, first hub | Site store, VPN, outbox and inbox, control panel screen, real production data | Real + synthetic | The hub runs a week offline and catches up without loss; biological parameters calibrated on its operating data |
 | 4. Production to sales link | POS and order integration, stock available-to-promise, box barcode traceability | Real | Every sale traces back to a production LOT |
 | 5. All Korean hubs | Hub roll-out by template, inter-hub transfers | Real | 9 hubs reporting, transfers proposed and executed |
 | 6. Global layer | Global lake, variety catalogue, price guidelines, board dashboards | Real | Holdings board decides from the global lake |

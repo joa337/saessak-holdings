@@ -1,9 +1,10 @@
--- Saessak hub edge server: local database (PostgreSQL 16 on the hub's on-premises server).
--- The edge keeps running when the internet link is down. It holds:
+-- Saessak site store: tables of the small Physical AI store at each hub (HBF structure, SSD for now). There is no server at a hub.
+-- Written for PostgreSQL 16; whether the unit uses it or a smaller embedded database is open. "edge" in names means this unit.
+-- The controllers keep running when the internet link is down. It holds:
 --   * a read-only copy of the master data the hub needs (same olap.dim_* DDL as 010, filtered to this hub)
 --   * an outbox of fact records waiting to go up to the country platform
 --   * an inbox of plans, setpoints, recipes and AI decisions that came down from the country platform
--- Raw sensor streams stay in the time-series store on the edge (see docs/architecture/04-database-design.md);
+-- Recent raw sensor readings stay in the record part of the store (see docs/architecture/03-network.md, 05-database-design.md);
 -- only 1-minute aggregates and events go into the outbox.
 
 CREATE SCHEMA IF NOT EXISTS edge;
