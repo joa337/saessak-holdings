@@ -889,7 +889,8 @@ components:
         orderTypeCode: {type: string}
         requestedDeliveryDate: {type: string, format: date}
         deliveryLineId: {type: string, example: SA-GJ-DL1}
-        supplyHubId: {type: string, example: GJ-01}
+        supplyHubId: {type: string, example: GJ-01, description: Hub responsible for the order}
+        waveId: {type: string, readOnly: true, example: WV-GJ-FRESH-1, description: Delivery wave planned to serve the order}
         payment:
           type: object
           description: Homepage orders only; business customers on invoice use method INVOICE

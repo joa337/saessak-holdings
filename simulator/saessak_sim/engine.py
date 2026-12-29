@@ -867,11 +867,13 @@ class Sim:
                         if not write:
                             continue
                         order_no += 1
-                        T['FACT-013'].add(date_key=dk, order_ts=self.ts(to - 1, 15), order_id=f'ORD-{dk}-{order_no:06d}', line_no=1, customer_key=c['key'],
+                        oid = f'ORD-{dk}-{order_no:06d}'
+                        T['FACT-013'].add(date_key=dk, order_ts=self.ts(to - 1, 15), order_id=oid, line_no=1, customer_key=c['key'],
                                           product_key=vd['prod'], sales_channel_key=c['channel'], market_key=k['DIM-408'][f'MKT-{sa_id}'],
                                           order_type_key=k['DIM-407']['STAND'], supply_agreement_key=self.agreement.get(c['key']), requested_delivery_date=self.date(to).isoformat(), ordered_qty=int(o), unit='box',
                                           order_status='Delivered' if got == o else ('Partly delivered' if got else 'Not delivered'),
-                                          location_key=k['DIM-002'][h], payment_method='Invoice', payment_status='Not required')
+                                          location_key=k['DIM-002'][h], payment_method='Invoice', payment_status='Not required',
+                                          wave_key=k['DIM-415'][f'WV-{h[:2]}-FRESH-1'])
                         if not lots_used:
                             self.ds.on_ship(h, c['key'], vd['prod'], None, 0, int(o))
                         for plid, b, ht in lots_used:
@@ -883,7 +885,7 @@ class Sim:
                                               dispatch_ts=self.ts(to, 6), arrival_ts=self.ts(to, 9), boxes=int(b), weight_kg=b * 5.0,
                                               transit_min=180, cargo_temp_avg_c=round(float(rng.normal(3.5, 0.5)), 2),
                                               cargo_temp_max_c=round(float(rng.normal(5, 0.7)) + (3 if self.t_out[h][t] > 28 else 0), 2),
-                                              freight_cost_usd=round(b * P.DELIVERY_COST_USD_PER_BOX, 2))
+                                              freight_cost_usd=round(b * P.DELIVERY_COST_USD_PER_BOX, 2), order_id=oid, order_line_no=1)
                             ic_local, _ = self.price[(vd['prod'], 'Intercompany')]
                             unit = ic_local * 5 * P.CUSTOMER_PRICE_MARKUP / 5  # per box price below
                             sales_doc += 1
@@ -892,7 +894,7 @@ class Sim:
                                               legal_entity_key=k['DIM-606']['ENT-KR'], customer_key=c['key'], store_key=c['store'], product_key=vd['prod'],
                                               sales_channel_key=c['channel'], location_key=hk, quantity=int(b), unit_price_local=round(ic_local * P.CUSTOMER_PRICE_MARKUP, 0),
                                               currency_code='KRW', sales_amount_local=amt, fx_rate_to_usd=1 / P.FX_KRW_PER_USD,
-                                              sales_amount_usd=round(amt / P.FX_KRW_PER_USD, 2), returned_qty=0)
+                                              sales_amount_usd=round(amt / P.FX_KRW_PER_USD, 2), returned_qty=0, order_id=oid, order_line_no=1)
                             cost_month[(h, 'LOG-FRT', self.date(to).strftime('%Y%m'))] += b * P.DELIVERY_COST_USD_PER_BOX
                         if got:
                             T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 6), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],

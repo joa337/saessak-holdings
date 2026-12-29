@@ -308,6 +308,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_logistics (
     cargo_temp_max_c NUMERIC(5,2),
     freight_cost_usd NUMERIC(14,2),
     wave_key BIGINT,
+    order_id VARCHAR(25),
+    order_line_no INTEGER,
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -338,6 +340,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_order (
     payment_provider VARCHAR(20),
     payment_key VARCHAR(64),
     payment_status VARCHAR(12),
+    wave_key BIGINT,
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -368,6 +371,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_sales (
     fx_rate_to_usd NUMERIC(14,6),
     sales_amount_usd NUMERIC(16,2),
     returned_qty NUMERIC(12,3),
+    order_id VARCHAR(25),
+    order_line_no INTEGER,
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -1029,6 +1034,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_lc_task (
     duration_min NUMERIC(8,2),
     zone_temp_c NUMERIC(5,2),
     result_code VARCHAR(10),
+    order_id VARCHAR(25),
+    order_line_no INTEGER,
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -1344,6 +1351,8 @@ COMMENT ON COLUMN olap.fact_logistics.cargo_temp_avg_c IS 'Average cargo tempera
 COMMENT ON COLUMN olap.fact_logistics.cargo_temp_max_c IS 'Highest cargo temperature [unit: degC]';
 COMMENT ON COLUMN olap.fact_logistics.freight_cost_usd IS 'Freight cost allocated to the line [unit: USD]';
 COMMENT ON COLUMN olap.fact_logistics.wave_key IS 'Delivery wave of the logistics center';
+COMMENT ON COLUMN olap.fact_logistics.order_id IS 'Order the shipment line delivers (FACT-013); empty for transfers and internal supply';
+COMMENT ON COLUMN olap.fact_logistics.order_line_no IS 'Line of that order';
 COMMENT ON COLUMN olap.fact_logistics.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_logistics.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_logistics.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1371,6 +1380,7 @@ COMMENT ON COLUMN olap.fact_order.payment_method IS 'Invoice (business customers
 COMMENT ON COLUMN olap.fact_order.payment_provider IS 'Payment provider for online orders; empty for invoice orders';
 COMMENT ON COLUMN olap.fact_order.payment_key IS 'Transaction key returned by the payment provider; empty for invoice orders';
 COMMENT ON COLUMN olap.fact_order.payment_status IS 'Not required, ready, approved, cancelled, refunded';
+COMMENT ON COLUMN olap.fact_order.wave_key IS 'Delivery wave planned to serve the order';
 COMMENT ON COLUMN olap.fact_order.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_order.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_order.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1398,6 +1408,8 @@ COMMENT ON COLUMN olap.fact_sales.sales_amount_local IS 'Net sales amount [unit:
 COMMENT ON COLUMN olap.fact_sales.fx_rate_to_usd IS 'Exchange rate used [unit: rate]';
 COMMENT ON COLUMN olap.fact_sales.sales_amount_usd IS 'Net sales in USD [unit: USD]';
 COMMENT ON COLUMN olap.fact_sales.returned_qty IS 'Quantity returned by the customer [unit: by unit]';
+COMMENT ON COLUMN olap.fact_sales.order_id IS 'Order the sales line bills (FACT-013); empty for store menu sales and fertilizer';
+COMMENT ON COLUMN olap.fact_sales.order_line_no IS 'Line of that order';
 COMMENT ON COLUMN olap.fact_sales.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_sales.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_sales.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1984,6 +1996,8 @@ COMMENT ON COLUMN olap.fact_lc_task.unit IS 'box, kg, each, tray';
 COMMENT ON COLUMN olap.fact_lc_task.duration_min IS 'End - start [unit: min]';
 COMMENT ON COLUMN olap.fact_lc_task.zone_temp_c IS 'Zone temperature during the task [unit: degC]';
 COMMENT ON COLUMN olap.fact_lc_task.result_code IS 'OK, SHORT (less than asked), DAMAGED, BLOCKED (safety stop)';
+COMMENT ON COLUMN olap.fact_lc_task.order_id IS 'Order line the task serves when it serves one line; empty for a batch pick across the wave';
+COMMENT ON COLUMN olap.fact_lc_task.order_line_no IS 'Line of that order';
 COMMENT ON COLUMN olap.fact_lc_task.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_lc_task.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_lc_task.simulation_run_id IS 'Simulation run that generated the row; empty for real data';

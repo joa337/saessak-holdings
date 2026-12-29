@@ -257,6 +257,20 @@ VIEWS = {
                COUNT(d.decision_id) AS decisions
         FROM Dim_Decision_Type t LEFT JOIN Fact_AI_Decision d ON d.decision_type_key = t.decision_type_key
         GROUP BY t.domain_area, t.decision_type_code, t.executor_layer, t.requires_human_approval, t.safety_boundary""",
+    'v_order_fulfilment': """
+        SELECT o.date_key AS order_date_key, o.order_id, o.line_no, l.hub_id AS responsible_hub, sc.sales_channel_code,
+               o.customer_key, o.product_key, o.ordered_qty, o.unit, o.requested_delivery_date, o.order_status, o.payment_status,
+               w.wave_id, w.pick_start_time, w.dispatch_time, w.latest_arrival_time,
+               COALESCE(SUM(s.boxes), 0) AS shipped_boxes, MIN(s.dispatch_ts) AS dispatched_at, MAX(s.arrival_ts) AS arrived_at,
+               COUNT(DISTINCT s.lot_key) AS lots_used,
+               (SELECT COUNT(*) FROM Fact_Sales v WHERE v.order_id = o.order_id AND v.order_line_no = o.line_no) AS sales_lines
+        FROM Fact_Order o
+        LEFT JOIN Dim_Location l ON l.location_key = o.location_key
+        LEFT JOIN Dim_Sales_Channel sc ON sc.sales_channel_key = o.sales_channel_key
+        LEFT JOIN Dim_Delivery_Wave w ON w.delivery_wave_key = o.wave_key
+        LEFT JOIN Fact_Logistics s ON s.order_id = o.order_id AND s.order_line_no = o.line_no
+        GROUP BY o.date_key, o.order_id, o.line_no, l.hub_id, sc.sales_channel_code, o.customer_key, o.product_key, o.ordered_qty, o.unit,
+                 o.requested_delivery_date, o.order_status, o.payment_status, w.wave_id, w.pick_start_time, w.dispatch_time, w.latest_arrival_time""",
 }
 
 

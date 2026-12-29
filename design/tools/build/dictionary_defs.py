@@ -841,6 +841,7 @@ fact('FACT-012','Fact_Logistics','One shipment line','Per shipment',[
  m('cargo_temp_max_c','DECIMAL(5,2)','degC','MEASURED','Highest cargo temperature'),
  m('freight_cost_usd','DECIMAL(14,2)','USD','TRANSACTION','Freight cost allocated to the line'),
  fk('wave_key','DIM-415','Delivery wave of the logistics center'),
+ c('order_id','VARCHAR(25)','Order the shipment line delivers (FACT-013); empty for transfers and internal supply','ORD-20261220-0451','KEY'), c('order_line_no','INTEGER','Line of that order','1','NONE'),
 ])
 fact('FACT-013','Fact_Order','One order line','Per order',[
  dk('Order date'), ts('order_ts','Order time'), nk('order_id','Order identifier','ORD-20261220-0451'), c('line_no','INTEGER','Line number','1','NONE'),
@@ -856,6 +857,7 @@ fact('FACT-013','Fact_Order','One order line','Per order',[
  c('payment_provider','VARCHAR(20)','Payment provider for online orders; empty for invoice orders','Toss Payments'),
  c('payment_key','VARCHAR(64)','Transaction key returned by the payment provider; empty for invoice orders','PAY-20270301-000123'),
  c('payment_status','VARCHAR(12)','Not required, ready, approved, cancelled, refunded','Approved'),
+ fk('wave_key','DIM-415','Delivery wave planned to serve the order'),
 ])
 fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, direct supply, distributors, fertilizer); menu sales at stores are in FACT-033',[
  dk(), ts(), nk('sales_doc_id','Receipt or invoice number','INV-20261229-0088'), c('line_no','INTEGER','Line number','1','NONE'),
@@ -869,6 +871,7 @@ fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, d
  m('fx_rate_to_usd','DECIMAL(14,6)','rate','TRANSACTION','Exchange rate used'),
  m('sales_amount_usd','DECIMAL(16,2)','USD','DERIVED','Net sales in USD','LABEL'),
  m('returned_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity returned by the customer'),
+ c('order_id','VARCHAR(25)','Order the sales line bills (FACT-013); empty for store menu sales and fertilizer','ORD-20261220-0451','KEY'), c('order_line_no','INTEGER','Line of that order','1','NONE'),
 ])
 fact('FACT-015','Fact_Cost','One cost entry per entity, cost category and period','Monthly close; daily where available',[
  dk('Last day of the period'), nk('cost_entry_id','Cost entry identifier','CST-202612-00031'),
@@ -1187,6 +1190,7 @@ fact('FACT-039','Fact_LC_Task','One warehouse task at a logistics center: receiv
  m('duration_min','DECIMAL(8,2)','min','DERIVED','End - start'),
  m('zone_temp_c','DECIMAL(5,2)','degC','MEASURED','Zone temperature during the task'),
  c('result_code','VARCHAR(10)','OK, SHORT (less than asked), DAMAGED, BLOCKED (safety stop)','OK'),
+ c('order_id','VARCHAR(25)','Order line the task serves when it serves one line; empty for a batch pick across the wave','ORD-20261220-0451','KEY'), c('order_line_no','INTEGER','Line of that order','1','NONE'),
 ])
 fact('FACT-040','Fact_Delivery_Wave_Run','One run of one delivery wave on one day: plan against actual','Per wave and day',[
  dk(), fk('wave_key','DIM-415','Delivery wave'), fk('warehouse_key','DIM-403','Logistics center'), fk('service_area_key','DIM-602','Service area'),

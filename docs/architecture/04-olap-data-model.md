@@ -490,6 +490,22 @@ FACT-011 Inventory now carries the storage location (DIM-414), FACT-012 Logistic
 
 Homepage orders (added 2026-12-29) use the same FACT-013 Order table. Sales channel ONLINE (DIM-406) marks them. Each order line records the hub responsible for the order (location_key), the payment method, the payment provider, the provider's transaction key and the payment status. Business customers on invoice carry payment method Invoice and payment status Not required. Orders are first saved by the order server (the operational database) when payment is approved, then loaded into FACT-013. Delivered lines go to FACT-014 Sales and weekly demand to FACT-016. No buyer name, address or phone number is stored in the OLAP model. When the responsible hub runs short, a neighbouring hub sends stock through FACT-019 Inter-Hub Transfer (reason Shortage); the order keeps its responsible hub, and the LOT on each sales line shows the hub that grew it.
 
+#### From order to delivery: who sees what
+
+An order is shared with the teams through the operational systems, not through the OLAP model. The OLAP model keeps the record afterwards, and every record of one order line carries the same order identifier (order_id and line number), so an order can be followed from receipt to invoice.
+
+| Step | Shared live in the operational system with (proposal; team assignment not yet decided) | What they need | Record kept in the OLAP model |
+| --- | --- | --- | --- |
+| Order received, payment approved | Sales desk and customer service; finance for homepage payments | Customer, product, boxes, requested date, delivery area, payment status | FACT-013 Order (with delivery wave and responsible hub) |
+| Wave planned (evening before) | Logistics center lead | Order lines per wave, by product and stop | FACT-018 AI Decision when AI plans the wave |
+| Stock released from production | Responsible hub's shipping warehouse; a neighbouring hub if short | Boxes per variety for the wave | FACT-011 Inventory; FACT-019 Inter-Hub Transfer (reason Shortage) |
+| Pick, stage and load | Logistics center staff and robots | Pick list, stop sequence | FACT-039 Logistics Center Task (order line on single-order tasks; wave on all) |
+| Dispatch and delivery | Delivery team | Stops, time window, address (address only in the operational system) | FACT-012 Logistics (order line on every customer shipment); FACT-040 Delivery Wave Run |
+| Invoice and payment close | Finance | Delivered quantity, price | FACT-014 Sales (order line) |
+| Demand signal for sowing | Production planning | Orders and lost sales by market and variety | FACT-016 Market Demand |
+
+The view v_order_fulfilment joins these records: one row per order line with its responsible hub, delivery wave, shipped boxes, dispatch and arrival times and sales lines. Batch picks serve many orders at once, so a pick task carries the wave and leaves the order line empty; the order line is then found through the wave.
+
 ## 6. Fact and dimension links
 
 Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2, and FACT-029 to FACT-040 in section 5.3 (40 facts in all).
@@ -680,7 +696,7 @@ The model is judged by the questions it can answer. If a Gongju variety misses i
 
 **Field level:** the Dimension and Fact Dictionaries now define every field (ID, name, data type, unit, dimension, grain, collection frequency, AI role and generation rule).
 
-The field dictionary (version 0.5, 2026-12-29) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 40 facts and 6 support structures, 2,066 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
+The field dictionary (version 0.5, 2026-12-29) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 40 facts and 6 support structures, 2,073 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
 
 ## 12. Glossary
 
