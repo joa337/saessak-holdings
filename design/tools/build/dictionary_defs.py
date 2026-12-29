@@ -851,7 +851,7 @@ fact('FACT-013','Fact_Order','One order line','Per order',[
  m('ordered_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity ordered','LABEL'),
  c('unit','VARCHAR(8)','Order unit','box'),
  c('order_status','VARCHAR(12)','Open, confirmed, delivered, cancelled','Confirmed'),
- fk('location_key','DIM-002','Hub that supplies the order'),
+ fk('location_key','DIM-002','Hub responsible for the order (its service area); stock a neighbour sends in is in FACT-019, and the LOT shows where it was grown'),
  c('payment_method','VARCHAR(16)','Invoice (business customers) or online payment (homepage orders)','Online payment'),
  c('payment_provider','VARCHAR(20)','Payment provider for online orders; empty for invoice orders','Toss Payments'),
  c('payment_key','VARCHAR(64)','Transaction key returned by the payment provider; empty for invoice orders','PAY-20270301-000123'),
@@ -860,7 +860,7 @@ fact('FACT-013','Fact_Order','One order line','Per order',[
 fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, direct supply, distributors, fertilizer); menu sales at stores are in FACT-033',[
  dk(), ts(), nk('sales_doc_id','Receipt or invoice number','INV-20261229-0088'), c('line_no','INTEGER','Line number','1','NONE'),
  fk('legal_entity_key','DIM-606','Selling entity'), fk('customer_key','DIM-013','Customer'), fk('store_key','DIM-608','Store, if store sale'),
- fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'), fk('location_key','DIM-002','Hub that supplied the product'),
+ fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'), fk('location_key','DIM-002','Hub that delivered the order; the LOT shows the hub that grew it'),
  fk('lot_key','DIM-008','Production LOT (traced through the box barcode)'), fk('price_key','DIM-409','Price list entry used'),
  m('quantity','DECIMAL(12,3)','by unit','TRANSACTION','Quantity sold','LABEL'),
  m('unit_price_local','DECIMAL(14,2)','local currency','TRANSACTION','Unit price charged'),

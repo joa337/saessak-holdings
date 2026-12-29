@@ -409,7 +409,7 @@ Eighteen fact tables hold what actually happened; each has a fixed grain, so tha
 | FACT-010 | Fact_Processing | Processed quantity, processing yield, waste | One processing run |
 | FACT-011 | Fact_Inventory | Stock level, receipts, issues, storage days | One stock snapshot or movement per product LOT |
 | FACT-012 | Fact_Logistics | Delivered quantity, delivery time, freight cost, temperature | One shipment line |
-| FACT-013 | Fact_Order | Order quantity, order time, order status, supply hub, payment method and status | One order line |
+| FACT-013 | Fact_Order | Order quantity, order time, order status, responsible hub, payment method and status | One order line |
 | FACT-014 | Fact_Sales | Sales quantity, selling price, revenue, returns | One sales line |
 | FACT-015 | Fact_Cost | Labour, materials, energy, operating cost | One cost entry per cost category and period |
 | FACT-016 | Fact_Market_Demand | Market demand, expected demand, regional demand | One demand figure per market, product and period |
@@ -488,7 +488,7 @@ Twelve more facts bring the total to 40. POS sales are summarised per store, men
 
 FACT-011 Inventory now carries the storage location (DIM-414), FACT-012 Logistics the delivery wave (DIM-415) and production LOT, and FACT-013 Order the direct supply agreement (DIM-413).
 
-Homepage orders (added 2026-12-29) use the same FACT-013 Order table. Sales channel ONLINE (DIM-406) marks them. Each order line records the supply hub (location_key), the payment method, the payment provider, the provider's transaction key and the payment status. Business customers on invoice carry payment method Invoice and payment status Not required. Orders are first saved by the order server (the operational database) when payment is approved, then loaded into FACT-013. Delivered lines go to FACT-014 Sales and weekly demand to FACT-016. No buyer name, address or phone number is stored in the OLAP model.
+Homepage orders (added 2026-12-29) use the same FACT-013 Order table. Sales channel ONLINE (DIM-406) marks them. Each order line records the hub responsible for the order (location_key), the payment method, the payment provider, the provider's transaction key and the payment status. Business customers on invoice carry payment method Invoice and payment status Not required. Orders are first saved by the order server (the operational database) when payment is approved, then loaded into FACT-013. Delivered lines go to FACT-014 Sales and weekly demand to FACT-016. No buyer name, address or phone number is stored in the OLAP model. When the responsible hub runs short, a neighbouring hub sends stock through FACT-019 Inter-Hub Transfer (reason Shortage); the order keeps its responsible hub, and the LOT on each sales line shows the hub that grew it.
 
 ## 6. Fact and dimension links
 
@@ -521,7 +521,7 @@ _One quality inspection of one LOT links to eight dimensions. The fact holds the
 | Processing | Time, Location, LOT, Product, Processing Operation, Packaging |
 | Inventory | Time, Location, Warehouse, Product, LOT |
 | Logistics | Time, Location, Warehouse, Customer, Transportation, Product |
-| Order | Time, Customer, Product, Sales Channel, Market, Location (supply hub) |
+| Order | Time, Customer, Product, Sales Channel, Market, Location (responsible hub) |
 | Sales | Time, Customer, Product, Sales Channel, Location |
 | Cost | Time, Location, Module, LOT, Cost Category |
 | Market Demand | Time, Market, Customer, Product, Sales Channel |

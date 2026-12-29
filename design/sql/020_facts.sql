@@ -1366,7 +1366,7 @@ COMMENT ON COLUMN olap.fact_order.requested_delivery_date IS 'Requested delivery
 COMMENT ON COLUMN olap.fact_order.ordered_qty IS 'Quantity ordered [unit: by unit]';
 COMMENT ON COLUMN olap.fact_order.unit IS 'Order unit';
 COMMENT ON COLUMN olap.fact_order.order_status IS 'Open, confirmed, delivered, cancelled';
-COMMENT ON COLUMN olap.fact_order.location_key IS 'Hub that supplies the order';
+COMMENT ON COLUMN olap.fact_order.location_key IS 'Hub responsible for the order (its service area); stock a neighbour sends in is in FACT-019, and the LOT shows where it was grown';
 COMMENT ON COLUMN olap.fact_order.payment_method IS 'Invoice (business customers) or online payment (homepage orders)';
 COMMENT ON COLUMN olap.fact_order.payment_provider IS 'Payment provider for online orders; empty for invoice orders';
 COMMENT ON COLUMN olap.fact_order.payment_key IS 'Transaction key returned by the payment provider; empty for invoice orders';
@@ -1388,7 +1388,7 @@ COMMENT ON COLUMN olap.fact_sales.customer_key IS 'Customer';
 COMMENT ON COLUMN olap.fact_sales.store_key IS 'Store, if store sale';
 COMMENT ON COLUMN olap.fact_sales.product_key IS 'Product';
 COMMENT ON COLUMN olap.fact_sales.sales_channel_key IS 'Sales channel';
-COMMENT ON COLUMN olap.fact_sales.location_key IS 'Hub that supplied the product';
+COMMENT ON COLUMN olap.fact_sales.location_key IS 'Hub that delivered the order; the LOT shows the hub that grew it';
 COMMENT ON COLUMN olap.fact_sales.lot_key IS 'Production LOT (traced through the box barcode)';
 COMMENT ON COLUMN olap.fact_sales.price_key IS 'Price list entry used';
 COMMENT ON COLUMN olap.fact_sales.quantity IS 'Quantity sold [unit: by unit]';
