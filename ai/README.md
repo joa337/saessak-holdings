@@ -58,6 +58,17 @@ If training is slow, set `OMP_NUM_THREADS` to half the number of processor cores
 
 The models are stored as ONNX (Open Neural Network Exchange) files, an open format that runs on an ordinary computer without a cloud service. They belong to Saessak and are not tied to any AI provider. Training elsewhere, for example on a cloud platform, only has to produce the same files.
 
+## Try it in a browser
+
+https://saessakholdings.com/experience/ runs the yield, quality and demand models with the allocation, shipping and safety rules for one hub over 14 simulated days. Everything runs in the visitor's browser: no account, no server, no link to any equipment. Two commands write its data:
+
+```
+python -m saessak_ai.browser --db <training database> --out ../assets/aimodel.json
+python -m saessak_ai.demo --db <holdout database> --tune <tuning database> --out ../assets/aidemo.json --check check.json
+```
+
+`check.json` holds this package's own answers for the same days. The page gives the same crates and boxes for all 14 days.
+
 ## Rules the code follows
 
 * **No look-ahead.** Nothing after the cut-off day enters a feature. Tests change the future and check that the features stay the same.
@@ -73,6 +84,7 @@ The models are stored as ONNX (Open Neural Network Exchange) files, an open form
 | `saessak_ai/predict.py`, `plan.py` | Daily predictions, the 13 planners |
 | `saessak_ai/safety.py` | Safety boundaries of DIM-504 as code |
 | `saessak_ai/run.py` | The daily run |
+| `saessak_ai/browser.py`, `demo.py` | Models and simulated days for the public AI Experience page |
 
 ## Known limits
 

@@ -143,7 +143,7 @@ flowchart LR
   M -->|drift| S
 ```
 
-Until pilot data exists, models are trained on simulator data (SYNTHETIC) so that the whole loop can be built and tested. From the pilot onwards, real data is added, biological responses are calibrated, and synthetic data is kept only for rare scenarios (heat wave, equipment failure, quality drop, sales spike).
+Until pilot data exists, models are trained on simulator data (SYNTHETIC) so that the whole loop can be built and tested. The pilot adds real equipment and sequence records. Biological responses (yield, quality) are calibrated on operating data from the Gongju hub, because growing conditions in the pilot differ from a full hub. From then on synthetic data is kept only for rare scenarios (heat wave, equipment failure, quality drop, sales spike).
 
 ## 7. Standards from the holding company
 

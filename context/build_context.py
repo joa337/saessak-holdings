@@ -133,6 +133,7 @@ def main():
 
 ## Documents
 
+- [AI Experience: plan one simulated day in the browser](https://saessakholdings.com/experience/)
 - [Architecture](https://github.com/joa337/saessak-holdings/tree/main/docs/architecture)
 - [AI models: code and model files](https://github.com/joa337/saessak-holdings/tree/main/ai)
 - [MCP server: lets an AI assistant query these files](https://github.com/joa337/saessak-holdings/tree/main/context)
