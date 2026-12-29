@@ -20,6 +20,7 @@
 | Hub manager | Manager of one or more hubs | Production, environment, quality, harvest, capacity of their own hubs only; transfers touching their hubs | Operator decisions at the hub | Environment adjustments for their hub |
 | Hub operator | Staff at a hub | The local operator screen on the edge only | Accept or reject inbox messages, record work | |
 | Sales manager | Sales business management | Orders, sales, stock, logistics, demand, prices; no environment, cost or intercompany data | Orders, customer master, store master | Price changes within the holdings guideline |
+| Team lead (system operator) | Lead of a team that runs an internal server ([11](11-operational-systems.md), proposal) | Their own server and their team's records in the warehouse | Team members and roles, the team's working settings, corrections to the team's own records (audited) | AI decisions for the team's area within limits |
 | Store staff | Store employees | POS only | Sales at the till | |
 | Auditor | Internal or external auditor | Everything, read only, plus the audit log | Nothing | |
 | Platform administrator | Country platform engineers | Infrastructure, not business data by default | Infrastructure within the SCP guardrails | |

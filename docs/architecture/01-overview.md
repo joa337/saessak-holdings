@@ -27,7 +27,7 @@ flowchart TB
     WH[("National warehouse<br/>82 dimensions, 40 facts")]
     LK[("Country data lake<br/>raw, curated, ML")]
     AI["AI pipeline<br/>prediction and optimisation"]
-    SALES["Sales systems<br/>stores, B2B orders, logistics"]
+    SALES["Team servers<br/>orders, logistics center, delivery, finance, kitchen, POS (see 11)"]
   end
   subgraph E["Edge layer: each hub (9 in Korea)"]
     ES["Hub edge server<br/>local DB, outbox, inbox"]
@@ -78,3 +78,4 @@ AI on this platform is prediction and optimisation models (demand, yield, qualit
 | Access roles and permissions | [08](08-access-control.md) | [`design/iam/`](../../design/iam/), [`design/sql/050_roles_and_rls.sql`](../../design/sql/050_roles_and_rls.sql) |
 | Rolling out to another country | [09](09-country-rollout.md) | |
 | Cost and build plan | [10](10-cost-and-roadmap.md) | |
+| Public site and internal team servers | [11](11-operational-systems.md) | |

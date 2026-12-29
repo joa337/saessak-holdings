@@ -2,7 +2,7 @@
 
 Architecture of the data platform that links production to sales across every Saessak hub, first in Korea and then in other countries, with the data owned by Saessak Holdings Ltd (UK).
 
-**Status:** draft for review, version 0.1 (2026-12-20), data model updated 2026-12-21 (field dictionary v0.4: purchasing, kitchen and bakery, store POS, direct supply, poultry, fertilizer, Korea logistics center, AI by area, AMR 11 per module). Hub codes and names marked as proposals in the data model are not final; hub grades and service areas follow the Integrated Operating Plan (2026-11-17).
+**Status:** draft for review, version 0.1 (2026-12-20), data model updated 2026-12-21 (field dictionary v0.4: purchasing, kitchen and bakery, store POS, direct supply, poultry, fertilizer, Korea logistics center, AI by area, AMR 11 per module). Updated 2026-12-29: field dictionary v0.5 (homepage orders, payment fields, one order number from order to invoice) and document 11 on the public site and internal team servers (proposal). Hub codes and names marked as proposals in the data model are not final; hub grades and service areas follow the Integrated Operating Plan (2026-11-17).
 
 ## In one page
 
@@ -28,6 +28,7 @@ Architecture of the data platform that links production to sales across every Sa
 | 08 | [Access control](08-access-control.md) | Roles, machine identities, permission matrix, enforcement |
 | 09 | [Country roll-out](09-country-rollout.md) | Steps to add a country, global identifiers |
 | 10 | [Cost and build plan](10-cost-and-roadmap.md) | Monthly AWS cost range in USD, hub hardware, phases |
+| 11 | [Operational systems](11-operational-systems.md) | Public site and internal team servers, team lead as operator, what passes between servers (proposal) |
 
 ## Implementation files
 
