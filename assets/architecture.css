@@ -1,0 +1,26 @@
+.top{padding-block:clamp(56px,8vw,120px) clamp(48px,6vw,84px)}.top p{margin-top:22px;color:var(--soft)}.top .state{border-left:3px solid var(--brass);padding-left:14px;font-size:16px;color:var(--ink)}
+.pale{background:var(--pale)}.head{display:grid;gap:16px;margin-bottom:clamp(32px,4vw,56px)}
+.layer{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:22px clamp(22px,4vw,56px);border:1px solid var(--line);background:var(--pale);padding:clamp(18px,2.4vw,32px);align-items:center}.pale .layer{background:#fff}
+.layer.net{border:1px dashed var(--brass);background:#fff}
+.lh p{font-size:16px;color:var(--soft);margin-top:6px}
+.boxes{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}
+.box{background:#fff;border:1px solid #8f8b82;border-radius:3px;padding:14px 16px;color:var(--ink)}.box b,.box span{display:block;line-height:1.45}.box span{font-size:15px;color:var(--soft);margin-top:3px}
+.box.gate{border:2px solid var(--brass)}
+.arrow{display:grid;justify-items:center;gap:0;padding:10px 0;font-size:15px;color:var(--soft);text-align:center;position:relative}
+.arrow::after{content:"";width:9px;height:9px;border:solid var(--brass);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin-top:3px}
+.arrow.both::before{content:"";width:9px;height:9px;border:solid var(--brass);border-width:1.5px 0 0 1.5px;transform:rotate(45deg);margin-bottom:3px}
+.sub{margin-top:clamp(40px,5vw,68px)}.sub h3{margin-bottom:20px;font-size:25px}.sub .soft{margin-top:18px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(14px,2.4vw,32px);counter-reset:s}.steps.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.steps li{counter-increment:s;border-top:1px solid;padding-top:14px}.steps b::before{content:counter(s) ". ";color:var(--brass)}.steps p{font-size:16px;color:var(--soft);margin-top:4px}
+.dark{background:var(--brown);color:#f6f1ea}.dark :is(.soft,.steps p,.arrow,.core>p){color:#d5c8b8}.dark .steps b::before{color:#d9b98a}.dark :is(.arrow,.x)::after{border-color:#d9b98a}.dark :focus-visible{outline-color:#fff}
+.grid6{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}.dark .grid6 .box{background:none;border-color:#a8957d;color:#f6f1ea}.dark .grid6 .box span{color:#d5c8b8}
+.core{border:1px solid #d9b98a;padding:clamp(20px,2.6vw,36px)}.core h3{font-size:27px}.core>p{margin:6px 0 20px}.dark .steps{margin-top:10px}
+.star{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(36px,6vw,90px)}.count{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 12px;margin-bottom:12px}.count>span{font-size:60px;line-height:1.1}.count em{font-style:normal}
+.star li{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding:13px 0}.star i{font-style:normal;color:var(--brass);font-weight:600;text-align:right}.star li b,.star li span{display:block}.star li span{font-size:16px;color:var(--soft);line-height:1.5}
+.path{display:flex;flex-wrap:wrap;gap:12px 34px}.path li{position:relative}.path li+li::before{content:"";position:absolute;left:-21px;top:50%;width:8px;height:8px;border:solid var(--brass);border-width:1.5px 1.5px 0 0;transform:translateY(-50%) rotate(45deg)}.path span,.path b{display:block}.path span{font-size:15px;color:var(--soft)}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,3vw,44px);margin-top:34px}.tri div{border-top:1px solid;padding-top:12px}.tri p{font-size:16px;color:var(--soft)}
+.links{display:flex;flex-wrap:wrap;gap:10px}.links a{display:block;padding:11px 17px;border:1px solid #8f8b82;border-radius:3px;text-decoration:none}.links a:hover{border-color:var(--ink)}
+@media(max-width:980px){.layer{grid-template-columns:minmax(0,1fr)}.grid6{grid-template-columns:repeat(3,minmax(0,1fr))}.steps,.steps.four{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media(max-width:680px){.boxes{grid-template-columns:repeat(2,minmax(0,1fr))}.boxes:has(.door),.star{grid-template-columns:minmax(0,1fr)}.door+.door{margin-top:14px}.grid6{grid-template-columns:repeat(2,minmax(0,1fr))}.box{padding:12px 13px}.tri{grid-template-columns:minmax(0,1fr)}.path{display:grid;gap:8px}.path li{display:grid;grid-template-columns:5em minmax(0,1fr);border-top:1px solid var(--line);padding-top:8px}.path li+li::before{display:none}}
+@media(max-width:400px){.box{font-size:16px}}
+.line{border-top:1px solid var(--line)}

@@ -14,6 +14,8 @@ Data and simulation work for the Saessak Holdings gravity-descent vertical farm 
 
 https://saessakholdings.com/ (opens in English; add `#ko` to open in Korean)
 
+The site is a directory tree: `technology/`, `business/`, `architecture/`, `news/` and `company/` grow from the root page, and shared files are in `assets/`.
+
 ## Results page
 
 https://saessakholdings.com/simulation/ shows every published simulation set: pick a set and a scenario to see key figures, daily charts, the scenario comparison, hub tables and validation results.
