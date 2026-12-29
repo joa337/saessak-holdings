@@ -55,3 +55,6 @@ ul.gate{margin:20px 0;border-bottom:1px solid var(--line)}ul.gate li{display:gri
 @media(max-width:980px){.kinds{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.kinds{grid-template-columns:minmax(0,1fr)}}
 .pr.grp>:last-child{text-align:left}.tiers{align-self:start}.kinds h3{margin-bottom:4px!important}.kinds .soft{margin-top:6px}#expmod .note{margin-top:10px}
 .spec small>span{margin-left:.3em}
+.all tr.mod th{background:var(--pale);text-align:left;font-weight:600;padding:11px 12px}.all tr.sub :is(th,td),.all tr.sum :is(th,td){font-weight:600}.all tr.sum :is(th,td){border-top:2px solid var(--ink)}.all td small{display:block;font-size:14px;line-height:1.4;font-weight:400;color:var(--soft)}@media(max-width:680px){.all :is(th,td){font-size:15px;padding:9px 4px}}
+#exp1all,#exp2all{margin-top:16px}.all :is(th,td){white-space:nowrap}.all tr:first-child th{white-space:normal}.all .none{text-align:left;color:var(--soft)}.stick th:first-child{position:sticky;left:0;background:#fff}.stick tr.mod td,.stick tr.sum th:first-child{background:var(--pale)}.stick tr.mod th:first-child{background:var(--pale)}
+.all tr:first-child th small{display:block;margin:0}#demtab tr:first-child th{white-space:nowrap}@media(max-width:680px){.all th[scope=row]{white-space:normal;min-width:70px}}
