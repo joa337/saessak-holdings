@@ -1,0 +1,81 @@
+{
+ "notice": "All numbers are SYNTHETIC: produced by the Saessak simulator from planning values and placeholders, not measured on a farm. They show how the data is structured and that the models run. They do not show real yields or real accuracy.",
+ "site": "https://saessakholdings.com/context/",
+ "title": "Saessak Holdings public context",
+ "version": "1.0",
+ "access": "Read only. Files are served over HTTPS; there is no way to write or to reach a machine.",
+ "about": "Saessak Holdings plans gravity-descent vertical farms: crates enter at the top of a shaft, descend tier by tier as the lowest tiers are harvested, and the same data model links growing, processing, stores and sales.",
+ "files": [
+  {
+   "file": "dictionary.json",
+   "use": "What every table and field means, its unit and whether it is measured, planned, predicted or decided"
+  },
+  {
+   "file": "growing_standards.json",
+   "use": "Varieties, growing cycles and recipe setpoints with allowed ranges"
+  },
+  {
+   "file": "ai_models.json",
+   "use": "What the AI predicts and decides, test results, safety boundaries"
+  }
+ ],
+ "planned_hubs": [
+  {
+   "hub_id": "PJ-01",
+   "name": "Paju",
+   "province": "Gyeonggi-do",
+   "status": "planned"
+  },
+  {
+   "hub_id": "HS-01",
+   "name": "Hwaseong",
+   "province": "Gyeonggi-do",
+   "status": "planned"
+  },
+  {
+   "hub_id": "GJ-01",
+   "name": "Gongju",
+   "province": "Chungcheongnam-do",
+   "status": "planned"
+  },
+  {
+   "hub_id": "NW-01",
+   "name": "Namwon",
+   "province": "Jeonbuk-do",
+   "status": "planned"
+  },
+  {
+   "hub_id": "PC-01",
+   "name": "Pocheon",
+   "province": "Gyeonggi-do",
+   "status": "planned"
+  },
+  {
+   "hub_id": "YJ-01",
+   "name": "North Yeoju",
+   "province": "Gyeonggi-do",
+   "status": "planned"
+  },
+  {
+   "hub_id": "SJ-01",
+   "name": "Sangju",
+   "province": "Gyeongsangbuk-do",
+   "status": "planned"
+  },
+  {
+   "hub_id": "GY-01",
+   "name": "Gyeongju",
+   "province": "Gyeongsangbuk-do",
+   "status": "planned"
+  },
+  {
+   "hub_id": "MY-01",
+   "name": "Miryang",
+   "province": "Gyeongsangnam-do",
+   "status": "planned"
+  }
+ ],
+ "documents": "https://github.com/joa337/saessak-holdings/tree/main/docs/architecture",
+ "source": "https://github.com/joa337/saessak-holdings",
+ "mcp": "https://github.com/joa337/saessak-holdings/tree/main/context"
+}

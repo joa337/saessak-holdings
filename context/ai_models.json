@@ -1,0 +1,603 @@
+{
+ "notice": "All numbers are SYNTHETIC: produced by the Saessak simulator from planning values and placeholders, not measured on a farm. They show how the data is structured and that the models run. They do not show real yields or real accuracy.",
+ "site": "https://saessakholdings.com/context/",
+ "title": "Saessak AI models",
+ "version": "v0.2",
+ "trained_on": {
+  "version": "v0.2",
+  "training_run": "SIM-20270101-SCN-000-EV-S1",
+  "data_class": "SYNTHETIC",
+  "training_from": "2027-01-01",
+  "training_to": "2027-06-29",
+  "holdout_run": "SIM-20270901-SCN-000-EV-S11"
+ },
+ "status_meaning": {
+  "TRAINED": "The trained model beat the simple rule on data it had not seen and is used.",
+  "SIMPLE_RULE": "A trained model did not beat a simple rule, so the simple rule is used.",
+  "NOT_TRAINABLE": "The data holds nothing to learn from yet."
+ },
+ "metric_meaning": {
+  "WAPE": "Total absolute error as a share of the total. Lower is better.",
+  "AUC": "How well cases are ranked. 0.5 is chance, 1.0 is perfect."
+ },
+ "predictions": [
+  {
+   "prediction": "YIELD",
+   "name": "Yield",
+   "area": "Production",
+   "target_field": "FACT-009-F19",
+   "one_prediction_per": "LOT, at the end of the dark stage",
+   "unit": "kg per crate",
+   "model_id": "MDL-YIELD-v0.2",
+   "status": "TRAINED",
+   "champion": "gradient_boosting",
+   "metric": "WAPE",
+   "features": [
+    "cycle_days",
+    "module_class",
+    "variety",
+    "recipe",
+    "germination_seed_test",
+    "germination_observed",
+    "seed_weight_g",
+    "dark_temp",
+    "dark_temp_max",
+    "dark_rh",
+    "dark_rh_max",
+    "light_temp",
+    "light_temp_max",
+    "light_rh",
+    "light_ppfd",
+    "light_co2"
+   ],
+   "file": "MDL-YIELD-v0.2.onnx",
+   "test": {
+    "rows": 6030,
+    "wape_model": 0.0066,
+    "wape_simple_rule": 0.0204,
+    "interval_coverage": 0.8788
+   },
+   "holdout": {
+    "rows": 11698,
+    "wape_model": 0.0061,
+    "wape_simple_rule": 0.0201,
+    "interval_coverage": 0.9077
+   }
+  },
+  {
+   "prediction": "QUALITY",
+   "name": "Quality grade",
+   "area": "Production",
+   "target_field": "FACT-008-F09",
+   "one_prediction_per": "LOT, at the end of the dark stage",
+   "unit": "probability of a grade below A",
+   "model_id": "MDL-QUAL-v0.2",
+   "status": "TRAINED",
+   "champion": "gradient_boosting",
+   "metric": "AUC",
+   "features": [
+    "cycle_days",
+    "module_class",
+    "variety",
+    "recipe",
+    "germination_seed_test",
+    "germination_observed",
+    "seed_weight_g",
+    "dark_temp",
+    "dark_temp_max",
+    "dark_rh",
+    "dark_rh_max",
+    "light_temp",
+    "light_temp_max",
+    "light_rh",
+    "light_ppfd",
+    "light_co2"
+   ],
+   "file": "MDL-QUAL-v0.2.onnx",
+   "test": {
+    "rows": 6030,
+    "event_rate": 0.1595,
+    "auc_model": 0.6981,
+    "auc_simple_rule": 0.6842,
+    "brier_model": 0.1225,
+    "brier_simple_rule": 0.1243
+   },
+   "holdout": {
+    "rows": 11698,
+    "event_rate": 0.1493,
+    "auc_model": 0.6618,
+    "auc_simple_rule": 0.6095,
+    "brier_model": 0.1218,
+    "brier_simple_rule": 0.1241
+   }
+  },
+  {
+   "prediction": "GROWTH",
+   "name": "Growth",
+   "area": "Production",
+   "target_field": "FACT-003-F11",
+   "one_prediction_per": "LOT, 3 days before harvest",
+   "unit": "mm",
+   "model_id": "MDL-GROWTH-v0.2",
+   "status": "SIMPLE_RULE",
+   "champion": "simple_rule",
+   "metric": "WAPE",
+   "features": [
+    "cycle_days",
+    "module_class",
+    "variety",
+    "recipe",
+    "germination_seed_test",
+    "germination_observed",
+    "seed_weight_g",
+    "dark_temp",
+    "dark_temp_max",
+    "dark_rh",
+    "dark_rh_max",
+    "light_temp",
+    "light_temp_max",
+    "light_rh",
+    "light_ppfd",
+    "light_co2"
+   ],
+   "note": "The trained model (gradient_boosting) was not at least 1% better than the variety mean, so the mean stays: what is left is random plant-to-plant variation.",
+   "test": {
+    "rows": 3990,
+    "wape_model": 0.0402,
+    "wape_simple_rule": 0.0402
+   },
+   "holdout": {
+    "rows": 8778,
+    "wape_model": 0.04,
+    "wape_simple_rule": 0.04
+   }
+  },
+  {
+   "prediction": "CONTAM",
+   "name": "Contamination risk",
+   "area": "Production",
+   "target_field": "FACT-027-F19",
+   "one_prediction_per": "hygiene zone, next 7 days",
+   "unit": "risk index: latest reading as a share of the action limit (a probability once a model is released)",
+   "model_id": "MDL-CONTAM-v0.2",
+   "status": "SIMPLE_RULE",
+   "champion": "simple_rule",
+   "metric": "AUC",
+   "features": [
+    "floor",
+    "cleanliness",
+    "exceed_28d",
+    "load_last",
+    "load_mean_28d",
+    "load_slope",
+    "facility_exceed_28d",
+    "facility_load",
+    "floor_above_load",
+    "door_breach_7d"
+   ],
+   "note": "Only 7 results above the limit in the training period, and the trained model did not beat the simple rule. The rule stays: zones are ranked by their latest reading as a share of the action limit.",
+   "test": {
+    "rows": 360,
+    "events": 10,
+    "event_rate": 0.0278,
+    "auc_model": 0.3614,
+    "auc_simple_rule": 0.6183
+   },
+   "holdout": {
+    "rows": 270,
+    "events": 7,
+    "event_rate": 0.0259,
+    "auc_model": 0.4003,
+    "auc_simple_rule": 0.6105
+   }
+  },
+  {
+   "prediction": "DEMAND",
+   "name": "Demand",
+   "area": "Distribution",
+   "target_field": "FACT-016-F07",
+   "one_prediction_per": "market, product, day",
+   "unit": "kg",
+   "model_id": "MDL-DEMAND-v0.2",
+   "status": "TRAINED",
+   "champion": "gradient_boosting",
+   "metric": "WAPE",
+   "features": [
+    "horizon",
+    "target_weekday",
+    "last",
+    "mean_3",
+    "mean_7",
+    "mean_14",
+    "same_weekday",
+    "same_weekday_last",
+    "trend",
+    "cv",
+    "flock_age_weeks"
+   ],
+   "horizons": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    10,
+    14,
+    22,
+    36,
+    46
+   ],
+   "file": "MDL-DEMAND-v0.2.onnx",
+   "test": {
+    "rows": 54778,
+    "wape_model": 0.1629,
+    "wape_simple_rule": 0.1765,
+    "interval_coverage": 0.8871
+   },
+   "holdout": {
+    "rows": 64230,
+    "wape_model": 0.134,
+    "wape_simple_rule": 0.1473,
+    "interval_coverage": 0.9152
+   }
+  },
+  {
+   "prediction": "POS_DEMAND",
+   "name": "Store menu demand",
+   "area": "Store",
+   "target_field": "FACT-033-F10",
+   "one_prediction_per": "store, menu item, day",
+   "unit": "items",
+   "model_id": "MDL-POS-v0.2",
+   "status": "TRAINED",
+   "champion": "gradient_boosting",
+   "metric": "WAPE",
+   "features": [
+    "horizon",
+    "target_weekday",
+    "last",
+    "mean_3",
+    "mean_7",
+    "mean_14",
+    "same_weekday",
+    "same_weekday_last",
+    "trend",
+    "cv",
+    "flock_age_weeks"
+   ],
+   "horizons": [
+    1,
+    2
+   ],
+   "file": "MDL-POS-v0.2.onnx",
+   "test": {
+    "rows": 58800,
+    "wape_model": 0.154,
+    "wape_simple_rule": 0.1755,
+    "interval_coverage": 0.9001
+   },
+   "holdout": {
+    "rows": 91140,
+    "wape_model": 0.1334,
+    "wape_simple_rule": 0.1474,
+    "interval_coverage": 0.9224
+   }
+  },
+  {
+   "prediction": "INGR_USE",
+   "name": "Ingredient use",
+   "area": "Purchasing",
+   "target_field": "FACT-030-F08",
+   "one_prediction_per": "store room, material, day",
+   "unit": "kg",
+   "model_id": "MDL-INGR-v0.2",
+   "status": "TRAINED",
+   "champion": "gradient_boosting",
+   "metric": "WAPE",
+   "features": [
+    "horizon",
+    "target_weekday",
+    "last",
+    "mean_3",
+    "mean_7",
+    "mean_14",
+    "same_weekday",
+    "same_weekday_last",
+    "trend",
+    "cv",
+    "flock_age_weeks"
+   ],
+   "horizons": [
+    1,
+    2,
+    3,
+    5,
+    7
+   ],
+   "file": "MDL-INGR-v0.2.onnx",
+   "test": {
+    "rows": 33750,
+    "wape_model": 0.1006,
+    "wape_simple_rule": 0.1128,
+    "interval_coverage": 0.8715
+   },
+   "holdout": {
+    "rows": 49950,
+    "wape_model": 0.0534,
+    "wape_simple_rule": 0.0601,
+    "interval_coverage": 0.9503
+   }
+  },
+  {
+   "prediction": "EGG_LAY",
+   "name": "Eggs collected",
+   "area": "Poultry",
+   "target_field": "FACT-035-F10",
+   "one_prediction_per": "flock, day",
+   "unit": "eggs",
+   "model_id": "MDL-EGG-v0.2",
+   "status": "TRAINED",
+   "champion": "gradient_boosting",
+   "metric": "WAPE",
+   "features": [
+    "horizon",
+    "target_weekday",
+    "last",
+    "mean_3",
+    "mean_7",
+    "mean_14",
+    "same_weekday",
+    "same_weekday_last",
+    "trend",
+    "cv",
+    "flock_age_weeks"
+   ],
+   "horizons": [
+    1,
+    7
+   ],
+   "file": "MDL-EGG-v0.2.onnx",
+   "test": {
+    "rows": 9886,
+    "wape_model": 0.0208,
+    "wape_simple_rule": 0.0362,
+    "interval_coverage": 0.8977
+   },
+   "holdout": {
+    "rows": 14447,
+    "wape_model": 0.0202,
+    "wape_simple_rule": 0.0345,
+    "interval_coverage": 0.9075
+   }
+  },
+  {
+   "prediction": "FERT_OUT",
+   "name": "Fertilizer output",
+   "area": "Fertilizer",
+   "target_field": "FACT-038-F11",
+   "one_prediction_per": "hub, day",
+   "unit": "kg",
+   "model_id": "MDL-FERT-v0.2",
+   "status": "SIMPLE_RULE",
+   "champion": "simple_rule",
+   "metric": "WAPE",
+   "features": [
+    "horizon",
+    "target_weekday",
+    "last",
+    "mean_3",
+    "mean_7",
+    "mean_14",
+    "same_weekday",
+    "same_weekday_last",
+    "trend",
+    "cv",
+    "flock_age_weeks"
+   ],
+   "horizons": [
+    1,
+    7,
+    14
+   ],
+   "note": "The trained model (gradient_boosting) won on validation but lost to the simple rule on the unseen run (0.268 against 0.203), so the simple rule stays.",
+   "test": {
+    "rows": 810,
+    "wape_model": 0.3763,
+    "wape_simple_rule": 0.3763,
+    "interval_coverage": 0.8802
+   },
+   "holdout": {
+    "rows": 1098,
+    "wape_model": 0.2031,
+    "wape_simple_rule": 0.2031,
+    "interval_coverage": 0.9472
+   }
+  },
+  {
+   "prediction": "LC_WORKLOAD",
+   "name": "Logistics center order lines",
+   "area": "Logistics center",
+   "target_field": "FACT-040-F08",
+   "one_prediction_per": "delivery wave, day",
+   "unit": "order lines",
+   "model_id": "MDL-LCWAVE-v0.2",
+   "status": "SIMPLE_RULE",
+   "champion": "simple_rule",
+   "metric": "WAPE",
+   "features": [
+    "horizon",
+    "target_weekday",
+    "last",
+    "mean_3",
+    "mean_7",
+    "mean_14",
+    "same_weekday",
+    "same_weekday_last",
+    "trend",
+    "cv",
+    "flock_age_weeks"
+   ],
+   "horizons": [
+    1
+   ],
+   "test": {
+    "rows": 810,
+    "wape_model": 0.0389,
+    "wape_simple_rule": 0.0389,
+    "interval_coverage": 0.8753
+   },
+   "holdout": {
+    "rows": 1269,
+    "wape_model": 0.0264,
+    "wape_simple_rule": 0.0264,
+    "interval_coverage": 0.9102
+   }
+  },
+  {
+   "prediction": "ON_TIME",
+   "name": "Delivery wave on time",
+   "area": "Distribution",
+   "target_field": "FACT-040-F17",
+   "one_prediction_per": "delivery wave, day",
+   "unit": "%",
+   "model_id": "MDL-ROUTE-v0.2",
+   "status": "NOT_TRAINABLE",
+   "reason": "every value in the data is 100; there is nothing to learn from"
+  }
+ ],
+ "decisions": [
+  {
+   "decision": "ALLOC",
+   "name": "Production allocation",
+   "area": "Production",
+   "planner": "MDL-ALLOC-v0.2",
+   "carried_out_by": "TASK_PLANNING",
+   "person_must_approve": true,
+   "person_must_approve_after_release": true,
+   "safety_boundary": "Module capacity and operating rules (DIM-116); a person approves"
+  },
+  {
+   "decision": "ENV",
+   "name": "Environment adjustment",
+   "area": "Production",
+   "planner": "MDL-ENV-v0.2",
+   "carried_out_by": "CONTROL",
+   "person_must_approve": true,
+   "person_must_approve_after_release": false,
+   "safety_boundary": "Only inside lower and upper limits of DIM-202; controller interlocks reject anything outside"
+  },
+  {
+   "decision": "SHIP",
+   "name": "Shipment plan",
+   "area": "Distribution",
+   "planner": "MDL-ROUTE-v0.2",
+   "carried_out_by": "TASK_PLANNING",
+   "person_must_approve": true,
+   "person_must_approve_after_release": true,
+   "safety_boundary": "Cargo temperature limits; fresh and bread never in one vehicle"
+  },
+  {
+   "decision": "TRANSFER",
+   "name": "Inter-hub transfer",
+   "area": "Distribution",
+   "planner": "MDL-TRANSFER-v0.2",
+   "carried_out_by": "TASK_PLANNING",
+   "person_must_approve": true,
+   "person_must_approve_after_release": true,
+   "safety_boundary": "Only between complement hubs (DIM-605); a person approves"
+  },
+  {
+   "decision": "AMR_INPUT",
+   "name": "Floor-5 AMR dispatch order",
+   "area": "Production",
+   "planner": "MDL-AMR-v0.2",
+   "carried_out_by": "PHYSICAL_AI",
+   "person_must_approve": true,
+   "person_must_approve_after_release": false,
+   "safety_boundary": "Safety stop, overload and collision protection act independently of the AI"
+  },
+  {
+   "decision": "KITCH_PLAN",
+   "name": "Kitchen and bakery batch plan",
+   "area": "Kitchen and bakery",
+   "planner": "MDL-POS-v0.2",
+   "carried_out_by": "TASK_PLANNING",
+   "person_must_approve": true,
+   "person_must_approve_after_release": true,
+   "safety_boundary": "Recipe standards and food safety holds cannot be changed by the AI"
+  },
+  {
+   "decision": "STORE_REPL",
+   "name": "Store replenishment quantity",
+   "area": "Store",
+   "planner": "MDL-POS-v0.2",
+   "carried_out_by": "TASK_PLANNING",
+   "person_must_approve": true,
+   "person_must_approve_after_release": false,
+   "safety_boundary": "Capped by shelf life and store storage space"
+  },
+  {
+   "decision": "PO_REORDER",
+   "name": "Ingredient reorder",
+   "area": "Purchasing",
+   "planner": "MDL-INGR-v0.2",
+   "carried_out_by": "HUMAN",
+   "person_must_approve": true,
+   "person_must_approve_after_release": true,
+   "safety_boundary": "Approved suppliers only; receiving inspection cannot be skipped"
+  },
+  {
+   "decision": "LC_WAVE",
+   "name": "Wave and pick plan",
+   "area": "Logistics center",
+   "planner": "MDL-LCWAVE-v0.2",
+   "carried_out_by": "TASK_PLANNING",
+   "person_must_approve": true,
+   "person_must_approve_after_release": false,
+   "safety_boundary": "Fresh, bread and ingredients never share a wave, zone or vehicle"
+  },
+  {
+   "decision": "LC_AMR_TASK",
+   "name": "AMR pick and put-away task",
+   "area": "Logistics center",
+   "planner": "MDL-LCWAVE-v0.2",
+   "carried_out_by": "PHYSICAL_AI",
+   "person_must_approve": true,
+   "person_must_approve_after_release": false,
+   "safety_boundary": "AMR safety stop and zone access rules act independently of the AI"
+  },
+  {
+   "decision": "ROUTE",
+   "name": "Delivery route and vehicle",
+   "area": "Distribution",
+   "planner": "MDL-ROUTE-v0.2",
+   "carried_out_by": "TASK_PLANNING",
+   "person_must_approve": true,
+   "person_must_approve_after_release": true,
+   "safety_boundary": "Cargo temperature limits and driver hours"
+  },
+  {
+   "decision": "FLOCK_RANGE",
+   "name": "Range rotation and house turnover timing",
+   "area": "Poultry",
+   "planner": "MDL-EGG-v0.2",
+   "carried_out_by": "HUMAN",
+   "person_must_approve": true,
+   "person_must_approve_after_release": true,
+   "safety_boundary": "Avian influenza special period (housed) overrides any plan"
+  },
+  {
+   "decision": "FERT_BATCH",
+   "name": "Fertilizer batch mix",
+   "area": "Fertilizer",
+   "planner": "MDL-FERT-v0.2",
+   "carried_out_by": "TASK_PLANNING",
+   "person_must_approve": true,
+   "person_must_approve_after_release": true,
+   "safety_boundary": "Batch held until the quality result is PASS"
+  }
+ ],
+ "limits": "The models read and propose. They send no command to any machine. While in development every decision waits for a person."
+}
