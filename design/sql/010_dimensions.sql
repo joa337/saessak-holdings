@@ -2500,7 +2500,7 @@ COMMENT ON COLUMN olap.dim_distribution_channel.loaded_at IS 'Load time into the
 COMMENT ON TABLE olap.dim_sales_channel IS 'DIM-406. Grain: One row per sales channel version (history kept)';
 COMMENT ON COLUMN olap.dim_sales_channel.sales_channel_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_sales_channel.sales_channel_code IS 'Channel code';
-COMMENT ON COLUMN olap.dim_sales_channel.sales_channel_name IS 'Own store, canteen, restaurant, delivery-only market';
+COMMENT ON COLUMN olap.dim_sales_channel.sales_channel_name IS 'Own store, canteen, restaurant, delivery-only market, online (homepage)';
 COMMENT ON COLUMN olap.dim_sales_channel.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_sales_channel.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_sales_channel.is_current IS 'Current version flag';

@@ -333,6 +333,11 @@ CREATE TABLE IF NOT EXISTS olap.fact_order (
     ordered_qty NUMERIC(12,3),
     unit VARCHAR(8),
     order_status VARCHAR(12),
+    location_key BIGINT,
+    payment_method VARCHAR(16),
+    payment_provider VARCHAR(20),
+    payment_key VARCHAR(64),
+    payment_status VARCHAR(12),
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -1361,6 +1366,11 @@ COMMENT ON COLUMN olap.fact_order.requested_delivery_date IS 'Requested delivery
 COMMENT ON COLUMN olap.fact_order.ordered_qty IS 'Quantity ordered [unit: by unit]';
 COMMENT ON COLUMN olap.fact_order.unit IS 'Order unit';
 COMMENT ON COLUMN olap.fact_order.order_status IS 'Open, confirmed, delivered, cancelled';
+COMMENT ON COLUMN olap.fact_order.location_key IS 'Hub that supplies the order';
+COMMENT ON COLUMN olap.fact_order.payment_method IS 'Invoice (business customers) or online payment (homepage orders)';
+COMMENT ON COLUMN olap.fact_order.payment_provider IS 'Payment provider for online orders; empty for invoice orders';
+COMMENT ON COLUMN olap.fact_order.payment_key IS 'Transaction key returned by the payment provider; empty for invoice orders';
+COMMENT ON COLUMN olap.fact_order.payment_status IS 'Not required, ready, approved, cancelled, refunded';
 COMMENT ON COLUMN olap.fact_order.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_order.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_order.simulation_run_id IS 'Simulation run that generated the row; empty for real data';

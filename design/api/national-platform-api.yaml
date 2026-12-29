@@ -364,7 +364,7 @@ paths:
     post:
       tags: [Sales]
       operationId: createOrder
-      summary: Business customer order (FACT-013)
+      summary: Customer order, business or homepage (FACT-013)
       security:
         - oauth2: [sales.write]
       requestBody:
@@ -889,6 +889,15 @@ components:
         orderTypeCode: {type: string}
         requestedDeliveryDate: {type: string, format: date}
         deliveryLineId: {type: string, example: SA-GJ-DL1}
+        supplyHubId: {type: string, example: GJ-01}
+        payment:
+          type: object
+          description: Homepage orders only; business customers on invoice use method INVOICE
+          properties:
+            method: {type: string, enum: [INVOICE, ONLINE]}
+            provider: {type: string, example: Toss Payments}
+            paymentKey: {type: string, description: Transaction key returned by the payment provider}
+            status: {type: string, enum: [NOT_REQUIRED, READY, APPROVED, CANCELLED, REFUNDED]}
         status: {type: string, readOnly: true, enum: [RECEIVED, CONFIRMED, ALLOCATED, SHIPPED, DELIVERED, CANCELLED]}
         lines:
           type: array

@@ -870,7 +870,8 @@ class Sim:
                         T['FACT-013'].add(date_key=dk, order_ts=self.ts(to - 1, 15), order_id=f'ORD-{dk}-{order_no:06d}', line_no=1, customer_key=c['key'],
                                           product_key=vd['prod'], sales_channel_key=c['channel'], market_key=k['DIM-408'][f'MKT-{sa_id}'],
                                           order_type_key=k['DIM-407']['STAND'], supply_agreement_key=self.agreement.get(c['key']), requested_delivery_date=self.date(to).isoformat(), ordered_qty=int(o), unit='box',
-                                          order_status='Delivered' if got == o else ('Partly delivered' if got else 'Not delivered'))
+                                          order_status='Delivered' if got == o else ('Partly delivered' if got else 'Not delivered'),
+                                          location_key=k['DIM-002'][h], payment_method='Invoice', payment_status='Not required')
                         if not lots_used:
                             self.ds.on_ship(h, c['key'], vd['prod'], None, 0, int(o))
                         for plid, b, ht in lots_used:

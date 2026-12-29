@@ -198,6 +198,7 @@ CREATE INDEX IF NOT EXISTS ix_fact_inventory_lot_key ON olap.fact_inventory (lot
 CREATE INDEX IF NOT EXISTS ix_fact_logistics_date_key ON olap.fact_logistics (date_key);
 CREATE INDEX IF NOT EXISTS ix_fact_logistics_lot_key ON olap.fact_logistics (lot_key);
 CREATE INDEX IF NOT EXISTS ix_fact_order_date_key ON olap.fact_order (date_key);
+CREATE INDEX IF NOT EXISTS ix_fact_order_location_key ON olap.fact_order (location_key);
 CREATE INDEX IF NOT EXISTS ix_fact_sales_date_key ON olap.fact_sales (date_key);
 CREATE INDEX IF NOT EXISTS ix_fact_sales_location_key ON olap.fact_sales (location_key);
 CREATE INDEX IF NOT EXISTS ix_fact_sales_lot_key ON olap.fact_sales (lot_key);
@@ -582,6 +583,7 @@ ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_sales_channel_key FOREI
 ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_market_key FOREIGN KEY (market_key) REFERENCES olap.dim_market (market_key) NOT VALID;
 ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_order_type_key FOREIGN KEY (order_type_key) REFERENCES olap.dim_order_type (order_type_key) NOT VALID;
 ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_supply_agreement_key FOREIGN KEY (supply_agreement_key) REFERENCES olap.dim_supply_agreement (supply_agreement_key) NOT VALID;
+ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_location_key FOREIGN KEY (location_key) REFERENCES olap.dim_location (location_key) NOT VALID;
 ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_dq_flag_code FOREIGN KEY (dq_flag_code) REFERENCES meta.data_quality_flag (dq_flag_code) NOT VALID;
 ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_simulation_run_id FOREIGN KEY (simulation_run_id) REFERENCES meta.simulation_run (simulation_run_id) NOT VALID;
 ALTER TABLE olap.fact_sales ADD CONSTRAINT fk_fact_sales_date_key FOREIGN KEY (date_key) REFERENCES olap.dim_time (date_key) NOT VALID;

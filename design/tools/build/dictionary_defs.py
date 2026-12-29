@@ -497,7 +497,7 @@ dim('DIM-405','Dim_Distribution_Channel','distribution channel','On change',[
 ])
 dim('DIM-406','Dim_Sales_Channel','sales channel','On change',[
  N('sales_channel_code','VARCHAR(10)','Channel code','STORE'),
- A('sales_channel_name','VARCHAR(30)','Own store, canteen, restaurant, delivery-only market','Own store','','CONTEXT'),
+ A('sales_channel_name','VARCHAR(30)','Own store, canteen, restaurant, delivery-only market, online (homepage)','Own store','','CONTEXT'),
 ])
 dim('DIM-407','Dim_Order_Type','order type','On change',[
  N('order_type_code','VARCHAR(10)','Order type code','STD'),
@@ -851,6 +851,11 @@ fact('FACT-013','Fact_Order','One order line','Per order',[
  m('ordered_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity ordered','LABEL'),
  c('unit','VARCHAR(8)','Order unit','box'),
  c('order_status','VARCHAR(12)','Open, confirmed, delivered, cancelled','Confirmed'),
+ fk('location_key','DIM-002','Hub that supplies the order'),
+ c('payment_method','VARCHAR(16)','Invoice (business customers) or online payment (homepage orders)','Online payment'),
+ c('payment_provider','VARCHAR(20)','Payment provider for online orders; empty for invoice orders','Toss Payments'),
+ c('payment_key','VARCHAR(64)','Transaction key returned by the payment provider; empty for invoice orders','PAY-20270301-000123'),
+ c('payment_status','VARCHAR(12)','Not required, ready, approved, cancelled, refunded','Approved'),
 ])
 fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, direct supply, distributors, fertilizer); menu sales at stores are in FACT-033',[
  dk(), ts(), nk('sales_doc_id','Receipt or invoice number','INV-20261229-0088'), c('line_no','INTEGER','Line number','1','NONE'),

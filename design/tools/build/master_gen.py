@@ -473,6 +473,7 @@ for c,n in [('KIMCHI','Kimchi making'),('SAUCE','Sauce making'),('BAKE','Baking'
     add('DIM-401',c,processing_op_name=n,standard_minutes=None)
 add('DIM-405','BREAD-DED',distribution_channel_name='Dedicated bread route (kept apart from fresh produce)')
 add('DIM-406','FARM',sales_channel_name='Farm (fertilizer)')
+add('DIM-406','ONLINE',sales_channel_name='Online (homepage)')
 add('DIM-610','EGG',transaction_type_name='Egg sale')
 add('DIM-117','HS-HOUSE',method_name='Poultry house turnover',target_type='HOUSE',method_category='Physical',agent_material_key=None,standard_concentration_ppm=None,standard_temp_c=None,standard_duration_min=2880,rinse_required=False,dry_required=False,standard_soak_min=0,method_basis='CEO (2026-11-22): day 1 manure out, day 2 new bedding')
 RING=[10,9,8,7,6,1,2,3,4,5]   # direction to confirm (PLACEHOLDER)

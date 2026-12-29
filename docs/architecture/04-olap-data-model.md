@@ -281,7 +281,7 @@ Sixteen conformed dimensions (DIM-001 to DIM-016) are shared by every domain; DI
 | DIM-403 | Warehouse | Warehouse type, temperature zone, segregation group (fresh, bread, ingredient, farm input), handling mode (manual, AMR, mixed), docks |
 | DIM-404 | Transportation | Transport mode, vehicle |
 | DIM-405 | Distribution Channel | Direct delivery, store, other distribution |
-| DIM-406 | Sales Channel | Own stores, restaurants, others |
+| DIM-406 | Sales Channel | Own stores, canteens, restaurants, online (homepage), others |
 | DIM-407 | Order Type | Order type, order status |
 | DIM-408 | Market | Market, region, sales territory |
 | DIM-409 | Price | Price type, pricing policy |
@@ -409,7 +409,7 @@ Eighteen fact tables hold what actually happened; each has a fixed grain, so tha
 | FACT-010 | Fact_Processing | Processed quantity, processing yield, waste | One processing run |
 | FACT-011 | Fact_Inventory | Stock level, receipts, issues, storage days | One stock snapshot or movement per product LOT |
 | FACT-012 | Fact_Logistics | Delivered quantity, delivery time, freight cost, temperature | One shipment line |
-| FACT-013 | Fact_Order | Order quantity, order time, order status | One order line |
+| FACT-013 | Fact_Order | Order quantity, order time, order status, supply hub, payment method and status | One order line |
 | FACT-014 | Fact_Sales | Sales quantity, selling price, revenue, returns | One sales line |
 | FACT-015 | Fact_Cost | Labour, materials, energy, operating cost | One cost entry per cost category and period |
 | FACT-016 | Fact_Market_Demand | Market demand, expected demand, regional demand | One demand figure per market, product and period |
@@ -488,6 +488,8 @@ Twelve more facts bring the total to 40. POS sales are summarised per store, men
 
 FACT-011 Inventory now carries the storage location (DIM-414), FACT-012 Logistics the delivery wave (DIM-415) and production LOT, and FACT-013 Order the direct supply agreement (DIM-413).
 
+Homepage orders (added 2026-12-29) use the same FACT-013 Order table. Sales channel ONLINE (DIM-406) marks them. Each order line records the supply hub (location_key), the payment method, the payment provider, the provider's transaction key and the payment status. Business customers on invoice carry payment method Invoice and payment status Not required. Orders are first saved by the order server (the operational database) when payment is approved, then loaded into FACT-013. Delivered lines go to FACT-014 Sales and weekly demand to FACT-016. No buyer name, address or phone number is stored in the OLAP model.
+
 ## 6. Fact and dimension links
 
 Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2, and FACT-029 to FACT-040 in section 5.3 (40 facts in all).
@@ -519,7 +521,7 @@ _One quality inspection of one LOT links to eight dimensions. The fact holds the
 | Processing | Time, Location, LOT, Product, Processing Operation, Packaging |
 | Inventory | Time, Location, Warehouse, Product, LOT |
 | Logistics | Time, Location, Warehouse, Customer, Transportation, Product |
-| Order | Time, Customer, Product, Sales Channel, Market |
+| Order | Time, Customer, Product, Sales Channel, Market, Location (supply hub) |
 | Sales | Time, Customer, Product, Sales Channel, Location |
 | Cost | Time, Location, Module, LOT, Cost Category |
 | Market Demand | Time, Market, Customer, Product, Sales Channel |
@@ -678,7 +680,7 @@ The model is judged by the questions it can answer. If a Gongju variety misses i
 
 **Field level:** the Dimension and Fact Dictionaries now define every field (ID, name, data type, unit, dimension, grain, collection frequency, AI role and generation rule).
 
-The field dictionary (version 0.4, 2026-12-21) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 40 facts and 6 support structures, 2,061 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
+The field dictionary (version 0.5, 2026-12-29) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 40 facts and 6 support structures, 2,066 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
 
 ## 12. Glossary
 
