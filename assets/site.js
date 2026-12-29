@@ -29,7 +29,10 @@ function setLang(l){
 
 /* menu */
 $('menu').onclick=()=>{const o=$('nav').classList.toggle('open');$('menu').setAttribute('aria-expanded',o)};
-$('nav').onclick=()=>{$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded',false)};
+const shut=k=>document.querySelectorAll('#nav details[open]').forEach(d=>{if(d!=k)d.open=false});
+$('nav').onclick=e=>{const s=e.target.closest('summary');if(s)shut(s.parentElement);if(e.target.closest('a')){shut();$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded',false)}};
+document.addEventListener('click',e=>{if(!e.target.closest('#nav'))shut()});
+document.addEventListener('keydown',e=>{const d=e.key=='Escape'&&document.querySelector('#nav details[open]');if(d){shut();d.querySelector('summary').focus()}});
 
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 

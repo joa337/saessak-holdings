@@ -784,6 +784,7 @@ window.KO={
 "East axis: Pocheon, North Yeoju, Sangju, Gyeongju, Miryang": "동부 축: 포천, 북여주, 상주, 경주, 밀양",
 "Gongju is planned as the first hub": "첫 거점은 공주로 계획",
 "View page": "화면 보기",
+"Overview": "한눈에 보기",
 "Everything grows from one root": "하나의 뿌리에서 뻗는 가지",
 "Choose a branch to see it, then follow it to the leaves.": "가지를 고르면 그 아래 잎까지 이어집니다.",
 "In this branch": "이 가지의 다른 화면",
