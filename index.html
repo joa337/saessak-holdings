@@ -264,8 +264,9 @@ nav{display:none;position:absolute;inset:76px 0 auto;background:#fff;flex-direct
 <div class="order">
 <ul class="goods" id="goods"></ul>
 <div class="sum"><h3>Order summary</h3>
-<dl><div><dt>Supply hub</dt><dd>Gongju</dd></div>
-<div class="city"><dt><label for="area">Delivery area</label></dt><dd><select id="area"><option value="">Choose an area</option></select></dd></div>
+<dl><div class="city"><dt><label for="country">Country</label></dt><dd><select id="country"></select></dd></div>
+<div class="city"><dt><label for="area">Delivery area</label></dt><dd><select id="area"></select></dd></div>
+<div><dt>Supply hub</dt><dd id="hub"></dd></div>
 <div><dt>Quantity</dt><dd id="okg" data-own aria-live="polite"></dd></div>
 <div><dt>Delivery fee</dt><dd>To be announced</dd></div>
 <div class="total"><dt>Total</dt><dd>To be announced</dd></div></dl>
@@ -352,6 +353,8 @@ const KO={
 "Orders are not open yet. Varieties and prices are planned and may change. This screen shows how ordering will work when the first hub starts harvesting.": "아직 주문을 받지 않습니다. 품종과 금액은 예정이며 바뀔 수 있습니다. 첫 거점이 수확을 시작하면 이렇게 주문하게 됩니다.",
 "Order summary": "주문 내용",
 "5 kg box, price to be announced": "5kg 상자, 금액 예정",
+"Country": "국가",
+"South Korea": "대한민국",
 "Supply hub": "공급 거점",
 "Gongju Hub – Planned Order Service Areas": "공주 거점 – 예정 주문 가능지역",
 "Core hub": "중심 거점",
@@ -688,7 +691,11 @@ $('rank').innerHTML=['Quality','Production stability','Simple processes','Resour
 $('films').innerHTML=[['From Modular Agricultural Manufacturing to Autonomous Agriculture – AI and Physical AI','11:03'],['Gravity-Descent Vertical Farm: Structure, Descent Control, Quality Loop and Resource Cycle (SS · CS)','7:13'],['Saessak Holdings | Production, Closed Loop & Our Own Distribution · Poultry Farm Drawings','6:08'],['Gravity-Descent Growing Shaft | Sprouts & Salad Greens · Concept Animation','2:50'],['Gravity-Descent Stacked Cultivation for Salad Leafy Greens: A Motorless Vertical Farm','4:39'],['Gravity-Descent Stacked Cultivation: A Motorless Vertical Sprout Farm (Patent Pending)','3:29']].map(([t,d])=>`<span lang="en">${t.replace('&','&amp;')}<i>${d}</i></span>`).join('');
 
 /* order screen: 5 kg boxes from Gongju. Varieties are planned, prices are to be announced, nothing is sent */
-$('area').insertAdjacentHTML('beforeend',['Gongju','Sejong','Daejeon','Nonsan','Cheonan','Asan','Dangjin','Yesan','Hongseong','Buyeo'].map(c=>`<option value="${c}">${c}</option>`).join(''));
+// country first, then area; add a country here when its hub and areas are set
+const places={'South Korea':{hub:'Gongju',areas:['Gongju','Sejong','Daejeon','Nonsan','Cheonan','Asan','Dangjin','Yesan','Hongseong','Buyeo']}};
+const opts=(a,first='')=>first+a.map(c=>`<option value="${c}">${c}</option>`).join('');
+function country(){const c=places[$('country').value];$('area').innerHTML=opts(c.areas,'<option value="">Choose an area</option>');$('hub').textContent=c.hub}
+$('country').innerHTML=opts(Object.keys(places));country();$('country').onchange=()=>{country();translate()};
 const items=['r','b','c','p','w'],cart={};
 $('goods').innerHTML=items.map(k=>`<li><div><h3>${crop[k][0]}</h3><p>5 kg box, price to be announced</p></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" data-own>−</button><output data-own data-q="${k}"></output><button type="button" data-k="${k}" data-d="1" data-own>+</button></div></li>`).join('');
 function goods(){
