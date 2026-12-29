@@ -104,8 +104,9 @@ $('cycleplay').onclick=async()=>{for(let k=0;k<4;k++){if(!await stepTo(k,null,17
 $('arrow').innerHTML=`<path d="${arrows[0]}"/>`;drawCut();
 }
 
-/* crops used by the planner and the order screen */
-const crop={r:['Radish','#a5606c'],b:['Broccoli','#3f8a58'],p:['Pea shoots','#8fb49a'],c:['Red cabbage','#5d6f86'],w:['Buckwheat','#b58d5f'],g:['Barley sprouts','#6b7d4e']};
+/* crops used by the planner and the order screen: the seven SS and four CS-02 varieties of DIM-007, named as on the AI Experience page.
+   Barley sprouts are not in DIM-007; they appear only in the planner's Bakery week mix, for the bread */
+const crop={r:['Red radish','#a5606c'],d:['Daikon radish','#c2b8a0'],b:['Broccoli','#3f8a58'],p:['Green pea','#8fb49a'],s:['Black oil sunflower','#8a7340'],c:['Red cabbage','#5d6f86'],w:['Buckwheat','#b58d5f'],g:['Barley sprouts','#6b7d4e'],l:['Green leaf lettuce'],m:['Red leaf lettuce'],o:['Romaine'],k:['Curly kale']};
 
 /* technology/capacity/ */
 if($('grid')){
@@ -153,8 +154,8 @@ if($('goods')){
 before.push(goods);
 /* order screen: 5 kg boxes from Gongju. Varieties are planned, prices are to be announced, nothing is sent */
 $('area').insertAdjacentHTML('beforeend',['Gongju','Sejong','Daejeon','Nonsan','Cheonan','Asan','Dangjin','Yesan','Hongseong','Buyeo'].map(c=>`<option value="${c}">${c}</option>`).join(''));
-const items=['r','b','c','p','w'],cart={};
-$('goods').innerHTML=items.map(k=>`<li><div><h3>${crop[k][0]}</h3><p>5 kg box, price to be announced</p></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" data-own>−</button><output data-own data-q="${k}"></output><button type="button" data-k="${k}" data-d="1" data-own>+</button></div></li>`).join('');
+const kinds=[['Microgreens (SS)','Grown in nine days.',['r','d','b','p','s','c','w']],['Salad greens (CS-02)','Grown in 31 days. This module is under study.',['l','m','o','k']]],items=kinds.flatMap(g=>g[2]),cart={};
+$('goods').innerHTML=kinds.map(([t,n,ks])=>`<div><h2>${t}</h2><p>${n}</p><ul>`+ks.map(k=>`<li><div><h3>${crop[k][0]}</h3><p>5 kg box, price to be announced</p></div><div class="qty"><button type="button" data-k="${k}" data-d="-1" data-own>−</button><output data-own data-q="${k}"></output><button type="button" data-k="${k}" data-d="1" data-own>+</button></div></li>`).join('')+'</ul></div>').join('');
 function goods(){
  const ko=lang=='ko',n=items.reduce((a,k)=>a+(cart[k]||0),0);
  document.querySelectorAll('[data-q]').forEach(e=>e.textContent=cart[e.dataset.q]||0);
