@@ -38,7 +38,8 @@ CREATE TABLE IF NOT EXISTS edge.inbox (
 );
 
 -- Local control log: every command the edge sends to the PLC (Programmable Logic Controller),
--- including commands issued while offline. Mirrors FACT-005 and is shipped through the outbox.
+-- including commands issued while offline and commands the controller refused. Rows are added and completed with their
+-- result, never deleted before the platform has them. Mirrors FACT-005 and is shipped through the outbox.
 CREATE TABLE IF NOT EXISTS edge.control_log (
     control_id     UUID         NOT NULL DEFAULT gen_random_uuid(),
     command_ts     TIMESTAMPTZ  NOT NULL,
@@ -49,6 +50,8 @@ CREATE TABLE IF NOT EXISTS edge.control_log (
     control_mode   VARCHAR(10)  NOT NULL,              -- AUTO, MANUAL, AI
     source_message UUID,                               -- edge.inbox message that caused it, if any
     executed_value NUMERIC(12,3),
-    execution_status VARCHAR(12),
+    execution_status VARCHAR(12),                      -- Executed, Rejected, Failed, Timed out
+    reject_reason  VARCHAR(400),                       -- why the controller refused, if it did
+    issued_by      VARCHAR(40),                        -- operator for a manual command; empty when source_message is set
     CONSTRAINT pk_edge_control_log PRIMARY KEY (control_id)
 );

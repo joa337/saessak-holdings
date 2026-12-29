@@ -30,6 +30,8 @@ Entry for an assistant's MCP settings:
 
 Tools: `overview`, `list_tables`, `describe_table`, `search_fields`, `growing_standard`, `ai_model`. None of them writes, and none reaches a machine or the operating database.
 
-**Not available yet:** an MCP address that others can connect to without installing anything, and an API that answers from live operating data. Both need a server; this site only serves files.
+**Open data, closed control.** Data and knowledge here are open to anyone. The right to operate a farm is not: equipment control sits on a separate, closed network that no public tool can reach. Emergency stop and safety interlocks work at the hub without MCP or the cloud. See [MCP and control boundary](../docs/architecture/15-mcp-and-control-boundary.md).
+
+**Not available yet:** an MCP address that others can connect to without installing anything, and an API that answers from live operating data. Both need a server; this site only serves files. Running simulations on our server or changing data will need a sign-in and have call limits when it opens.
 
 Rebuild after any change to the dictionary, master data or models: `python context/build_context.py`.
