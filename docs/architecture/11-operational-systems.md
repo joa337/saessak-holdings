@@ -100,7 +100,7 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | Purchasing and kitchen | Logistics center | Kitchen and bakery goods to ship | Per batch |
 | Store POS | Finance | Day close | Daily |
 | Every internal server | National data platform | Records for the OLAP facts, without buyer names, addresses or phone numbers | Near real time or nightly |
-| National data platform | Hub edge, logistics center | Approved plans: sowing, transfers, wave decisions | After approval |
+| National data platform | Hub server, logistics center | Approved plans: sowing, transfers, wave decisions | After approval |
 | National data platform | Public API, open data pages | Open data, without buyer names, addresses or phone numbers | In planned stages |
 
 ## Team lead as operator (proposal)
@@ -126,7 +126,7 @@ This adds one role to [08](08-access-control.md): **Team lead (system operator)*
 | B. One system, split by service and permission | One platform; each team's function is a separate service with its own database and role | Cheapest; one backup, one sign-in, one update cycle | A platform fault stops every team; isolation depends on correct permissions |
 | C. Hybrid (recommended) | Public part physically separate; internal teams as separate services, each with its own database and operator role, on the national platform; hub edges stay physical on site | The public door is hard-separated from internal data; each team still owns its service; cost close to B; hubs keep running offline | Internal services share the platform's availability, so the platform needs high availability from the start |
 
-**Recommendation: option C.** The public pages and public API run in their own AWS account and network, with only the public API exposed; the staff portal and internal gateway sit inside with the team servers. Each internal team server is its own service with its own database inside the national platform account, so a team lead operates it without touching anything else. A service can later move to its own account if a team grows large. Hub edges are already physical servers on site, because production must keep running without the internet ([01](01-overview.md)).
+**Recommendation: option C.** The public pages and public API run in their own AWS account and network, with only the public API exposed; the staff portal and internal gateway sit inside with the team servers. Each internal team server is its own service with its own database inside the national platform account, so a team lead operates it without touching anything else. A service can later move to its own account if a team grows large. Hub servers are already physical servers on site, because production must keep running without the internet ([01](01-overview.md)).
 
 ## Open points
 
