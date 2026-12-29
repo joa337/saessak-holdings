@@ -93,7 +93,7 @@ def _master(master_dir):
 
 def hub_capex(h, d):
     lf = F.learning_factor(F.build_order().index(h) + 1)
-    return ((F.CAPEX_FIRST_SS_SET + (d['ss'] - 1) * F.CAPEX_EXTRA_SS_SET if d['ss'] else 0) + d['cs'] * F.CAPEX_CS_MODULE) * lf
+    return F.capex_split(d['ss'], d['cs'], lf)
 
 
 def store_counts(d):
@@ -125,14 +125,13 @@ def layer(rows, master_dir):
                 if y == yb:
                     land_capex += cost
             # production buildings and equipment
-            c = hub_capex(h, d)
+            c, cb = hub_capex(h, d)
             if y == o - 1:
                 prod_capex += c
             if y >= o - 1:
-                used = max(0, min(y - o + 1, F.DEPRECIATION_YEARS))
-                prod_book += c * (1 - used / F.DEPRECIATION_YEARS)
-                if o <= y < o + F.DEPRECIATION_YEARS:
-                    prod_dep += c / F.DEPRECIATION_YEARS
+                book, dep_y = F.book_and_dep(c, cb, y - o + 1)
+                prod_book += book
+                prod_dep += dep_y
             # eggs and fertilizer: built with the hub, run from opening
             # scaled by the hub's units (1 unit = SS 20x20 + CS 16x10): spent substrate and litter grow with the units
             u = max(1, d['ss'])
@@ -255,7 +254,7 @@ BASIS = [
                        '(Gongju average in the same file; used for every hub, PLACEHOLDER outside Gongju); bought the year before opening'),
     ('Land, Korea sales plot', '5,000 pyeong per service area, bought in the opening year (PLACEHOLDER)'),
     ('Land appreciation', '3% a year (PLACEHOLDER); land is shown at this value in the net asset value'),
-    ('Production buildings and equipment', 'Hub capex as in the profit model (Gongju 51.0 billion KRW SS-only basis, learning curve), 20-year straight line, shown at book value'),
+    ('Production buildings and equipment', 'Hub capex as in the profit model (Gongju 51.0 billion KRW SS-only basis, learning curve). Straight line: buildings 40 years (founder), equipment 20 years (PLACEHOLDER, depends on maintenance), split 57% building for the first SS set, 51% for each further SS set, 46% for a CS module (construction cost Rev0); shown at book value'),
     ('Logistics center', 'About 1.3 billion KRW per area (hub layout concept: half of the shared warehouse)'),
     ('Central kitchen and bakery factory', '5.0 billion KRW per area: no basis, quote needed (PLACEHOLDER)'),
     ('Store sites and buildings', 'Bought, not rented (project decision), so no rent in store costs. Per store: land general 0.5 / premium 1.0 billion KRW (appreciates, '

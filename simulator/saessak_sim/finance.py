@@ -20,7 +20,8 @@ SOURCES = {
     'GJ-PNL': 'Gongju Production Company estimated P&L (2026-11-17)',
     'KR-PNL': 'Saessak Holdings Korea sales P&L, Gongju area (2026-11-17)',
     'GJ-CAPEX': 'Gongju hub construction cost Rev0 (2026-11-10)',
-    'SS-UC': 'SS unit cost analysis (2026-12-17): SS-only hub about 51.0 billion KRW, 20-year depreciation',
+    'SS-UC': 'SS unit cost analysis (2026-12-17): SS-only hub about 51.0 billion KRW',
+    'DEP-LIFE': 'Founder decision 2026-12-29: buildings 40 years (H-beam steel, may be used longer); equipment life unknown, depends on plant maintenance',
 }
 
 # ---- production company, per SS module set (GJ-PNL section 2, 400 shafts, 1,460 t/yr) ----
@@ -37,7 +38,19 @@ CS_MATERIALS_USD_PER_CRATE = 1.00                    # PLACEHOLDER: seed, medium
 CAPEX_FIRST_SS_SET = 510 * EOK                       # SS-only hub incl. shared facilities, office, site, design, contingency (SS-UC)
 CAPEX_EXTRA_SS_SET = 239.6 * 20 / 16 * 1.09 * EOK    # SS module 16 cols 239.6 eok scaled to 20 cols, + design 4% + contingency 5% (derived)
 CAPEX_CS_MODULE = 267.5 * 10 / 20 * 1.09 * EOK       # CS module 16x20 267.5 eok scaled to 16x10, + 9% (derived, PLACEHOLDER)
-DEPRECIATION_YEARS = 20                              # SS-UC
+# depreciation: buildings and equipment separately (DEP-LIFE). Split of GJ-CAPEX direct costs:
+#   building = foundations, steel, fire protection, decks, envelope, interiors, plumbing/fire and power/lighting priced per m2,
+#              warehouse, plant room, electrical building, office shell, external works
+#   equipment = growing-zone HVAC, water and nutrient, lifts, OT/SCADA, process equipment, LED, racks, chillers, boilers,
+#               substation, generator, cold rooms, docks, office HVAC and lifts
+#   SS module A: building 107.9 / equipment 102.3 eok (51.3%); CS module B: 107.9 / 126.7 (46.0%);
+#   SS-only hub (A + C without the CS share of chillers and power 25.6 + D + E): 205.2 / 150.4 (57.7%);
+#   first SS set 510 eok = 450 SS-only hub (57.7%) + 60 for 4 more columns (51.3%) -> 57.0% building
+BUILDING_LIFE_YEARS = 40                             # DEP-LIFE (founder)
+EQUIPMENT_LIFE_YEARS = 20                            # PLACEHOLDER: founder does not know; depends on maintenance. No replacement capex modelled
+BUILDING_SHARE_FIRST_SS = 0.570
+BUILDING_SHARE_EXTRA_SS = 0.513
+BUILDING_SHARE_CS = 0.460
 # learning curve (PLACEHOLDER, adjustable): later standardised hubs cost less on design, process equipment and steel structure only
 LEARNING_RATE_PER_DOUBLING = 0.075                   # 5-10% lower per doubling of hubs built
 LEARNABLE_SHARE = 0.55                               # share of hub capex that is design, process equipment and steel (GJ-CAPEX: about 59% of the SS module)
@@ -58,6 +71,27 @@ CONSTRUCTION_LEAD_YEARS = 1          # PLACEHOLDER: capex paid in the year befor
 RAMP_UP = P.RAMP_UP
 PROJECTION_YEARS = range(2027, 2038)
 VARIABLE_LINES = ('Revenue', 'Seed', 'Growing medium', 'Packaging', 'CS materials', 'Feed buy-back')
+
+
+def capex_split(ss, cs, lf=1.0):
+    """Production capex of a hub and its building part (USD)."""
+    total = bld = 0.0
+    if ss:
+        total += CAPEX_FIRST_SS_SET + (ss - 1) * CAPEX_EXTRA_SS_SET
+        bld += CAPEX_FIRST_SS_SET * BUILDING_SHARE_FIRST_SS + (ss - 1) * CAPEX_EXTRA_SS_SET * BUILDING_SHARE_EXTRA_SS
+    total += cs * CAPEX_CS_MODULE
+    bld += cs * CAPEX_CS_MODULE * BUILDING_SHARE_CS
+    return total * lf, bld * lf
+
+
+def book_and_dep(total, bld, years_used):
+    """Book value at the end of a year and that year's depreciation, years_used counted from opening (0 = before)."""
+    eq = total - bld
+    ub = max(0, min(years_used, BUILDING_LIFE_YEARS)); ue = max(0, min(years_used, EQUIPMENT_LIFE_YEARS))
+    book = bld * (1 - ub / BUILDING_LIFE_YEARS) + eq * (1 - ue / EQUIPMENT_LIFE_YEARS)
+    dep = (bld / BUILDING_LIFE_YEARS if 1 <= years_used <= BUILDING_LIFE_YEARS else 0.0) + \
+          (eq / EQUIPMENT_LIFE_YEARS if 1 <= years_used <= EQUIPMENT_LIFE_YEARS else 0.0)
+    return book, dep
 
 
 def learning_factor(n):
@@ -108,7 +142,7 @@ def entity_pnl(db_path, days):
         feed_buy = ic[(ic.hub_id == h) & (ic.typ == 'FEED')].usd.sum() * ann
         order = build_order()
         lf = learning_factor(order.index(h) + 1 if h in order else 1)
-        capex = ((CAPEX_FIRST_SS_SET + (ss - 1) * CAPEX_EXTRA_SS_SET if ss else 0) + cs * CAPEX_CS_MODULE) * lf
+        capex, capex_bld = capex_split(ss, cs, lf)
         lines = {
             'Revenue: sales to Saessak Holdings Korea': rev,
             'Seed (SS)': -SS_SEED_USD_PER_KG * ss_kg,
@@ -122,7 +156,7 @@ def entity_pnl(db_path, days):
         for k, v in CS_FIXED_USD.items():
             lines[f'{k} (CS)'] = -v * cs
         ebitda = sum(lines.values())
-        dep = capex / DEPRECIATION_YEARS
+        dep = capex_bld / BUILDING_LIFE_YEARS + (capex - capex_bld) / EQUIPMENT_LIFE_YEARS
         interest = capex * INTEREST_RATE
         pbt = ebitda - dep - interest
         rows.append(dict(entity=f'APC {h}', hub_id=h, opening_year=OPENING_YEAR.get(h), ss_sets=ss, cs_modules=cs, build_order=(order.index(h) + 1 if h in order else None),
@@ -161,7 +195,7 @@ def entity_pnl(db_path, days):
         def hub_capex(h):
             ss = int(mods.loc[h].get('SS', 0)); cs = int(mods.loc[h].get('CS', 0))
             order = build_order()
-            return ((CAPEX_FIRST_SS_SET + (ss - 1) * CAPEX_EXTRA_SS_SET if ss else 0) + cs * CAPEX_CS_MODULE) * learning_factor(order.index(h) + 1)
+            return capex_split(ss, cs, learning_factor(order.index(h) + 1))[0]
         nxt = [h for h in all_hubs if OPENING_YEAR.get(h) == staged_year + 1]
         new = [h for h in all_hubs if OPENING_YEAR.get(h) == staged_year]
         stage = pd.DataFrame([dict(
@@ -240,7 +274,7 @@ def pnl_tables(db_path, days):
     for k, v in tot.items():
         lines.append(dict(entity='All production companies', line=k, usd=v))
     lines.append(dict(entity='All production companies', line='EBITDA', usd=apc.ebitda_usd.sum()))
-    lines.append(dict(entity='All production companies', line=f'Depreciation ({DEPRECIATION_YEARS} years)', usd=-apc.depreciation_usd.sum()))
+    lines.append(dict(entity='All production companies', line=f'Depreciation (buildings {BUILDING_LIFE_YEARS} years, equipment {EQUIPMENT_LIFE_YEARS} years)', usd=-apc.depreciation_usd.sum()))
     lines.append(dict(entity='All production companies', line='Profit before tax', usd=apc.profit_before_tax_usd.sum()))
     lines.append(dict(entity='All production companies', line='of which farmer 10% share', usd=apc.farmer_share_usd.sum()))
     for k, v in korea['lines'].items():
@@ -257,7 +291,8 @@ def pnl_tables(db_path, days):
         ('SS capex, first set at a hub', f'{CAPEX_FIRST_SS_SET:,.0f} USD (510 eok KRW, SS-UC)'),
         ('SS capex, each extra set', f'{CAPEX_EXTRA_SS_SET:,.0f} USD (derived from GJ-CAPEX)'),
         ('CS module capex', f'{CAPEX_CS_MODULE:,.0f} USD (derived from GJ-CAPEX, PLACEHOLDER)'),
-        ('Depreciation', f'Straight line, {DEPRECIATION_YEARS} years, land excluded'),
+        ('Depreciation', f'Straight line, land excluded: buildings {BUILDING_LIFE_YEARS} years (founder, H-beam steel structure, may be used longer); equipment {EQUIPMENT_LIFE_YEARS} years (PLACEHOLDER: depends on plant maintenance). Building share of capex 57% first SS set, 51% further SS sets, 46% CS module (construction cost Rev0)'),
+        ('Repairs and equipment replacement', 'The consumables and repairs line is 125 million KRW a year per SS set (GJ-PNL), about 0.5% of equipment cost; mid-life replacement of LED, pumps, sensors and dampers is not included. Open item: needs a maintenance quote'),
         ('Learning curve (PLACEHOLDER)', f'{100 * LEARNING_RATE_PER_DOUBLING:.1f}% lower per doubling of hubs built on the {100 * LEARNABLE_SHARE:.0f}% of capex that is design, '
                                          f'process equipment and steel; floor {100 * LEARNING_FLOOR:.0f}% of the first hub; build order follows the opening schedule, Gongju first'),
         ('Interest', 'None: no debt assumed (PLACEHOLDER)'),
