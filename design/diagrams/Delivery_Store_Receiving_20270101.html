@@ -59,7 +59,7 @@ try:'Scan the boxes',sc:{miss:'One box missing',all:'All arrive',swap:'Box given
 sn:{miss:'The driver scanned 20 boxes at the store, but one stayed on the vehicle.',all:'Every box arrives cold and in good condition.',swap:'The driver left box 431 of another store here and took box 417 on to the next stop.',warm:'The vehicle’s cooling unit stops at about 06:30.'},
 again:'Start from loading',c:['Planned','Loaded','Handed over','Accepted'],by:['From till sales','Driver, at the center','Driver, at the store','Store, after confirming'],
 g:['short at loading','not handed over','not received','refused'],none:'No difference',wait:'Not confirmed yet',
-d:['1. Load','2. Hand over','3. Receive'],dv:['Driver’s phone with 2D scanner','Driver’s phone with 2D scanner','Tablet or phone camera'],
+d:['1. Load (warehouse system, WMS)','2. Hand over (transport system, TMS)','3. Receive (store system)'],dv:['Driver’s phone with 2D scanner','Driver’s phone with 2D scanner','Tablet or phone camera'],
 nextb:'Scan next',allb:'Scan all',depart:'Depart',leave:'Finish handover',conf:'Confirm receipt',dam:'Mark last as damaged',
 m0:'Tap a box to scan it.',m1:'Waiting for the vehicle.',m2:'Waiting for the driver.',blind:'The driver’s count is hidden until you confirm.',done:'Finished',dup:'Already scanned. Counted once.',ext:'Box 431 belongs to another stop. Listed as extra, not added to stock.',ns:'scanned',
 bT:'What the confirmation started',bWait:'Confirm the receipt to see stock, delivery status, the case and the next delivery.',
@@ -70,14 +70,14 @@ cT:'Boxes being checked',cNone:'Every box is accounted for.',step:['Not loaded',
 find:'Return scan at the center',oth:'Next store scans it',lost:'Record as lost',cl:{FOUND_ON_VEHICLE:'Closed: found on the vehicle, back in center stock',OTHER_STOP:'Closed: found at store STR-GJ-002',LOST:'Closed: recorded as lost, removed from stock',LATE:''},due:'Close by 15:00, before the next wave is fixed',
 box:'Box',tempT:'Temperature on the way',air:'Air in the vehicle',prod:'Product',lim:'4 °C reference',
 ts:(p,a)=>`From loading to receipt, the air was above 4 °C for ${a} minutes and the product for ${p} minutes.`,tempN:'Every box gets this history from its own scan times. The peak at 07:35 is the open door: the air warms at once, the product hardly at all. 4 °C is a starting reference for microgreens, not yet a fixed limit.',
-logT:'Separate events',logN:'Newest first. The driver’s scan and the store’s scan of one box are two records with two times and two people.',lh:['Time','Event','Box','Who'],who:{LOAD:'Driver',HANDOVER:'Driver',RECEIVE:'Store staff',RETURN:'Driver',CONFIRM:'Store staff',CLOSE:'Logistics center lead'},
+logT:'Separate events',logN:'Newest first. The driver’s scan and the store’s scan of one box are two records with two times and two people.',lh:['Time','Event','Box','Who','System'],who:{LOAD:'Driver',HANDOVER:'Driver',RECEIVE:'Store staff',RETURN:'Driver',CONFIRM:'Store staff',CLOSE:'Logistics center lead'},
 foot:'Mock-up of a proposal. Quantities, times and temperatures are examples; product, store, vehicle and wave codes come from the synthetic master data. Expected use is set at 22 kg per variety a day with 5 kg in reserve. Nothing is sent or saved.'},
 ko:{title:'물류센터에서 매장까지',lang:'English',stop:'매장 STR-GJ-001, 웨이브 WV-GJ-FRESH-1, 차량 VH-GJ-01, 2028년 3월 13일. 예시 데이터.',
 try:'박스 스캔해 보기',sc:{miss:'1박스 부족',all:'모두 도착',swap:'다른 매장에 잘못 내림',warm:'냉동기 고장'},
 sn:{miss:'기사가 매장에서 20박스를 스캔했지만 1박스가 차에 남았습니다.',all:'모든 박스가 차갑고 좋은 상태로 도착합니다.',swap:'기사가 다른 매장의 431번을 여기에 내리고, 417번은 다음 매장으로 싣고 갔습니다.',warm:'06:30쯤 차량 냉동기가 멈춥니다.'},
 again:'상차부터 다시',c:['계획','상차','인계','입고 확정'],by:['POS 판매 기준','기사, 물류센터에서','기사, 매장에서','매장, 확정 후'],
 g:['상차 부족','미인계','미입고','입고 거부'],none:'차이 없음',wait:'확정 전',
-d:['1. 상차','2. 인계','3. 입고'],dv:['기사 스마트폰 + 2D 스캐너','기사 스마트폰 + 2D 스캐너','태블릿 또는 스마트폰 카메라'],
+d:['1. 상차 (창고관리 WMS)','2. 인계 (운송관리 TMS)','3. 입고 (매장 시스템)'],dv:['기사 스마트폰 + 2D 스캐너','기사 스마트폰 + 2D 스캐너','태블릿 또는 스마트폰 카메라'],
 nextb:'다음 박스',allb:'모두 스캔',depart:'출발',leave:'인계 완료',conf:'입고 확정',dam:'마지막 박스 파손',
 m0:'박스를 누르면 스캔됩니다.',m1:'차량 도착 전입니다.',m2:'기사 인계 전입니다.',blind:'기사가 센 수량은 확정한 뒤에 보입니다.',done:'완료',dup:'이미 스캔한 박스입니다. 한 번만 셉니다.',ext:'431번은 다른 매장 박스입니다. 초과로 표시하고 재고에는 넣지 않습니다.',ns:'스캔',
 bT:'입고 확정 후 자동 처리',bWait:'입고를 확정하면 재고, 배송 상태, 차이, 다음 배송량이 나옵니다.',
@@ -88,7 +88,7 @@ cT:'확인 중인 박스',cNone:'모든 박스의 위치가 확인되었습니�
 find:'물류센터 반납 스캔',oth:'다음 매장에서 스캔',lost:'분실 처리',cl:{FOUND_ON_VEHICLE:'종료: 차량에서 찾아 물류센터 재고로 복귀',OTHER_STOP:'종료: STR-GJ-002 매장에서 확인',LOST:'종료: 분실로 기록하고 재고에서 제외'},due:'다음 웨이브가 확정되는 15:00 전까지 종료',
 box:'박스',tempT:'이동 중 온도',air:'차량 내부 공기',prod:'제품',lim:'기준 4 °C',
 ts:(p,a)=>`상차부터 입고까지 4 °C를 넘은 시간은 공기 ${a}분, 제품 ${p}분입니다.`,tempN:'박스마다 자기 스캔 시각으로 이 이력이 만들어집니다. 07:35의 솟은 부분은 문을 연 때입니다. 공기는 바로 오르지만 제품 온도는 거의 변하지 않습니다. 4 °C는 마이크로그린의 참고 기준이며 확정값이 아닙니다.',
-logT:'따로 기록되는 이벤트',logN:'최근 순서입니다. 같은 박스라도 기사 스캔과 매장 스캔은 시각과 사람이 다른 두 개의 기록입니다.',lh:['시각','이벤트','박스','담당'],who:{LOAD:'배송기사',HANDOVER:'배송기사',RECEIVE:'매장 직원',RETURN:'배송기사',CONFIRM:'매장 직원',CLOSE:'물류센터장'},
+logT:'따로 기록되는 이벤트',logN:'최근 순서입니다. 같은 박스라도 기사 스캔과 매장 스캔은 시각과 사람이 다른 두 개의 기록입니다.',lh:['시각','이벤트','박스','담당','시스템'],who:{LOAD:'배송기사',HANDOVER:'배송기사',RECEIVE:'매장 직원',RETURN:'배송기사',CONFIRM:'매장 직원',CLOSE:'물류센터장'},
 foot:'제안 단계의 모형입니다. 수량·시각·온도는 예시이고, 제품·매장·차량·웨이브 코드는 가상 기준 데이터에서 가져왔습니다. 예상 사용량은 품종마다 하루 22 kg, 여유분은 5 kg으로 두었습니다. 전송하거나 저장하지 않습니다.'}};
 let L='en',S;try{L=localStorage.getItem('dts-lang')==='ko'?'ko':'en'}catch{}
 const $=i=>document.getElementById(i),fresh=sc=>({sc,step:0,load:[],hand:[],recv:[],dam:[],log:[],closed:{},msg:''});
@@ -112,7 +112,7 @@ function draw(){const t=T[L],r=settle(S),fin=S.step===3;document.documentElement
   const cs=[r.notLoaded,r.transit,r.dispute,r.refused].flatMap((a,k)=>!a.length?[]:(k===0||(k===3&&S.sc==='warm'))?[{k,id:'g'+k,n:a.length,t:a.length+' × '+t.box}]:a.map(b=>({k,id:'b'+b,n:1,t:bx(b)})));
   h+=`<div class="two"><div><table>${[[t.stk(OPEN*4,OPEN*4+5*r.accepted)],[t.st[r.accepted===20?0:r.accepted?1:2]],[t.cs(cs.length)],[t.lots(by.filter(Boolean).length)],[t.nx(nx0,nx)]].map((x,i)=>`<tr><th scope="row">${t.r[i]}</th><td>${x[0]}</td></tr>`).join('')}</table></div><div><h3>${t.cT}</h3>${cs.length?cs.map(c=>`<div><p><b class="${S.closed[c.id]?'ok':'bad'}">${t.step[c.k]}</b><br>${c.t}<br><span class="note">${S.closed[c.id]?t.cl[S.closed[c.id]]:t.own[c.k]+'. '+t.due}</span></p>${S.closed[c.id]||c.k===0||c.k===3?'':`<div class="row" style="margin-top:8px"><button id="cf-${c.id}" data-close="${S.sc==='swap'?'OTHER_STOP':'FOUND_ON_VEHICLE'}" data-id="${c.id}" data-box="${c.t}">${S.sc==='swap'?t.oth:t.find}</button><button id="cl-${c.id}" data-close="LOST" data-id="${c.id}" data-box="${c.t}">${t.lost}</button></div>`}</div>`).join(''):`<p class="ok">${t.cNone}</p>`}${r.extra.length?`<p class="bad">${t.ext}</p>`:''}</div></div>`}
  $('after').innerHTML=h;
- $('log').innerHTML=`<tr>${t.lh.map(x=>`<th>${x}</th>`).join('')}</tr>`+S.log.slice(0,8).map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${t.who[e[1]]}</td></tr>`).join('');chart()}
+ $('log').innerHTML=`<tr>${t.lh.map(x=>`<th>${x}</th>`).join('')}</tr>`+S.log.slice(0,8).map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${t.who[e[1]]}</td><td>${{LOAD:'WMS',RETURN:'WMS',CLOSE:'WMS',HANDOVER:'TMS'}[e[1]]||'POS'}</td></tr>`).join('');chart()}
 function chart(){const t=T[L],d=series(S.sc),W=$('chart').clientWidth||600,H=270,l=34,rr=8,x=m=>l+(m-300)/180*(W-l-rr),y=v=>H-46-v/10*(H-86),pt=k=>d.map(p=>x(p.m).toFixed(1)+','+y(p[k]).toFixed(1)).join(' ');
  $('tempS').textContent=t.ts(above(d,'p',340,465),above(d,'a',340,465));
  const hh=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
