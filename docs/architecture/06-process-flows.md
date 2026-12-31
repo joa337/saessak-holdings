@@ -98,6 +98,8 @@ flowchart LR
 
 Every hand-over between legal entities (production corporation to sales business, sales business back for feed) is its own intercompany fact, so each entity's profit is visible. The box barcode links each sale to its product LOT, and LOT lineage (`meta.lot_lineage`) links that back to the production LOT, module, shaft group, recipe version and environment history: `GET /trace/boxes/{barcode}`.
 
+Between the logistics center and the store, the driver and the store each scan the same boxes as separate events, and only accepted boxes become store stock: [16](16-delivery-and-store-receiving.md) (proposal).
+
 ## 3. Shortage or surplus between hubs
 
 ```mermaid
