@@ -14,7 +14,7 @@ Data and simulation work for the Saessak Holdings gravity-descent vertical farm 
 
 ## Homepage
 
-https://saessakholdings.com/ (opens in English; add `#ko` to open in Korean)
+https://saessakholdings.com/ (opens in English; Korean at https://saessakholdings.com/ko/)
 
 The site is a directory tree: `technology/`, `business/`, `architecture/`, `news/` and `company/` grow from the root page, and shared files are in `assets/`.
 
