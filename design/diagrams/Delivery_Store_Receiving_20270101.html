@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Delivery to store board</title>
+<meta name="claude:search" content="Working mock-up of barcode scanning from a logistics center to a store. The viewer scans 5 kg boxes as driver and store staff, confirms the receipt, and sees missing boxes, store stock, the next delivery and the temperature history. White page with a brown flow band, English and Korean. Also called goods receiving or proof of delivery.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600&family=Hahmlet:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191512);--ink:light-dark(#1d1d1b,#f1ede6);--soft:light-dark(#5b5952,#b9b2a6);--line:light-dark(#d8d5cf,#453d35);--pale:light-dark(#f3f2ef,#29231e);--brown:light-dark(#3a2c20,#33271d);--bad:light-dark(#b3261e,#ff8a7d);--ok:light-dark(#006c10,#7fcf8a);--btn:light-dark(#1d1d1b,#f1ede6);--btnink:light-dark(#fff,#191512)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;overflow-x:clip}
+html[lang=ko] body{word-break:keep-all}h1,h2,h3,p{margin:0}h1,h2{font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-weight:500;line-height:1.2}
+h1{font-size:clamp(28px,3.6vw,40px)}h2{font-size:clamp(22px,2.4vw,28px)}h3{font-size:17px}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}section{padding-block:30px;border-top:1px solid var(--line)}section>*+*{margin-top:14px}
+.soft{color:var(--soft)}.note{font-size:14px;color:var(--soft);max-width:75em}.bad{color:var(--bad);font-weight:600}.ok{color:var(--ok);font-weight:600}
+button{font:inherit;color:inherit;min-height:44px;border:1px solid #8f8b82;border-radius:3px;background:none;padding:0 14px;cursor:pointer}button:hover:enabled{border-color:var(--ink)}button:disabled{opacity:.4;cursor:default}
+.go,button[aria-pressed=true]{background:var(--btn);border-color:var(--btn);color:var(--btnink)}:focus-visible{outline:2px solid #257de0;outline-offset:2px}
+header.in{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;padding-block:24px 18px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#flow{background:var(--brown);color:#fff}#flow ol{list-style:none;margin:0 auto;padding-block:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 18px}
+#flow b{display:block;font:500 clamp(34px,5vw,56px)/1.1 Hahmlet,serif}#flow span{display:block;font-size:14px;line-height:1.4}#flow .gap{margin-top:6px;opacity:.85}#flow .gap.hit{opacity:1;background:#fff;color:#8e1b14;font-weight:600;padding:3px 8px;border-radius:3px;width:fit-content}
+.dev{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;align-items:start}.dev>div{border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:12px}
+.dev .on{border:2px solid var(--ink)}.boxes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;min-height:191px;align-content:start}
+.boxes button{padding:0;font-size:14px;font-variant-numeric:tabular-nums;background:var(--pale);border-color:var(--line);color:var(--ink);opacity:1}.boxes .s{background:var(--brown);border-color:var(--brown);color:#fff}.boxes .x{outline:2px solid var(--bad);outline-offset:-2px}
+.msg{font-size:14px;min-height:42px}.big{font:500 24px/1.2 Hahmlet,serif}
+table{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}th,td{padding:9px 10px 9px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--soft)}
+.scroll{overflow-x:auto}.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:36px}.two>div>*+*{margin-top:12px}
+svg{display:block;width:100%;height:270px}svg text{fill:var(--ink);font-size:13px}
+@media(max-width:860px){.dev,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){#flow ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}#log{font-size:13px}}
+</style></head><body>
+<header class="in"><div><h1 data-t="title"></h1><p class="soft" data-t="stop"></p></div><button id="lang"></button></header>
+<div id="flow"><ol class="in" id="counts"></ol></div>
+<main class="in">
+<section><h2 data-t="try"></h2><div class="row" id="scen"></div><p class="note" id="scenNote"></p><div class="dev" id="dev"></div></section>
+<section id="after"></section>
+<section><h2 data-t="tempT"></h2><p id="tempS"></p><svg id="chart" role="img"></svg><p class="note" data-t="tempN"></p></section>
+<section><h2 data-t="logT"></h2><p class="note" data-t="logN"></p><div class="scroll"><table id="log"></table></div></section>
+<section><p class="note" data-t="foot"></p></section>
+</main>
+<script>
+{
+/*LOGIC*/
+const VAR=[['Red radish','적무','PRD-001-5KG',4],['Green pea','완두','PRD-004-5KG',5],['Red cabbage','적양배추','PRD-006-5KG',6],['Broccoli','브로콜리','PRD-003-5KG',7]];
+const PLAN=Array.from({length:20},(_,i)=>401+i),MISS=417,ALIEN=431,LIMIT=4;
+const vOf=b=>VAR[Math.min(3,Math.floor((b-401)/5))],bx=b=>'BX-GJ-20280312-'+String(b).padStart(5,'0'),lot=v=>'PL-20280312-GJ-000'+v[3];
+const onTruck=(s)=>[...s.load],toHand=s=>s.sc==='swap'?s.load.filter(b=>b!==MISS):s.load;
+const atStore=s=>{const a=s.load.filter(b=>!((s.sc==='miss'||s.sc==='swap')&&b===MISS));return s.sc==='swap'&&s.load.length?[...a,ALIEN]:a};
+const uniq=a=>[...new Set(a)];
+function settle(s){const own=s.recv.filter(b=>PLAN.includes(b)),hand=uniq([...s.hand,...own]),load=uniq([...s.load,...hand]);
+ const warm=s.sc==='warm',acc=warm?[]:own.filter(b=>!s.dam.includes(b));
+ return{planned:20,loaded:load.length,handed:hand.length,received:own.length,accepted:acc.length,acc,own,hand,extra:s.recv.filter(b=>!PLAN.includes(b)),
+  gaps:[20-load.length,load.length-hand.length,hand.length-own.length,own.length-acc.length],
+  notLoaded:PLAN.filter(b=>!load.includes(b)),transit:load.filter(b=>!hand.includes(b)),dispute:hand.filter(b=>!own.includes(b)),refused:own.filter(b=>!acc.includes(b))}}
+const OPEN=5,USE=22,RES=5;
+const next=n=>Math.max(0,Math.ceil((USE+RES-Math.max(0,OPEN+5*n-USE))/5));
+const series=sc=>Array.from({length:37},(_,i)=>{const m=300+5*i;let a=3+.25*Math.sin(i/2),p=3.1+.004*i;
+ if(sc==='warm'&&m>=390){a=Math.min(9,3+(m-385)*.12);p=Math.min(6.4,3.2+(m-390)*.04)}
+ if(m>=455&&m<=465)a=Math.max(a,6.4);if(m>465&&sc!=='warm')a=3.4;return{m,a,p}});
+const above=(sr,k,from,to)=>sr.filter(x=>x.m>=from&&x.m<to&&x[k]>LIMIT).length*5;
+/*END*/
+const T={en:{title:'Delivery to store',lang:'한국어',stop:'Store STR-GJ-001, wave WV-GJ-FRESH-1, vehicle VH-GJ-01, 13 March 2028. Sample data.',
+try:'Scan the boxes',sc:{miss:'One box missing',all:'All arrive',swap:'Box given to the wrong store',warm:'Cooling unit fails'},
+sn:{miss:'The driver scanned 20 boxes at the store, but one stayed on the vehicle.',all:'Every box arrives cold and in good condition.',swap:'The driver left box 431 of another store here and took box 417 on to the next stop.',warm:'The vehicle’s cooling unit stops at about 06:30.'},
+again:'Start from loading',c:['Planned','Loaded','Handed over','Accepted'],by:['From till sales','Driver, at the center','Driver, at the store','Store, after confirming'],
+g:['short at loading','not handed over','not received','refused'],none:'No difference',wait:'Not confirmed yet',
+d:['1. Load (warehouse system, WMS)','2. Hand over (transport system, TMS)','3. Receive (store system)'],dv:['Driver’s phone with 2D scanner','Driver’s phone with 2D scanner','Tablet or phone camera'],
+nextb:'Scan next',allb:'Scan all',depart:'Depart',leave:'Finish handover',conf:'Confirm receipt',dam:'Mark last as damaged',
+m0:'Tap a box to scan it.',m1:'Waiting for the vehicle.',m2:'Waiting for the driver.',blind:'The driver’s count is hidden until you confirm.',done:'Finished',dup:'Already scanned. Counted once.',ext:'Box 431 belongs to another stop. Listed as extra, not added to stock.',ns:'scanned',
+bT:'What the confirmation started',bWait:'Confirm the receipt to see stock, delivery status, the case and the next delivery.',
+r:['Store stock','Delivery status','Difference','Link to till sales','Next delivery'],st:['Delivered','Partly delivered','Not delivered'],
+stk:(a,b)=>`${a} kg to ${b} kg`,lots:n=>n?`${n} LOTs are now in the store. With an OPEN scan, each dish can be linked to the box in use.`:'No LOT was added.',
+nx:(a,b)=>`${b} boxes on 15 March, two days later`+(a!==b?`. Counting the 20 sent boxes would give only ${a}.`:'.'),cs:n=>n?`${n} ${n>1?'cases':'case'} opened`:'None',
+cT:'Boxes being checked',cNone:'Every box is accounted for.',step:['Not loaded','Loaded, not handed over','Handed over, not received','Refused at the store'],own:['Logistics center lead','Driver','Driver and store','Quality lead'],
+find:'Return scan at the center',oth:'Next store scans it',lost:'Record as lost',cl:{FOUND_ON_VEHICLE:'Closed: found on the vehicle, back in center stock',OTHER_STOP:'Closed: found at store STR-GJ-002',LOST:'Closed: recorded as lost, removed from stock',LATE:''},due:'Close by 15:00, before the next wave is fixed',
+box:'Box',tempT:'Temperature on the way',air:'Air in the vehicle',prod:'Product',lim:'4 °C reference',
+ts:(p,a)=>`From loading to receipt, the air was above 4 °C for ${a} minutes and the product for ${p} minutes.`,tempN:'Every box gets this history from its own scan times. The peak at 07:35 is the open door: the air warms at once, the product hardly at all. 4 °C is a starting reference for microgreens, not yet a fixed limit.',
+logT:'Separate events',logN:'Newest first. The driver’s scan and the store’s scan of one box are two records with two times and two people.',lh:['Time','Event','Box','Who','System'],who:{LOAD:'Driver',HANDOVER:'Driver',RECEIVE:'Store staff',RETURN:'Driver',CONFIRM:'Store staff',CLOSE:'Logistics center lead'},
+foot:'Mock-up of a proposal. Quantities, times and temperatures are examples; product, store, vehicle and wave codes come from the synthetic master data. Expected use is set at 22 kg per variety over the two days between deliveries, with 5 kg in reserve. Nothing is sent or saved.'},
+ko:{title:'물류센터에서 매장까지',lang:'English',stop:'매장 STR-GJ-001, 웨이브 WV-GJ-FRESH-1, 차량 VH-GJ-01, 2028년 3월 13일. 예시 데이터.',
+try:'박스 스캔해 보기',sc:{miss:'1박스 부족',all:'모두 도착',swap:'다른 매장에 잘못 내림',warm:'냉동기 고장'},
+sn:{miss:'기사가 매장에서 20박스를 스캔했지만 1박스가 차에 남았습니다.',all:'모든 박스가 차갑고 좋은 상태로 도착합니다.',swap:'기사가 다른 매장의 431번을 여기에 내리고, 417번은 다음 매장으로 싣고 갔습니다.',warm:'06:30쯤 차량 냉동기가 멈춥니다.'},
+again:'상차부터 다시',c:['계획','상차','인계','입고 확정'],by:['POS 판매 기준','기사, 물류센터에서','기사, 매장에서','매장, 확정 후'],
+g:['상차 부족','미인계','미입고','입고 거부'],none:'차이 없음',wait:'확정 전',
+d:['1. 상차 (창고관리 WMS)','2. 인계 (운송관리 TMS)','3. 입고 (매장 시스템)'],dv:['기사 스마트폰 + 2D 스캐너','기사 스마트폰 + 2D 스캐너','태블릿 또는 스마트폰 카메라'],
+nextb:'다음 박스',allb:'모두 스캔',depart:'출발',leave:'인계 완료',conf:'입고 확정',dam:'마지막 박스 파손',
+m0:'박스를 누르면 스캔됩니다.',m1:'차량 도착 전입니다.',m2:'기사 인계 전입니다.',blind:'기사가 센 수량은 확정한 뒤에 보입니다.',done:'완료',dup:'이미 스캔한 박스입니다. 한 번만 셉니다.',ext:'431번은 다른 매장 박스입니다. 초과로 표시하고 재고에는 넣지 않습니다.',ns:'스캔',
+bT:'입고 확정 후 자동 처리',bWait:'입고를 확정하면 재고, 배송 상태, 차이, 다음 배송량이 나옵니다.',
+r:['매장 재고','배송 상태','차이 기록','POS 판매 연결','다음 배송'],st:['배송 완료','일부 배송','미배송'],
+stk:(a,b)=>`${a} kg → ${b} kg`,lots:n=>n?`매장에 LOT ${n}개가 들어왔습니다. 개봉 스캔을 하면 메뉴마다 사용 중인 박스까지 연결됩니다.`:'추가된 LOT이 없습니다.',
+nx:(a,b)=>`2일 뒤 3월 15일, ${b}박스`+(a!==b?`. 보낸 20박스로 계산하면 ${a}박스뿐입니다.`:'.'),cs:n=>n?`확인 ${n}건 시작`:'없음',
+cT:'확인 중인 박스',cNone:'모든 박스의 위치가 확인되었습니다.',step:['상차되지 않음','상차 후 미인계','인계 후 미입고','매장에서 거부'],own:['물류센터장','배송기사','배송기사와 매장','품질 담당'],
+find:'물류센터 반납 스캔',oth:'다음 매장에서 스캔',lost:'분실 처리',cl:{FOUND_ON_VEHICLE:'종료: 차량에서 찾아 물류센터 재고로 복귀',OTHER_STOP:'종료: STR-GJ-002 매장에서 확인',LOST:'종료: 분실로 기록하고 재고에서 제외'},due:'다음 웨이브가 확정되는 15:00 전까지 종료',
+box:'박스',tempT:'이동 중 온도',air:'차량 내부 공기',prod:'제품',lim:'기준 4 °C',
+ts:(p,a)=>`상차부터 입고까지 4 °C를 넘은 시간은 공기 ${a}분, 제품 ${p}분입니다.`,tempN:'박스마다 자기 스캔 시각으로 이 이력이 만들어집니다. 07:35의 솟은 부분은 문을 연 때입니다. 공기는 바로 오르지만 제품 온도는 거의 변하지 않습니다. 4 °C는 마이크로그린의 참고 기준이며 확정값이 아닙니다.',
+logT:'따로 기록되는 이벤트',logN:'최근 순서입니다. 같은 박스라도 기사 스캔과 매장 스캔은 시각과 사람이 다른 두 개의 기록입니다.',lh:['시각','이벤트','박스','담당','시스템'],who:{LOAD:'배송기사',HANDOVER:'배송기사',RECEIVE:'매장 직원',RETURN:'배송기사',CONFIRM:'매장 직원',CLOSE:'물류센터장'},
+foot:'제안 단계의 모형입니다. 수량·시각·온도는 예시이고, 제품·매장·차량·웨이브 코드는 가상 기준 데이터에서 가져왔습니다. 예상 사용량은 품종마다 2일에 22 kg, 여유분은 5 kg으로 두었습니다. 전송하거나 저장하지 않습니다.'}};
+let L='en',S;try{L=localStorage.getItem('dts-lang')==='ko'?'ko':'en'}catch{}
+const $=i=>document.getElementById(i),fresh=sc=>({sc,step:0,load:[],hand:[],recv:[],dam:[],log:[],closed:{},msg:''});
+const at=(b,n)=>{const s=b+n*4;return[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};
+const K=['load','hand','recv'],E=['LOAD','HANDOVER','RECEIVE'],B=[20400,27420,27900];
+const avail=i=>i===0?PLAN:i===1?toHand(S):atStore(S);
+function scan(i,b){if(S[K[i]].includes(b)){S.msg='dup';return}S[K[i]].push(b);S.log.unshift([at(B[i],S[K[i]].length),E[i],bx(b)]);S.msg=b===ALIEN?'ext':''}
+function all(i){avail(i).forEach(b=>S[K[i]].includes(b)||scan(i,b))}
+function finish(i){S.step=i+1;S.msg='';if(i===2)S.log.unshift([at(B[2]+30,S.recv.length),'CONFIRM','RCP-GJ-20280313-0001'])}
+function play(sc){S=fresh(sc);for(let i=0;i<3;i++){all(i);finish(i)}}
+function draw(){const t=T[L],r=settle(S),fin=S.step===3;document.documentElement.lang=L;$('lang').textContent=t.lang;
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);
+ const num=[20,fin?r.loaded:S.load.length,fin?r.handed:S.hand.length,fin?r.accepted:'–'],gp=[null,S.step>0?r.gaps[0]:null,S.step>1?r.gaps[1]:null,fin?r.gaps[2]+r.gaps[3]:null];
+ $('counts').innerHTML=num.map((n,i)=>`<li><span>${t.c[i]}</span><b>${n}</b><span>${t.by[i]}</span>${i?`<span class="gap ${gp[i]?'hit':''}">${gp[i]===null?t.wait:!gp[i]?t.none:i<3?gp[i]+' '+t.g[i-1]:[r.gaps[2]&&r.gaps[2]+' '+t.g[2],r.gaps[3]&&r.gaps[3]+' '+t.g[3]].filter(Boolean).join(', ')}</span>`:''}</li>`).join('');
+ $('scen').innerHTML=Object.keys(t.sc).map(k=>`<button id="sc-${k}" data-sc="${k}" aria-pressed="${S.sc===k}">${t.sc[k]}</button>`).join('')+`<button id="again" data-again="1">${t.again}</button>`;$('scenNote').textContent=t.sn[S.sc];
+ $('dev').innerHTML=[0,1,2].map(i=>{const on=S.step===i,a=S.step>=i?avail(i):[],n=S[K[i]].length;
+  return`<div class="${on?'on':''}"><div><h3>${t.d[i]}</h3><p class="note">${t.dv[i]}</p></div><p class="big">${n} ${t.ns}</p><div class="boxes">${a.map(b=>`<button id="b${i}-${b}" data-i="${i}" data-b="${b}" class="${S[K[i]].includes(b)?'s':''} ${S.dam.includes(b)&&i===2||b===ALIEN?'x':''}" ${on?'':'disabled'} aria-label="${t.box} ${b}" title="${b===ALIEN?bx(b):vOf(b)[L==='ko'?1:0]+' '+bx(b)}">${b}</button>`).join('')}</div><p class="msg soft">${on?(S.msg?t[S.msg]:i===2?t.blind:t.m0):S.step>i?t.done:t['m'+i]}</p><div class="row"><button id="n${i}" data-next="${i}" ${on&&a.some(b=>!S[K[i]].includes(b))?'':'disabled'}>${t.nextb}</button><button id="a${i}" data-all="${i}" ${on&&a.some(b=>!S[K[i]].includes(b))?'':'disabled'}>${t.allb}</button>${i===2?`<button id="dam" data-dam="1" ${on&&n&&S.recv.at(-1)!==ALIEN?'':'disabled'}>${t.dam}</button>`:''}<button id="f${i}" class="go" data-fin="${i}" ${on&&n?'':'disabled'}>${[t.depart,t.leave,t.conf][i]}</button></div></div>`}).join('');
+ let h=`<h2>${t.bT}</h2>`;
+ if(!fin)h+=`<p class="soft">${t.bWait}</p>`;else{
+  const by=VAR.map(v=>r.acc.filter(b=>vOf(b)===v).length),nx=by.reduce((s,n)=>s+next(n),0),nx0=4*next(5);
+  const cs=[r.notLoaded,r.transit,r.dispute,r.refused].flatMap((a,k)=>!a.length?[]:(k===0||(k===3&&S.sc==='warm'))?[{k,id:'g'+k,n:a.length,t:a.length+' × '+t.box}]:a.map(b=>({k,id:'b'+b,n:1,t:bx(b)})));
+  h+=`<div class="two"><div><table>${[[t.stk(OPEN*4,OPEN*4+5*r.accepted)],[t.st[r.accepted===20?0:r.accepted?1:2]],[t.cs(cs.length)],[t.lots(by.filter(Boolean).length)],[t.nx(nx0,nx)]].map((x,i)=>`<tr><th scope="row">${t.r[i]}</th><td>${x[0]}</td></tr>`).join('')}</table></div><div><h3>${t.cT}</h3>${cs.length?cs.map(c=>`<div><p><b class="${S.closed[c.id]?'ok':'bad'}">${t.step[c.k]}</b><br>${c.t}<br><span class="note">${S.closed[c.id]?t.cl[S.closed[c.id]]:t.own[c.k]+'. '+t.due}</span></p>${S.closed[c.id]||c.k===0||c.k===3?'':`<div class="row" style="margin-top:8px"><button id="cf-${c.id}" data-close="${S.sc==='swap'?'OTHER_STOP':'FOUND_ON_VEHICLE'}" data-id="${c.id}" data-box="${c.t}">${S.sc==='swap'?t.oth:t.find}</button><button id="cl-${c.id}" data-close="LOST" data-id="${c.id}" data-box="${c.t}">${t.lost}</button></div>`}</div>`).join(''):`<p class="ok">${t.cNone}</p>`}${r.extra.length?`<p class="bad">${t.ext}</p>`:''}</div></div>`}
+ $('after').innerHTML=h;
+ $('log').innerHTML=`<tr>${t.lh.map(x=>`<th>${x}</th>`).join('')}</tr>`+S.log.slice(0,8).map(e=>`<tr><td>${e[0]}</td><td>${e[1]}</td><td>${e[2]}</td><td>${t.who[e[1]]}</td><td>${{LOAD:'WMS',RETURN:'WMS',CLOSE:'WMS',HANDOVER:'TMS'}[e[1]]||'POS'}</td></tr>`).join('');chart()}
+function chart(){const t=T[L],d=series(S.sc),W=$('chart').clientWidth||600,H=270,l=34,rr=8,x=m=>l+(m-300)/180*(W-l-rr),y=v=>H-46-v/10*(H-86),pt=k=>d.map(p=>x(p.m).toFixed(1)+','+y(p[k]).toFixed(1)).join(' ');
+ $('tempS').textContent=t.ts(above(d,'p',340,465),above(d,'a',340,465));
+ const hh=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+ $('chart').setAttribute('aria-label',$('tempS').textContent);
+ $('chart').innerHTML=[0,5,10].map(v=>`<line x1="${l}" x2="${W-rr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="0" y="${y(v)+4}">${v}°</text>`).join('')+`<line x1="${l}" x2="${W-rr}" y1="${y(4)}" y2="${y(4)}" stroke="var(--bad)" stroke-dasharray="5 4"/>`+[[340,'LOAD'],[457,'HANDOVER'],[465,'RECEIVE']].map(([m,e],i)=>`<line x1="${x(m)}" x2="${x(m)}" y1="${i===1?38:32}" y2="${y(0)}" stroke="var(--soft)"/><text x="${x(m)-(i?4:-4)}" y="${i===1?14:30}" text-anchor="${i?'end':'start'}">${e}</text>`).join('')+`<polyline points="${pt('a')}" fill="none" stroke="var(--soft)" stroke-width="2"/><polyline points="${pt('p')}" fill="none" stroke="var(--ok)" stroke-width="3"/>`+[300,360,420,480].map(m=>`<text x="${x(m)}" y="${H-26}" text-anchor="${m===300?'start':m===480?'end':'middle'}">${hh(m)}</text>`).join('')+`<text x="${l}" y="${H-6}" style="fill:var(--soft)">― ${t.air}</text><text x="${l+W*.32}" y="${H-6}" style="fill:var(--ok)">― ${t.prod}</text><text x="${W-rr}" y="${H-6}" text-anchor="end" style="fill:var(--bad)">- - ${t.lim}</text>`}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,id=b.id;
+ if(id==='lang'){L=L==='en'?'ko':'en';try{localStorage.setItem('dts-lang',L)}catch{}}
+ else if(d.sc)play(d.sc);else if(d.again)S=fresh(S.sc);else if(d.b)scan(+d.i,+d.b);
+ else if(d.next)scan(+d.next,avail(+d.next).find(x=>!S[K[+d.next]].includes(x)));else if(d.all)all(+d.all);
+ else if(d.dam){const x=S.recv.at(-1);S.dam=S.dam.includes(x)?S.dam.filter(y=>y!==x):[...S.dam,x]}
+ else if(d.fin)finish(+d.fin);
+ else if(d.close){S.closed[d.id]=d.close;S.log.unshift(d.close==='FOUND_ON_VEHICLE'?['11:20:00','RETURN',d.box]:d.close==='LOST'?['15:00:00','CLOSE',d.box]:['08:31:00','RECEIVE',d.box])}
+ draw();$(id)?.focus({preventScroll:true})});
+window.claude?.hot?.snapshot?.(()=>S);const start=d=>{if(d&&d.sc)S=d;else play('miss');draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+const ro=new ResizeObserver(()=>S&&chart());ro.observe($('chart'));
+}
+</script></body></html>

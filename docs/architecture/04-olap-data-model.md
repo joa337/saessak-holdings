@@ -114,7 +114,7 @@ Every decision is one FACT-018 row, and the record that carried it out points ba
 
 ### 2.5 Distribution operating plan
 
-Saessak Holdings Korea runs one logistics center per hub. Stores do not order; the logistics center replenishes them from POS use.
+Saessak Holdings Korea runs one logistics center per hub. Stores do not order; the logistics center replenishes them from POS use. Each store is supplied every two days; the wave runs daily and serves half of the stores each morning ([16](16-delivery-and-store-receiving.md)).
 
 1. The production company packs 5 kg boxes and sells them to Saessak Holdings Korea at the intercompany price (FACT-020 PROD). The logistics center receives and puts them away (FACT-011, FACT-039 RECEIVE and PUTAWAY).
 2. Wave FRESH-1 serves own stores and direct-supply customers (canteens and restaurants with an agreement, DIM-413) each morning. Sprouts are picked by AMR; kitchen products and eggs by people.
