@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>서버 구조 | 새싹홀딩스</title>
+<meta name="description" content="새싹홀딩스 서버 구조: 두 개의 문, 팀별 서버, 하나의 주문번호. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.">
+<meta property="og:title" content="서버 구조 | 새싹홀딩스">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Saessak Holdings">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:description" content="새싹홀딩스 서버 구조: 두 개의 문, 팀별 서버, 하나의 주문번호. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.">
+<meta property="og:url" content="https://saessakholdings.com/ko/architecture/servers/">
+<meta property="og:image" content="https://saessakholdings.com/images/saessak-link-preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Saessak Holdings logo">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://saessakholdings.com/ko/architecture/servers/">
+<link rel="alternate" hreflang="en" href="https://saessakholdings.com/architecture/servers/">
+<link rel="alternate" hreflang="ko" href="https://saessakholdings.com/ko/architecture/servers/">
+<link rel="alternate" hreflang="x-default" href="https://saessakholdings.com/architecture/servers/">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500&family=Gothic+A1:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../assets/site.css?v=838d59fe">
+<link rel="stylesheet" href="../../../assets/architecture.css?v=838d59fe">
+</head>
+<body>
+<header><div class="in">
+<a class="logo" data-in href="../../"><svg width="30" height="30" viewBox="0 0 100 100" aria-hidden="true"><path fill="#7f9f33" d="M48.2 48C48.2 23.2 31.4 8 5.8 8C5.8 32 21.8 48 48.2 48ZM51.8 48C51.8 23.2 68.6 8 94.2 8C94.2 32 78.2 48 51.8 48Z"/><path fill="#7f9f33" d="M47 47.6h6v13.6h-6Z"/><path fill="#7f9f33" d="M16 61h68v8h-68Z"/><path fill="#7f9f33" d="M16 75h68v8h-68Z"/><path fill="#7f9f33" d="M16 89h68v8h-68Z"/></svg>새싹 홀딩스</a>
+<a id="lang" href="../../../architecture/servers/" hreflang="en" lang="en">English</a>
+<button id="menu" aria-expanded="false" aria-controls="nav">메뉴</button>
+<nav id="nav" aria-label="주 메뉴"><details name="nav"><summary>기술</summary><ul><li><a data-in href="../../technology/">한눈에 보기</a></li><li><a data-in href="../../technology/descent/">한 단이 내려오는 과정</a></li><li><a data-in href="../../technology/capacity/">생산 조절</a></li><li><a data-in href="../../technology/crops/">작물</a></li><li><a data-in href="../../technology/quality/">품질</a></li><li><a data-in href="../../technology/videos/">영상</a></li></ul></details><details name="nav"><summary>사업</summary><ul><li><a data-in href="../../business/">한눈에 보기</a></li><li><a data-in href="../../business/order/">주문</a></li><li><a data-in href="../../business/network/">거점망</a></li></ul></details><details name="nav" class="here"><summary>아키텍처</summary><ul><li><a data-in href="../">한눈에 보기</a></li><li><a data-in href="./" aria-current="page">서버 구조</a></li><li><a data-in href="../../platform/">플랫폼</a></li><li><a data-in href="../ai/">새싹AI</a></li><li><a data-in href="../ai-models/">AI 모델과 규칙</a></li><li><a data-in href="../physical-ai/">Physical AI</a></li><li><a data-in href="../olap/">OLAP 데이터 구조</a></li></ul></details><a data-in href="../../experience/">AI 체험</a><a data-in href="../../pilot/">파일럿</a><details name="nav"><summary>회사</summary><ul><li><a data-in href="../../company/">한눈에 보기</a></li><li><a data-in href="../../news/">소식</a></li><li><a data-in href="../../company/careers/">채용</a></li><li><a data-in href="../../company/contact/">문의</a></li></ul></details></nav>
+</div></header>
+<nav class="crumb in" aria-label="현재 위치"><ol><li><a data-in href="../../">새싹 홀딩스</a></li><li><a data-in href="../">아키텍처</a></li><li><span aria-current="page">서버 구조</span></li></ol></nav>
+<main>
+<section id="servers" class="band pale"><div class="in"><div class="head"><h1>서버 구조</h1><p class="soft">외부에 보이는 정보, 직원의 접속, 주문의 흐름을 하나의 구조로 묶었습니다.</p><p class="state">이 화면은 설계안입니다. 여기에 나온 서버와 거점은 계획이며 아직 가동하지 않습니다.</p></div><div class="layer "><div class="lh"><h3>하나의 웹, 두 개의 문</h3><p>공개 페이지에는 데이터를 두지 않습니다. 인터넷에서 팀 서버로 바로 들어갈 수 없습니다.</p></div><div class="boxes" style="--n:2"><div class="door"><div class="box"><b>공개 페이지</b><span>홈페이지, 주문 화면, 공개 데이터</span></div><div class="arrow"><span>고객</span></div><div class="box gate"><b>공개 API</b><span>주문은 안으로, 공개 데이터는 밖으로</span></div></div><div class="door"><div class="box"><b>직원 포털</b><span>한 번 로그인, 팀과 권한에 맞는 화면</span></div><div class="arrow"><span>직원</span></div><div class="box gate"><b>내부 관문</b><span>팀과 권한을 확인하고 모든 접속을 기록</span></div></div></div></div><div class="arrow"><span>각 문은 필요한 곳만 엽니다</span></div><div class="layer "><div class="lh"><h3>팀별 서버</h3><p>서버마다 그 팀의 팀장이 운영합니다.</p></div><div class="boxes" style="--n:4"><div class="box"><b>주문·고객</b><span>영업팀장. 고객 정보를 보관하는 곳</span></div><div class="box"><b>물류센터</b><span>물류센터장. 피킹, 적재, 재고</span></div><div class="box"><b>배송</b><span>배송팀장. 차량, 경로, 그날의 배송지</span></div><div class="box"><b>재무</b><span>재무팀장. 청구와 정산</span></div><div class="box"><b>매입·주방</b><span>주방팀장. 식재료, 조리법, 생산 기록</span></div><div class="box"><b>매장 판매</b><span>매장운영팀장. 판매와 매장 재고</span></div><div class="box"><b>생산·출하</b><span>거점장. 자기 거점만 봅니다</span></div></div></div><div class="arrow both"><span>하나의 주문번호로 이어진 기록</span></div><div class="layer "><div class="lh"><h3>거점과 데이터 플랫폼</h3><p>거점에는 서버가 없습니다. 새싹 홀딩스 코리아가 결정하고 각 거점의 저장소에 계획을 씁니다. 플랫폼에는 고객 이름, 주소, 전화번호를 보관하지 않습니다.</p></div><div class="boxes" style="--n:2"><div class="box"><b>거점별 저장소</b><span>HBF 구조(현재 SSD 적용). 승인된 계획과 기록</span></div><div class="box"><b>국가 데이터 플랫폼</b><span>모든 거점의 결정점. API, OLAP, AI</span></div></div></div><div class="sub"><h3>주문 하나가 지나가는 길</h3><ol class="steps"><li><b>주문</b><p>주문이 들어오면 번호 하나가 붙습니다.</p></li><li><b>피킹</b><p>물류센터는 품목과 상자 수만 보고 주소는 보지 않습니다.</p></li><li><b>배송</b><p>배송팀은 그날의 배송지만 봅니다.</p></li><li><b>정산</b><p>재무팀은 배송된 만큼 청구합니다.</p></li><li><b>학습</b><p>기록은 다음 수요 예측과 파종 계획에 쓰입니다.</p></li></ol></div><p class="note">팀 구분과 팀장 권한은 제안이며 아직 정해지지 않았습니다.</p></div></section>
+<section class="more"><div class="in"><h2>이 가지의 다른 화면</h2><ul style="--c:3"><li><a class="card" data-in href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 11v5M6 21v-5h20v5"/><rect class="g" x="11" y="4" width="10" height="7"/><path d="M2 21h8v7H2zM12 21h8v7h-8zM22 21h8v7h-8zM16 16v5"/></svg><b>아키텍처</b><span>거점과 서버, 데이터의 연결</span><i class="go">화면 보기</i></a></li><li><a class="card" data-in href="../../platform/"><svg viewBox="0 0 32 32" aria-hidden="true"><rect class="g" x="10" y="10" width="12" height="12"/><path d="M13 10V4M19 10V4M13 28v-6M19 28v-6M10 13H4M10 19H4M28 13h-6M28 19h-6"/></svg><b>플랫폼</b><span>농장과 사업, AI를 잇는 제어 중심</span><i class="go">화면 보기</i></a></li><li><a class="card" data-in href="../ai/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h24v17H15l-6 6v-6H4z"/><path class="g" d="M16 9.500l1.500 3.500 3.500 1.500-3.500 1.500-1.500 3.500-1.500-3.500-3.500-1.500 3.500-1.500z"/></svg><b>새싹AI</b><span>예측하고 제안하고, 사람이 결정</span><i class="go">화면 보기</i></a></li><li><a class="card" data-in href="../ai-models/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 4v24h24"/><path class="g" d="M8 22l6-7 5 4 8-11"/><path d="M8 11h9" stroke-dasharray="2 2"/></svg><b>AI 모델과 규칙</b><span>예측 11개, 결정 13개와 거부 조건</span><i class="go">화면 보기</i></a></li><li><a class="card" data-in href="../physical-ai/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 28h14M8 28v-7h8v7M12 21L9 11l10-5 5 6"/><path class="g" d="M24 12l-3 5M24 12l4 4"/></svg><b>Physical AI</b><span>먼저 저장하고, 읽어서 실행</span><i class="go">화면 보기</i></a></li><li><a class="card" data-in href="../olap/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 10l12-6 12 6v13l-12 6-12-6zM4 10l12 6 12-6M16 16v13"/><path class="g" d="M4 16.500l12 6 12-6M10 13v13M22 13v13"/></svg><b>OLAP 데이터 구조</b><span>다차원 구조, 차원 82개와 사실 41개</span><i class="go">화면 보기</i></a></li></ul></div></section>
+</main>
+<footer><div class="in">
+<ul class="map" aria-label="전체 구조"><li><a data-in href="../../technology/">기술</a><ul><li><a data-in href="../../technology/descent/">한 단이 내려오는 과정</a></li><li><a data-in href="../../technology/capacity/">생산 조절</a></li><li><a data-in href="../../technology/crops/">작물</a></li><li><a data-in href="../../technology/quality/">품질</a></li><li><a data-in href="../../technology/videos/">영상</a></li></ul></li><li><a data-in href="../../business/">사업</a><ul><li><a data-in href="../../business/order/">주문</a></li><li><a data-in href="../../business/network/">거점망</a></li></ul></li><li><a data-in href="../">아키텍처</a><ul><li><a data-in href="./">서버 구조</a></li><li><a data-in href="../../platform/">플랫폼</a></li><li><a data-in href="../ai/">새싹AI</a></li><li><a data-in href="../ai-models/">AI 모델과 규칙</a></li><li><a data-in href="../physical-ai/">Physical AI</a></li><li><a data-in href="../olap/">OLAP 데이터 구조</a></li></ul></li><li><span>체험과 검증</span><ul><li><a data-in href="../../experience/">AI 체험</a></li><li><a data-in href="../../pilot/">파일럿</a></li></ul></li><li><a data-in href="../../company/">회사</a><ul><li><a data-in href="../../news/">소식</a></li><li><a data-in href="../../company/careers/">채용</a></li><li><a data-in href="../../company/contact/">문의</a></li></ul></li></ul>
+<a class="mark" data-in href="../../"><img src="../../../images/logo-footer.svg" width="258" height="40" alt="새싹 홀딩스"></a>
+<p class="fine">새싹 홀딩스는 법인 설립을 준비하고 있습니다. 이 사이트의 생산량, 규모, 거점망 수치는 운영 실적이 아닌 계획값입니다. 한국 특허 출원 중. © 2026 새싹 홀딩스</p>
+</div></footer>
+<script src="../../../assets/ko.js?v=838d59fe"></script>
+<script src="../../../assets/site.js?v=838d59fe"></script>
+</body>
+</html>
