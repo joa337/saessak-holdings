@@ -96,6 +96,8 @@ Hubs, logistics centers and the internal team servers all reach the national dat
 | Public pages and public API | Platform administrator | Homepage, order form, open data pages | Stored data of any kind |
 | National data platform (already in [01](01-overview.md)) | Platform administrator | API, OLAP warehouse, data lake, AI models | Buyer names, addresses, phone numbers |
 
+In industry terms the logistics center server is the WMS (Warehouse Management System) and the delivery server is the TMS (Transportation Management System). What passes between them and the store is detailed in [16](16-delivery-and-store-receiving.md).
+
 Buyer names, addresses and phone numbers live only on the order server. The delivery server receives them for the day's stops only and deletes them after delivery. How long each record is kept is under [Keeping and deleting buyer data](#keeping-and-deleting-buyer-data).
 
 ## What passes between servers
@@ -113,8 +115,10 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | Logistics center | Production and shipping | Boxes to release per variety for the wave | Evening before the wave |
 | Production and shipping | Logistics center | Boxes shipped, with box barcode and LOT | On shipment |
 | Logistics center | National data platform | Shortage that the responsible hub cannot cover | At once; the platform proposes a neighbouring hub transfer for approval |
+| Delivery | Logistics center | Vehicle, driver and stop order; later, boxes brought back | Before picking; at return |
 | Logistics center | Delivery | Boxes loaded per stop | At loading |
 | Delivery | Order and customer | Delivered, partly delivered or failed, per order line | At each stop |
+| Delivery, store receiving | National data platform | Box scans at handover and at receipt, kept as separate events ([16](16-delivery-and-store-receiving.md)) | At each stop; later if there is no network |
 | Order and customer | Finance | Delivered lines to invoice; refunds | After delivery |
 | Purchasing and kitchen | Logistics center | Kitchen and bakery goods to ship | Per batch |
 | Store POS | Finance | Day close | Daily |
