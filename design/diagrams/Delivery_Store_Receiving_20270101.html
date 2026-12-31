@@ -65,13 +65,13 @@ m0:'Tap a box to scan it.',m1:'Waiting for the vehicle.',m2:'Waiting for the dri
 bT:'What the confirmation started',bWait:'Confirm the receipt to see stock, delivery status, the case and the next delivery.',
 r:['Store stock','Delivery status','Difference','Link to till sales','Next delivery'],st:['Delivered','Partly delivered','Not delivered'],
 stk:(a,b)=>`${a} kg to ${b} kg`,lots:n=>n?`${n} LOTs are now in the store. With an OPEN scan, each dish can be linked to the box in use.`:'No LOT was added.',
-nx:(a,b)=>`${b} boxes`+(a!==b?`. Counting the 20 sent boxes would give only ${a}.`:'.'),cs:n=>n?`${n} ${n>1?'cases':'case'} opened`:'None',
+nx:(a,b)=>`${b} boxes on 15 March, two days later`+(a!==b?`. Counting the 20 sent boxes would give only ${a}.`:'.'),cs:n=>n?`${n} ${n>1?'cases':'case'} opened`:'None',
 cT:'Boxes being checked',cNone:'Every box is accounted for.',step:['Not loaded','Loaded, not handed over','Handed over, not received','Refused at the store'],own:['Logistics center lead','Driver','Driver and store','Quality lead'],
 find:'Return scan at the center',oth:'Next store scans it',lost:'Record as lost',cl:{FOUND_ON_VEHICLE:'Closed: found on the vehicle, back in center stock',OTHER_STOP:'Closed: found at store STR-GJ-002',LOST:'Closed: recorded as lost, removed from stock',LATE:''},due:'Close by 15:00, before the next wave is fixed',
 box:'Box',tempT:'Temperature on the way',air:'Air in the vehicle',prod:'Product',lim:'4 °C reference',
 ts:(p,a)=>`From loading to receipt, the air was above 4 °C for ${a} minutes and the product for ${p} minutes.`,tempN:'Every box gets this history from its own scan times. The peak at 07:35 is the open door: the air warms at once, the product hardly at all. 4 °C is a starting reference for microgreens, not yet a fixed limit.',
 logT:'Separate events',logN:'Newest first. The driver’s scan and the store’s scan of one box are two records with two times and two people.',lh:['Time','Event','Box','Who','System'],who:{LOAD:'Driver',HANDOVER:'Driver',RECEIVE:'Store staff',RETURN:'Driver',CONFIRM:'Store staff',CLOSE:'Logistics center lead'},
-foot:'Mock-up of a proposal. Quantities, times and temperatures are examples; product, store, vehicle and wave codes come from the synthetic master data. Expected use is set at 22 kg per variety a day with 5 kg in reserve. Nothing is sent or saved.'},
+foot:'Mock-up of a proposal. Quantities, times and temperatures are examples; product, store, vehicle and wave codes come from the synthetic master data. Expected use is set at 22 kg per variety over the two days between deliveries, with 5 kg in reserve. Nothing is sent or saved.'},
 ko:{title:'물류센터에서 매장까지',lang:'English',stop:'매장 STR-GJ-001, 웨이브 WV-GJ-FRESH-1, 차량 VH-GJ-01, 2028년 3월 13일. 예시 데이터.',
 try:'박스 스캔해 보기',sc:{miss:'1박스 부족',all:'모두 도착',swap:'다른 매장에 잘못 내림',warm:'냉동기 고장'},
 sn:{miss:'기사가 매장에서 20박스를 스캔했지만 1박스가 차에 남았습니다.',all:'모든 박스가 차갑고 좋은 상태로 도착합니다.',swap:'기사가 다른 매장의 431번을 여기에 내리고, 417번은 다음 매장으로 싣고 갔습니다.',warm:'06:30쯤 차량 냉동기가 멈춥니다.'},
@@ -83,13 +83,13 @@ m0:'박스를 누르면 스캔됩니다.',m1:'차량 도착 전입니다.',m2:'�
 bT:'입고 확정 후 자동 처리',bWait:'입고를 확정하면 재고, 배송 상태, 차이, 다음 배송량이 나옵니다.',
 r:['매장 재고','배송 상태','차이 기록','POS 판매 연결','다음 배송'],st:['배송 완료','일부 배송','미배송'],
 stk:(a,b)=>`${a} kg → ${b} kg`,lots:n=>n?`매장에 LOT ${n}개가 들어왔습니다. 개봉 스캔을 하면 메뉴마다 사용 중인 박스까지 연결됩니다.`:'추가된 LOT이 없습니다.',
-nx:(a,b)=>`${b}박스`+(a!==b?`. 보낸 20박스로 계산하면 ${a}박스뿐입니다.`:'.'),cs:n=>n?`확인 ${n}건 시작`:'없음',
+nx:(a,b)=>`2일 뒤 3월 15일, ${b}박스`+(a!==b?`. 보낸 20박스로 계산하면 ${a}박스뿐입니다.`:'.'),cs:n=>n?`확인 ${n}건 시작`:'없음',
 cT:'확인 중인 박스',cNone:'모든 박스의 위치가 확인되었습니다.',step:['상차되지 않음','상차 후 미인계','인계 후 미입고','매장에서 거부'],own:['물류센터장','배송기사','배송기사와 매장','품질 담당'],
 find:'물류센터 반납 스캔',oth:'다음 매장에서 스캔',lost:'분실 처리',cl:{FOUND_ON_VEHICLE:'종료: 차량에서 찾아 물류센터 재고로 복귀',OTHER_STOP:'종료: STR-GJ-002 매장에서 확인',LOST:'종료: 분실로 기록하고 재고에서 제외'},due:'다음 웨이브가 확정되는 15:00 전까지 종료',
 box:'박스',tempT:'이동 중 온도',air:'차량 내부 공기',prod:'제품',lim:'기준 4 °C',
 ts:(p,a)=>`상차부터 입고까지 4 °C를 넘은 시간은 공기 ${a}분, 제품 ${p}분입니다.`,tempN:'박스마다 자기 스캔 시각으로 이 이력이 만들어집니다. 07:35의 솟은 부분은 문을 연 때입니다. 공기는 바로 오르지만 제품 온도는 거의 변하지 않습니다. 4 °C는 마이크로그린의 참고 기준이며 확정값이 아닙니다.',
 logT:'따로 기록되는 이벤트',logN:'최근 순서입니다. 같은 박스라도 기사 스캔과 매장 스캔은 시각과 사람이 다른 두 개의 기록입니다.',lh:['시각','이벤트','박스','담당','시스템'],who:{LOAD:'배송기사',HANDOVER:'배송기사',RECEIVE:'매장 직원',RETURN:'배송기사',CONFIRM:'매장 직원',CLOSE:'물류센터장'},
-foot:'제안 단계의 모형입니다. 수량·시각·온도는 예시이고, 제품·매장·차량·웨이브 코드는 가상 기준 데이터에서 가져왔습니다. 예상 사용량은 품종마다 하루 22 kg, 여유분은 5 kg으로 두었습니다. 전송하거나 저장하지 않습니다.'}};
+foot:'제안 단계의 모형입니다. 수량·시각·온도는 예시이고, 제품·매장·차량·웨이브 코드는 가상 기준 데이터에서 가져왔습니다. 예상 사용량은 품종마다 2일에 22 kg, 여유분은 5 kg으로 두었습니다. 전송하거나 저장하지 않습니다.'}};
 let L='en',S;try{L=localStorage.getItem('dts-lang')==='ko'?'ko':'en'}catch{}
 const $=i=>document.getElementById(i),fresh=sc=>({sc,step:0,load:[],hand:[],recv:[],dam:[],log:[],closed:{},msg:''});
 const at=(b,n)=>{const s=b+n*4;return[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')};

@@ -1,6 +1,6 @@
 # 16. Delivery and store receiving by barcode
 
-**Status:** proposal (2027-01-01). Decided by the founder: the warehouse system (WMS) manages the warehouse, the transport system (TMS) manages the journey, and their data is joined into one; the delivery team always carries a barcode reader; each store receives with a reader or a device that can scan; the delivery scan and the store scan are separate events; a difference starts a check by itself; a confirmed receipt updates store stock, delivery status, the difference record, the link to till sales and the reorder forecast; and the barcode is joined to the temperature history, with the air in the vehicle and the product itself measured separately. Everything else here is a proposal. Nothing is running. Times and limits marked PLACEHOLDER are set when the first store opens.
+**Status:** proposal (2027-01-01). Decided by the founder: each store is supplied every two days; the warehouse system (WMS) manages the warehouse, the transport system (TMS) manages the journey, and their data is joined into one; the delivery team always carries a barcode reader; each store receives with a reader or a device that can scan; the delivery scan and the store scan are separate events; a difference starts a check by itself; a confirmed receipt updates store stock, delivery status, the difference record, the link to till sales and the reorder forecast; and the barcode is joined to the temperature history, with the air in the vehicle and the product itself measured separately. Everything else here is a proposal. Nothing is running. Times and limits marked PLACEHOLDER are set when the first store opens.
 
 ## In one minute
 
@@ -106,7 +106,18 @@ The driver does not enter the kitchen. Store staff receive the boxes and bring o
 
 ### "Ordered quantity" for our own stores
 
-Our stores do not place orders. The platform calculates tomorrow's need from till sales and recipes (decision type STORE_REPL) and writes it as a standing order line (FACT-013, order type STAND). That line is the **planned** quantity here. A direct supply customer has a real order line in the same table. So one comparison, by `order_id` and line, works for both.
+Our stores do not place orders. The platform calculates the need until the following delivery from till sales and recipes (decision type STORE_REPL) and writes it as a standing order line (FACT-013, order type STAND). That line is the **planned** quantity here. A direct supply customer has a real order line in the same table. So one comparison, by `order_id` and line, works for both.
+
+### Every two days
+
+Each store gets a delivery every second day. The wave FRESH-1 still leaves the logistics center every morning (DIM-415): the stores are split into two groups, A and B, and each morning serves one group. This keeps vehicles and staff evenly busy.
+
+```text
+Boxes for the next delivery = (expected use from that delivery to the one after, two days
+                               + reserve - stock expected in the store at that delivery) / 5 kg, rounded up
+```
+
+The amount for each variety is capped by its use-by date and its fridge place. The store group is a new field, `delivery_group`, in DIM-608. Which store is in which group follows the routes and is set by the logistics center lead.
 
 ## Four counts, one difference each
 
@@ -138,7 +149,8 @@ stateDiagram-v2
 | Rule | Proposal |
 | --- | --- |
 | Who is told | Driver and store at once; the logistics center lead when the case is not closed in time |
-| Time limit | The order cut-off of the next wave (15:00 for FRESH-1, PLACEHOLDER in DIM-415), so the shortage can go on the next morning's delivery |
+| Time limit | The order cut-off of the next wave (15:00 for FRESH-1, PLACEHOLDER in DIM-415), so a needed box can still go out the next morning |
+| Filling the gap | If the store's stock lasts until its next delivery, the shortage is added there. If not, a neighbouring store or the vehicle passing nearby the next morning fills it (order type URG) |
 | While the case is open | The box stays "in transit, being checked". It is not store stock, so the store's next delivery covers the gap |
 | How it closes | With one cause: FOUND_ON_VEHICLE, OTHER_STOP, NOT_LOADED, LATE_SCAN, DAMAGED, WARM, LOST. LOST removes the box from stock with an ADJUST movement in FACT-011 |
 | What the lead sees | Cases by step, route, store and cause over time. The aim is to repair the step, not to blame one person for one box |
@@ -302,6 +314,7 @@ A view, `v_box_temperature_history`, joins it with the scans. FACT-012 `cargo_te
 | FACT-012 Fact_Logistics | Keep `boxes` as loaded. Add `handed_over_boxes`, `received_boxes`, `accepted_boxes`, `receipt_ts`, `receipt_id`. FACT-019 already keeps shipped and received boxes apart for transfers between hubs |
 | FACT-034 Fact_Store_Stock | `delivered_qty` means accepted, not sent. No new field |
 | FACT-040 Fact_Delivery_Wave_Run | Add `accepted_rate_pct` and `cases_opened`. The present `fill_rate_pct` counts what was shipped, so it cannot see a loss on the road |
+| DIM-608 Dim_Store | Add `delivery_group` (A or B) |
 | DIM-301 Dim_Quality_Standard | Add `temp_min_c`, `temp_max_c` and `max_minutes_above`, by product and version |
 | LOT lineage (SUP-001) | Add the step from product LOT to box number, so `GET /trace/boxes/{barcode}` can also answer where the box is |
 
@@ -343,7 +356,7 @@ Measure from the first day: accepted boxes over planned, cases per 1,000 boxes, 
 
 | Point | Proposed |
 | --- | --- |
-| Delivery every day or every two days | An earlier store rule says every two days; the wave table (DIM-415) says daily. The scan design works with both, but the reorder calculation needs one answer |
+| Direct supply customers: every day or every two days | By agreement (DIM-413). The two-day rule was given for stores |
 | Does the driver scan every box at the store? | Yes at first. If it is slow, one cage label can stand for its boxes at handover; the store still scans each box |
 | Who runs the WMS and the TMS | Us, or a logistics partner. The messages above stay the same in both cases |
 | Who is at the store when FRESH-1 arrives (by 09:00) | To set with the store operations lead |
