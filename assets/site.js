@@ -6,7 +6,7 @@ range=n=>[...Array(n).keys()];
 /* language: every English string on the page has its Korean text here */
 const KO=window.KO;
 const before=[],after=[]; // what each page redraws when the language changes, before and after the text is translated
-let lang='en';
+const lang=document.documentElement.lang; // each language has its own page; the page arrives already translated and only text drawn here still needs KO
 function translate(){
  const ko=lang=='ko',w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,x=>x.parentElement.closest('script,#lang,#tonnes,#crates,[data-own]')?2:1);
  while(w.nextNode()){const x=w.currentNode,now=x.data.trim();if(!now)continue;
@@ -15,16 +15,12 @@ function translate(){
  document.querySelectorAll('img[alt]').forEach(e=>{e.dataset.en??=e.alt;e.alt=ko&&KO[e.dataset.en]||e.dataset.en});
  document.querySelectorAll('[aria-label]').forEach(e=>{e.dataset.en??=e.getAttribute('aria-label');e.setAttribute('aria-label',ko&&KO[e.dataset.en]||e.dataset.en)});
 }
-function setLang(l){
- lang=l;document.documentElement.lang=l;document.title=document.body.dataset['title'+(l=='ko'?'Ko':'En')];
- const b=$('lang');b.textContent=l=='ko'?'English':'한국어';b.lang=l=='ko'?'en':'ko';
+function start(l){
  before.forEach(f=>f());translate();after.forEach(f=>f());
  // email buttons open a message with the subject and a short outline filled in
  document.querySelectorAll('a[data-topic]').forEach(a=>{const ko=l=='ko',t=ko?KO[a.dataset.topic]:a.dataset.topic,
   body=ko?'성함과 소속:\r\n나라와 지역:\r\n내용:\r\n':'Name and organisation:\r\nCountry and region:\r\nMessage:\r\n';
   a.href=a.href.split('?')[0]+'?subject='+encodeURIComponent((ko?'[새싹 홀딩스] ':'[Saessak Holdings] ')+t)+'&body='+encodeURIComponent(body)});
- // every link inside the site carries the language, so moving between directories keeps it
- document.querySelectorAll('a[data-in]').forEach(a=>a.href=a.getAttribute('href').split('#')[0]+(l=='ko'?'#ko':''));
 }
 
 /* menu */
@@ -177,11 +173,8 @@ $('axes').innerHTML=Object.entries(ax).map(([t,h])=>`<div><h3>${t}, north to sou
 
 }
 
-/* start in English, unless the link ends in #ko */
-const wanted=()=>/^#(ko|en)$/.test(location.hash)?location.hash.slice(1):null;
-setLang(wanted()||'en');
-addEventListener('hashchange',()=>wanted()&&setLang(wanted()));
-$('lang').onclick=()=>{setLang(lang=='ko'?'en':'ko');try{history.replaceState(null,'',lang=='ko'?'#ko':location.pathname+location.search)}catch{}};
+/* the page's own language; #ko on an English address is redirected in build.py */
+start(lang);
 }
 
 /* visit count, public site only */
