@@ -89,7 +89,7 @@ Hubs, logistics centers and the internal team servers all reach the national dat
 | Logistics center | Logistics center lead | Delivery waves, pick lists, stage and load tasks, logistics center stock, robot task queue | Buyer names, addresses, phone numbers |
 | Delivery | Delivery team lead | Vehicles, drivers, routes, stops of the day, proof of delivery | Payments; addresses beyond the day's stops |
 | Finance | Finance lead | Invoices, payment settlement, cost entries, intercompany invoices | Delivery addresses |
-| Purchasing and kitchen | Kitchen lead | Ingredient orders, receipts, recipes, kitchen and bakery batches | Customer data |
+| Purchasing and kitchen | Kitchen lead | Ingredient orders, seed purchase orders (approved by the buyer), receipts, recipes, kitchen and bakery batches | Customer data |
 | Store POS | Store operations lead | Till sales, store stock, today's reservation list (guest name for the day only) | Other customer data |
 | Production and shipping (one service for all hubs, on the national platform) | Hub managers, own hub only | Production, shipping warehouse stock, transfer requests, results sent by each site store | Customer data |
 | Staff portal and internal gateway | Platform administrator | Sign-in, roles, team screens, access log | Business data (it stays on the team servers) |
@@ -106,6 +106,9 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | Public API | Store POS | Store sale and refund events from Toss Place, signature checked; the store POS server then fetches the order from Toss | At once |
 | Order and customer | Store POS | The day's reservations for that store: time, guests, menu item, guest name; and, after the visit, prepaid buffet covers for the store day | Each morning and at every change |
 | Order and customer | Purchasing and kitchen | Reserved guests per menu item and day, without names | Daily, and at every large change |
+| National data platform | Purchasing and kitchen | Seed order proposal per hub and variety (FACT-042), for the buyer to approve | When stock and open orders reach the reorder point |
+| Purchasing and kitchen | Production and shipping | Approved seed orders with number, quantity and due date, so the hub can receive against them | When the order is placed |
+| Production and shipping | Purchasing and kitchen | Seed received against the order: lot, quantity, inspection result | On receipt |
 | Store POS | National data platform | The day's sales per menu item, without receipts or customer details | About every 15 minutes and at day close |
 | Internal gateway | Each team server | Signed-in staff member, team and role; only that team's screens open | At sign-in and on each request |
 | Order and customer | Logistics center | Confirmed order lines by product and wave, without address | At the wave's order cut-off |

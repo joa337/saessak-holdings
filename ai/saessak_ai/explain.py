@@ -47,7 +47,7 @@ DECISION = {
     'KITCH_PLAN': dict(aim='Kitchen batches that match store sales', rule='Expected menu sales two days ahead times the recipe.',
                        refuses='A product without a recipe on file', not_yet='Kitchen capacity and food safety holds'),
     'PO_REORDER': dict(aim='Ingredients never run out', rule='When stock falls below 3 days of expected use, order up to 7 days.',
-                       refuses='A supplier that is not approved', not_yet='Price comparison and receiving inspection'),
+                       refuses='A supplier that is not approved', not_yet='Seed orders (today only a rule in the simulator), price comparison and receiving inspection'),
     'FLOCK_RANGE': dict(aim='Hens outdoors when it is safe, houses renewed on time', rule='Range open from March to October. Houses due for renewal within 14 days are listed.',
                         refuses='An open range from November to February, the avian influenza season', not_yet='Official disease alerts'),
     'FERT_BATCH': dict(aim='Farm residues turned into fertilizer', rule='Mix in the same shares as the last 28 days, for the expected output.',

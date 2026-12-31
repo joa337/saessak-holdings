@@ -109,7 +109,10 @@ AMR_CYCLE_MIN = 8.0            # PLACEHOLDER: travel, placement and return per g
 # ---- seed, substrate and hygiene (FACT-024 to FACT-028; all PLACEHOLDER unless noted) ----
 SEED_LOT_RATE_BIAS_SD = 0.03        # lot-to-lot difference of the true seed use per crate against standard
 SEED_TSW_LOT_SD = 0.05              # lot thousand-seed weight against variety standard
-SEED_RECEIPT_DAYS = 30              # a seed lot is received for about one month of sowing
+SEED_LEAD_DAYS = 14                 # days from seed order to delivery (PLACEHOLDER until supplier quotes exist)
+SEED_EXPEDITE_DAYS = 1              # delivery of an urgent seed order (PLACEHOLDER)
+SEED_SAFETY_DAYS = 7                # reorder point = planned use over the lead time plus these days (PLACEHOLDER)
+SEED_ORDER_MARGIN = 0.05            # ordered above the planned use (PLACEHOLDER)
 SEED_PACK_KG = 1.0
 SUBSTRATE_RECEIPT_DAYS = 30
 SUBSTRATE_PACK_L = 1000.0

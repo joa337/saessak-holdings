@@ -33,7 +33,7 @@ flowchart LR
   E["E. Processing and Logistics<br/>processing, inventory, transport,<br/>delivery, AMR input,<br/>Korea logistics center and waves"] --> M
   F["F. Market and Business Data<br/>market, demand, orders, sales, customers, finance,<br/>purchasing, kitchen and bakery, store POS, direct supply"] --> M
   subgraph M["Integrated Control Motherboard (a concept, not a device)"]
-    W[("OLAP warehouse<br/>82 dimensions, 41 facts")]
+    W[("OLAP warehouse<br/>82 dimensions, 42 facts")]
     S["Events and state<br/>FACT-002, 005, 007, 023"]
     L["LOT lineage<br/>seed lot to sale"]
     R["Rules and recipes<br/>DIM-102, DIM-116"]
@@ -56,7 +56,7 @@ The motherboard manages eight production areas and, since 2026-12-21, six downst
 | Gravity-driven cultivation | Growing state per shaft, stacking frame movement, descent and harvest schedule | DIM-004 Module, DIM-005 Physical Position, DIM-016 Control Segment, DIM-113 Shaft Configuration, DIM-114 Growth Cycle | FACT-002 Production Event (placement, movement), FACT-003 Growth Observation, FACT-009 Harvest |
 | Environmental control | Temperature, humidity, CO2, lighting, HVAC (heating, ventilation and air conditioning), optimisation by floor and shaft group | DIM-201 Environmental Parameter, DIM-202 Environmental Setpoint, DIM-203 Control Mode, DIM-204 Sensor, DIM-205 Control Device | FACT-004 Environment, FACT-005 Control Event |
 | Internal logistics | Frame movement, lift and AMR dispatch, route and work order | DIM-015 Equipment (lifts, AMR), DIM-016 Control Segment, DIM-101 Production Process | FACT-023 Bundle Transfer, FACT-002 Production Event |
-| Receiving | Seed, substrate and material receipt, inspection, lot tracing | DIM-103 Seed Lot, DIM-104 Substrate, DIM-012 Supplier, DIM-305 Material | FACT-024 Material Receipt, FACT-025 Material Stock |
+| Seed purchasing and receiving | Seed orders from the sowing plan and stock; seed, substrate and material receipt, inspection, lot tracing | DIM-103 Seed Lot, DIM-104 Substrate, DIM-012 Supplier, DIM-305 Material | FACT-042 Seed Purchase Order, FACT-024 Material Receipt, FACT-025 Material Stock |
 | Seed and substrate treatment | Disinfection, soaking, substrate sterilization and their history | DIM-117 Sanitation Method, DIM-118 Treatment Batch, DIM-119 Substrate Mix, DIM-121 Hygiene Zone | FACT-026 Sanitation Event, FACT-027 Hygiene Test, FACT-028 Zone Movement |
 | AMR management | Position of the 11 AMRs per module (5 placing at a time, 5 charging in rotation, 1 spare), task assignment, transport, shaft input, result | DIM-015 Equipment, DIM-016 Control Segment | FACT-023 Bundle Transfer, FACT-007 Equipment Status |
 | Shipping | Harvest, quality inspection, processing, packaging, stock, dispatch | DIM-301 to DIM-303 quality, DIM-401 to DIM-409 processing, logistics and sales | FACT-008 Quality Inspection, FACT-009 Harvest, FACT-010 Processing, FACT-011 Inventory, FACT-012 Logistics, FACT-014 Sales |
@@ -106,11 +106,11 @@ Today each decision type is a planning rule that uses the predictions; none solv
 | Distribution | DEMAND, ON_TIME | SHIP, ROUTE, TRANSFER | Task planning | Yes | Cargo temperature limits, driver hours; transfers only between complement hubs |
 | Kitchen and bakery | POS_DEMAND | KITCH_PLAN batch plan | Task planning | Yes | Recipe standards and food safety holds |
 | Stores | POS_DEMAND | STORE_REPL replenishment | Task planning | No | Shelf life and store storage space |
-| Purchasing | INGR_USE | PO_REORDER ingredient reorder | Human (buyer places the order) | Yes | Approved suppliers only; receiving inspection cannot be skipped |
+| Purchasing | INGR_USE | PO_REORDER ingredient and seed reorder | Human (buyer places the order) | Yes | Approved suppliers only; receiving inspection cannot be skipped |
 | Poultry | EGG_LAY | FLOCK_RANGE range rotation and house turnover | Human | Yes | Avian influenza special period (housed) overrides any plan |
 | Fertilizer | FERT_OUT | FERT_BATCH batch mix | Task planning | Yes | Batch held until the quality result is PASS |
 
-Every decision is one FACT-018 row, and the record that carried it out points back to it (FACT-001 source_decision_id, FACT-005, FACT-019 and FACT-039 decision_id). The models are listed in DIM-501 (12 models at v0.1, all in development). Version v0.2 of the models, trained and exported, is in [`ai/`](../../ai/): it covers all 11 prediction types and all 13 decision types and registers itself in DIM-501 and DIM-506 when it runs. It adds three models that had no entry: MDL-CONTAM (CONTAM), MDL-ENV (ENV) and MDL-AMR (AMR_INPUT). In the simulator with `--ai on`, ALLOC, TRANSFER, KITCH_PLAN, PO_REORDER, LC_WAVE, LC_AMR_TASK, ROUTE, FLOCK_RANGE and FERT_BATCH decisions are written; ENV, SHIP, AMR_INPUT and STORE_REPL are defined but not simulated yet. The simulator's built-in models are simple rule and smoothing models trained on synthetic data, so their accuracy says nothing until real data exists.
+Every decision is one FACT-018 row, and the record that carried it out points back to it (FACT-001 source_decision_id, FACT-005, FACT-019, FACT-039 and FACT-042 decision_id). The models are listed in DIM-501 (12 models at v0.1, all in development). Version v0.2 of the models, trained and exported, is in [`ai/`](../../ai/): it covers all 11 prediction types and all 13 decision types and registers itself in DIM-501 and DIM-506 when it runs. It adds three models that had no entry: MDL-CONTAM (CONTAM), MDL-ENV (ENV) and MDL-AMR (AMR_INPUT). In the simulator with `--ai on`, ALLOC, TRANSFER, KITCH_PLAN, PO_REORDER, LC_WAVE, LC_AMR_TASK, ROUTE, FLOCK_RANGE and FERT_BATCH decisions are written; ENV, SHIP, AMR_INPUT and STORE_REPL are defined but not simulated yet. The simulator's built-in models are simple rule and smoothing models trained on synthetic data, so their accuracy says nothing until real data exists.
 
 ### 2.5 Distribution operating plan
 
@@ -461,7 +461,7 @@ Six more facts bring the total to 28. Use of seed and substrate per crate is not
 | Fact ID | Fact | Grain | Main measures |
 |---|---|---|---|
 | FACT-023 | Bundle Transfer | One AMR (autonomous mobile robot) dispatch: bundles for up to 5 rows of one column | bundles, tiers per bundle (SS 8, CS-03 3, CS-02 2, CS-01 1), lift start, ready and placed times, wait, result |
-| FACT-024 | Material Receipt | One receipt of a seed lot or substrate batch | quantity; germination, thousand-seed weight, purity; pH, EC, moisture; result |
+| FACT-024 | Material Receipt | One receipt of a seed lot or substrate batch | seed purchase order number (FACT-042), quantity; germination, thousand-seed weight, purity; pH, EC, moisture; result |
 | FACT-025 | Material Stock | One day per hub and seed lot or substrate batch | opening, received, adjustment, closing, consumed; crates sown; use per crate (back-calculated) and its variance from standard |
 | FACT-026 | Sanitation Event | One sanitation job | method, batch, zone, equipment, item count and reuse count, actual concentration, temperature, contact, soak and dry times, result |
 | FACT-027 | Hygiene Test | One sample tested for one hazard | sample type, BEFORE / AFTER / ROUTINE stage, linked sanitation job, result, limit exceeded, log reduction |
@@ -488,6 +488,7 @@ Thirteen more facts bring the total to 41. POS sales are summarised per store, m
 | FACT-039 | LC Task | One logistics center task (receive, put away, pick, stage, load) | from and to storage location, wave, product, material or LOT, executor (person or AMR), equipment, AI decision, start, end, quantity, duration, zone temperature, result |
 | FACT-040 | Delivery Wave Run | One run of one delivery wave on one day | planned and actual stops, order lines, short lines, fill rate, vehicles, AMR and manual picks, pick end, dispatch, last arrival, on-time share, weight |
 | FACT-041 | Reservation | One reserved menu item of one premium store or buffet reservation (added 2026-12-30, design only) | visit time, booked, cancelled and arrived times, guests booked and arrived, amount prepaid and refunded, payment status, till order number; no guest name or phone. Not generated by the simulator |
+| FACT-042 | Seed Purchase Order | One seed order for one variety at one hub, from request to receipt (added 2026-12-31) | planned seed use and days covered, stock on hand and on order, reorder point; quantity proposed, ordered and received; requested, approved, ordered, due and received times; lead time, order type and status; price stays empty until supplier quotes exist |
 
 FACT-011 Inventory now carries the storage location (DIM-414), FACT-012 Logistics the delivery wave (DIM-415) and production LOT, and FACT-013 Order the direct supply agreement (DIM-413).
 
@@ -511,7 +512,7 @@ The view v_order_fulfilment joins these records: one row per order line with its
 
 ## 6. Fact and dimension links
 
-Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2, and FACT-029 to FACT-041 in section 5.3 (41 facts in all).
+Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2, and FACT-029 to FACT-042 in section 5.3 (42 facts in all).
 
 ```mermaid
 erDiagram
@@ -640,7 +641,7 @@ High-frequency raw sensor data belongs in a time-series store. The warehouse rec
 
 ## 9. Supporting structures
 
-Seven structures sit beside the 41 facts and must be managed separately; without them, AI results cannot be traced or trusted.
+Seven structures sit beside the 42 facts and must be managed separately; without them, AI results cannot be traced or trusted.
 
 | No. | Structure | Role |
 |---|---|---|
@@ -699,7 +700,7 @@ The model is judged by the questions it can answer. If a Gongju variety misses i
 
 **Field level:** the Dimension and Fact Dictionaries now define every field (ID, name, data type, unit, dimension, grain, collection frequency, AI role and generation rule).
 
-The field dictionary (version 0.6, 2026-12-30) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 41 facts and 6 support structures, 2,101 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
+The field dictionary (version 0.7, 2026-12-31) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 42 facts and 6 support structures, 2,137 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
 
 ## 12. Glossary
 

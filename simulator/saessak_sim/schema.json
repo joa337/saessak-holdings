@@ -546,6 +546,7 @@
    "material_receipt_sk",
    "date_key",
    "receipt_id",
+   "seed_order_id",
    "item_type",
    "location_key",
    "seed_lot_key",
@@ -978,6 +979,43 @@
    "simulation_run_id",
    "source_system",
    "loaded_at"
+  ],
+  "FACT-042": [
+   "seed_purchase_order_sk",
+   "date_key",
+   "seed_order_id",
+   "location_key",
+   "variety_key",
+   "supplier_key",
+   "seed_lot_key",
+   "requester_key",
+   "approver_key",
+   "decision_id",
+   "order_type",
+   "order_status",
+   "requested_ts",
+   "approved_ts",
+   "ordered_ts",
+   "needed_date",
+   "due_date",
+   "received_ts",
+   "forecast_use_kg",
+   "cover_days",
+   "on_hand_kg",
+   "on_order_kg",
+   "reorder_point_kg",
+   "proposed_qty_kg",
+   "ordered_qty_kg",
+   "received_qty_kg",
+   "lead_time_days",
+   "unit_price_local",
+   "currency_code",
+   "amount_usd",
+   "dq_flag_code",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
   ]
  },
  "fact_names": {
@@ -1021,7 +1059,8 @@
   "FACT-038": "Fact_Fertilizer_Batch",
   "FACT-039": "Fact_LC_Task",
   "FACT-040": "Fact_Delivery_Wave_Run",
-  "FACT-041": "Fact_Reservation"
+  "FACT-041": "Fact_Reservation",
+  "FACT-042": "Fact_Seed_Purchase_Order"
  },
  "dim_columns": {
   "DIM-001": [
@@ -2815,6 +2854,18 @@
    "store_key": "DIM-608",
    "menu_item_key": "DIM-410",
    "legal_entity_key": "DIM-606",
+   "dq_flag_code": "SUP-003",
+   "simulation_run_id": "SUP-006"
+  },
+  "FACT-042": {
+   "date_key": "DIM-001",
+   "location_key": "DIM-002",
+   "variety_key": "DIM-007",
+   "supplier_key": "DIM-012",
+   "seed_lot_key": "DIM-103",
+   "requester_key": "DIM-014",
+   "approver_key": "DIM-014",
+   "decision_id": "FACT-018",
    "dq_flag_code": "SUP-003",
    "simulation_run_id": "SUP-006"
   },

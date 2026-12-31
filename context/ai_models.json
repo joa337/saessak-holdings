@@ -694,7 +694,7 @@
   },
   {
    "decision": "PO_REORDER",
-   "name": "Ingredient reorder",
+   "name": "Ingredient and seed reorder",
    "area": "Purchasing",
    "planner": "MDL-INGR-v0.2",
    "carried_out_by": "HUMAN",
@@ -704,7 +704,7 @@
    "aim": "Ingredients never run out",
    "rule": "When stock falls below 3 days of expected use, order up to 7 days.",
    "stopped_when": "A supplier that is not approved",
-   "not_in_the_code_yet": "Price comparison and receiving inspection",
+   "not_in_the_code_yet": "Seed orders (today only a rule in the simulator), price comparison and receiving inspection",
    "safety_boundary": "Approved suppliers only; receiving inspection cannot be skipped"
   },
   {

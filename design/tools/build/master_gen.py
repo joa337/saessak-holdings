@@ -598,7 +598,7 @@ for r in T['DIM-504']:
 for c,n,ap,dom,lay,sb in [('AMR_INPUT','Floor-5 AMR dispatch order',False,'Production','PHYSICAL_AI','Safety stop, overload and collision protection act independently of the AI'),
                           ('KITCH_PLAN','Kitchen and bakery batch plan',True,'Kitchen and bakery','TASK_PLANNING','Recipe standards and food safety holds cannot be changed by the AI'),
                           ('STORE_REPL','Store replenishment quantity',False,'Store','TASK_PLANNING','Capped by shelf life and store storage space'),
-                          ('PO_REORDER','Ingredient reorder',True,'Purchasing','HUMAN','Approved suppliers only; receiving inspection cannot be skipped'),
+                          ('PO_REORDER','Ingredient and seed reorder',True,'Purchasing','HUMAN','Approved suppliers only; receiving inspection cannot be skipped'),
                           ('LC_WAVE','Wave and pick plan',False,'Logistics center','TASK_PLANNING','Fresh, bread and ingredients never share a wave, zone or vehicle'),
                           ('LC_AMR_TASK','AMR pick and put-away task',False,'Logistics center','PHYSICAL_AI','AMR safety stop and zone access rules act independently of the AI'),
                           ('ROUTE','Delivery route and vehicle',True,'Distribution','TASK_PLANNING','Cargo temperature limits and driver hours'),
