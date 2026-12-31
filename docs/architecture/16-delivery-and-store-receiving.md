@@ -1,6 +1,6 @@
 # 16. Delivery and store receiving by barcode
 
-**Status:** proposal (2027-01-01). Decided by the founder: each store is supplied every two days; the logistics design has three systems, WMS for the warehouse, TMS for the transport and VMS for the vehicles, and their data is joined into one; the delivery team always carries a barcode reader; each store receives with a reader or a device that can scan; the delivery scan and the store scan are separate events; a difference starts a check by itself; a confirmed receipt updates store stock, delivery status, the difference record, the link to till sales and the reorder forecast; and the barcode is joined to the temperature history, with the air in the vehicle and the product itself measured separately. Everything else here is a proposal. Nothing is running. Times and limits marked PLACEHOLDER are set when the first store opens.
+**Status:** proposal (2027-01-01). Decided by the founder: logistics starts at the Gongju hub and must be able to grow to logistics hubs across the country; each store is supplied every two days; the logistics design has three systems, WMS for the warehouse, TMS for the transport and VMS for the vehicles, and their data is joined into one; the delivery team always carries a barcode reader; each store receives with a reader or a device that can scan; the delivery scan and the store scan are separate events; a difference starts a check by itself; a confirmed receipt updates store stock, delivery status, the difference record, the link to till sales and the reorder forecast; and the barcode is joined to the temperature history, with the air in the vehicle and the product itself measured separately. Everything else here is a proposal. Nothing is running. Times and limits marked PLACEHOLDER are set when the first store opens.
 
 ## In one minute
 
@@ -9,6 +9,7 @@
 * **Every missing box has a place and an owner.** Four counts (planned, loaded, handed over, accepted) split any difference into the step where it happened.
 * **Only accepted boxes become store stock.** The next delivery is calculated from what the store really has, not from what was sent.
 * **Where it was, how warm, how long.** The scans say which space a box was in and when. The temperature record of that space says the rest. No box needs its own sensor.
+* **Gongju first, the whole country later.** A new logistics center is a new set of rows and devices, not a new system.
 * **The delivery team joins the production LOT to the store's stock.** Without its scans the chain from seed to sale breaks at the truck.
 
 ## WMS, TMS, VMS: one box number
@@ -95,7 +96,77 @@ All messages carry the same `shipment_id`, `order_id` and box numbers and go thr
 | Alarm on the road | Prepares replacement boxes | Finds the boxes and stops, may send another vehicle | Detects it, warns the driver | Sees "being checked" |
 | Quantity, temperature and time at receipt | Receives the result | Closes the stop | | Records all three |
 
-**When choosing a system, ask first:** Does it track each box number, not only the LOT? Does it send every event by API at once? Does it accept late data with the original time? Can it hold a temperature limit per product? Who owns the data, and can we take all of it out? For the VMS also ask: does it read the cooling unit itself, not only a loose sensor, and does it keep readings while there is no signal? A WMS or TMS that fails one of the first two questions does not fit this design. TMS and VMS are often sold as one product; that is fine if both sets of messages can be read separately.
+**When choosing a system, ask first:** Can one installation run many warehouses, with separate settings and access for each, and what does each added center cost? Does it track each box number, not only the LOT? Does it send every event by API at once? Does it accept late data with the original time? Can it hold a temperature limit per product? Who owns the data, and can we take all of it out? For the VMS also ask: does it read the cooling unit itself, not only a loose sensor, and does it keep readings while there is no signal? A WMS or TMS that cannot run many centers, track box numbers or send events by API does not fit this design. TMS and VMS are often sold as one product; that is fine if both sets of messages can be read separately.
+
+## From Gongju to the whole country
+
+WMS, TMS and VMS each run **once for Korea**, on the national platform. Gongju is the first logistics center in them, not a system of its own. Opening the next one adds data, people and devices; no program is copied or changed.
+
+```mermaid
+flowchart TB
+  N["National platform<br/>one WMS, one TMS, one VMS<br/>one box number system"]
+  N --> G["Gongju<br/>2028"]
+  N --> A["Namwon, Miryang<br/>2029"]
+  N --> B["Sangju, Gyeongju,<br/>North Yeoju 2030"]
+  N --> C["Paju, Hwaseong,<br/>Pocheon 2031"]
+  G <-- "boxes between<br/>partner hubs" --> A
+```
+
+The years are the opening order already used in the simulation.
+
+| Opened by the end of | 2028 | 2029 | 2030 | 2031 |
+| --- | --- | --- | --- | --- |
+| Logistics centers | 1 | 3 | 6 | 9 |
+| Delivery waves run each day (three per center) | 3 | 9 | 18 | 27 |
+
+### What stays the same and what each center sets
+
+| The same everywhere | Set by each center |
+| --- | --- |
+| Box label, scan steps, four counts, case causes | Wave times, routes, store groups A and B |
+| Messages between WMS, TMS, VMS and stores | Warehouse map: zones, slots, robots or hand picking |
+| Temperature limits by product | Number of vehicles, zones per vehicle, devices |
+| Devices tested once and approved | Its own team and team leads |
+| How results are measured | Time limits, inside the national range |
+
+Settings are rows in the database (DIM-002, DIM-403, DIM-404, DIM-414, DIM-415, DIM-608), never written into a program. So the Gongju team can change a wave time without a programmer, and Namwon can start from a copy of Gongju's settings.
+
+### Boxes between logistics centers
+
+With one hub, a box goes only from the center to a store. With several hubs, a box can also go from hub to hub when one is short (FACT-019, approved by a person). The same scans cover it:
+
+| Step | Scan | Result |
+| --- | --- | --- |
+| Leaves the sending center | LOAD, trip type TRANSFER | Sender's stock down, box in transit |
+| Arrives at the receiving center | RECEIVE at the warehouse | Receiver's stock up by accepted boxes; a difference opens a case |
+| Goes on to a store | LOAD again, a new trip | Same box number, so its first hub, LOT and temperature history stay with it |
+
+Partner hubs come first (DIM-605: Gongju and Namwon, Gyeongju and Miryang, Sangju and North Yeoju). Long trips use the 5-ton refrigerated truck planned at each hub, not the store delivery vehicles. A vehicle belongs to one center in the VMS and can be lent to another for a set period.
+
+### Who sees what
+
+| Role | Sees |
+| --- | --- |
+| Driver, store staff | Own trip, own store |
+| Center lead, delivery team lead | Own center; also boxes on the way to it |
+| National logistics lead (from the second center) | All centers side by side: cases per 1,000 boxes, on time, minutes above the limit, cost per box |
+| Holding company | All of it, read only |
+
+The limit is set in the database by hub, as in [08](08-access-control.md), not by hiding screens.
+
+### If the national system cannot be reached
+
+One system for the country must not mean one stop for the country. Each device keeps today's trips, its box list and the label rules, so loading, driving, handing over and receiving go on, and the scans are sent later. A center that is cut off does not stop another. New trip plans and transfers wait.
+
+### Opening a new center
+
+1. Add the hub, warehouses, slots, vehicles, waves and stores, starting from a copy of Gongju's settings.
+2. Give out the hub's two-letter code for box numbers and create the team's accounts.
+3. Connect the network, devices, vehicle units and temperature sensors.
+4. Run one week of trial trips with test boxes, including a missing box, a warm vehicle and a lost connection.
+5. Start with a few stores, compare with Gongju's figures, then add the rest.
+
+**Before the second center opens, Gongju must show:** every box scanned at LOAD and RECEIVE, cases closed on time, stock counts that agree with the system, and no setting that needed a program change. The limits for these are set after the first months of real data.
 
 ## The flow
 
@@ -295,7 +366,9 @@ Three new facts and a few fields. **They are not in the field dictionary yet.** 
 | box_id | VARCHAR(25) | Box number on the label |
 | scan_step | VARCHAR(10) | LOAD, HANDOVER, RECEIVE, OPEN, LEFTOVER, RETURN |
 | scan_ts, received_ts | TIMESTAMP | Time on the device, time at the platform |
+| location_key | DIM-002 | Hub whose center or store made the scan; also decides who may see it |
 | shipment_id, order_id, order_line_no | as in FACT-012 | Stop and planned line; empty for an extra box |
+| transfer_id | as in FACT-019 | Filled for trips between hubs |
 | product_key, lot_key | DIM-010, DIM-008 | Looked up from the box number |
 | warehouse_key, site_key, store_key | DIM-403, DIM-607, DIM-608 | Where it was scanned |
 | vehicle_key, wave_key | DIM-404, DIM-415 | Vehicle and wave |
@@ -308,6 +381,7 @@ Three new facts and a few fields. **They are not in the field dictionary yet.** 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | case_id | VARCHAR(40) | Case number |
+| from_location_key, to_location_key | DIM-002 | Hub that sent and hub that receives; the same for a store delivery |
 | shipment_id, order_id, order_line_no | as in FACT-012 | Stop and planned line |
 | box_id | VARCHAR(25) | The box; empty when it was never loaded |
 | gap_step | VARCHAR(12) | LOADING, TRANSIT, HANDOVER, CONDITION, EXTRA |
@@ -325,6 +399,7 @@ FACT-004 holds the climate of the growing modules and has no vehicle or warehous
 | Field | Type | Meaning |
 | --- | --- | --- |
 | reading_ts, received_ts | TIMESTAMP | Time measured, time at the platform |
+| location_key | DIM-002 | Hub of the space or the vehicle |
 | measure_type | VARCHAR(10) | AIR or PRODUCT |
 | warehouse_key, storage_location_key, store_key, vehicle_key | DIM-403, DIM-414, DIM-608, DIM-404 | The space; one of room or vehicle is filled |
 | zone_no | INTEGER | Zone inside the vehicle or room |
@@ -381,6 +456,7 @@ No buyer name, address or phone is in a scan or a case ([11](11-operational-syst
 | 4 | Reorder from accepted stock | The next delivery repairs the last one |
 | 5 | VMS: vehicle air temperature, position and readiness; product probe at LOAD and RECEIVE | Each box has a temperature history |
 | 6 | OPEN scan, link to till sales | Seed to dish |
+| 7 | Second center, transfer trips | The same system runs two centers with no program change |
 
 Measure from the first day: accepted boxes over planned, cases per 1,000 boxes, time to close a case, share of manual entries, minutes above the limit per box, and seconds per box at the store.
 
