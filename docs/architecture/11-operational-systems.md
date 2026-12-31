@@ -19,8 +19,8 @@ flowchart TB
   end
   subgraph INT["Inside: team servers, each run by its team lead"]
     ORD["Order and customer<br/>sales team lead"]
-    LC["Logistics center<br/>logistics center lead"]
-    DLV["Delivery<br/>delivery team lead"]
+    LC["Logistics center (WMS)<br/>logistics center lead"]
+    DLV["Delivery (TMS, VMS)<br/>delivery team lead"]
     FIN["Finance<br/>finance lead"]
     KIT["Purchasing and kitchen<br/>kitchen lead"]
     POS["Store POS<br/>store operations lead"]
@@ -87,7 +87,8 @@ Hubs, logistics centers and the internal team servers all reach the national dat
 | --- | --- | --- | --- |
 | Order and customer | Sales team lead | Orders, order status, customers, delivery addresses and phone numbers, payment approvals | Stock, routes |
 | Logistics center | Logistics center lead | Delivery waves, pick lists, stage and load tasks, logistics center stock, robot task queue | Buyer names, addresses, phone numbers |
-| Delivery | Delivery team lead | Vehicles, drivers, routes, stops of the day, proof of delivery | Payments; addresses beyond the day's stops |
+| Delivery, TMS | Delivery team lead | Trips, drivers, routes, stops of the day, proof of delivery | Payments; addresses beyond the day's stops |
+| Delivery, VMS | Delivery team lead | Vehicle register, position, cooling unit, air temperature, inspection, repair | Boxes, orders, any customer data |
 | Finance | Finance lead | Invoices, payment settlement, cost entries, intercompany invoices | Delivery addresses |
 | Purchasing and kitchen | Kitchen lead | Ingredient orders, receipts, recipes, kitchen and bakery batches | Customer data |
 | Store POS | Store operations lead | Till sales, store stock | Customer data |
@@ -96,9 +97,9 @@ Hubs, logistics centers and the internal team servers all reach the national dat
 | Public pages and public API | Platform administrator | Homepage, order form, open data pages | Stored data of any kind |
 | National data platform (already in [01](01-overview.md)) | Platform administrator | API, OLAP warehouse, data lake, AI models | Buyer names, addresses, phone numbers |
 
-In industry terms the logistics center server is the WMS (Warehouse Management System) and the delivery server is the TMS (Transportation Management System). What passes between them and the store is detailed in [16](16-delivery-and-store-receiving.md).
+In industry terms the logistics center server is the WMS (Warehouse Management System). The delivery team runs two services: the TMS (Transportation Management System) for trips and stops, and the VMS (Vehicle Management System) for the vehicles themselves. What passes between the three and the store is detailed in [16](16-delivery-and-store-receiving.md).
 
-Buyer names, addresses and phone numbers live only on the order server. The delivery server receives them for the day's stops only and deletes them after delivery. How long each record is kept is under [Keeping and deleting buyer data](#keeping-and-deleting-buyer-data).
+Buyer names, addresses and phone numbers live only on the order server. The delivery server (TMS) receives them for the day's stops only and deletes them after delivery. How long each record is kept is under [Keeping and deleting buyer data](#keeping-and-deleting-buyer-data).
 
 ## What passes between servers
 
@@ -113,6 +114,7 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | Logistics center | Production and shipping | Boxes to release per variety for the wave | Evening before the wave |
 | Production and shipping | Logistics center | Boxes shipped, with box barcode and LOT | On shipment |
 | Logistics center | National data platform | Shortage that the responsible hub cannot cover | At once; the platform proposes a neighbouring hub transfer for approval |
+| Delivery, VMS | Delivery, TMS | Vehicles ready to use; position, air temperature and alarms on the road | Before trip planning; every few minutes |
 | Delivery | Logistics center | Vehicle, driver and stop order; later, boxes brought back | Before picking; at return |
 | Logistics center | Delivery | Boxes loaded per stop | At loading |
 | Delivery | Order and customer | Delivered, partly delivered or failed, per order line | At each stop |
@@ -210,7 +212,7 @@ The team servers are separate services, each with its own database on the nation
 
 | Point | Proposed |
 | --- | --- |
-| Which teams get a server | The seven in the table above; confirm with the sales, logistics and finance leads when they are hired |
+| Which teams get a server | The seven teams in the table above (delivery runs two services); confirm with the sales, logistics and finance leads when they are hired |
 | Build or buy | Buy standard software for warehouse management, delivery routing and accounting where it can export by order number; build only the public API, the staff portal and gateway, and the links |
 | Order intake before the order server exists | Homepage shows the form only; no orders are taken until the public API and order server run |
 | Store POS link | Toss POS chosen; its server API covers orders, payments and menu. To confirm with Toss: that a company may connect its own stores, the review and the fees ([14](14-toss-integration.md)) |

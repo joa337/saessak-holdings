@@ -33,7 +33,7 @@ Architecture of the data platform that links production to sales across every Sa
 | 13 | [AI models and decision rules](13-ai-models.md) | Inputs, outputs and tests of the 11 predictions; aim, rule and refusal of the 13 decisions; what happens after approval; plan for testing on real data |
 | 14 | [Toss integration](14-toss-integration.md) | Store sales through Toss Place and homepage direct supply orders through Toss Payments: flows, codes, checks, microgreens use from real sales, what needs Toss to confirm (proposal) |
 | 15 | [MCP and control boundary](15-mcp-and-control-boundary.md) | What outside AI may read, what will need a sign-in, what stays closed; the seven security rules and where each is enforced |
-| 16 | [Delivery and store receiving](16-delivery-and-store-receiving.md) | WMS, TMS and store system and what passes between them, box barcode scans from the logistics center to the store, four counts, cases for missing boxes, temperature history of each box, what a confirmed receipt updates (proposal) |
+| 16 | [Delivery and store receiving](16-delivery-and-store-receiving.md) | WMS, TMS, VMS and store system and what passes between them, box barcode scans from the logistics center to the store, four counts, cases for missing boxes, temperature history of each box, what a confirmed receipt updates (proposal) |
 
 ## Implementation files
 

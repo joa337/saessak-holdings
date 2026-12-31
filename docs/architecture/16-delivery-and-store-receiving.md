@@ -1,6 +1,6 @@
 # 16. Delivery and store receiving by barcode
 
-**Status:** proposal (2027-01-01). Decided by the founder: each store is supplied every two days; the warehouse system (WMS) manages the warehouse, the transport system (TMS) manages the journey, and their data is joined into one; the delivery team always carries a barcode reader; each store receives with a reader or a device that can scan; the delivery scan and the store scan are separate events; a difference starts a check by itself; a confirmed receipt updates store stock, delivery status, the difference record, the link to till sales and the reorder forecast; and the barcode is joined to the temperature history, with the air in the vehicle and the product itself measured separately. Everything else here is a proposal. Nothing is running. Times and limits marked PLACEHOLDER are set when the first store opens.
+**Status:** proposal (2027-01-01). Decided by the founder: each store is supplied every two days; the logistics design has three systems, WMS for the warehouse, TMS for the transport and VMS for the vehicles, and their data is joined into one; the delivery team always carries a barcode reader; each store receives with a reader or a device that can scan; the delivery scan and the store scan are separate events; a difference starts a check by itself; a confirmed receipt updates store stock, delivery status, the difference record, the link to till sales and the reorder forecast; and the barcode is joined to the temperature history, with the air in the vehicle and the product itself measured separately. Everything else here is a proposal. Nothing is running. Times and limits marked PLACEHOLDER are set when the first store opens.
 
 ## In one minute
 
@@ -11,62 +11,91 @@
 * **Where it was, how warm, how long.** The scans say which space a box was in and when. The temperature record of that space says the rest. No box needs its own sensor.
 * **The delivery team joins the production LOT to the store's stock.** Without its scans the chain from seed to sale breaks at the truck.
 
-## Three systems, one box number
+## WMS, TMS, VMS: one box number
 
-WMS is the Warehouse Management System. TMS is the Transportation Management System. They are the logistics center server and the delivery server of [11](11-operational-systems.md); the third is the store side with the till (POS, point of sale).
+| System | Full name | The question it answers |
+| --- | --- | --- |
+| WMS | Warehouse Management System | Which boxes are where in the warehouse, and which leave now? |
+| TMS | Transportation Management System | Which boxes go to which store, on which trip, and have they arrived? |
+| VMS | Vehicle Management System | Where is each vehicle, is it cold, and is it fit to drive? |
+
+The store system with the till (POS, point of sale) stands at the end of the chain.
 
 ```mermaid
 flowchart LR
-  subgraph W["WMS: inside the warehouse"]
+  subgraph W["WMS: warehouse"]
     W1[Receive] --> W2[Stock] --> W3[Pick] --> W4[Check] --> W5["Load<br/>LOAD scan"]
   end
-  subgraph M["TMS: on the road"]
-    M1["Assign vehicle<br/>and driver"] --> M2["Drive<br/>position, temperature"] --> M3["Hand over<br/>HANDOVER scan"]
+  subgraph M["TMS: transport"]
+    M1["Plan trip<br/>stops, driver"] --> M2["Follow trip<br/>arrival estimate"] --> M3["Hand over<br/>HANDOVER scan"]
+  end
+  subgraph V["VMS: vehicles"]
+    V1["Ready vehicles<br/>inspection, repair"]
+    V2["Live vehicle<br/>position, air temperature,<br/>cooling unit, door"]
   end
   subgraph S["Store system and POS"]
     S1["Receive<br/>RECEIVE scan"] --> S2["Confirm<br/>stock up"] --> S3[Sell]
   end
+  V1 -- "vehicles fit to use" --> M1
   M1 -- "vehicle, stop order" --> W3
   W5 -- "loaded boxes" --> M2
+  V2 -- "position, temperature, alarm" --> M2
   M3 -- "arrived boxes" --> S1
   S2 -- "accepted boxes" --> M3
   S2 -- "accepted boxes, cases" --> W2
-  W & M & S --> P["National data platform<br/>four counts, box history, forecast"]
+  W & M & V & S --> P["National data platform<br/>four counts, box history, forecast"]
 ```
 
 | System | Manages | Main records | AI decisions it carries out |
 | --- | --- | --- | --- |
-| WMS | Receiving and inspection, LOT and use-by date, place and stock, picking, sorting, loading, stock counts | FACT-011, FACT-039, FACT-040, DIM-414 | LC_WAVE, LC_AMR_TASK |
-| TMS | Vehicles and drivers, routes, position, arrival estimate, delivery status, transport cost | FACT-012, DIM-404, DIM-603 | SHIP, ROUTE |
-| Store and POS | Receipt, store stock, sales | FACT-034, FACT-033 | STORE_REPL |
+| WMS | Receiving and inspection, LOT and use-by date, place and stock, picking, sorting, loading, stock counts | FACT-011, FACT-039, FACT-040, DIM-414 | LC_WAVE, LC_AMR_TASK, STORE_REPL |
+| TMS | Trips, stops, routes, driver of the trip, arrival estimate, delivery status, transport cost | FACT-012, DIM-603 | SHIP, ROUTE |
+| VMS | Vehicle register, position, cooling unit and set temperature, air temperature, doors, daily inspection, repair, distance and energy, documents due | DIM-404, cold chain readings, FACT-007 | None yet |
+| Store and POS | Receipt, store stock, sales | FACT-034, FACT-033 | |
 
-**Loading belongs to both lists, so it needs one owner.** The WMS records the LOAD scan, because that scan takes the box out of its stock. The TMS receives it and starts the journey from it. There is never a second loading count.
+### Where one system stops and the next starts
+
+| Easy to mix up | Owner | Why |
+| --- | --- | --- |
+| LOAD scan | WMS | It takes the box out of warehouse stock. The TMS starts the trip from it; nobody counts twice |
+| Which vehicle goes where | TMS | The TMS chooses only from vehicles the VMS reports as ready |
+| Is the vehicle ready | VMS | Inspection passed, no open fault, cooling unit at its set temperature. A vehicle that is not ready cannot be chosen |
+| Position and air temperature | VMS | They belong to the vehicle, also when it is empty or parked |
+| Which boxes were on board then | TMS | The VMS knows a zone was at 6 °C. The TMS knows which trip and boxes were in it |
+| Product temperature | WMS at loading, store at receipt | It is measured on the box, not on the vehicle |
+| The driver | TMS for the trip, VMS for the inspection sheet | One employee number (DIM-014) in both |
+
+**How they join.** WMS and TMS share the box number and `shipment_id`. TMS and VMS share the vehicle number and time. Through the TMS, every box gets its vehicle history without the VMS knowing a single box.
 
 ### What passes between them
 
 | Message | From | To | When | Carries |
 | --- | --- | --- | --- | --- |
+| Ready vehicles | VMS | TMS | Before the trip plan, and at once when it changes | Vehicle, zones, free capacity, reason if not ready |
 | Transport plan | TMS | WMS | Before picking starts | Vehicle, driver, stops in order. The last stop is loaded first |
 | Load complete | WMS | TMS | At departure | Box numbers per stop, product temperature sample |
+| Trip start and end | TMS | VMS | At departure and return | Vehicle, trip, target temperature by zone |
+| Vehicle state | VMS | TMS | Every few minutes on the road | Position, air temperature by zone, cooling unit, door |
 | Arrival estimate | TMS | Store | During the journey | Expected time, number of deliveries; not the box count |
 | Handover complete | TMS | Store | At the store | Stop number, time. The driver's count opens after confirmation |
 | Receipt confirmed | Store | WMS, TMS | At confirmation | Accepted boxes, refused boxes with reason, product temperature |
 | Return | TMS | WMS | Vehicle back at the center | Boxes still on the vehicle, leftovers |
-| Temperature alarm | TMS | WMS, quality lead | At once | Vehicle, zone, minutes above the limit, boxes on board |
+| Vehicle alarm | VMS | TMS, driver | At once | Vehicle, zone, minutes above the limit, or cooling unit fault |
+| Cargo alarm | TMS | WMS, quality lead, stores still to be served | Right after a vehicle alarm | The boxes on board and their stops |
 
-All messages carry the same `shipment_id`, `order_id` and box numbers and go through the national platform's API, so the WMS or the TMS can be bought, replaced or run by a logistics partner without changing the other.
+All messages carry the same `shipment_id`, `order_id` and box numbers and go through the national platform's API, so any of the three can be bought, replaced or run by a logistics partner without changing the others. With hired vehicles, the partner's vehicle system sends the same vehicle messages.
 
-### What fresh produce adds to a standard WMS and TMS
+### What fresh produce adds to standard systems
 
-| Needed | WMS | TMS | Store |
-| --- | --- | --- | --- |
-| Storage temperature by product, with LOT | Zone chosen by product; oldest use-by date leaves first | | Fridge place by variety |
-| Vehicle temperature as it happens | | Air per zone, every few minutes | |
-| Product temperature at loading | Sample before the LOAD scan; too warm is not loaded | Receives the value | |
-| Alarm on the road | Prepares replacement boxes | Detects and warns the driver | Sees "being checked" |
-| Quantity, temperature and time at receipt | Receives the result | Receives the result | Records all three |
+| Needed | WMS | TMS | VMS | Store |
+| --- | --- | --- | --- | --- |
+| Storage temperature by product, with LOT | Zone by product; oldest use-by date leaves first | Never mixes products that need different zones | Set temperature per zone | Fridge place by variety |
+| Vehicle temperature as it happens | | Joins it to the boxes | Measures air per zone | |
+| Product temperature at loading | Sample before the LOAD scan; too warm is not loaded | Receives the value | Zone already cold before loading | |
+| Alarm on the road | Prepares replacement boxes | Finds the boxes and stops, may send another vehicle | Detects it, warns the driver | Sees "being checked" |
+| Quantity, temperature and time at receipt | Receives the result | Closes the stop | | Records all three |
 
-**When choosing a WMS or TMS, ask first:** Does it track each box number, not only the LOT? Does it send every event by API at once? Does it accept late data with the original time? Can it hold a temperature limit per product? Who owns the data, and can we take all of it out? A "no" to the first two breaks this design.
+**When choosing a system, ask first:** Does it track each box number, not only the LOT? Does it send every event by API at once? Does it accept late data with the original time? Can it hold a temperature limit per product? Who owns the data, and can we take all of it out? For the VMS also ask: does it read the cooling unit itself, not only a loose sensor, and does it keep readings while there is no signal? A WMS or TMS that fails one of the first two questions does not fit this design. TMS and VMS are often sold as one product; that is fine if both sets of messages can be read separately.
 
 ## The flow
 
@@ -197,7 +226,7 @@ The box history is computed: each scan closes one stay and opens the next, and e
 | --- | --- |
 | Limit | By product, not one number for all. Starting references from the founder: microgreens 4 °C or below, leafy greens 1 to 5 °C by item, cold-sensitive varieties in their own zone. The quality director sets the final values |
 | Before loading | Sample above the limit: do not load; back to cooling |
-| On the road | Air above the limit longer than the allowed minutes (PLACEHOLDER): alert to the driver and the logistics center |
+| On the road | Air above the limit longer than the allowed minutes (PLACEHOLDER): the VMS warns the driver and the TMS; the TMS tells the logistics center which boxes are affected |
 | At the store | Sample above the limit: the stop's boxes are marked WARM and are not accepted into stock; the quality lead decides |
 | No readings for a stay | Shown as "unknown", never as fine |
 
@@ -313,6 +342,8 @@ A view, `v_box_temperature_history`, joins it with the scans. FACT-012 `cargo_te
 | --- | --- |
 | FACT-012 Fact_Logistics | Keep `boxes` as loaded. Add `handed_over_boxes`, `received_boxes`, `accepted_boxes`, `receipt_ts`, `receipt_id`. FACT-019 already keeps shipped and received boxes apart for transfers between hubs |
 | FACT-034 Fact_Store_Stock | `delivered_qty` means accepted, not sent. No new field |
+| FACT-007 Fact_Equipment_Status | Add `vehicle_key`, so faults, inspections and repairs of vehicles are kept beside those of other equipment |
+| DIM-404 Dim_Transportation | Add `zone_count`, `plate_no`, `vehicle_status` (READY, IN_USE, REPAIR, OUT) |
 | FACT-040 Fact_Delivery_Wave_Run | Add `accepted_rate_pct` and `cases_opened`. The present `fill_rate_pct` counts what was shipped, so it cannot see a loss on the road |
 | DIM-608 Dim_Store | Add `delivery_group` (A or B) |
 | DIM-301 Dim_Quality_Standard | Add `temp_min_c`, `temp_max_c` and `max_minutes_above`, by product and version |
@@ -322,7 +353,7 @@ A view, `v_box_temperature_history`, joins it with the scans. FACT-012 `cargo_te
 
 | Call | From | Rule |
 | --- | --- | --- |
-| `POST /delivery/readings` | Vehicle units, loggers, store fridges | A batch of temperature and position readings, late ones included |
+| `POST /delivery/readings` | VMS, loggers, store fridges | A batch of temperature and position readings, late ones included |
 | `POST /delivery/scans` | Driver, center, store devices | A batch of scans; repeats ignored by `scan_id` |
 | `POST /delivery/stops/{shipmentId}/receipt` | Store | Confirms once; a second confirmation returns the first result |
 | `GET /delivery/stops/{shipmentId}` | All three | Hides the driver's count from the store until it confirms |
@@ -333,7 +364,8 @@ A view, `v_box_temperature_history`, joins it with the scans. FACT-012 `cargo_te
 | Record | Owner | Others can |
 | --- | --- | --- |
 | Planned lines, loading, return, cases | WMS (logistics center server) | Read |
-| Stops, handover scans, photo, vehicle position and temperature | TMS (delivery server) | Read |
+| Trips, stops, handover scans, photo | TMS (delivery team) | Read |
+| Vehicle register, position, cooling unit, air temperature, inspection, repair | VMS (delivery team) | Read |
 | Receive scans, confirmation, store stock | Store system (store POS server) | Read, after confirmation |
 | Comparison of the four counts | National data platform | Read |
 
@@ -347,7 +379,7 @@ No buyer name, address or phone is in a scan or a case ([11](11-operational-syst
 | 2 | LOAD and RECEIVE scans, confirmation, store stock | Stock is right with only two scans |
 | 3 | HANDOVER and RETURN scans, cases | Every difference has a step and an owner |
 | 4 | Reorder from accepted stock | The next delivery repairs the last one |
-| 5 | Vehicle air temperature and position, product probe at LOAD and RECEIVE | Each box has a temperature history |
+| 5 | VMS: vehicle air temperature, position and readiness; product probe at LOAD and RECEIVE | Each box has a temperature history |
 | 6 | OPEN scan, link to till sales | Seed to dish |
 
 Measure from the first day: accepted boxes over planned, cases per 1,000 boxes, time to close a case, share of manual entries, minutes above the limit per box, and seconds per box at the store.
@@ -358,7 +390,7 @@ Measure from the first day: accepted boxes over planned, cases per 1,000 boxes, 
 | --- | --- |
 | Direct supply customers: every day or every two days | By agreement (DIM-413). The two-day rule was given for stores |
 | Does the driver scan every box at the store? | Yes at first. If it is slow, one cage label can stand for its boxes at handover; the store still scans each box |
-| Who runs the WMS and the TMS | Us, or a logistics partner. The messages above stay the same in both cases |
+| Who runs the WMS, TMS and VMS | Us, or a logistics partner. The messages above stay the same in both cases |
 | Who is at the store when FRESH-1 arrives (by 09:00) | To set with the store operations lead |
 | Temperature limits and allowed minutes by variety | Quality director, before the first delivery |
 | OPEN scan in every store | Start with one store and measure the extra work |
