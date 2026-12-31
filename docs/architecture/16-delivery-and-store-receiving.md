@@ -1,0 +1,293 @@
+# 16. Delivery and store receiving by barcode
+
+**Status:** proposal (2027-01-01). Decided by the founder: the delivery team always carries a barcode reader; each store receives with a reader or a device that can scan; the delivery scan and the store scan are separate events; a difference starts a check by itself; a confirmed receipt updates store stock, delivery status, the difference record, the link to till sales and the reorder forecast; and the barcode is joined to the temperature history, with the air in the vehicle and the product itself measured separately. Everything else here is a proposal. Nothing is running. Times and limits marked PLACEHOLDER are set when the first store opens.
+
+## In one minute
+
+* **Same box, different moments.** The logistics center, the driver and the store each scan the same box label. Each scan is its own record. Nobody can change another person's scan.
+* **A box needs its own number.** Today the label carries a product LOT, which many boxes share. With only a LOT we can see that one box is missing, but not which one. We add a box number.
+* **Every missing box has a place and an owner.** Four counts (planned, loaded, handed over, accepted) split any difference into the step where it happened.
+* **Only accepted boxes become store stock.** The next delivery is calculated from what the store really has, not from what was sent.
+* **Where it was, how warm, how long.** The scans say which space a box was in and when. The temperature record of that space says the rest. No box needs its own sensor.
+* **The delivery team joins the production LOT to the store's stock.** Without its scans the chain from seed to sale breaks at the truck.
+
+## The flow
+
+A working mock-up of the three screens, with a missing box, a box at the wrong store and a failed cooling unit: [`design/diagrams/Delivery_Store_Receiving_20270101.html`](../../design/diagrams/Delivery_Store_Receiving_20270101.html). Its quantities and temperatures are examples.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant P as National data platform
+  participant L as Logistics center
+  participant D as Driver
+  participant S as Store
+  P->>L: replenishment lines for the wave (planned boxes)
+  L->>L: LOAD scan, box by box, onto the stop's cage
+  Note over L,P: logistics center stock down, boxes in transit
+  D->>D: vehicle, route, departure
+  D->>S: HANDOVER scan while unloading
+  S->>S: RECEIVE scan, count and condition check
+  S->>P: confirm receipt
+  P->>P: compare planned, loaded, handed over, accepted
+  P-->>S: store stock up by accepted boxes
+  P-->>D: stop closed, or case opened
+  D->>L: RETURN scan of anything still on the vehicle
+```
+
+| Step | Who scans | Device | What the scan proves | What changes |
+| --- | --- | --- | --- | --- |
+| 1. Load (LOAD) | Delivery team at the logistics center | Driver's phone with 2D scanner; the center also has wireless handheld scanners | This box left on this vehicle for this stop | Logistics center stock goes down; the box is in transit |
+| 2. Hand over (HANDOVER) | Driver at the store | Driver's phone with 2D scanner | This box was taken off here, at this time | The stop shows as arrived; cargo temperature is attached |
+| 3. Receive (RECEIVE) | Store staff | Tablet or phone camera; a fixed 2D reader in large stores | The store has this box, in this condition | Nothing yet; the store is still counting |
+| 4. Confirm | Store staff, one button | Same device | The count is finished | Stock, delivery status, difference, forecast (see below) |
+| 5. Return (RETURN) | Driver, back at the center | Driver's phone | This box was still on the vehicle | Back into logistics center stock, or waste |
+
+Two later scans in the store are optional and useful: **OPEN**, when staff open a box, and **LEFTOVER**, when unused produce goes back as poultry feed. Both are explained below.
+
+The driver does not enter the kitchen. Store staff receive the boxes and bring out leftovers, as already decided. Leftovers are scanned and weighed at the store, the box is recycled, and only the contents go back (FACT-034 `returned_feed_qty`, FACT-037 LEFTOVER_SPROUT, FACT-020 FEED).
+
+### "Ordered quantity" for our own stores
+
+Our stores do not place orders. The platform calculates tomorrow's need from till sales and recipes (decision type STORE_REPL) and writes it as a standing order line (FACT-013, order type STAND). That line is the **planned** quantity here. A direct supply customer has a real order line in the same table. So one comparison, by `order_id` and line, works for both.
+
+## Four counts, one difference each
+
+| Difference | Meaning | First to check |
+| --- | --- | --- |
+| Planned - loaded | Short at the logistics center | Logistics center lead |
+| Loaded - handed over | Still on the vehicle, or given to another stop | Driver |
+| Handed over - received | Driver and store disagree | Driver and store together |
+| Received - accepted | Refused: damaged, too warm, wrong item | Store, with a photo |
+
+The four differences always add up to planned minus accepted, so nothing is left unexplained. A later scan proves the earlier steps: if the store has a box the driver forgot to scan, the step is marked "scan missed" and is not a loss.
+
+**The founder's example.** Planned 20, loaded 20, handed over 20, received and accepted 19. Differences are 0, 0, 1 and 0. The case is "handed over, not received", for exactly one box number, opened the moment the store confirms.
+
+Counts are compared by box number, not only by total. If a store gets 20 boxes but one belongs to the next stop, the total looks right and is still wrong: one box is missing and one is extra. The platform looks for the missing number among the extras of the other stops and links the two cases.
+
+## When something does not match
+
+```mermaid
+stateDiagram-v2
+  [*] --> Open: difference at confirmation
+  Open --> Closed: box number found at another stop or by a RETURN scan
+  Open --> Checking: driver checks the vehicle, store counts again
+  Checking --> Closed: found, moved, damaged or not loaded
+  Checking --> Lead: not found by the wave order cut-off
+  Lead --> Closed: logistics center lead records it as lost
+```
+
+| Rule | Proposal |
+| --- | --- |
+| Who is told | Driver and store at once; the logistics center lead when the case is not closed in time |
+| Time limit | The order cut-off of the next wave (15:00 for FRESH-1, PLACEHOLDER in DIM-415), so the shortage can go on the next morning's delivery |
+| While the case is open | The box stays "in transit, being checked". It is not store stock, so the store's next delivery covers the gap |
+| How it closes | With one cause: FOUND_ON_VEHICLE, OTHER_STOP, NOT_LOADED, LATE_SCAN, DAMAGED, WARM, LOST. LOST removes the box from stock with an ADJUST movement in FACT-011 |
+| What the lead sees | Cases by step, route, store and cause over time. The aim is to repair the step, not to blame one person for one box |
+| Product recall | The same box numbers answer "which stores hold this LOT, and how many boxes are unopened" |
+
+### Cases the screens must handle
+
+| Case | What happens |
+| --- | --- |
+| Same box scanned twice at one step | Counted once; the screen says "already scanned" |
+| Box belongs to another stop | Refused at loading. At the store it is listed as extra and never added silently |
+| Label cannot be read | Staff type the printed box number; marked MANUAL. A step with many manual entries needs better labels or printing |
+| No network in the store or vehicle | Scans are saved on the device and sent later, with both the scan time and the arrival time at the platform. Each scan has its own number, so sending twice does no harm |
+| Nobody at the store when the driver arrives | The driver's scan and a photo stand until staff receive the boxes. The stop shows "waiting for receipt" and reminds the store after a set time (PLACEHOLDER). Stock does not go up before that |
+| Store confirms by mistake | A correction is a new record with a reason; the first one stays |
+| Late scan after confirmation | Closes the matching case as LATE_SCAN and adds the box to stock |
+| Direct supply customer without our device | The driver opens a one-time page for the customer to confirm the count on the customer's own phone. The accepted count is what we invoice (FACT-014) |
+
+**Counting blind.** The store screen does not show the driver's count until the store confirms. If staff see "20" first, they tend to press 20.
+
+## Temperature history of each box
+
+The vehicle's cooling unit keeps produce cold; it does not cool it down. Produce must be at the right temperature before loading. So two temperatures are kept apart:
+
+| Measured | How | When | Answers |
+| --- | --- | --- | --- |
+| Air in the space | Fixed sensors in the shipping warehouse, logistics center zone, vehicle zone and store fridge | Every few minutes (PLACEHOLDER) | Did the equipment hold its temperature? |
+| Product | Probe between the leaves of one sample box, or a logger packed between boxes | At LOAD and at RECEIVE, per stop | Did the produce stay cold? |
+
+Opening the door warms the air within minutes and the produce much later. Judging by air alone would refuse good boxes, and judging by product alone would miss a failing cooling unit.
+
+```mermaid
+flowchart LR
+  A["Center zone<br/>until LOAD scan"] --> B["Vehicle zone<br/>LOAD to HANDOVER"]
+  B --> C["Store door<br/>HANDOVER to RECEIVE"]
+  C --> D["Store fridge<br/>RECEIVE to OPEN"]
+  T["Temperature record<br/>by space and time"] --> H["Box history<br/>space, minutes, average, highest,<br/>minutes above the limit"]
+  A & B & C & D --> H
+```
+
+The box history is computed: each scan closes one stay and opens the next, and each stay takes the readings of its space for those minutes. Vehicle position is stored with the same time stamps, so the place of a warm period is known too.
+
+| Rule | Proposal |
+| --- | --- |
+| Limit | By product, not one number for all. Starting references from the founder: microgreens 4 °C or below, leafy greens 1 to 5 °C by item, cold-sensitive varieties in their own zone. The quality director sets the final values |
+| Before loading | Sample above the limit: do not load; back to cooling |
+| On the road | Air above the limit longer than the allowed minutes (PLACEHOLDER): alert to the driver and the logistics center |
+| At the store | Sample above the limit: the stop's boxes are marked WARM and are not accepted into stock; the quality lead decides |
+| No readings for a stay | Shown as "unknown", never as fine |
+
+Equipment types, numbers and costs are in the cold chain equipment list, not here. What this design needs from any device: its own number, the vehicle or room and zone number, the time of measuring, storage while the network is down, and a way to send data to our API.
+
+## What one confirmation starts
+
+| Founder's item | What the platform does | Where |
+| --- | --- | --- |
+| 1. Store stock goes up | Accepted boxes x 5 kg, by variety | FACT-034 `delivered_qty` |
+| 2. Delivery complete | All accepted: Delivered. Some: Partly delivered. None: Not delivered | FACT-013 `order_status`; FACT-012 receipt fields |
+| 3. Difference recorded | One case per box; one shared case when boxes were never loaded or a whole stop is warm | New delivery case fact |
+| 4. Link to till sales | Which LOTs the store was using when it sold each dish | Box scans joined to FACT-033 through the recipe (DIM-411, DIM-412) |
+| 5. Reorder forecast | Need = expected use - real stock. A day when the store ran out is marked, so low sales are not learned as low demand | STORE_REPL, POS_DEMAND, FACT-016 `lost_sales_qty` |
+
+All five run from one confirmation event with one number, so a repeated message cannot add stock twice.
+
+### How far the link to a sale can go
+
+The till knows "2 bibimbap at 12:10". It does not know which box the microgreens came from. The honest limits are:
+
+| Scans in place | What we can say about a dish |
+| --- | --- |
+| Receive only | It used one of the LOTs in the store that day, most likely the oldest (first in, first out) |
+| Receive and OPEN | It used the box open at that time: normally one LOT per variety |
+
+The OPEN scan is one scan per box, not per dish. It also gives the real life of a box in the store and a second check on recipe grams ([14](14-toss-integration.md)). It is recommended, but receiving can start without it.
+
+## Devices
+
+| User | Device | Notes |
+| --- | --- | --- |
+| Driver | Industrial smartphone with 2D scanner | Always carried; one device for route, scan, photo and temperature |
+| Logistics center | Wireless handheld scanner | Loading and return |
+| Store | Tablet or phone camera | Enough for a normal store |
+| Large store | Fixed 2D barcode reader | When camera scanning becomes the slow part |
+
+* **One web page, any device.** Store receiving is a page of the staff portal ([11](11-operational-systems.md)). A 2D reader types the number like a keyboard; a phone uses its camera.
+* **Camera support differs by browser.** The built-in [barcode detection function](https://developer.mozilla.org/docs/Web/API/Barcode_Detection_API) is [not available in every browser](https://caniuse.com/mdn-api_barcodedetector), so the page carries its own reading library. Test it on the exact phones and tablets, with cold and wet labels, before buying.
+* **Prices:** no quote yet, so none is given.
+
+## The label
+
+One 2D code (QR or DataMatrix) on each 5 kg box, plus the same number in print.
+
+| Content | Example | Why |
+| --- | --- | --- |
+| Box number (new) | `BX-GJ-20280312-00417` | Finds one box |
+| Product LOT | `PL-20280312-GJ-0007` | Recall, trace to shaft, seed and climate |
+| Product | `PRD-003-5KG`, Broccoli | Read by people without a device |
+| Harvest date, use-by date, net weight | 2028-03-12, 2028-03-19, 5 kg | First in, first out. Seven days is the current synthetic shelf life |
+
+The code itself holds only the box number. The rest is looked up, so a correction does not need a new label. If a large customer asks for the GS1 standard, the same label can carry [GS1 application identifiers](https://gs1.org/standards/barcodes/application-identifiers) (product 01, LOT 10, serial 21) once the company has GS1 numbers. The box number then goes in the serial field.
+
+The printer at packing gives out the number. Each hub prefixes its own code, so numbers never clash and printing works without the network.
+
+## Data to add
+
+Three new facts and a few fields. **They are not in the field dictionary yet.** FACT numbers are given when they are added, because two other changes to the fact list are still open.
+
+### New fact: Fact_Box_Scan (one scan of one box at one step)
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| scan_id | VARCHAR(40) | Made on the device; a repeat is ignored |
+| box_id | VARCHAR(25) | Box number on the label |
+| scan_step | VARCHAR(10) | LOAD, HANDOVER, RECEIVE, OPEN, LEFTOVER, RETURN |
+| scan_ts, received_ts | TIMESTAMP | Time on the device, time at the platform |
+| shipment_id, order_id, order_line_no | as in FACT-012 | Stop and planned line; empty for an extra box |
+| product_key, lot_key | DIM-010, DIM-008 | Looked up from the box number |
+| warehouse_key, site_key, store_key | DIM-403, DIM-607, DIM-608 | Where it was scanned |
+| vehicle_key, wave_key | DIM-404, DIM-415 | Vehicle and wave |
+| employee_key | DIM-014 | Who scanned (role-limited) |
+| device_id, input_method | VARCHAR | Device; SCANNER, CAMERA or MANUAL |
+| condition_code | VARCHAR(10) | OK, DAMAGED, WARM, WRONG_ITEM |
+
+### New fact: Fact_Delivery_Case (one difference, from opening to closing)
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| case_id | VARCHAR(40) | Case number |
+| shipment_id, order_id, order_line_no | as in FACT-012 | Stop and planned line |
+| box_id | VARCHAR(25) | The box; empty when it was never loaded |
+| gap_step | VARCHAR(12) | LOADING, TRANSIT, HANDOVER, CONDITION, EXTRA |
+| quantity_boxes | INTEGER | 1 for a numbered box; more when boxes were never loaded or a whole stop is warm |
+| opened_ts, due_ts, closed_ts | TIMESTAMP | For time to close |
+| case_status | VARCHAR(10) | OPEN, CHECKING, LEAD, CLOSED |
+| cause_code | VARCHAR(20) | One of the seven causes above |
+| linked_case_id | VARCHAR(40) | Missing box matched with an extra elsewhere |
+| closed_by_key | DIM-014 | Who closed it |
+
+### New fact: Fact_Cold_Chain_Reading (one reading of one space or logger)
+
+FACT-004 holds the climate of the growing modules and has no vehicle or warehouse key, so storage and transport get their own table.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| reading_ts, received_ts | TIMESTAMP | Time measured, time at the platform |
+| measure_type | VARCHAR(10) | AIR or PRODUCT |
+| warehouse_key, storage_location_key, store_key, vehicle_key | DIM-403, DIM-414, DIM-608, DIM-404 | The space; one of room or vehicle is filled |
+| zone_no | INTEGER | Zone inside the vehicle or room |
+| sensor_key | DIM-204 | Sensor, probe or logger |
+| box_id | VARCHAR(25) | Sample box, for PRODUCT readings |
+| temp_c, humidity_pct, setpoint_c | DECIMAL(5,2) | Measured values; set value the cooling unit reports |
+| unit_status | VARCHAR(10) | RUNNING, DEFROST, OFF, FAULT |
+| latitude, longitude | DECIMAL(9,6) | Vehicle position |
+
+A view, `v_box_temperature_history`, joins it with the scans. FACT-012 `cargo_temp_avg_c` and `cargo_temp_max_c` are then computed from these readings.
+
+### Fields on existing tables
+
+| Table | Change |
+| --- | --- |
+| FACT-012 Fact_Logistics | Keep `boxes` as loaded. Add `handed_over_boxes`, `received_boxes`, `accepted_boxes`, `receipt_ts`, `receipt_id`. FACT-019 already keeps shipped and received boxes apart for transfers between hubs |
+| FACT-034 Fact_Store_Stock | `delivered_qty` means accepted, not sent. No new field |
+| FACT-040 Fact_Delivery_Wave_Run | Add `accepted_rate_pct` and `cases_opened`. The present `fill_rate_pct` counts what was shipped, so it cannot see a loss on the road |
+| DIM-301 Dim_Quality_Standard | Add `temp_min_c`, `temp_max_c` and `max_minutes_above`, by product and version |
+| LOT lineage (SUP-001) | Add the step from product LOT to box number, so `GET /trace/boxes/{barcode}` can also answer where the box is |
+
+### New calls on the National API (proposal)
+
+| Call | From | Rule |
+| --- | --- | --- |
+| `POST /delivery/readings` | Vehicle units, loggers, store fridges | A batch of temperature and position readings, late ones included |
+| `POST /delivery/scans` | Driver, center, store devices | A batch of scans; repeats ignored by `scan_id` |
+| `POST /delivery/stops/{shipmentId}/receipt` | Store | Confirms once; a second confirmation returns the first result |
+| `GET /delivery/stops/{shipmentId}` | All three | Hides the driver's count from the store until it confirms |
+| `POST /delivery/cases/{caseId}/close` | Logistics center lead, or automatic match | Needs a cause |
+
+## Who owns what
+
+| Record | Owner | Others can |
+| --- | --- | --- |
+| Planned lines, loading, return, cases | Logistics center server | Read |
+| Stops, handover scans, photo, temperature | Delivery server | Read |
+| Receive scans, confirmation, store stock | Store POS server | Read, after confirmation |
+| Comparison of the four counts | National data platform | Read |
+
+No buyer name, address or phone is in a scan or a case ([11](11-operational-systems.md)). Handing boxes to our own store is not a sale: both the logistics center and the stores belong to Saessak Holdings Korea. The sale between companies happens earlier, when the production company hands over to the logistics center (FACT-020). The same scan can be used there.
+
+## Order of building
+
+| Step | What | Proves |
+| --- | --- | --- |
+| 1 | Box number on the label at packing | Every box can be told apart |
+| 2 | LOAD and RECEIVE scans, confirmation, store stock | Stock is right with only two scans |
+| 3 | HANDOVER and RETURN scans, cases | Every difference has a step and an owner |
+| 4 | Reorder from accepted stock | The next delivery repairs the last one |
+| 5 | Vehicle air temperature and position, product probe at LOAD and RECEIVE | Each box has a temperature history |
+| 6 | OPEN scan, link to till sales | Seed to dish |
+
+Measure from the first day: accepted boxes over planned, cases per 1,000 boxes, time to close a case, share of manual entries, minutes above the limit per box, and seconds per box at the store.
+
+## Open points
+
+| Point | Proposed |
+| --- | --- |
+| Delivery every day or every two days | An earlier store rule says every two days; the wave table (DIM-415) says daily. The scan design works with both, but the reorder calculation needs one answer |
+| Does the driver scan every box at the store? | Yes at first. If it is slow, one cage label can stand for its boxes at handover; the store still scans each box |
+| Who is at the store when FRESH-1 arrives (by 09:00) | To set with the store operations lead |
+| Temperature limits and allowed minutes by variety | Quality director, before the first delivery |
+| OPEN scan in every store | Start with one store and measure the extra work |

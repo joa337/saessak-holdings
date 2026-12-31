@@ -113,6 +113,7 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | Logistics center | National data platform | Shortage that the responsible hub cannot cover | At once; the platform proposes a neighbouring hub transfer for approval |
 | Logistics center | Delivery | Boxes loaded per stop | At loading |
 | Delivery | Order and customer | Delivered, partly delivered or failed, per order line | At each stop |
+| Delivery, store receiving | National data platform | Box scans at handover and at receipt, kept as separate events ([16](16-delivery-and-store-receiving.md)) | At each stop; later if there is no network |
 | Order and customer | Finance | Delivered lines to invoice; refunds | After delivery |
 | Purchasing and kitchen | Logistics center | Kitchen and bakery goods to ship | Per batch |
 | Store POS | Finance | Day close | Daily |
