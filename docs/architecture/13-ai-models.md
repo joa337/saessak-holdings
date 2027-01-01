@@ -1,5 +1,7 @@
 # 13. AI models and decision rules
 
+**Status:** describes the v0.2 models on synthetic data, version 0.3, last updated 2027-01-01 (first version 2026-12-30). No hub is in operation yet.
+
 > Written by `python context/build_context.py` from `ai/saessak_ai/explain.py` and `ai/models/metrics.json`. Do not edit by hand.
 
 What the 11 predictions read and give, what the 13 decisions aim at and refuse, and what happens with the result. All figures come from SYNTHETIC data and say nothing about accuracy on a real farm.

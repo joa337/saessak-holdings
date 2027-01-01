@@ -1,5 +1,7 @@
 # 06. Process flows
 
+**Status:** design for review, version 0.7, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
+
 The platform closes one loop: **demand decides what is sown, what is sown decides what is harvested, what is sold teaches the next forecast.** The flows below are that loop in detail. Times are Korea Standard Time.
 
 The national platform at Saessak Holdings Korea makes every decision below. A hub has no server; its site store receives approved plans and its controllers carry them out ([01](01-overview.md), [12](12-physical-ai-execution.md)).

@@ -1,5 +1,7 @@
 # 03. Network design
 
+**Status:** design for review, version 0.5, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+
 ## Principles
 
 * **The hub runs without the internet.** Control traffic (PLC, sensors, actuators) never leaves the hub. The internet link carries data up and plans down, and can be lost for days without stopping production.
