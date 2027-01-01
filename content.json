@@ -1,0 +1,911 @@
+{
+ "title": "Saessak Holdings content register",
+ "note": "One record per page. English and Korean share one ID. basis says whether the page shows a design, a plan, simulated data, a current fact or a measured result.",
+ "pages": [
+  {
+   "id": "WEB-001",
+   "category": "Home",
+   "status": "Published",
+   "version": "1.3",
+   "published": "2026-12-28",
+   "updated": "2027-01-01",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/01-overview.md"
+   ],
+   "related": [
+    "WEB-002",
+    "WEB-008",
+    "WEB-011",
+    "WEB-021"
+   ],
+   "languages": {
+    "en": {
+     "title": "Saessak Holdings — Global Autonomous Agriculture Platform",
+     "description": "A global agriculture and food company that directly connects seed, cultivation, production, logistics and sales, and runs them as one through AI and Physical AI. Being incorporated; no hub is in operation yet.",
+     "url": "https://saessakholdings.com/"
+    },
+    "ko": {
+     "title": "새싹홀딩스 | 글로벌 자율농업 플랫폼 개발",
+     "description": "새싹홀딩스는 중력하강식 수직농장 기술과 농업 데이터·AI 아키텍처를 기반으로 생산부터 물류, 판매까지 연결하는 글로벌 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/"
+    }
+   }
+  },
+  {
+   "id": "WEB-002",
+   "category": "Technology",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-29",
+   "updated": "2026-12-29",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/context/growing_standards.json"
+   ],
+   "related": [
+    "WEB-003",
+    "WEB-004",
+    "WEB-005",
+    "WEB-006",
+    "WEB-007"
+   ],
+   "languages": {
+    "en": {
+     "title": "Technology – Saessak Holdings",
+     "description": "How gravity moves the whole farm. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/technology/"
+    },
+    "ko": {
+     "title": "중력하강식 수직농장 기술 | 새싹홀딩스",
+     "description": "새싹홀딩스의 중력하강식 수직농장은 수확할 때마다 재배판 전체가 제 무게로 내려오는 구조입니다. 기계, 생산 공정, 농업 생산의 세 가지 혁신을 소개합니다.",
+     "url": "https://saessakholdings.com/ko/technology/"
+    }
+   }
+  },
+  {
+   "id": "WEB-003",
+   "category": "Technology",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-29",
+   "updated": "2026-12-29",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/context/growing_standards.json"
+   ],
+   "related": [
+    "WEB-002",
+    "WEB-004",
+    "WEB-005",
+    "WEB-006",
+    "WEB-007"
+   ],
+   "languages": {
+    "en": {
+     "title": "How one descent works – Saessak Holdings",
+     "description": "Four steps, one tier at a time. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/technology/descent/"
+    },
+    "ko": {
+     "title": "한 단이 내려오는 과정 | 새싹홀딩스",
+     "description": "새싹홀딩스 한 단이 내려오는 과정: 한 단씩, 네 단계. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/technology/descent/"
+    }
+   }
+  },
+  {
+   "id": "WEB-004",
+   "category": "Technology",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-29",
+   "updated": "2026-12-29",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/tree/main/design/dictionary/"
+   ],
+   "related": [
+    "WEB-002",
+    "WEB-003",
+    "WEB-005",
+    "WEB-006",
+    "WEB-007"
+   ],
+   "languages": {
+    "en": {
+     "title": "Capacity – Saessak Holdings",
+     "description": "Match varieties and output to sales. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/technology/capacity/"
+    },
+    "ko": {
+     "title": "생산 조절 | 새싹홀딩스",
+     "description": "새싹홀딩스 생산 조절: 판매에 맞춘 품종과 생산량. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/technology/capacity/"
+    }
+   }
+  },
+  {
+   "id": "WEB-005",
+   "category": "Technology",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-29",
+   "updated": "2026-12-29",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/context/growing_standards.json"
+   ],
+   "related": [
+    "WEB-002",
+    "WEB-003",
+    "WEB-004",
+    "WEB-006",
+    "WEB-007"
+   ],
+   "languages": {
+    "en": {
+     "title": "Crops – Saessak Holdings",
+     "description": "From 9-day microgreens to 61-day greens. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/technology/crops/"
+    },
+    "ko": {
+     "title": "작물 | 새싹홀딩스",
+     "description": "새싹홀딩스 작물: 9일 새싹부터 61일 채소까지. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/technology/crops/"
+    }
+   }
+  },
+  {
+   "id": "WEB-006",
+   "category": "Technology",
+   "status": "Published",
+   "version": "1.1",
+   "published": "2026-12-29",
+   "updated": "2027-01-01",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/12-physical-ai-execution.md"
+   ],
+   "related": [
+    "WEB-002",
+    "WEB-003",
+    "WEB-004",
+    "WEB-005",
+    "WEB-007"
+   ],
+   "languages": {
+    "en": {
+     "title": "Quality – Saessak Holdings",
+     "description": "Measure each stage, adjust the next. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/technology/quality/"
+    },
+    "ko": {
+     "title": "품질 | 새싹홀딩스",
+     "description": "새싹홀딩스 품질: 단계마다 측정하고 다음에 반영. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/technology/quality/"
+    }
+   }
+  },
+  {
+   "id": "WEB-007",
+   "category": "Technology",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-29",
+   "updated": "2026-12-29",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://www.youtube.com/playlist?list=PLKWphEIk3lho"
+   ],
+   "related": [
+    "WEB-002",
+    "WEB-003",
+    "WEB-004",
+    "WEB-005",
+    "WEB-006"
+   ],
+   "languages": {
+    "en": {
+     "title": "Videos – Saessak Holdings",
+     "description": "Six short films. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/technology/videos/"
+    },
+    "ko": {
+     "title": "영상 | 새싹홀딩스",
+     "description": "새싹홀딩스 영상: 짧은 영상 6편. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/technology/videos/"
+    }
+   }
+  },
+  {
+   "id": "WEB-008",
+   "category": "Business",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-29",
+   "updated": "2026-12-29",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/06-process-flows.md"
+   ],
+   "related": [
+    "WEB-009",
+    "WEB-010"
+   ],
+   "languages": {
+    "en": {
+     "title": "Business – Saessak Holdings",
+     "description": "From the shaft to the bowl. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/business/"
+    },
+    "ko": {
+     "title": "농업 생산·물류·판매 통합 사업 | 새싹홀딩스",
+     "description": "새싹홀딩스는 새싹과 샐러드 채소의 생산, 가공, 지역 판매를 하나로 잇는 농업 생산·물류·판매 통합 시스템을 계획하고 있습니다.",
+     "url": "https://saessakholdings.com/ko/business/"
+    }
+   }
+  },
+  {
+   "id": "WEB-009",
+   "category": "Business",
+   "status": "Published",
+   "version": "1.1",
+   "published": "2026-12-29",
+   "updated": "2026-12-30",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/14-toss-integration.md",
+    "https://github.com/joa337/saessak-holdings/tree/main/design/dictionary/"
+   ],
+   "related": [
+    "WEB-008",
+    "WEB-010"
+   ],
+   "languages": {
+    "en": {
+     "title": "Order – Saessak Holdings",
+     "description": "5 kg boxes, planned. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/business/order/"
+    },
+    "ko": {
+     "title": "주문 | 새싹홀딩스",
+     "description": "새싹홀딩스 주문: 5kg 단위, 예정. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/business/order/"
+    }
+   }
+  },
+  {
+   "id": "WEB-010",
+   "category": "Business",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-29",
+   "updated": "2026-12-29",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/tree/main/design/dictionary/"
+   ],
+   "related": [
+    "WEB-008",
+    "WEB-009"
+   ],
+   "languages": {
+    "en": {
+     "title": "Network – Saessak Holdings",
+     "description": "Nine hubs planned across Korea. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/business/network/"
+    },
+    "ko": {
+     "title": "거점망 | 새싹홀딩스",
+     "description": "새싹홀딩스 거점망: 전국 9개 거점 계획. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/business/network/"
+    }
+   }
+  },
+  {
+   "id": "WEB-011",
+   "category": "Architecture",
+   "status": "Published",
+   "version": "1.6",
+   "published": "2026-12-29",
+   "updated": "2026-12-30",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/01-overview.md"
+   ],
+   "related": [
+    "WEB-012",
+    "WEB-013",
+    "WEB-014",
+    "WEB-015",
+    "WEB-016",
+    "WEB-017"
+   ],
+   "languages": {
+    "en": {
+     "title": "Architecture – Saessak Holdings",
+     "description": "How hubs, servers and data connect. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/architecture/"
+    },
+    "ko": {
+     "title": "아키텍처 | 새싹홀딩스",
+     "description": "새싹홀딩스 아키텍처: 거점과 서버, 데이터의 연결. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/architecture/"
+    }
+   }
+  },
+  {
+   "id": "WEB-012",
+   "category": "Architecture",
+   "status": "Published",
+   "version": "1.1",
+   "published": "2026-12-29",
+   "updated": "2026-12-30",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/11-operational-systems.md"
+   ],
+   "related": [
+    "WEB-011",
+    "WEB-013",
+    "WEB-014",
+    "WEB-015",
+    "WEB-016",
+    "WEB-017"
+   ],
+   "languages": {
+    "en": {
+     "title": "Servers – Saessak Holdings",
+     "description": "Two doors, team servers, one order number. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/architecture/servers/"
+    },
+    "ko": {
+     "title": "서버 구조 | 새싹홀딩스",
+     "description": "새싹홀딩스 서버 구조: 두 개의 문, 팀별 서버, 하나의 주문번호. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/architecture/servers/"
+    }
+   }
+  },
+  {
+   "id": "WEB-013",
+   "category": "Architecture",
+   "status": "Published",
+   "version": "1.2",
+   "published": "2026-12-29",
+   "updated": "2026-12-30",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/01-overview.md"
+   ],
+   "related": [
+    "WEB-011",
+    "WEB-012",
+    "WEB-014",
+    "WEB-015",
+    "WEB-016",
+    "WEB-017"
+   ],
+   "languages": {
+    "en": {
+     "title": "Platform – Saessak Holdings",
+     "description": "One control core for farm, business and AI. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/architecture/platform/"
+    },
+    "ko": {
+     "title": "농업 데이터 플랫폼 | 새싹홀딩스",
+     "description": "새싹홀딩스의 농업 데이터 플랫폼은 거점의 생산, 환경, 품질, 물류, 판매 데이터를 하나로 모으고 AI 기반 스마트농업을 지원하도록 설계하고 있습니다.",
+     "url": "https://saessakholdings.com/ko/platform/"
+    }
+   }
+  },
+  {
+   "id": "WEB-014",
+   "category": "Architecture",
+   "status": "Published",
+   "version": "1.4",
+   "published": "2026-12-30",
+   "updated": "2026-12-30",
+   "basis": "Simulated",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/context/ai_models.json"
+   ],
+   "related": [
+    "WEB-011",
+    "WEB-012",
+    "WEB-013",
+    "WEB-015",
+    "WEB-016",
+    "WEB-017"
+   ],
+   "languages": {
+    "en": {
+     "title": "Saessak AI – Saessak Holdings",
+     "description": "Predicts, proposes and waits for a person. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/architecture/ai/"
+    },
+    "ko": {
+     "title": "새싹AI | 새싹홀딩스",
+     "description": "새싹홀딩스 새싹AI: 예측하고 제안하고, 사람이 결정. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/architecture/ai/"
+    }
+   }
+  },
+  {
+   "id": "WEB-015",
+   "category": "Architecture",
+   "status": "Published",
+   "version": "1.1",
+   "published": "2026-12-30",
+   "updated": "2026-12-30",
+   "basis": "Simulated",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/context/ai_models.json",
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/13-ai-models.md"
+   ],
+   "related": [
+    "WEB-011",
+    "WEB-012",
+    "WEB-013",
+    "WEB-014",
+    "WEB-016",
+    "WEB-017"
+   ],
+   "languages": {
+    "en": {
+     "title": "AI models and rules – Saessak Holdings",
+     "description": "11 predictions, 13 decisions and their limits. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/architecture/ai-models/"
+    },
+    "ko": {
+     "title": "AI 모델과 규칙 | 새싹홀딩스",
+     "description": "새싹홀딩스 AI 모델과 규칙: 예측 11개, 결정 13개와 거부 조건. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/architecture/ai-models/"
+    }
+   }
+  },
+  {
+   "id": "WEB-016",
+   "category": "Architecture",
+   "status": "Published",
+   "version": "1.2",
+   "published": "2026-12-29",
+   "updated": "2026-12-30",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/12-physical-ai-execution.md",
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/15-mcp-and-control-boundary.md"
+   ],
+   "related": [
+    "WEB-011",
+    "WEB-012",
+    "WEB-013",
+    "WEB-014",
+    "WEB-015",
+    "WEB-017"
+   ],
+   "languages": {
+    "en": {
+     "title": "Physical AI – Saessak Holdings",
+     "description": "Store first, then execute. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/architecture/physical-ai/"
+    },
+    "ko": {
+     "title": "Physical AI | 새싹홀딩스",
+     "description": "새싹홀딩스 Physical AI: 먼저 저장하고, 읽어서 실행. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/architecture/physical-ai/"
+    }
+   }
+  },
+  {
+   "id": "WEB-017",
+   "category": "Architecture",
+   "status": "Published",
+   "version": "1.3",
+   "published": "2026-12-29",
+   "updated": "2026-12-30",
+   "basis": "Design",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/context/dictionary.json",
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/04-olap-data-model.md"
+   ],
+   "related": [
+    "WEB-011",
+    "WEB-012",
+    "WEB-013",
+    "WEB-014",
+    "WEB-015",
+    "WEB-016"
+   ],
+   "languages": {
+    "en": {
+     "title": "OLAP data structure – Saessak Holdings",
+     "description": "Multidimensional: 82 dimensions, 40 facts. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/architecture/olap/"
+    },
+    "ko": {
+     "title": "OLAP 데이터 구조 | 새싹홀딩스",
+     "description": "새싹홀딩스 OLAP 데이터 구조: 다차원 구조, 차원 82개와 사실 40개. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/architecture/olap/"
+    }
+   }
+  },
+  {
+   "id": "WEB-018",
+   "category": "Try and verify",
+   "status": "Published",
+   "version": "1.2",
+   "published": "2026-12-30",
+   "updated": "2026-12-30",
+   "basis": "Simulated",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/context/ai_models.json"
+   ],
+   "related": [
+    "WEB-019",
+    "WEB-014",
+    "WEB-015"
+   ],
+   "languages": {
+    "en": {
+     "title": "AI Experience – Saessak Holdings",
+     "description": "Plan one simulated day with Saessak AI. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/experience/"
+    },
+    "ko": {
+     "title": "AI 체험 | 새싹홀딩스",
+     "description": "새싹홀딩스 AI 체험: 새싹AI로 가상의 하루를 계획. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/experience/"
+    }
+   }
+  },
+  {
+   "id": "WEB-019",
+   "category": "Try and verify",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-30",
+   "updated": "2026-12-30",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [
+    "https://github.com/joa337/saessak-holdings/blob/main/docs/architecture/13-ai-models.md"
+   ],
+   "related": [
+    "WEB-018",
+    "WEB-003",
+    "WEB-014"
+   ],
+   "languages": {
+    "en": {
+     "title": "Pilot – Saessak Holdings",
+     "description": "What will be proven on a real farm. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/pilot/"
+    },
+    "ko": {
+     "title": "파일럿 | 새싹홀딩스",
+     "description": "새싹홀딩스 파일럿: 실제 농장에서 확인할 것. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/pilot/"
+    }
+   }
+  },
+  {
+   "id": "WEB-020",
+   "category": "Company",
+   "status": "Published",
+   "version": "1.3",
+   "published": "2026-12-29",
+   "updated": "2027-01-01",
+   "basis": "Fact",
+   "access": "Public",
+   "sources": [],
+   "related": [
+    "WEB-021",
+    "WEB-022",
+    "WEB-023",
+    "WEB-024"
+   ],
+   "languages": {
+    "en": {
+     "title": "News – Saessak Holdings",
+     "description": "What has happened so far. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/news/"
+    },
+    "ko": {
+     "title": "소식 | 새싹홀딩스",
+     "description": "새싹홀딩스 소식: 지금까지의 소식. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/news/"
+    }
+   }
+  },
+  {
+   "id": "WEB-021",
+   "category": "Company",
+   "status": "Published",
+   "version": "1.1",
+   "published": "2026-12-29",
+   "updated": "2027-01-01",
+   "basis": "Fact",
+   "access": "Public",
+   "sources": [],
+   "related": [
+    "WEB-020",
+    "WEB-022",
+    "WEB-023",
+    "WEB-024"
+   ],
+   "languages": {
+    "en": {
+     "title": "Company – Saessak Holdings",
+     "description": "What exists today, and what is planned. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/company/"
+    },
+    "ko": {
+     "title": "회사 | 새싹홀딩스",
+     "description": "새싹홀딩스 회사: 지금 있는 것과 앞으로 할 일. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/company/"
+    }
+   }
+  },
+  {
+   "id": "WEB-022",
+   "category": "Company",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-31",
+   "updated": "2026-12-31",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [],
+   "related": [
+    "WEB-021",
+    "WEB-020",
+    "WEB-023",
+    "WEB-024"
+   ],
+   "languages": {
+    "en": {
+     "title": "Careers – Saessak Holdings",
+     "description": "Areas of work, before hiring opens. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/company/careers/"
+    },
+    "ko": {
+     "title": "채용 | 새싹홀딩스",
+     "description": "새싹홀딩스 채용: 채용을 열기 전 분야 안내. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/company/careers/"
+    }
+   }
+  },
+  {
+   "id": "WEB-023",
+   "category": "Company",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2027-01-01",
+   "updated": "2027-01-01",
+   "basis": "Plan",
+   "access": "Public",
+   "sources": [],
+   "related": [
+    "WEB-021",
+    "WEB-020",
+    "WEB-022",
+    "WEB-024"
+   ],
+   "languages": {
+    "en": {
+     "title": "Partner proposals – Saessak Holdings",
+     "description": "Fields where we look for companies. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/company/partners/"
+    },
+    "ko": {
+     "title": "협력 제안 | 새싹홀딩스",
+     "description": "새싹홀딩스 협력 제안: 업체의 제안을 받는 분야. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/company/partners/"
+    }
+   }
+  },
+  {
+   "id": "WEB-024",
+   "category": "Company",
+   "status": "Published",
+   "version": "1.3",
+   "published": "2026-12-29",
+   "updated": "2027-01-01",
+   "basis": "Fact",
+   "access": "Public",
+   "sources": [],
+   "related": [
+    "WEB-021",
+    "WEB-009",
+    "WEB-011",
+    "WEB-020"
+   ],
+   "languages": {
+    "en": {
+     "title": "Contact – Saessak Holdings",
+     "description": "Email, LinkedIn and YouTube. Saessak Holdings, gravity-descent vertical farming.",
+     "url": "https://saessakholdings.com/company/contact/"
+    },
+    "ko": {
+     "title": "문의 | 새싹홀딩스",
+     "description": "새싹홀딩스 문의: 이메일, LinkedIn, YouTube. 중력하강식 수직농장과 자율농업 플랫폼을 개발합니다.",
+     "url": "https://saessakholdings.com/ko/company/contact/"
+    }
+   }
+  }
+ ],
+ "news": [
+  {
+   "id": "NEWS-2027-01-01-4",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2027-01-01",
+   "languages": {
+    "en": {
+     "title": "Designing seed supply as one flow, from demand to sowing",
+     "url": "https://saessakholdings.com/news/#n-2027-01-01-4"
+    },
+    "ko": {
+     "title": "종자 수요 예측부터 파종까지 하나의 흐름으로 설계하고 있습니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2027-01-01-4"
+    }
+   }
+  },
+  {
+   "id": "NEWS-2027-01-01-3",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2027-01-01",
+   "languages": {
+    "en": {
+     "title": "Designing store receiving with two separate scans",
+     "url": "https://saessakholdings.com/news/#n-2027-01-01-3"
+    },
+    "ko": {
+     "title": "출고와 매장 입고를 따로 스캔하는 방식으로 설계하고 있습니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2027-01-01-3"
+    }
+   }
+  },
+  {
+   "id": "NEWS-2027-01-01-2",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2027-01-01",
+   "languages": {
+    "en": {
+     "title": "Designing warehouse, transport and vehicle systems to work as one",
+     "url": "https://saessakholdings.com/news/#n-2027-01-01-2"
+    },
+    "ko": {
+     "title": "창고·운송·차량 시스템을 하나로 연동하도록 설계하고 있습니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2027-01-01-2"
+    }
+   }
+  },
+  {
+   "id": "NEWS-2027-01-01-1",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2027-01-01",
+   "languages": {
+    "en": {
+     "title": "Looking into biomass energy for the farm",
+     "url": "https://saessakholdings.com/news/#n-2027-01-01-1"
+    },
+    "ko": {
+     "title": "바이오매스를 농장 에너지로 쓰는 방안을 검토합니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2027-01-01-1"
+    }
+   }
+  },
+  {
+   "id": "NEWS-2026-12-30-1",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-30",
+   "languages": {
+    "en": {
+     "title": "Try Saessak AI in your browser",
+     "url": "https://saessakholdings.com/news/#n-2026-12-30-1"
+    },
+    "ko": {
+     "title": "새싹AI를 직접 써 볼 수 있습니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2026-12-30-1"
+    }
+   }
+  },
+  {
+   "id": "NEWS-2026-12-29-1",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-29",
+   "languages": {
+    "en": {
+     "title": "The architecture of the whole system is now public",
+     "url": "https://saessakholdings.com/news/#n-2026-12-29-1"
+    },
+    "ko": {
+     "title": "전체 시스템의 아키텍처를 공개했습니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2026-12-29-1"
+    }
+   }
+  },
+  {
+   "id": "NEWS-2026-12-28-1",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-28",
+   "languages": {
+    "en": {
+     "title": "saessakholdings.com is open",
+     "url": "https://saessakholdings.com/news/#n-2026-12-28-1"
+    },
+    "ko": {
+     "title": "saessakholdings.com을 열었습니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2026-12-28-1"
+    }
+   }
+  },
+  {
+   "id": "NEWS-2026-12-21-1",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-12-21",
+   "languages": {
+    "en": {
+     "title": "Data model and operating simulation published",
+     "url": "https://saessakholdings.com/news/#n-2026-12-21-1"
+    },
+    "ko": {
+     "title": "데이터 구조와 운영 시뮬레이션을 공개했습니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2026-12-21-1"
+    }
+   }
+  },
+  {
+   "id": "NEWS-2026-10-1",
+   "category": "News",
+   "status": "Published",
+   "version": "1.0",
+   "published": "2026-10",
+   "languages": {
+    "en": {
+     "title": "Patent application filed in Korea",
+     "url": "https://saessakholdings.com/news/#n-2026-10-1"
+    },
+    "ko": {
+     "title": "한국에 특허를 출원했습니다",
+     "url": "https://saessakholdings.com/ko/news/#n-2026-10-1"
+    }
+   }
+  }
+ ]
+}

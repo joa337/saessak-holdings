@@ -1,5 +1,7 @@
 # 10. Cost estimate and build plan
 
+**Status:** design for review, version 0.6, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+
 ## Running cost (Korea, 9 hubs, monthly)
 
 Order-of-magnitude figures from AWS public list prices for Seoul and London, rounded. Confirm with the [AWS Pricing Calculator](https://calculator.aws/) before budgeting; prices and free tiers change.

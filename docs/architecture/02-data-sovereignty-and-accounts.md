@@ -1,5 +1,7 @@
 # 02. Data sovereignty and AWS account structure
 
+**Status:** design for review, version 0.2, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+
 Saessak Holdings Ltd (UK) must be able to see every region's varieties, supply prices and full operating records, and make group decisions from them. That control is built in two ways that back each other up:
 
 * **Technical:** the UK company owns the AWS organization. Every country runs inside an account the UK company created, under guardrails country administrators cannot remove, and the UK company has a read role in every country account that the country cannot delete.

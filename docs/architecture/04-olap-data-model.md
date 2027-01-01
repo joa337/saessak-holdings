@@ -1,5 +1,7 @@
 # 04. OLAP Data Model for AI
 
+**Status:** design for review, version 0.15, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
+
 > Moved from the Claude Doc "Saessak Holdings OLAP Data Architecture for AI" (2026-12-19). This file is now the maintained version. Physical tables generated from the field dictionary are in [`design/sql/`](../../design/sql/), and how they are stored on AWS is in [05-database-design.md](05-database-design.md).
 
 ## 1. Purpose and building blocks

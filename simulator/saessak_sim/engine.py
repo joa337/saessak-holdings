@@ -77,6 +77,11 @@ def load_master(folder):
                 if c.endswith('_key') and df[c].dtype == float:
                     df[c] = df[c].astype('Int64')
             M[tid] = df
+    # a variety without a product (the cereal sprouts, until they are tested) is master data only: not grown, not written to the run
+    grown = set(M['DIM-010'].variety_key.dropna())
+    M['DIM-007'] = M['DIM-007'][M['DIM-007'].iloc[:, 0].isin(grown)].reset_index(drop=True)
+    M['DIM-114'] = M['DIM-114'][M['DIM-114'].variety_key.isin(grown)].reset_index(drop=True)
+    M['DIM-006'] = M['DIM-006'][M['DIM-006'].iloc[:, 0].isin(M['DIM-007'].crop_key)].reset_index(drop=True)
     return M
 
 

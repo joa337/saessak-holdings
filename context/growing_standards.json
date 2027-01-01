@@ -3412,6 +3412,48 @@
      ]
     }
    ]
+  },
+  {
+   "variety_id": "VAR-018",
+   "variety": "Barley",
+   "crop": "Barley sprouts",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [],
+   "note": "Named only. The cycle is the SS plan, not a tested cycle; no seed rate, recipe or product yet, and the simulator does not grow it."
+  },
+  {
+   "variety_id": "VAR-019",
+   "variety": "Oat",
+   "crop": "Oat sprouts",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [],
+   "note": "Named only. The cycle is the SS plan, not a tested cycle; no seed rate, recipe or product yet, and the simulator does not grow it."
+  },
+  {
+   "variety_id": "VAR-020",
+   "variety": "Wheat",
+   "crop": "Wheat sprouts",
+   "profile": "Microgreens",
+   "module_class": "SS",
+   "cycle_days": 9,
+   "dark_days": 3,
+   "seed_g_per_crate": null,
+   "tiers_per_harvest": 8,
+   "rule_basis": "Project decision: SS = 8-tier harvest only; 72 tiers, 9 days, 250 mm pitch",
+   "recipes": [],
+   "note": "Named only. The cycle is the SS plan, not a tested cycle; no seed rate, recipe or product yet, and the simulator does not grow it."
   }
  ]
 }

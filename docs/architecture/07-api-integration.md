@@ -1,5 +1,7 @@
 # 07. API integration
 
+**Status:** design for review, version 0.5, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+
 Every system exchanges data with the platform through the National and Global APIs. A third, the Sales Intake API, is the public door for homepage orders and Toss events. The first two are system-to-system interfaces: a hub's site store, a POS, an AI job or the holding company calls them with machine credentials. No conversational AI is involved, so there is no per-token cost.
 
 | API | Runs in | Spec | Used by |
