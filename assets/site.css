@@ -187,3 +187,5 @@ footer .in{grid-template-columns:minmax(0,1fr)!important;gap:30px;padding-block:
 /* Korean company introduction, only on /ko/ */
 .about p+p{margin-top:16px}.about .all{display:flex;flex-wrap:wrap;gap:10px 28px}
 #lang{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
+footer .src{margin:0;font-size:15px}footer .src a{display:inline-block;padding:9px 0}
+li[id^="n-"]{scroll-margin-top:90px}
