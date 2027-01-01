@@ -2,6 +2,11 @@
 
 Main changes to the public material of Saessak Holdings, newest first. Dates are Korea Standard Time. Every single change is in the Git history. All operating data is SYNTHETIC; no hub is in operation yet.
 
+## 2027-01-02
+
+* **Architecture 17:** system map, one drawing from seed to sale, with drafts for servers, network zones, data flow and business links.
+* **Documents:** 02 no longer says there are no customer records (buyer details stay on the order server, as in 11); 03 names four network zones; 10 states what the estimate leaves out; AWS marked as a candidate.
+
 ## 2027-01-01
 
 * **Homepage:** every page has a content ID shared by English and Korean, and shows its version, date, basis (design, plan, simulated, fact) and source. All records are in `content.json`.

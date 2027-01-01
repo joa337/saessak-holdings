@@ -1,6 +1,6 @@
 # 03. Network design
 
-**Status:** design for review, version 0.5, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.6, last updated 2027-01-02 (first version 2026-12-20). No hub is in operation yet.
 
 ## Principles
 
@@ -14,6 +14,10 @@
 **Decided by the founder (2026-12-30):** there is no server at the hubs. The national platform at Saessak Holdings Korea controls every region and is the decision point for what is written to every site store. Each hub keeps only its equipment controllers, its safety devices and a small Physical AI store that holds approved plans and records for a while. The store follows the HBF (High Bandwidth Flash) structure, with SSD (solid-state drives) used for now. Nothing is in operation yet. This replaces the hub server decision of 2026-12-29.
 
 Hubs connect to the national platform over a national private network. Whether it uses encrypted VPN over two ordinary lines (the design below) or carrier leased lines is not yet decided. The recommendation is to start Gongju on VPN and add a private line from the third hub, keeping VPN as backup; the options are compared in [11](11-operational-systems.md). Because decisions are made nationally, the link matters more than before: two providers and an LTE or 5G backup at every hub are part of the minimum.
+
+## Four zones
+
+Set by the founder (2027-01-02): the internet sees shared data and a limited API; the business zone holds the team servers; the data zone holds OLAP and AI; the control zone holds PLCs, sensors, AMR and lifts and is never reachable from the internet. Inside the country platform, the business and data zones are separate subnets joined only by the integration API. The drawing below shows both in one private network. Plans reach a hub only from the command gate ([17](17-system-map.md)).
 
 ## National picture (Korea)
 

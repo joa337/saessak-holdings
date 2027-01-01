@@ -34,6 +34,7 @@ Architecture of the data platform that links production to sales across every Sa
 | 14 | [Toss integration](14-toss-integration.md) | Store sales through Toss Place and homepage direct supply orders through Toss Payments: flows, codes, checks, microgreens use from real sales, what needs Toss to confirm (proposal) |
 | 15 | [MCP and control boundary](15-mcp-and-control-boundary.md) | What outside AI may read, what will need a sign-in, what stays closed; the seven security rules and where each is enforced |
 | 16 | [Delivery and store receiving](16-delivery-and-store-receiving.md) | WMS, TMS and store system and what passes between them, box barcode scans from the logistics center to the store, four counts, cases for missing boxes, temperature history of each box, what a confirmed receipt updates (proposal) |
+| 17 | [System map](17-system-map.md) | The whole system in one drawing, then servers, network zones, data flow and business links; who owns which data; open points (drawing 1 for confirmation) |
 
 ## Implementation files
 
@@ -58,4 +59,5 @@ Architecture of the data platform that links production to sales across every Sa
 | National private network | Encrypted VPN over the internet, carrier private line, or both ([11](11-operational-systems.md)) | VPN for the pilot and Gongju, carrier private line from the third hub, VPN and LTE or 5G kept as backup |
 | Approval rules | Which AI decisions can be auto-approved within limits | All manual until models have three months of real accuracy |
 | Site store hardware | HBF structure (SSD for now) ([12](12-physical-ai-execution.md)) | To choose before the Gongju hub |
+| Cloud provider | AWS (used in documents 01 to 10), another provider, own servers, or a mix | Compare after the system map is confirmed ([17](17-system-map.md)); AWS is a candidate, not a choice |
 | Domain names | `*.platform.saessak.example` are placeholders | |

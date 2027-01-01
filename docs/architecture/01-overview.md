@@ -1,6 +1,6 @@
 # 01. Overview: one platform, three layers
 
-**Status:** design for review, version 0.7, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.8, last updated 2027-01-02 (first version 2026-12-20). No hub is in operation yet.
 
 ## What the platform is for
 
@@ -83,3 +83,4 @@ AI on this platform is prediction models trained on the warehouse (demand, yield
 | Rolling out to another country | [09](09-country-rollout.md) | |
 | Cost and build plan | [10](10-cost-and-roadmap.md) | |
 | Public site and internal team servers | [11](11-operational-systems.md) | |
+| The whole system in one drawing | [17](17-system-map.md) | [`design/diagrams/`](../../design/diagrams/) |

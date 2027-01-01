@@ -1,6 +1,6 @@
 # 02. Data sovereignty and AWS account structure
 
-**Status:** design for review, version 0.2, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.3, last updated 2027-01-02 (first version 2026-12-20). No hub is in operation yet.
 
 Saessak Holdings Ltd (UK) must be able to see every region's varieties, supply prices and full operating records, and make group decisions from them. That control is built in two ways that back each other up:
 
@@ -91,4 +91,4 @@ Each signed licence is recorded in `saessak_global.data_licence_register`. Have 
 
 ## Personal data
 
-There are no customer records to protect: store sales are card payments that carry no customer identity, and business customers are companies. CCTV stays on the hub's local network and is never uploaded. Employee data is limited to what operations need (employee ID, role, hub, certifications) and is covered by consent given at hiring.
+The data platform holds no customer identity: store sales are card payments without a name, and buyer names, addresses and phone numbers of homepage orders stay on the order server under the rules in [11](11-operational-systems.md#keeping-and-deleting-buyer-data). Pay per person and ID numbers stay on the finance server. CCTV stays on the hub's local network and is never uploaded. Employee data is limited to what operations need (employee ID, role, hub, certifications) and is covered by consent given at hiring.

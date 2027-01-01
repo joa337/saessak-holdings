@@ -1,6 +1,6 @@
 # 10. Cost estimate and build plan
 
-**Status:** design for review, version 0.6, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.7, last updated 2027-01-02 (first version 2026-12-20). No hub is in operation yet.
 
 ## Running cost (Korea, 9 hubs, monthly)
 
@@ -19,6 +19,8 @@ Order-of-magnitude figures from AWS public list prices for Seoul and London, rou
 | Dashboards | QuickSight, about 5 authors and 30 readers | 100 to 300 |
 | **Korea total** | | **about 1,300 to 3,700** |
 | Global account (London) | Global lake, Athena, board dashboards, Global API | 100 to 400 |
+
+**Not yet counted:** the team servers of [11](11-operational-systems.md), and logistics centers beyond three ([04](04-olap-data-model.md) has one per hub, nine in all). AWS prices are used as a reference; no cloud provider is chosen. The estimate is redone once the system map is confirmed ([17](17-system-map.md)).
 
 The largest swing items are the Transit Gateway (avoidable early on) and the database size. Raw sensor data stays at the hub, which keeps cloud storage and transfer small.
 
