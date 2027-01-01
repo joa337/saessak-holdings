@@ -687,7 +687,7 @@
    "person_must_approve_after_release": false,
    "kind": "rule",
    "aim": "Stores do not run out",
-   "rule": "Tomorrow’s expected menu sales times the recipe, minus the stock in the store.",
+   "rule": "Tomorrow’s expected menu sales times the recipe, minus the stock in the store. With delivery every two days it must cover the days until the following delivery; the current rule covers one day and is still to be changed.",
    "stopped_when": "More than the store can use within the shelf life",
    "not_in_the_code_yet": "Storage space in the store",
    "safety_boundary": "Capped by shelf life and store storage space"
