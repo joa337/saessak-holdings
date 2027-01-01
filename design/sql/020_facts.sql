@@ -370,6 +370,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_sales (
     sales_amount_local NUMERIC(16,2),
     fx_rate_to_usd NUMERIC(14,6),
     sales_amount_usd NUMERIC(16,2),
+    vat_treatment VARCHAR(10),
+    vat_amount_local NUMERIC(16,2),
     returned_qty NUMERIC(12,3),
     order_id VARCHAR(25),
     order_line_no INTEGER,
@@ -391,9 +393,13 @@ CREATE TABLE IF NOT EXISTS olap.fact_cost (
     module_key BIGINT,
     lot_key BIGINT,
     cost_category_key BIGINT,
+    labor_cost_group_key BIGINT,
+    account_key BIGINT,
     amount_local NUMERIC(16,2),
     currency_code CHAR(3),
     amount_usd NUMERIC(16,2),
+    vat_treatment VARCHAR(10),
+    vat_amount_local NUMERIC(16,2),
     allocation_basis VARCHAR(30),
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
@@ -528,6 +534,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_intercompany_transaction (
     currency_code CHAR(3),
     amount_local NUMERIC(16,2),
     amount_usd NUMERIC(16,2),
+    vat_treatment VARCHAR(10),
+    vat_amount_local NUMERIC(16,2),
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -785,6 +793,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_purchase_receipt (
     currency_code CHAR(3),
     amount_local NUMERIC(14,2),
     amount_usd NUMERIC(14,2),
+    vat_treatment VARCHAR(10),
+    vat_amount_local NUMERIC(16,2),
     receipt_temp_c NUMERIC(5,1),
     inspection_result VARCHAR(10),
     dq_flag_code VARCHAR(10),
@@ -881,6 +891,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_pos_sales (
     discount_local NUMERIC(14,0),
     net_amount_local NUMERIC(14,0),
     net_amount_usd NUMERIC(14,2),
+    vat_treatment VARCHAR(10),
+    vat_amount_local NUMERIC(16,2),
     dq_flag_code VARCHAR(10),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
@@ -1144,6 +1156,138 @@ CREATE TABLE IF NOT EXISTS olap.fact_seed_purchase_order (
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
     CONSTRAINT pk_fact_seed_purchase_order PRIMARY KEY (seed_purchase_order_sk)
+);
+
+-- FACT-043 Fact_Labor_Cost: One month of one labour cost group in one organization unit; never one person
+CREATE TABLE IF NOT EXISTS olap.fact_labor_cost (
+    labor_cost_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    labor_cost_id VARCHAR(30) NOT NULL,
+    legal_entity_key BIGINT,
+    charged_entity_key BIGINT,
+    location_key BIGINT,
+    org_unit_key BIGINT,
+    labor_cost_group_key BIGINT,
+    cost_category_key BIGINT,
+    amount_basis VARCHAR(10),
+    headcount_fte NUMERIC(8,2),
+    paid_hours NUMERIC(10,1),
+    base_pay_local NUMERIC(16,2),
+    bonus_local NUMERIC(16,2),
+    holiday_work_local NUMERIC(16,2),
+    social_insurance_local NUMERIC(16,2),
+    severance_local NUMERIC(16,2),
+    amount_local NUMERIC(16,2),
+    currency_code CHAR(3),
+    amount_usd NUMERIC(16,2),
+    is_small_group BOOLEAN,
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_labor_cost PRIMARY KEY (labor_cost_sk)
+);
+
+-- FACT-044 Fact_Funding: One movement of funds into the group or between its entities, by funding stage; totals only, no investor is named
+CREATE TABLE IF NOT EXISTS olap.fact_funding (
+    funding_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    funding_id VARCHAR(30) NOT NULL,
+    funding_stage_key BIGINT,
+    receiving_entity_key BIGINT,
+    paying_entity_key BIGINT,
+    funding_type VARCHAR(15),
+    entry_type VARCHAR(10),
+    amount_local NUMERIC(18,2),
+    currency_code CHAR(3),
+    fx_rate_to_usd NUMERIC(14,6),
+    amount_usd NUMERIC(18,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_funding PRIMARY KEY (funding_sk)
+);
+
+-- FACT-045 Fact_Fund_Use: One budget, commitment or payment line of a funding stage
+CREATE TABLE IF NOT EXISTS olap.fact_fund_use (
+    fund_use_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    fund_use_id VARCHAR(30) NOT NULL,
+    funding_stage_key BIGINT,
+    legal_entity_key BIGINT,
+    location_key BIGINT,
+    site_key BIGINT,
+    asset_key BIGINT,
+    supplier_key BIGINT,
+    account_key BIGINT,
+    entry_type VARCHAR(10),
+    use_type VARCHAR(15),
+    budget_version VARCHAR(10),
+    amount_local NUMERIC(18,2),
+    currency_code CHAR(3),
+    fx_rate_to_usd NUMERIC(14,6),
+    amount_usd NUMERIC(18,2),
+    vat_treatment VARCHAR(10),
+    vat_amount_local NUMERIC(16,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_fund_use PRIMARY KEY (fund_use_sk)
+);
+
+-- FACT-046 Fact_Asset_Balance: One asset at one month end
+CREATE TABLE IF NOT EXISTS olap.fact_asset_balance (
+    asset_balance_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    asset_key BIGINT,
+    legal_entity_key BIGINT,
+    location_key BIGINT,
+    acquisition_cost_local NUMERIC(18,2),
+    additions_local NUMERIC(18,2),
+    depreciation_local NUMERIC(18,2),
+    accumulated_depreciation_local NUMERIC(18,2),
+    book_value_local NUMERIC(18,2),
+    currency_code CHAR(3),
+    depreciation_usd NUMERIC(18,2),
+    book_value_usd NUMERIC(18,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_asset_balance PRIMARY KEY (asset_balance_sk)
+);
+
+-- FACT-047 Fact_Management_Account: One management account of one entity (and hub) in one month, as closed on the platform
+CREATE TABLE IF NOT EXISTS olap.fact_management_account (
+    management_account_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    legal_entity_key BIGINT,
+    location_key BIGINT,
+    account_key BIGINT,
+    close_version INTEGER,
+    close_status VARCHAR(10),
+    closed_ts TIMESTAMPTZ,
+    amount_local NUMERIC(18,2),
+    balance_local NUMERIC(18,2),
+    budget_local NUMERIC(18,2),
+    currency_code CHAR(3),
+    amount_usd NUMERIC(18,2),
+    external_amount_local NUMERIC(18,2),
+    external_difference_local NUMERIC(18,2),
+    reconciliation_status VARCHAR(15),
+    difference_reason VARCHAR(120),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_management_account PRIMARY KEY (management_account_sk)
 );
 
 -- Monthly partitions for olap.fact_environment. Create next month's partition ahead of time (pg_partman or a scheduled job).
@@ -1481,6 +1625,8 @@ COMMENT ON COLUMN olap.fact_sales.currency_code IS 'Currency';
 COMMENT ON COLUMN olap.fact_sales.sales_amount_local IS 'Net sales amount [unit: local currency]';
 COMMENT ON COLUMN olap.fact_sales.fx_rate_to_usd IS 'Exchange rate used [unit: rate]';
 COMMENT ON COLUMN olap.fact_sales.sales_amount_usd IS 'Net sales in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_sales.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
+COMMENT ON COLUMN olap.fact_sales.vat_amount_local IS 'Value added tax charged on top of the net sales amount [unit: local currency]';
 COMMENT ON COLUMN olap.fact_sales.returned_qty IS 'Quantity returned by the customer [unit: by unit]';
 COMMENT ON COLUMN olap.fact_sales.order_id IS 'Order the sales line bills (FACT-013); empty for store menu sales and fertilizer';
 COMMENT ON COLUMN olap.fact_sales.order_line_no IS 'Line of that order';
@@ -1499,9 +1645,13 @@ COMMENT ON COLUMN olap.fact_cost.location_key IS 'Hub';
 COMMENT ON COLUMN olap.fact_cost.module_key IS 'Module, if allocated';
 COMMENT ON COLUMN olap.fact_cost.lot_key IS 'LOT, if allocated';
 COMMENT ON COLUMN olap.fact_cost.cost_category_key IS 'Cost category';
+COMMENT ON COLUMN olap.fact_cost.labor_cost_group_key IS 'Labour cost group (labour entries only)';
+COMMENT ON COLUMN olap.fact_cost.account_key IS 'Management account';
 COMMENT ON COLUMN olap.fact_cost.amount_local IS 'Cost amount [unit: local currency]';
 COMMENT ON COLUMN olap.fact_cost.currency_code IS 'Currency';
 COMMENT ON COLUMN olap.fact_cost.amount_usd IS 'Cost amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_cost.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
+COMMENT ON COLUMN olap.fact_cost.vat_amount_local IS 'Value added tax paid on top of the cost amount (input tax) [unit: local currency]';
 COMMENT ON COLUMN olap.fact_cost.allocation_basis IS 'Direct, by crate, by kWh, by labour hour';
 COMMENT ON COLUMN olap.fact_cost.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_cost.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
@@ -1621,6 +1771,8 @@ COMMENT ON COLUMN olap.fact_intercompany_transaction.unit_price_local IS 'Unit p
 COMMENT ON COLUMN olap.fact_intercompany_transaction.currency_code IS 'Currency';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.amount_local IS 'Line amount [unit: local currency]';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.amount_usd IS 'Line amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.vat_amount_local IS 'Value added tax charged on top of the line amount [unit: local currency]';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1851,6 +2003,8 @@ COMMENT ON COLUMN olap.fact_purchase_receipt.unit_price_local IS 'Unit price [un
 COMMENT ON COLUMN olap.fact_purchase_receipt.currency_code IS 'Currency';
 COMMENT ON COLUMN olap.fact_purchase_receipt.amount_local IS 'Quantity x unit price [unit: KRW]';
 COMMENT ON COLUMN olap.fact_purchase_receipt.amount_usd IS 'Amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_purchase_receipt.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
+COMMENT ON COLUMN olap.fact_purchase_receipt.vat_amount_local IS 'Value added tax paid on top of the amount (input tax) [unit: local currency]';
 COMMENT ON COLUMN olap.fact_purchase_receipt.receipt_temp_c IS 'Product temperature at receipt (chilled and frozen goods) [unit: degC]';
 COMMENT ON COLUMN olap.fact_purchase_receipt.inspection_result IS 'ACCEPTED, REJECTED, PARTIAL';
 COMMENT ON COLUMN olap.fact_purchase_receipt.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
@@ -1935,6 +2089,8 @@ COMMENT ON COLUMN olap.fact_pos_sales.gross_amount_local IS 'List price x units 
 COMMENT ON COLUMN olap.fact_pos_sales.discount_local IS 'Discounts and event items [unit: KRW]';
 COMMENT ON COLUMN olap.fact_pos_sales.net_amount_local IS 'Gross - discount [unit: KRW]';
 COMMENT ON COLUMN olap.fact_pos_sales.net_amount_usd IS 'Net amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_pos_sales.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
+COMMENT ON COLUMN olap.fact_pos_sales.vat_amount_local IS 'Value added tax contained in the net amount (menu prices include it) [unit: local currency]';
 COMMENT ON COLUMN olap.fact_pos_sales.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_pos_sales.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_pos_sales.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2170,3 +2326,120 @@ COMMENT ON COLUMN olap.fact_seed_purchase_order.data_class IS 'REAL (pilot or op
 COMMENT ON COLUMN olap.fact_seed_purchase_order.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.fact_seed_purchase_order.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.fact_seed_purchase_order.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_labor_cost IS 'FACT-043. Grain: One month of one labour cost group in one organization unit; never one person';
+COMMENT ON COLUMN olap.fact_labor_cost.labor_cost_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_labor_cost.date_key IS 'Last day of the period';
+COMMENT ON COLUMN olap.fact_labor_cost.labor_cost_id IS 'Labour cost line identifier';
+COMMENT ON COLUMN olap.fact_labor_cost.legal_entity_key IS 'Employer';
+COMMENT ON COLUMN olap.fact_labor_cost.charged_entity_key IS 'Entity that bears the cost in the end, when the employer charges it on (service charge, FACT-020)';
+COMMENT ON COLUMN olap.fact_labor_cost.location_key IS 'Hub; empty for country and group staff';
+COMMENT ON COLUMN olap.fact_labor_cost.org_unit_key IS 'Organization unit';
+COMMENT ON COLUMN olap.fact_labor_cost.labor_cost_group_key IS 'Labour cost group';
+COMMENT ON COLUMN olap.fact_labor_cost.cost_category_key IS 'Cost category the line is posted to';
+COMMENT ON COLUMN olap.fact_labor_cost.amount_basis IS 'PLAN (staffing plan) or PAYROLL (total sent by the finance server)';
+COMMENT ON COLUMN olap.fact_labor_cost.headcount_fte IS 'People in full-time equivalents [unit: person]';
+COMMENT ON COLUMN olap.fact_labor_cost.paid_hours IS 'Hours paid, when the time system reports them [unit: hour]';
+COMMENT ON COLUMN olap.fact_labor_cost.base_pay_local IS 'Salaries and wages of the group; empty for a plan total [unit: local currency]';
+COMMENT ON COLUMN olap.fact_labor_cost.bonus_local IS 'Holiday and performance bonuses; empty for a plan total [unit: local currency]';
+COMMENT ON COLUMN olap.fact_labor_cost.holiday_work_local IS 'Public holiday and overtime allowances; empty for a plan total [unit: local currency]';
+COMMENT ON COLUMN olap.fact_labor_cost.social_insurance_local IS 'Employer share of social insurance; empty for a plan total [unit: local currency]';
+COMMENT ON COLUMN olap.fact_labor_cost.severance_local IS 'Severance provision; empty for a plan total [unit: local currency]';
+COMMENT ON COLUMN olap.fact_labor_cost.amount_local IS 'Total labour cost of the group [unit: local currency]';
+COMMENT ON COLUMN olap.fact_labor_cost.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_labor_cost.amount_usd IS 'Total labour cost in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_labor_cost.is_small_group IS 'Fewer than 5 people: shown only merged with another group, so that no salary can be worked out (limit is PLACEHOLDER)';
+COMMENT ON COLUMN olap.fact_labor_cost.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_labor_cost.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_labor_cost.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_labor_cost.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_labor_cost.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_funding IS 'FACT-044. Grain: One movement of funds into the group or between its entities, by funding stage; totals only, no investor is named';
+COMMENT ON COLUMN olap.fact_funding.funding_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_funding.date_key IS 'Value date';
+COMMENT ON COLUMN olap.fact_funding.funding_id IS 'Funding movement identifier';
+COMMENT ON COLUMN olap.fact_funding.funding_stage_key IS 'Funding stage';
+COMMENT ON COLUMN olap.fact_funding.receiving_entity_key IS 'Entity that receives the money';
+COMMENT ON COLUMN olap.fact_funding.paying_entity_key IS 'Group entity that pays; empty when the money comes from outside the group';
+COMMENT ON COLUMN olap.fact_funding.funding_type IS 'EQUITY, GROUP_EQUITY, GROUP_LOAN, BANK_LOAN, REPAYMENT';
+COMMENT ON COLUMN olap.fact_funding.entry_type IS 'PLANNED, COMMITTED, RECEIVED';
+COMMENT ON COLUMN olap.fact_funding.amount_local IS 'Amount; a repayment is negative [unit: local currency]';
+COMMENT ON COLUMN olap.fact_funding.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_funding.fx_rate_to_usd IS 'Exchange rate used [unit: rate]';
+COMMENT ON COLUMN olap.fact_funding.amount_usd IS 'Amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_funding.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_funding.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_funding.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_funding.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_funding.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_fund_use IS 'FACT-045. Grain: One budget, commitment or payment line of a funding stage';
+COMMENT ON COLUMN olap.fact_fund_use.fund_use_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_fund_use.date_key IS 'Budget, contract or payment date';
+COMMENT ON COLUMN olap.fact_fund_use.fund_use_id IS 'Fund use identifier';
+COMMENT ON COLUMN olap.fact_fund_use.funding_stage_key IS 'Funding stage that pays';
+COMMENT ON COLUMN olap.fact_fund_use.legal_entity_key IS 'Entity that spends';
+COMMENT ON COLUMN olap.fact_fund_use.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_fund_use.site_key IS 'Site';
+COMMENT ON COLUMN olap.fact_fund_use.asset_key IS 'Asset the spending builds or buys; empty for running costs';
+COMMENT ON COLUMN olap.fact_fund_use.supplier_key IS 'Supplier or contractor';
+COMMENT ON COLUMN olap.fact_fund_use.account_key IS 'Management account';
+COMMENT ON COLUMN olap.fact_fund_use.entry_type IS 'BUDGET, COMMITTED (contract signed), PAID';
+COMMENT ON COLUMN olap.fact_fund_use.use_type IS 'LAND, DESIGN, PERMIT, CONSTRUCTION, EQUIPMENT, PILOT, OPERATION';
+COMMENT ON COLUMN olap.fact_fund_use.budget_version IS 'Budget version; earlier versions are kept';
+COMMENT ON COLUMN olap.fact_fund_use.amount_local IS 'Amount without value added tax [unit: local currency]';
+COMMENT ON COLUMN olap.fact_fund_use.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_fund_use.fx_rate_to_usd IS 'Exchange rate used [unit: rate]';
+COMMENT ON COLUMN olap.fact_fund_use.amount_usd IS 'Amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_fund_use.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
+COMMENT ON COLUMN olap.fact_fund_use.vat_amount_local IS 'Value added tax paid on top of the amount (input tax) [unit: local currency]';
+COMMENT ON COLUMN olap.fact_fund_use.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_fund_use.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_fund_use.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_fund_use.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_fund_use.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_asset_balance IS 'FACT-046. Grain: One asset at one month end';
+COMMENT ON COLUMN olap.fact_asset_balance.asset_balance_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_asset_balance.date_key IS 'Last day of the period';
+COMMENT ON COLUMN olap.fact_asset_balance.asset_key IS 'Asset';
+COMMENT ON COLUMN olap.fact_asset_balance.legal_entity_key IS 'Owner';
+COMMENT ON COLUMN olap.fact_asset_balance.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_asset_balance.acquisition_cost_local IS 'Cost of the asset at the period end [unit: local currency]';
+COMMENT ON COLUMN olap.fact_asset_balance.additions_local IS 'Cost added in the period [unit: local currency]';
+COMMENT ON COLUMN olap.fact_asset_balance.depreciation_local IS 'Depreciation of the period [unit: local currency]';
+COMMENT ON COLUMN olap.fact_asset_balance.accumulated_depreciation_local IS 'Depreciation since the start of service [unit: local currency]';
+COMMENT ON COLUMN olap.fact_asset_balance.book_value_local IS 'Cost minus accumulated depreciation [unit: local currency]';
+COMMENT ON COLUMN olap.fact_asset_balance.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_asset_balance.depreciation_usd IS 'Depreciation of the period in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_asset_balance.book_value_usd IS 'Book value in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_asset_balance.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_asset_balance.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_asset_balance.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_asset_balance.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_asset_balance.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_management_account IS 'FACT-047. Grain: One management account of one entity (and hub) in one month, as closed on the platform';
+COMMENT ON COLUMN olap.fact_management_account.management_account_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_management_account.date_key IS 'Last day of the period';
+COMMENT ON COLUMN olap.fact_management_account.legal_entity_key IS 'Entity';
+COMMENT ON COLUMN olap.fact_management_account.location_key IS 'Hub; empty for country and group amounts';
+COMMENT ON COLUMN olap.fact_management_account.account_key IS 'Management account';
+COMMENT ON COLUMN olap.fact_management_account.close_version IS 'Version of the monthly close; earlier versions are kept';
+COMMENT ON COLUMN olap.fact_management_account.close_status IS 'OPEN, CLOSED, CORRECTED';
+COMMENT ON COLUMN olap.fact_management_account.closed_ts IS 'Time the month was closed';
+COMMENT ON COLUMN olap.fact_management_account.amount_local IS 'Amount of the month, added up from the source facts of the account [unit: local currency]';
+COMMENT ON COLUMN olap.fact_management_account.balance_local IS 'Balance at the month end (balance sheet accounts only) [unit: local currency]';
+COMMENT ON COLUMN olap.fact_management_account.budget_local IS 'Budget of the month [unit: local currency]';
+COMMENT ON COLUMN olap.fact_management_account.currency_code IS 'Currency';
+COMMENT ON COLUMN olap.fact_management_account.amount_usd IS 'Amount of the month in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_management_account.external_amount_local IS 'Amount of the same account in the statutory books; empty until the tax accountant returns them [unit: local currency]';
+COMMENT ON COLUMN olap.fact_management_account.external_difference_local IS 'Statutory amount minus platform amount [unit: local currency]';
+COMMENT ON COLUMN olap.fact_management_account.reconciliation_status IS 'NOT_COMPARED, MATCHED, EXPLAINED (known difference, for example tax depreciation), OPEN';
+COMMENT ON COLUMN olap.fact_management_account.difference_reason IS 'Why the two amounts differ';
+COMMENT ON COLUMN olap.fact_management_account.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_management_account.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_management_account.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_management_account.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_management_account.loaded_at IS 'Load time into the warehouse (UTC)';

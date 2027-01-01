@@ -8,7 +8,8 @@ DECLARE r TEXT;
 BEGIN
   FOREACH r IN ARRAY ARRAY[
     'grp_global_reader',      -- Saessak Holdings (UK): reads every table, every hub. Data sovereignty role.
-    'grp_country_executive',  -- Country CEO and finance: reads everything in this country
+    'grp_country_executive',  -- Country executives: read everything in this country
+    'grp_finance',            -- Finance team: reads everything in this country, enters the finance facts
     'grp_production_director',-- Production and quality directors: read and correct production and quality facts
     'grp_hub_manager',        -- Hub manager: production and quality facts of their own hub(s) only
     'grp_sales_manager',      -- Sales business: orders, sales, logistics, inventory, demand, prices
@@ -52,14 +53,20 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog, olap, sec AS 
 $$;
 
 -- 3. Grants --------------------------------------------------------------------------------
-GRANT USAGE ON SCHEMA olap, meta TO grp_global_reader, grp_country_executive, grp_production_director,
+GRANT USAGE ON SCHEMA olap, meta TO grp_global_reader, grp_country_executive, grp_finance, grp_production_director,
   grp_hub_manager, grp_sales_manager, grp_ai_service, grp_approval_service, grp_auditor, grp_ingest_service;
 GRANT USAGE ON SCHEMA ingest TO grp_ingest_service;
 GRANT USAGE ON SCHEMA sec TO grp_hub_manager;
 
 -- Read everything
-GRANT SELECT ON ALL TABLES IN SCHEMA olap, meta TO grp_global_reader, grp_country_executive, grp_ai_service, grp_auditor;
-ALTER DEFAULT PRIVILEGES IN SCHEMA olap, meta GRANT SELECT ON TABLES TO grp_global_reader, grp_country_executive, grp_ai_service, grp_auditor;
+GRANT SELECT ON ALL TABLES IN SCHEMA olap, meta TO grp_global_reader, grp_country_executive, grp_finance, grp_ai_service, grp_auditor;
+ALTER DEFAULT PRIVILEGES IN SCHEMA olap, meta GRANT SELECT ON TABLES TO grp_global_reader, grp_country_executive, grp_finance, grp_ai_service, grp_auditor;
+
+-- Finance team: enters labour cost, funding, fund use, assets and the monthly close (docs/architecture/18-finance-and-accounting.md).
+-- A close is never changed: a correction is a new row with a higher close_version, so management accounts are insert-only.
+GRANT INSERT, UPDATE ON olap.fact_labor_cost, olap.fact_funding, olap.fact_fund_use, olap.fact_asset_balance,
+  olap.dim_labor_cost_group, olap.dim_funding_stage, olap.dim_asset, olap.dim_account TO grp_finance;
+GRANT INSERT ON olap.fact_management_account TO grp_finance;
 
 -- Ingest: insert only, never update or delete history
 GRANT INSERT ON ALL TABLES IN SCHEMA olap, meta TO grp_ingest_service;
@@ -70,6 +77,9 @@ GRANT INSERT, UPDATE ON olap.fact_ai_prediction, olap.dim_ai_model, olap.dim_mod
 REVOKE UPDATE ON olap.fact_ai_decision FROM grp_ai_service;
 GRANT INSERT ON olap.fact_ai_decision TO grp_ai_service;
 
+-- AI does not read investor funding, the use of funds or the monthly accounts
+REVOKE SELECT ON olap.fact_funding, olap.fact_fund_use, olap.fact_management_account FROM grp_ai_service;
+
 -- Approval step: reads proposals and sets the answer, who gave it and the plan reference; nothing else
 GRANT SELECT ON olap.fact_ai_decision TO grp_approval_service;
 GRANT UPDATE (approval_status, approved_by_key, execution_ref) ON olap.fact_ai_decision TO grp_approval_service;
@@ -79,17 +89,20 @@ GRANT SELECT ON ALL TABLES IN SCHEMA olap TO grp_production_director;
 GRANT UPDATE ON olap.fact_production_plan, olap.fact_production_event, olap.fact_growth_observation,
   olap.fact_quality_inspection, olap.fact_harvest, olap.dim_production_recipe, olap.dim_environmental_setpoint,
   olap.dim_quality_standard TO grp_production_director;
-REVOKE SELECT ON olap.fact_intercompany_transaction, olap.fact_cost FROM grp_production_director;
+REVOKE SELECT ON olap.fact_intercompany_transaction, olap.fact_cost, olap.fact_labor_cost, olap.fact_funding, olap.fact_fund_use,
+  olap.fact_asset_balance, olap.fact_management_account FROM grp_production_director;
 
 -- Sales manager: sales side only
 GRANT SELECT ON ALL TABLES IN SCHEMA olap TO grp_sales_manager;
 REVOKE SELECT ON olap.fact_environment, olap.fact_control_event, olap.fact_equipment_status,
-  olap.fact_growth_observation, olap.fact_intercompany_transaction, olap.fact_cost FROM grp_sales_manager;
+  olap.fact_growth_observation, olap.fact_intercompany_transaction, olap.fact_cost, olap.fact_labor_cost, olap.fact_funding, olap.fact_fund_use,
+  olap.fact_asset_balance, olap.fact_management_account FROM grp_sales_manager;
 
 -- Hub manager: dimensions plus production-side facts, filtered by RLS below
 GRANT SELECT ON ALL TABLES IN SCHEMA olap TO grp_hub_manager;
 REVOKE SELECT ON olap.fact_order, olap.fact_reservation, olap.fact_sales, olap.fact_market_demand, olap.fact_logistics,
-  olap.fact_inventory, olap.fact_intercompany_transaction, olap.fact_cost FROM grp_hub_manager;
+  olap.fact_inventory, olap.fact_intercompany_transaction, olap.fact_cost, olap.fact_labor_cost, olap.fact_funding, olap.fact_fund_use,
+  olap.fact_asset_balance, olap.fact_management_account FROM grp_hub_manager;
 GRANT SELECT ON sec.user_hub_scope TO grp_hub_manager;
 
 -- Audit log is append-only for everyone except the auditor's read

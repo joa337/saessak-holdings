@@ -88,7 +88,7 @@ Hubs, logistics centers and the internal team servers all reach the national dat
 | Order and customer | Sales team lead | Orders, order status, store and buffet reservations, customers, delivery addresses and phone numbers, payment approvals | Stock, routes |
 | Logistics center | Logistics center lead | Delivery waves, pick lists, stage and load tasks, logistics center stock, robot task queue | Buyer names, addresses, phone numbers |
 | Delivery | Delivery team lead | Vehicles, drivers, routes, stops of the day, proof of delivery | Payments; addresses beyond the day's stops |
-| Finance | Finance lead | Invoices, payment settlement, cost entries, intercompany invoices | Delivery addresses |
+| Finance | Finance lead | Invoices, payment settlement, cost entries, intercompany invoices, payroll, funding, assets, monthly close and filing packs ([18](18-finance-and-accounting.md)) | Delivery addresses |
 | Purchasing and kitchen | Kitchen lead | Ingredient orders, seed purchase orders (approved by the buyer), receipts, recipes, kitchen and bakery batches | Customer data |
 | Store POS | Store operations lead | Till sales, store stock, today's reservation list (guest name for the day only) | Other customer data |
 | Production and shipping (one service for all hubs, on the national platform) | Hub managers, own hub only | Production, shipping warehouse stock, transfer requests, results sent by each site store | Customer data |
@@ -217,7 +217,7 @@ The team servers are separate services, each with its own database on the nation
 | Point | Proposed |
 | --- | --- |
 | Which teams get a server | The seven in the table above; confirm with the sales, logistics and finance leads when they are hired |
-| Build or buy | Buy standard software for warehouse management, delivery routing and accounting where it can export by order number; build only the public API, the staff portal and gateway, and the links |
+| Build or buy | Buy standard software for warehouse management and delivery routing where it can export by order number; management accounts run on the platform ([18](18-finance-and-accounting.md)); build only the public API, the staff portal and gateway, and the links |
 | Order intake before the order server exists | Homepage shows the form only; no orders are taken until the public API and order server run |
 | Store POS link | Toss POS chosen; its server API covers orders, payments and menu. To confirm with Toss: that a company may connect its own stores, the review and the fees ([14](14-toss-integration.md)) |
 | Payments outside Korea | Toss Payments accepts foreign cards, PayPal and Alipay+ for a Korean business (USD and JPY settlement need a separate contract). Whether Toss POS and Toss Payments run for a local company abroad is not confirmed; the public API and store POS server talk to the provider through one payment adapter, so a local provider can be added in a country where Toss does not operate |

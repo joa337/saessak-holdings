@@ -29,7 +29,10 @@ def hub_kpis(con):
                      JOIN Dim_Site s ON s.site_key = t.from_site_key WHERE y.transaction_type_code = 'FEED' GROUP BY 1""")
     tin = _q(con, 'SELECT to_location_key location_key, SUM(shipped_boxes) * 5.0 transfer_in_kg FROM Fact_Inter_Hub_Transfer GROUP BY 1')
     tout = _q(con, 'SELECT from_location_key location_key, SUM(shipped_boxes) * 5.0 transfer_out_kg, SUM(transfer_cost_usd) transfer_cost_usd FROM Fact_Inter_Hub_Transfer GROUP BY 1')
-    cost = _q(con, 'SELECT location_key, SUM(amount_usd) cost_usd FROM Fact_Cost GROUP BY 1')
+    # hub production cost only: store, kitchen, sales and farm labour (layers 4 to 7) is left out
+    cost = _q(con, """SELECT c.location_key, SUM(c.amount_usd) cost_usd FROM Fact_Cost c
+                      LEFT JOIN Dim_Labor_Cost_Group g ON g.labor_cost_group_key = c.labor_cost_group_key
+                      WHERE g.cost_layer IS NULL OR substr(g.cost_layer, 1, 1) IN ('1', '2', '3') GROUP BY 1""")
     df = hubs.copy()
     df['hub2'] = df.hub_id.str[:2]
     for x in (harv, pack, sales, tin, tout, cost):
@@ -169,6 +172,7 @@ def write_report(db_path, xlsx_path, run_info, checks, focus_hubs=None):
             hub_daily(con, focus_hubs).round(2).to_excel(xw, sheet_name='Scenario Hubs Daily', index=False)
         transfers(con).to_excel(xw, sheet_name='Transfers', index=False)
         quality(con).to_excel(xw, sheet_name='Quality', index=False)
+        _q(con, 'SELECT * FROM v_labor_cost_by_layer ORDER BY 1, 2, 3, 4, 5').to_excel(xw, sheet_name='Labour by Layer', index=False)
         recipes(con).to_excel(xw, sheet_name='Recipe Comparison', index=False)
         checks.to_excel(xw, sheet_name='Validation', index=False)
         days = int(str(run_info.get('Period', '(0 days)')).split('(')[-1].split()[0])

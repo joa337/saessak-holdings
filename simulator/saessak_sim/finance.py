@@ -61,6 +61,28 @@ APC_FARMER_SHARE = 0.10
 KR_HQ_USD = 91_337 + 184_427                         # Head of Sales + office 4
 KR_LOGISTICS_PER_AREA_USD = 372_219 + 148_148        # logistics and delivery team 10 + delivery vehicles
 KR_MARKETING_SHARE = 0.01                            # 1% of revenue
+# ---- labour by cost group (DIM-308, FACT-043) ----
+# Headcounts: Gongju staffing plans 2026-11-17 (production company 61, Korea sales 197 with 25 stores).
+# Cost per head is the average of a published team total above, never the pay of a grade or a person: the repository is public.
+_FIELD = CS_FIXED_USD['Labor (10 staff)'] / 10                # a team of 10 on three shifts
+_SS42 = SS_FIXED_USD['Labor (42 staff)'] / 42
+LABOR_GROUPS = {            # code: (people per driver unit, driver, USD a year per head, cost category, team suffix in DIM-011)
+    'SSCREW': (20, 'SS', _SS42, 'LAB-DIR', 'PROD'), 'CSCREW': (10, 'CS', _FIELD, 'LAB-DIR', 'CS'),
+    'QUALITY': (7, 'SS', _SS42, 'LAB-IND', 'QUAL'), 'FACILITY': (10, 'SS', _SS42, 'LAB-IND', 'MAINT'),
+    'HUBOFFICE': (4, 'SS', _SS42, 'LAB-IND', 'OFF'), 'PRODMGMT': (1, 'SS', _SS42, 'LAB-IND', 'OFF'),   # the plan has one production CEO for the whole company
+    'LOGISTICS': (10, 'HUB', _FIELD, 'LAB-SGA', 'LOG'), 'SALESHQ': (5, 'COUNTRY', KR_HQ_USD / 5, 'LAB-SGA', 'SALES'),
+    'STOREOPS': (4, 'HUB', _FIELD, 'LAB-SGA', 'STORE'), 'KITCHEN': (8, 'HUB', 140_049 * 1000 / FX / 3, 'LAB-SGA', 'CK'),
+    'STOREEVDAY': (6, 'Everyday', 293_502 * 1000 / FX / 6, 'LAB-SGA', 'STORE'), 'STOREPREM': (10, 'Premium', _FIELD, 'LAB-SGA', 'STORE'),
+    'POULTRY': (6, 'SS', 293_502 * 1000 / FX / 6, 'LAB-DIR', 'FARM'), 'FERTILIZER': (3, 'SS', 140_049 * 1000 / FX / 3, 'LAB-DIR', 'FERT'),
+}   # not set yet, so not generated: PRODHEAD (department heads at Saessak Holdings Korea), BAKERY, HOLDING
+SMALL_GROUP = 5                                      # PLACEHOLDER: a group below this size is never shown on its own
+# yearly cost lines other than labour -> cost category (DIM-307)
+SS_LINE_CATEGORY = {'Electricity': 'ENE-ELEC', 'Forklift': 'OVH-EQUIP', 'Insurance, telecom, admin': 'OVH-ADM', 'Consumables and repairs': 'OVH-MAINT',
+                    'Water and sewage': 'ENE-WATER', 'Sanitation and test consumables': 'MAT-SAN'}
+# management account of each cost entry (DIM-613)
+ACCOUNT_OF_LAYER = {'HUB_CREW': 'CREW', 'HUB_SHARED': 'SHARE', 'PRODUCTION_MGMT': 'MGMT', 'SALES_DELIVERY': 'SALES', 'KITCHEN_STORE': 'STORE', 'FARM_BYPRODUCT': 'FARM'}
+ACCOUNT_OF_CATEGORY = {'MAT-SEED': 'PL-MAT', 'MAT-SUB': 'PL-MAT', 'MAT-PACK': 'PL-MAT', 'MAT-MIX': 'PL-MAT', 'MAT-SAN': 'PL-MAT', 'ENE-ELEC': 'PL-ENE', 'ENE-WATER': 'PL-ENE',
+                       'LOG-FRT': 'PL-FRT', 'OVH-MAINT': 'PL-OVH', 'OVH-EQUIP': 'PL-OVH', 'OVH-ADM': 'PL-OVH', 'OVH-DEP': 'PL-DEP'}
 # Stores, central kitchen, bakery: the KR-PNL store model is for bibimbap stores; the network's buffet and bread
 # store formats have no P&L yet, so store operations are left out here.
 

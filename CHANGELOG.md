@@ -16,6 +16,9 @@ Main changes to the public material of Saessak Holdings, newest first. Dates are
 * **Master data:** barley, oat and wheat named as bread varieties (VAR-018 to VAR-020). They have no recipe yet and are not simulated.
 * **Documents:** version, status and date on documents 01 to 10 and 13; foreign key count corrected to 569; field dictionary workbook marked v0.5.
 * **Architecture 16:** delivery and store receiving by barcode, each store supplied every two days (proposal).
+* **Field dictionary v0.8:** labour cost by group (FACT-043), funding (FACT-044), fund use (FACT-045), asset balances (FACT-046), management accounts (FACT-047), four dimensions (DIM-308, DIM-611 to DIM-613) and value added tax fields. 86 dimensions, 47 facts, 2,323 fields, 633 foreign keys. Funding and fund use hold no amounts.
+* **Finance and accounting (18):** labour cost from the hub crew to the sales company, monthly close on the platform, filing packs, access for finance, auditors and executives (proposal).
+* **Simulator, correction:** the cost table (FACT-015) booked the whole cash cost of a microgreens crate as direct labour and then added electricity and water again. Cost is now posted line by line on the same basis as the profit by entity. Harvest, sales and the published profit do not change; cost tables, and "sales minus cost" per hub, of earlier simulation runs should not be used.
 
 ## 2026-12-31
 

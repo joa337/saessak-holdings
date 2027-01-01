@@ -125,6 +125,16 @@ def support_tables(sim, created):
 
 
 VIEWS = {
+    'v_labor_cost_by_layer': '''
+        SELECT c.date_key / 100 AS yyyymm, COALESCE(l.hub_id, 'KR') AS hub_id, e.entity_id, g.cost_layer, g.cost_object,
+               SUM(c.headcount_fte) AS people, ROUND(SUM(c.amount_usd), 2) AS labor_usd,
+               ROUND(SUM(c.amount_usd) / h.kg, 4) AS usd_per_harvested_kg
+        FROM Fact_Labor_Cost c JOIN Dim_Labor_Cost_Group g ON g.labor_cost_group_key = c.labor_cost_group_key
+        JOIN Dim_Legal_Entity e ON e.legal_entity_key = c.legal_entity_key
+        LEFT JOIN Dim_Location l ON l.location_key = c.location_key
+        LEFT JOIN (SELECT date_key / 100 AS ym, location_key, SUM(net_weight_kg) AS kg FROM Fact_Harvest GROUP BY 1, 2) h
+               ON h.ym = c.date_key / 100 AND h.location_key = c.location_key
+        GROUP BY 1, 2, 3, 4, 5''',
     'v_lot_trace': """
         SELECT lot.lot_id, l.hub_id, v.variety_name, lot.sowing_date, sl.seed_lot_id, sl.supplier_lot_no, sl.thousand_seed_weight_g,
                stb.treatment_batch_id AS seed_treatment_batch, sm.method_code AS seed_method, mx.mix_id AS substrate_mix,

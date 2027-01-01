@@ -151,7 +151,10 @@ def run_checks(db_path, repro=None):
     for t, loc, usd in (('Fact_Sales', 'sales_amount_local', 'sales_amount_usd'), ('Fact_Cost', 'amount_local', 'amount_usd'),
                         ('Fact_Intercompany_Transaction', 'amount_local', 'amount_usd')):
         bad += con.execute(f'SELECT COUNT(*) FROM {t} WHERE ABS({loc} / {fx} - {usd}) > 0.01 + 0.5 / {fx}').fetchone()[0]
-    add('V-13', 'Money consistent', bad, f'amount_usd = amount_local / {fx} KRW per USD within rounding, in Sales, Cost and Intercompany; {bad} off')
+    r = con.execute('''SELECT (SELECT COALESCE(SUM(amount_usd), 0) FROM Fact_Labor_Cost),
+                       (SELECT COALESCE(SUM(amount_usd), 0) FROM Fact_Cost WHERE labor_cost_group_key IS NOT NULL)''').fetchone()
+    bad += abs(r[0] - r[1]) > 0.01
+    add('V-13', 'Money consistent', bad, f'amount_usd = amount_local / {fx} KRW per USD within rounding, in Sales, Cost and Intercompany; labour entries in Cost = Labor_Cost; {bad} off')
 
     # V-14 reproducible
     if repro is None:

@@ -8,7 +8,7 @@ Examples
   python run_sim.py --list                            list scenarios
 
 Each run writes into results/<run id>/:
-  saessak_olap.sqlite  one OLAP database: 82 dimensions + 42 fact tables (FACT-041 reservations stays empty) + support tables
+  saessak_olap.sqlite  one OLAP database: 86 dimensions + 47 fact tables (FACT-041 reservations stays empty) + support tables
   summary.xlsx         KPIs by hub, daily series, transfers, quality, recipes, validation
 """
 import argparse

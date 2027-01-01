@@ -327,6 +327,8 @@
    "sales_amount_local",
    "fx_rate_to_usd",
    "sales_amount_usd",
+   "vat_treatment",
+   "vat_amount_local",
    "returned_qty",
    "order_id",
    "order_line_no",
@@ -345,9 +347,13 @@
    "module_key",
    "lot_key",
    "cost_category_key",
+   "labor_cost_group_key",
+   "account_key",
    "amount_local",
    "currency_code",
    "amount_usd",
+   "vat_treatment",
+   "vat_amount_local",
    "allocation_basis",
    "dq_flag_code",
    "data_class",
@@ -467,6 +473,8 @@
    "currency_code",
    "amount_local",
    "amount_usd",
+   "vat_treatment",
+   "vat_amount_local",
    "dq_flag_code",
    "data_class",
    "simulation_run_id",
@@ -697,6 +705,8 @@
    "currency_code",
    "amount_local",
    "amount_usd",
+   "vat_treatment",
+   "vat_amount_local",
    "receipt_temp_c",
    "inspection_result",
    "dq_flag_code",
@@ -781,6 +791,8 @@
    "discount_local",
    "net_amount_local",
    "net_amount_usd",
+   "vat_treatment",
+   "vat_amount_local",
    "dq_flag_code",
    "data_class",
    "simulation_run_id",
@@ -1016,6 +1028,123 @@
    "simulation_run_id",
    "source_system",
    "loaded_at"
+  ],
+  "FACT-043": [
+   "labor_cost_sk",
+   "date_key",
+   "labor_cost_id",
+   "legal_entity_key",
+   "charged_entity_key",
+   "location_key",
+   "org_unit_key",
+   "labor_cost_group_key",
+   "cost_category_key",
+   "amount_basis",
+   "headcount_fte",
+   "paid_hours",
+   "base_pay_local",
+   "bonus_local",
+   "holiday_work_local",
+   "social_insurance_local",
+   "severance_local",
+   "amount_local",
+   "currency_code",
+   "amount_usd",
+   "is_small_group",
+   "dq_flag_code",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
+  ],
+  "FACT-044": [
+   "funding_sk",
+   "date_key",
+   "funding_id",
+   "funding_stage_key",
+   "receiving_entity_key",
+   "paying_entity_key",
+   "funding_type",
+   "entry_type",
+   "amount_local",
+   "currency_code",
+   "fx_rate_to_usd",
+   "amount_usd",
+   "dq_flag_code",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
+  ],
+  "FACT-045": [
+   "fund_use_sk",
+   "date_key",
+   "fund_use_id",
+   "funding_stage_key",
+   "legal_entity_key",
+   "location_key",
+   "site_key",
+   "asset_key",
+   "supplier_key",
+   "account_key",
+   "entry_type",
+   "use_type",
+   "budget_version",
+   "amount_local",
+   "currency_code",
+   "fx_rate_to_usd",
+   "amount_usd",
+   "vat_treatment",
+   "vat_amount_local",
+   "dq_flag_code",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
+  ],
+  "FACT-046": [
+   "asset_balance_sk",
+   "date_key",
+   "asset_key",
+   "legal_entity_key",
+   "location_key",
+   "acquisition_cost_local",
+   "additions_local",
+   "depreciation_local",
+   "accumulated_depreciation_local",
+   "book_value_local",
+   "currency_code",
+   "depreciation_usd",
+   "book_value_usd",
+   "dq_flag_code",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
+  ],
+  "FACT-047": [
+   "management_account_sk",
+   "date_key",
+   "legal_entity_key",
+   "location_key",
+   "account_key",
+   "close_version",
+   "close_status",
+   "closed_ts",
+   "amount_local",
+   "balance_local",
+   "budget_local",
+   "currency_code",
+   "amount_usd",
+   "external_amount_local",
+   "external_difference_local",
+   "reconciliation_status",
+   "difference_reason",
+   "dq_flag_code",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
   ]
  },
  "fact_names": {
@@ -1060,7 +1189,12 @@
   "FACT-039": "Fact_LC_Task",
   "FACT-040": "Fact_Delivery_Wave_Run",
   "FACT-041": "Fact_Reservation",
-  "FACT-042": "Fact_Seed_Purchase_Order"
+  "FACT-042": "Fact_Seed_Purchase_Order",
+  "FACT-043": "Fact_Labor_Cost",
+  "FACT-044": "Fact_Funding",
+  "FACT-045": "Fact_Fund_Use",
+  "FACT-046": "Fact_Asset_Balance",
+  "FACT-047": "Fact_Management_Account"
  },
  "dim_columns": {
   "DIM-001": [
@@ -1910,6 +2044,25 @@
    "source_system",
    "loaded_at"
   ],
+  "DIM-308": [
+   "labor_cost_group_key",
+   "labor_group_code",
+   "labor_group_name",
+   "employer_type",
+   "org_level",
+   "cost_layer",
+   "cost_object",
+   "allocation_driver",
+   "headcount_driver",
+   "group_basis",
+   "valid_from",
+   "valid_to",
+   "is_current",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
+  ],
   "DIM-401": [
    "processing_operation_key",
    "processing_op_code",
@@ -2388,6 +2541,62 @@
    "simulation_run_id",
    "source_system",
    "loaded_at"
+  ],
+  "DIM-611": [
+   "funding_stage_key",
+   "funding_stage_code",
+   "funding_stage_name",
+   "sequence_no",
+   "stage_status",
+   "purpose",
+   "valid_from",
+   "valid_to",
+   "is_current",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
+  ],
+  "DIM-612": [
+   "asset_key",
+   "asset_id",
+   "asset_name",
+   "asset_class",
+   "legal_entity_key",
+   "location_key",
+   "site_key",
+   "facility_key",
+   "equipment_key",
+   "in_service_date",
+   "useful_life_years",
+   "depreciation_method",
+   "life_basis",
+   "asset_status",
+   "valid_from",
+   "valid_to",
+   "is_current",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
+  ],
+  "DIM-613": [
+   "account_key",
+   "account_code",
+   "account_name",
+   "statement",
+   "account_group",
+   "sign",
+   "source_tables",
+   "eliminated_in_group",
+   "external_account_code",
+   "valid_from",
+   "valid_to",
+   "is_current",
+   "data_class",
+   "simulation_run_id",
+   "source_system",
+   "loaded_at"
   ]
  },
  "fk": {
@@ -2574,6 +2783,8 @@
    "module_key": "DIM-004",
    "lot_key": "DIM-008",
    "cost_category_key": "DIM-307",
+   "labor_cost_group_key": "DIM-308",
+   "account_key": "DIM-613",
    "dq_flag_code": "SUP-003",
    "simulation_run_id": "SUP-006"
   },
@@ -2869,6 +3080,53 @@
    "dq_flag_code": "SUP-003",
    "simulation_run_id": "SUP-006"
   },
+  "FACT-043": {
+   "date_key": "DIM-001",
+   "legal_entity_key": "DIM-606",
+   "charged_entity_key": "DIM-606",
+   "location_key": "DIM-002",
+   "org_unit_key": "DIM-011",
+   "labor_cost_group_key": "DIM-308",
+   "cost_category_key": "DIM-307",
+   "dq_flag_code": "SUP-003",
+   "simulation_run_id": "SUP-006"
+  },
+  "FACT-044": {
+   "date_key": "DIM-001",
+   "funding_stage_key": "DIM-611",
+   "receiving_entity_key": "DIM-606",
+   "paying_entity_key": "DIM-606",
+   "dq_flag_code": "SUP-003",
+   "simulation_run_id": "SUP-006"
+  },
+  "FACT-045": {
+   "date_key": "DIM-001",
+   "funding_stage_key": "DIM-611",
+   "legal_entity_key": "DIM-606",
+   "location_key": "DIM-002",
+   "site_key": "DIM-607",
+   "asset_key": "DIM-612",
+   "supplier_key": "DIM-012",
+   "account_key": "DIM-613",
+   "dq_flag_code": "SUP-003",
+   "simulation_run_id": "SUP-006"
+  },
+  "FACT-046": {
+   "date_key": "DIM-001",
+   "asset_key": "DIM-612",
+   "legal_entity_key": "DIM-606",
+   "location_key": "DIM-002",
+   "dq_flag_code": "SUP-003",
+   "simulation_run_id": "SUP-006"
+  },
+  "FACT-047": {
+   "date_key": "DIM-001",
+   "legal_entity_key": "DIM-606",
+   "location_key": "DIM-002",
+   "account_key": "DIM-613",
+   "dq_flag_code": "SUP-003",
+   "simulation_run_id": "SUP-006"
+  },
   "DIM-001": {
    "simulation_run_id": "SUP-006"
   },
@@ -3103,6 +3361,9 @@
   "DIM-307": {
    "simulation_run_id": "SUP-006"
   },
+  "DIM-308": {
+   "simulation_run_id": "SUP-006"
+  },
   "DIM-401": {
    "simulation_run_id": "SUP-006"
   },
@@ -3221,6 +3482,20 @@
    "simulation_run_id": "SUP-006"
   },
   "DIM-610": {
+   "simulation_run_id": "SUP-006"
+  },
+  "DIM-611": {
+   "simulation_run_id": "SUP-006"
+  },
+  "DIM-612": {
+   "legal_entity_key": "DIM-606",
+   "location_key": "DIM-002",
+   "site_key": "DIM-607",
+   "facility_key": "DIM-003",
+   "equipment_key": "DIM-015",
+   "simulation_run_id": "SUP-006"
+  },
+  "DIM-613": {
    "simulation_run_id": "SUP-006"
   }
  }

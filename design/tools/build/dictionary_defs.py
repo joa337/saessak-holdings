@@ -460,6 +460,17 @@ dim('DIM-307','Dim_Cost_Category','cost category','On change',[
  A('cost_group','VARCHAR(20)','Labour, materials, energy, logistics, overhead','Labour'),
  A('is_direct','BOOLEAN','Direct or allocated cost','true'),
 ])
+dim('DIM-308','Dim_Labor_Cost_Group','labour cost group (who works, for which entity, and which product cost carries it)','On change',[
+ N('labor_group_code','VARCHAR(10)','Labour cost group code','SSCREW'),
+ A('labor_group_name','VARCHAR(60)','Labour cost group name','Microgreens sowing and harvest crews','','CONTEXT'),
+ A('employer_type','VARCHAR(20)','PRODUCTION_COMPANY, KOREA or HOLDING: the entity that pays these people','PRODUCTION_COMPANY'),
+ A('org_level','VARCHAR(12)','HUB (one hub), MULTI_HUB (several hubs), COUNTRY, GROUP','HUB'),
+ A('cost_layer','VARCHAR(20)','1 HUB_CREW, 2 HUB_SHARED, 3 PRODUCTION_MGMT, 4 SALES_DELIVERY, 5 KITCHEN_STORE, 6 FARM_BYPRODUCT, 7 HOLDING','1 HUB_CREW'),
+ A('cost_object','VARCHAR(20)','What the cost is charged to: MICROGREENS, LEAFY, ALL_CROPS, EGGS, FERTILIZER, SALES, STORE, GROUP','MICROGREENS'),
+ A('allocation_driver','VARCHAR(40)','How a shared cost is split: direct, crates harvested, kg sold, hubs managed','Direct'),
+ A('headcount_driver','VARCHAR(40)','What the plan headcount is counted per: SS set, CS module, hub, store type, country','SS set'),
+ A('group_basis','VARCHAR(120)','Source of the grouping, or NOT SET when the headcount is not decided','Gongju staffing plan 2026-11-17','','NONE'),
+])
 dim('DIM-401','Dim_Processing_Operation','processing operation','On change',[
  N('processing_op_code','VARCHAR(10)','Processing operation code','PACK'),
  A('processing_op_name','VARCHAR(30)','Sorting, washing, packing, processing','Packing','','CONTEXT'),
@@ -692,7 +703,40 @@ dim('DIM-609','Dim_Regional_Material','regional raw material','On change',[
 ])
 dim('DIM-610','Dim_Transaction_Type','intercompany transaction type','On change',[
  N('transaction_type_code','VARCHAR(10)','Transaction type code','FEED'),
- A('transaction_type_name','VARCHAR(40)','Produce sale, feed-use sale, material transfer, service charge','Feed-use sale','','CONTEXT'),
+ A('transaction_type_name','VARCHAR(40)','Produce sale, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea), egg sale','Feed-use sale','','CONTEXT'),
+])
+
+dim('DIM-611','Dim_Funding_Stage','funding stage','On change',[
+ N('funding_stage_code','VARCHAR(12)','Funding stage code','SEED'),
+ A('funding_stage_name','VARCHAR(40)','Funding stage name','Seed','','CONTEXT'),
+ A('sequence_no','INTEGER','Order of the stages','2'),
+ A('stage_status','VARCHAR(12)','Planned, open, closed, spent','Planned','','CONTEXT'),
+ A('purpose','VARCHAR(200)','What the stage pays for; kept in the internal system, empty in public files','','','NONE'),
+])
+dim('DIM-612','Dim_Asset','asset in the asset register (land, building, equipment, vehicle, intangible)','On change',[
+ N('asset_id','VARCHAR(24)','Asset identifier','AST-GJ01-BLDG'),
+ A('asset_name','VARCHAR(80)','Asset name','Gongju production building','','CONTEXT'),
+ A('asset_class','VARCHAR(20)','LAND, BUILDING, EQUIPMENT, VEHICLE, INTANGIBLE, CONSTRUCTION (not in service yet)','BUILDING'),
+ R('legal_entity_key','DIM-606','Entity that owns the asset'),
+ R('location_key','DIM-002','Hub the asset serves'),
+ R('site_key','DIM-607','Site (parcel) the asset stands on'),
+ R('facility_key','DIM-003','Facility, if it belongs to one'),
+ R('equipment_key','DIM-015','Equipment record, when the asset is one machine'),
+ A('in_service_date','DATE','Date depreciation starts; empty while under construction','','','CONTEXT'),
+ A('useful_life_years','INTEGER','Useful life; empty for land','40','year'),
+ A('depreciation_method','VARCHAR(20)','Straight-line, or None for land','Straight-line','','CONTEXT'),
+ A('life_basis','VARCHAR(120)','Source of the useful life, or PLACEHOLDER','','','NONE'),
+ A('asset_status','VARCHAR(12)','Planned, construction, in service, disposed','Planned','','CONTEXT'),
+])
+dim('DIM-613','Dim_Account','management account (group chart of accounts)','On change',[
+ N('account_code','VARCHAR(12)','Management account code, the same in every entity and country','PL-LAB-CREW'),
+ A('account_name','VARCHAR(60)','Account name','Labour: hub crews','','CONTEXT'),
+ A('statement','VARCHAR(12)','PROFIT_LOSS, BALANCE or CASH_FLOW','PROFIT_LOSS'),
+ A('account_group','VARCHAR(30)','Line of the management report the account rolls up to','Production cost'),
+ A('sign','INTEGER','1 adds to profit or assets, -1 subtracts','-1','','CONTEXT'),
+ A('source_tables','VARCHAR(80)','Facts the monthly close reads for this account','FACT-015, FACT-043','','NONE'),
+ A('eliminated_in_group','BOOLEAN','Sales between group entities, removed in the consolidated report','false','','CONTEXT'),
+ A('external_account_code','VARCHAR(20)','Account number in the outside ledger of the tax accountant; empty until one is connected','','','NONE'),
 ])
 
 # ---------------- Facts ----------------
@@ -870,6 +914,8 @@ fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, d
  m('sales_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Net sales amount'),
  m('fx_rate_to_usd','DECIMAL(14,6)','rate','TRANSACTION','Exchange rate used'),
  m('sales_amount_usd','DECIMAL(16,2)','USD','DERIVED','Net sales in USD','LABEL'),
+ c('vat_treatment','VARCHAR(10)','Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line','EXEMPT'),
+ m('vat_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Value added tax charged on top of the net sales amount'),
  m('returned_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity returned by the customer'),
  c('order_id','VARCHAR(25)','Order the sales line bills (FACT-013); empty for store menu sales and fertilizer','ORD-20261220-0451','KEY'), c('order_line_no','INTEGER','Line of that order','1','NONE'),
 ])
@@ -877,9 +923,12 @@ fact('FACT-015','Fact_Cost','One cost entry per entity, cost category and period
  dk('Last day of the period'), nk('cost_entry_id','Cost entry identifier','CST-202612-00031'),
  fk('legal_entity_key','DIM-606','Entity'), fk('location_key','DIM-002','Hub'), fk('module_key','DIM-004','Module, if allocated'),
  fk('lot_key','DIM-008','LOT, if allocated'), fk('cost_category_key','DIM-307','Cost category'),
+ fk('labor_cost_group_key','DIM-308','Labour cost group (labour entries only)'), fk('account_key','DIM-613','Management account'),
  m('amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Cost amount'),
  c('currency_code','CHAR(3)','Currency','KRW'),
  m('amount_usd','DECIMAL(16,2)','USD','DERIVED','Cost amount in USD','LABEL'),
+ c('vat_treatment','VARCHAR(10)','Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line','EXEMPT'),
+ m('vat_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Value added tax paid on top of the cost amount (input tax)'),
  c('allocation_basis','VARCHAR(30)','Direct, by crate, by kWh, by labour hour','by crate'),
 ])
 fact('FACT-016','Fact_Market_Demand','One actual demand figure per market, product and period','Weekly',[
@@ -941,6 +990,8 @@ fact('FACT-020','Fact_Intercompany_Transaction','One invoice line between two le
  c('currency_code','CHAR(3)','Currency','KRW'),
  m('amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Line amount'),
  m('amount_usd','DECIMAL(16,2)','USD','DERIVED','Line amount in USD'),
+ c('vat_treatment','VARCHAR(10)','Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line','EXEMPT'),
+ m('vat_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Value added tax charged on top of the line amount'),
 ])
 fact('FACT-021','Fact_Cross_Axis_Material_Transfer','One bulk transfer line of a regional material','Per transfer',[
  dk('Dispatch date'), nk('transfer_id','Transfer identifier','XAX-20261229-0002'),
@@ -1072,6 +1123,8 @@ fact('FACT-029','Fact_Purchase_Receipt','One received line of a purchased materi
  c('currency_code','CHAR(3)','Currency','KRW'),
  m('amount_local','DECIMAL(14,2)','KRW','DERIVED','Quantity x unit price'),
  m('amount_usd','DECIMAL(14,2)','USD','DERIVED','Amount in USD'),
+ c('vat_treatment','VARCHAR(10)','Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line','EXEMPT'),
+ m('vat_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Value added tax paid on top of the amount (input tax)'),
  m('receipt_temp_c','DECIMAL(5,1)','degC','MEASURED','Product temperature at receipt (chilled and frozen goods)'),
  c('inspection_result','VARCHAR(10)','ACCEPTED, REJECTED, PARTIAL','ACCEPTED'),
 ])
@@ -1116,6 +1169,8 @@ fact('FACT-033','Fact_POS_Sales','One POS summary line per store, menu item, day
  m('discount_local','DECIMAL(14,0)','KRW','TRANSACTION','Discounts and event items'),
  m('net_amount_local','DECIMAL(14,0)','KRW','DERIVED','Gross - discount'),
  m('net_amount_usd','DECIMAL(14,2)','USD','DERIVED','Net amount in USD'),
+ c('vat_treatment','VARCHAR(10)','Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line','EXEMPT'),
+ m('vat_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Value added tax contained in the net amount (menu prices include it)'),
 ])
 fact('FACT-034','Fact_Store_Stock','One daily stock line per store and item (own product or purchased ingredient)','Daily',[
  dk(), fk('store_key','DIM-608','Store'), fk('product_key','DIM-010','Own product (sprouts, eggs, kimchi, sauce, bread)'), fk('material_key','DIM-305','Purchased ingredient'),
@@ -1246,4 +1301,74 @@ fact('FACT-042','Fact_Seed_Purchase_Order','One seed purchase order for one vari
  m('unit_price_local','DECIMAL(14,2)','local currency per kg','TRANSACTION','Agreed price; empty until a supplier quote exists'),
  c('currency_code','CHAR(3)','Currency of the price; empty until a supplier quote exists','KRW'),
  m('amount_usd','DECIMAL(12,2)','USD','TRANSACTION','Order amount; empty until a supplier quote exists'),
+])
+fact('FACT-043','Fact_Labor_Cost','One month of one labour cost group in one organization unit; never one person','Monthly close',[
+ dk('Last day of the period'), nk('labor_cost_id','Labour cost line identifier','LBC-202810-GJ-SSCREW'),
+ fk('legal_entity_key','DIM-606','Employer'), fk('charged_entity_key','DIM-606','Entity that bears the cost in the end, when the employer charges it on (service charge, FACT-020)'),
+ fk('location_key','DIM-002','Hub; empty for country and group staff'), fk('org_unit_key','DIM-011','Organization unit'),
+ fk('labor_cost_group_key','DIM-308','Labour cost group'), fk('cost_category_key','DIM-307','Cost category the line is posted to'),
+ c('amount_basis','VARCHAR(10)','PLAN (staffing plan) or PAYROLL (total sent by the finance server)','PLAN'),
+ m('headcount_fte','DECIMAL(8,2)','person','OBSERVED','People in full-time equivalents'),
+ m('paid_hours','DECIMAL(10,1)','hour','OBSERVED','Hours paid, when the time system reports them'),
+ m('base_pay_local','DECIMAL(16,2)','local currency','TRANSACTION','Salaries and wages of the group; empty for a plan total'),
+ m('bonus_local','DECIMAL(16,2)','local currency','TRANSACTION','Holiday and performance bonuses; empty for a plan total'),
+ m('holiday_work_local','DECIMAL(16,2)','local currency','TRANSACTION','Public holiday and overtime allowances; empty for a plan total'),
+ m('social_insurance_local','DECIMAL(16,2)','local currency','TRANSACTION','Employer share of social insurance; empty for a plan total'),
+ m('severance_local','DECIMAL(16,2)','local currency','TRANSACTION','Severance provision; empty for a plan total'),
+ m('amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Total labour cost of the group'),
+ c('currency_code','CHAR(3)','Currency','KRW'),
+ m('amount_usd','DECIMAL(16,2)','USD','DERIVED','Total labour cost in USD','LABEL'),
+ c('is_small_group','BOOLEAN','Fewer than 5 people: shown only merged with another group, so that no salary can be worked out (limit is PLACEHOLDER)','false'),
+])
+fact('FACT-044','Fact_Funding','One movement of funds into the group or between its entities, by funding stage; totals only, no investor is named','Per movement',[
+ dk('Value date'), nk('funding_id','Funding movement identifier','FND-20280115-001'),
+ fk('funding_stage_key','DIM-611','Funding stage'), fk('receiving_entity_key','DIM-606','Entity that receives the money'),
+ fk('paying_entity_key','DIM-606','Group entity that pays; empty when the money comes from outside the group'),
+ c('funding_type','VARCHAR(15)','EQUITY, GROUP_EQUITY, GROUP_LOAN, BANK_LOAN, REPAYMENT','EQUITY'),
+ c('entry_type','VARCHAR(10)','PLANNED, COMMITTED, RECEIVED','RECEIVED'),
+ m('amount_local','DECIMAL(18,2)','local currency','TRANSACTION','Amount; a repayment is negative','NONE'),
+ c('currency_code','CHAR(3)','Currency','GBP'),
+ m('fx_rate_to_usd','DECIMAL(14,6)','rate','TRANSACTION','Exchange rate used','NONE'),
+ m('amount_usd','DECIMAL(18,2)','USD','DERIVED','Amount in USD','NONE'),
+])
+fact('FACT-045','Fact_Fund_Use','One budget, commitment or payment line of a funding stage','Per contract or payment; budget on every new version',[
+ dk('Budget, contract or payment date'), nk('fund_use_id','Fund use identifier','FUS-20280301-0007'),
+ fk('funding_stage_key','DIM-611','Funding stage that pays'), fk('legal_entity_key','DIM-606','Entity that spends'),
+ fk('location_key','DIM-002','Hub'), fk('site_key','DIM-607','Site'), fk('asset_key','DIM-612','Asset the spending builds or buys; empty for running costs'),
+ fk('supplier_key','DIM-012','Supplier or contractor'), fk('account_key','DIM-613','Management account'),
+ c('entry_type','VARCHAR(10)','BUDGET, COMMITTED (contract signed), PAID','PAID'),
+ c('use_type','VARCHAR(15)','LAND, DESIGN, PERMIT, CONSTRUCTION, EQUIPMENT, PILOT, OPERATION','DESIGN'),
+ c('budget_version','VARCHAR(10)','Budget version; earlier versions are kept','v1'),
+ m('amount_local','DECIMAL(18,2)','local currency','TRANSACTION','Amount without value added tax','NONE'),
+ c('currency_code','CHAR(3)','Currency','KRW'),
+ m('fx_rate_to_usd','DECIMAL(14,6)','rate','TRANSACTION','Exchange rate used','NONE'),
+ m('amount_usd','DECIMAL(18,2)','USD','DERIVED','Amount in USD','NONE'),
+ c('vat_treatment','VARCHAR(10)','Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line','EXEMPT'),
+ m('vat_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Value added tax paid on top of the amount (input tax)'),
+])
+fact('FACT-046','Fact_Asset_Balance','One asset at one month end','Monthly close',[
+ dk('Last day of the period'), fk('asset_key','DIM-612','Asset'), fk('legal_entity_key','DIM-606','Owner'), fk('location_key','DIM-002','Hub'),
+ m('acquisition_cost_local','DECIMAL(18,2)','local currency','TRANSACTION','Cost of the asset at the period end'),
+ m('additions_local','DECIMAL(18,2)','local currency','TRANSACTION','Cost added in the period'),
+ m('depreciation_local','DECIMAL(18,2)','local currency','DERIVED','Depreciation of the period'),
+ m('accumulated_depreciation_local','DECIMAL(18,2)','local currency','DERIVED','Depreciation since the start of service'),
+ m('book_value_local','DECIMAL(18,2)','local currency','DERIVED','Cost minus accumulated depreciation'),
+ c('currency_code','CHAR(3)','Currency','KRW'),
+ m('depreciation_usd','DECIMAL(18,2)','USD','DERIVED','Depreciation of the period in USD'),
+ m('book_value_usd','DECIMAL(18,2)','USD','DERIVED','Book value in USD'),
+])
+fact('FACT-047','Fact_Management_Account','One management account of one entity (and hub) in one month, as closed on the platform','Monthly close; a new version when a closed month is corrected',[
+ dk('Last day of the period'), fk('legal_entity_key','DIM-606','Entity'), fk('location_key','DIM-002','Hub; empty for country and group amounts'),
+ fk('account_key','DIM-613','Management account'),
+ c('close_version','INTEGER','Version of the monthly close; earlier versions are kept','1'),
+ c('close_status','VARCHAR(10)','OPEN, CLOSED, CORRECTED','CLOSED'), ts('closed_ts','Time the month was closed'),
+ m('amount_local','DECIMAL(18,2)','local currency','DERIVED','Amount of the month, added up from the source facts of the account'),
+ m('balance_local','DECIMAL(18,2)','local currency','DERIVED','Balance at the month end (balance sheet accounts only)'),
+ m('budget_local','DECIMAL(18,2)','local currency','PLANNED','Budget of the month'),
+ c('currency_code','CHAR(3)','Currency','KRW'),
+ m('amount_usd','DECIMAL(18,2)','USD','DERIVED','Amount of the month in USD'),
+ m('external_amount_local','DECIMAL(18,2)','local currency','TRANSACTION','Amount of the same account in the statutory books; empty until the tax accountant returns them','NONE'),
+ m('external_difference_local','DECIMAL(18,2)','local currency','DERIVED','Statutory amount minus platform amount','NONE'),
+ c('reconciliation_status','VARCHAR(15)','NOT_COMPARED, MATCHED, EXPLAINED (known difference, for example tax depreciation), OPEN','NOT_COMPARED'),
+ c('difference_reason','VARCHAR(120)','Why the two amounts differ','','NONE'),
 ])

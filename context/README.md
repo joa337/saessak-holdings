@@ -5,7 +5,7 @@ Everything an outside reader, or an outside AI, needs to understand Saessak data
 | File | Content |
 |---|---|
 | [`index.json`](https://saessakholdings.com/context/index.json) | Start here |
-| [`dictionary.json`](https://saessakholdings.com/context/dictionary.json) | 82 dimensions, 42 facts and 6 support tables: meaning, unit and value class of every field |
+| [`dictionary.json`](https://saessakholdings.com/context/dictionary.json) | 86 dimensions, 47 facts and 6 support tables: meaning, unit and value class of every field |
 | [`growing_standards.json`](https://saessakholdings.com/context/growing_standards.json) | 20 varieties: cycle, recipe setpoints, allowed ranges (barley, oat and wheat for bread are named only, without setpoints) |
 | [`ai_models.json`](https://saessakholdings.com/context/ai_models.json) | 11 prediction types, 13 decision types, test results, safety boundaries |
 

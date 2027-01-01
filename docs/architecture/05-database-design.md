@@ -37,7 +37,7 @@ flowchart LR
 | Site tables | Tables of [`070_edge_hub.sql`](../../design/sql/070_edge_hub.sql) in the site store; database engine open | Plans, recipes and limits in force, inbox, outbox, control log | Outbox rows deleted 30 days after acknowledgement |
 | Raw zone | S3 (`saessak-kr-core-raw`), KMS encrypted, versioned | Every API batch and batch file exactly as received | Permanent (S3 Glacier after 1 year). This is the replay source if a loader bug is found |
 | Landing | `ingest.batch` table in Aurora ([`000_schemas.sql`](../../design/sql/000_schemas.sql)) | Batches waiting for validation | 30 days |
-| National warehouse | Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), Serverless v2, Multi-AZ | The full star schema: 82 dimensions, 42 facts, 6 support structures | Facts online for 3 years, older months detached to the curated lake |
+| National warehouse | Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), Serverless v2, Multi-AZ | The full star schema: 86 dimensions, 47 facts, 6 support structures | Facts online for 3 years, older months detached to the curated lake |
 | Curated zone | S3 (`saessak-kr-core-curated`), Apache Iceberg, queried with Athena | Nightly copy of every olap and meta table | Permanent |
 | ML zone | S3 (`saessak-kr-ml`) | Frozen training snapshots, model artifacts, batch predictions | Permanent for snapshots behind any model in use |
 | Global lake | S3 in London, Iceberg ([`global/010_global_lake_tables.sql`](../../design/sql/global/010_global_lake_tables.sql)) | Every country's curated tables with `country_code`, plus group reference data ([`global/020`](../../design/sql/global/020_global_reference_and_views.sql)) | Permanent |

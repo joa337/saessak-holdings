@@ -7,7 +7,6 @@ no project basis yet and must be replaced with pilot measurements.
 
 # ---- project values ----
 FX_KRW_PER_USD = 1350            # P-25 project SS unit cost analysis
-SS_CASH_COST_USD_PER_CRATE = 4.35  # P-24 project SS unit cost analysis
 
 # ---- yield (P-05, P-06, P-07) ----
 BASE_YIELD_KG_PER_CRATE = {        # MICRO from project (1.3 kg, to verify in pilot)
@@ -55,12 +54,10 @@ PRODUCTS_PER_CUSTOMER = 5          # PLACEHOLDER
 INTERCOMPANY_KRW_PER_KG = {'MICRO': 7500, 'SMALL_SALAD': 10000, 'LEAFY': 8000, 'LARGE': 6500}  # MICRO project, others PLACEHOLDER
 FEED_KRW_PER_KG = 300                     # P-26 PLACEHOLDER
 CUSTOMER_PRICE_MARKUP = 1 / 0.85              # wholesale price; Korea buys at about 85% of wholesale (Gongju P&L 2026-11-17)
-CS_CASH_COST_USD_PER_CRATE = 3.0          # PLACEHOLDER
 DELIVERY_COST_USD_PER_BOX = 0.30          # PLACEHOLDER
 TRANSFER_COST_USD_PER_BOX = 0.80          # PLACEHOLDER
 ELEC_KWH_PER_ACTIVE_SHAFT_DAY = 6.0       # PLACEHOLDER
 WATER_L_PER_CRATE = 2.0                   # PLACEHOLDER
-ELEC_USD_PER_KWH = 0.10                   # PLACEHOLDER
 REGIONAL_MATERIAL_KG_PER_WEEK = 500       # PLACEHOLDER
 
 # ---- structure ----

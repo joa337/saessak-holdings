@@ -626,6 +626,74 @@ A('DIM-006/007','cereal sprouts','Barley, oat and wheat (VAR-018 to VAR-020) for
 # Set last, so that the customer list built from the first figure (2.10M) and every key stay as they are.
 T['DIM-602'][k('DIM-602','SA-SJ')-1]['population']=T['DIM-408'][k('DIM-408','MKT-SA-SJ')-1]['population']=2230000
 
+# ---------- finance: labour cost groups, assets, accounts, funding stages (added last; no earlier key moves) ----------
+for c,n,g,dct in [('LAB-SGA','Sales, logistics, kitchen and store labour','Labour',False),('MAT-SAN','Sanitation and test consumables','Materials',False),('MAT-MIX','Leafy-green materials, not split yet','Materials',True),('OVH-EQUIP','Forklift and equipment rental','Overhead',False)]:
+    add('DIM-307',c,cost_category_name=n,cost_group=g,is_direct=dct)
+SP='Gongju staffing plan 2026-11-17'
+for c,n,e,lv,ly,ob,al,hd,b in [
+ ('SSCREW','Microgreens sowing and harvest crews','PRODUCTION_COMPANY','HUB','1 HUB_CREW','MICROGREENS','Direct','SS set',SP),
+ ('CSCREW','Leafy-green crew','PRODUCTION_COMPANY','HUB','1 HUB_CREW','LEAFY','Direct','CS module',SP+' (assumption)'),
+ ('QUALITY','Quality team: microbiology and growth control','PRODUCTION_COMPANY','HUB','2 HUB_SHARED','ALL_CROPS','Crates harvested','SS set',SP),
+ ('FACILITY','Facility team: electrical, mechanical, cleaning','PRODUCTION_COMPANY','HUB','2 HUB_SHARED','ALL_CROPS','Crates harvested','SS set',SP),
+ ('HUBOFFICE','Hub office: accounting, personnel, public works, secretary','PRODUCTION_COMPANY','HUB','3 PRODUCTION_MGMT','ALL_CROPS','Crates harvested','SS set',SP),
+ ('PRODMGMT','Production management: production CEO, section managers over several hubs','PRODUCTION_COMPANY','MULTI_HUB','3 PRODUCTION_MGMT','ALL_CROPS','Hubs managed','SS set',SP+'; section managers from the second hub, number not set'),
+ ('PRODHEAD','Production department heads at Saessak Holdings Korea','KOREA','COUNTRY','3 PRODUCTION_MGMT','ALL_CROPS','Hubs managed','Country','Charged to the production companies as a service; headcount NOT SET'),
+ ('SALESHQ','Sales head office','KOREA','COUNTRY','4 SALES_DELIVERY','SALES','Kg sold','Country',SP),
+ ('LOGISTICS','Logistics center and delivery team','KOREA','HUB','4 SALES_DELIVERY','SALES','Kg sold','Hub',SP),
+ ('KITCHEN','Central kitchen','KOREA','HUB','5 KITCHEN_STORE','STORE','Kitchen batches','Hub',SP),
+ ('BAKERY','Bakery','KOREA','HUB','5 KITCHEN_STORE','STORE','Kitchen batches','Hub','Headcount NOT SET'),
+ ('STOREOPS','Store supervisor and hygiene team','KOREA','HUB','5 KITCHEN_STORE','STORE','Store sales','Hub',SP),
+ ('STOREEVDAY','Everyday store staff','KOREA','HUB','5 KITCHEN_STORE','STORE','Direct','Everyday store',SP),
+ ('STOREPREM','Premium store staff','KOREA','HUB','5 KITCHEN_STORE','STORE','Direct','Premium store',SP),
+ ('POULTRY','Poultry farm','PRODUCTION_COMPANY','HUB','6 FARM_BYPRODUCT','EGGS','Direct','SS set',SP),
+ ('FERTILIZER','Fertilizer plant','PRODUCTION_COMPANY','HUB','6 FARM_BYPRODUCT','FERTILIZER','Direct','SS set',SP),
+ ('HOLDING','Saessak Holdings (UK) staff and directors','HOLDING','GROUP','7 HOLDING','GROUP','Not charged on','Group','Headcount NOT SET')]:
+    add('DIM-308',c,labor_group_name=n,employer_type=e,org_level=lv,cost_layer=ly,cost_object=ob,allocation_driver=al,headcount_driver=hd,group_basis=b)
+for h in HUBS:
+    hid=h[0]; hc=hid[:2]
+    for code,nm,ent in [('CS','Leafy-green team',f'ENT-APC-{hc}'),('OFF','Hub office',f'ENT-APC-{hc}'),('FARM','Poultry farm team',f'ENT-APC-{hc}'),('FERT','Fertilizer plant team',f'ENT-APC-{hc}'),('CK','Central kitchen team','ENT-KR')]:
+        add('DIM-011',f'ORG-{hc}-{code}',legal_entity_key=k('DIM-606',ent),unit_name=f'{h[1]} {nm.lower()}',unit_type='Team',parent_org_unit_id=None,location_key=k('DIM-002',hid))
+for c,nm in [('ORG-KR-SALES','Korea sales head office'),('ORG-KR-PRODM','Korea production management')]:
+    add('DIM-011',c,legal_entity_key=k('DIM-606','ENT-KR'),unit_name=nm,unit_type='Department',parent_org_unit_id=None,location_key=None)
+for h in HUBS:
+    hid=h[0]; hn=hid.replace('-','')
+    for code,cl,nm,life,meth,b in [('LAND','LAND','production site',None,'None','Land is not depreciated'),('BLDG','BUILDING','production building',40,'Straight-line','Founder decision 2026-12-29'),('EQUIP','EQUIPMENT','production equipment',20,'Straight-line','PLACEHOLDER: depends on plant maintenance')]:
+        add('DIM-612',f'AST-{hn}-{code}',asset_name=f'{h[1]} {nm}',asset_class=cl,legal_entity_key=k('DIM-606',f'ENT-APC-{hid[:2]}'),location_key=k('DIM-002',hid),site_key=k('DIM-607',f'SITE-{hn}-PROD'),facility_key=None if cl=='LAND' else k('DIM-003',f'{hid}-F01'),equipment_key=None,in_service_date=None,useful_life_years=life,depreciation_method=meth,life_basis=b,asset_status='Planned')
+PL,BS,CF='PROFIT_LOSS','BALANCE','CASH_FLOW'
+for c,n,st,gr,sg,src,el in [
+ ('PL-SALE-DIR','Sales to outside customers',PL,'Sales',1,'FACT-014 (customers that are not internal)',False),
+ ('PL-SALE-STO','Store sales',PL,'Sales',1,'FACT-033',False),
+ ('PL-SALE-GRP','Sales to group entities',PL,'Sales',1,'FACT-020 (seller side)',True),
+ ('PL-BUY-GRP','Purchases from group entities',PL,'Purchases',-1,'FACT-020 (buyer side)',True),
+ ('PL-BUY-ING','Purchased ingredients, feed and packaging',PL,'Purchases',-1,'FACT-029',False),
+ ('PL-MAT','Seed, medium, packaging, sanitation materials',PL,'Production cost',-1,'FACT-015',False),
+ ('PL-ENE','Electricity and water',PL,'Production cost',-1,'FACT-015',False),
+ ('PL-LAB-CREW','Labour: hub crews',PL,'Production cost',-1,'FACT-015, FACT-043',False),
+ ('PL-LAB-SHARE','Labour: hub quality and facility teams',PL,'Production cost',-1,'FACT-015, FACT-043',False),
+ ('PL-LAB-MGMT','Labour: production management',PL,'Production cost',-1,'FACT-015, FACT-043',False),
+ ('PL-LAB-FARM','Labour: poultry farm and fertilizer plant',PL,'Egg and fertilizer cost',-1,'FACT-015, FACT-043',False),
+ ('PL-LAB-SALES','Labour: sales head office and logistics',PL,'Selling cost',-1,'FACT-015, FACT-043',False),
+ ('PL-LAB-STORE','Labour: central kitchen and stores',PL,'Store cost',-1,'FACT-015, FACT-043',False),
+ ('PL-FRT','Freight',PL,'Selling cost',-1,'FACT-015',False),
+ ('PL-OVH','Repairs, rental, insurance, administration',PL,'Overhead',-1,'FACT-015',False),
+ ('PL-DEP','Depreciation',PL,'Depreciation',-1,'FACT-046',False),
+ ('BS-CASH','Cash',BS,'Assets',1,'Bank statements on the finance server',False),
+ ('BS-RECV','Receivables',BS,'Assets',1,'Invoices and settlements on the finance server',False),
+ ('BS-STOCK','Stock',BS,'Assets',1,'FACT-011, FACT-025, FACT-030',False),
+ ('BS-FIXED','Land, buildings and equipment',BS,'Assets',1,'FACT-046',False),
+ ('BS-PAY','Payables',BS,'Liabilities',-1,'Supplier invoices on the finance server',False),
+ ('BS-LOAN','Loans',BS,'Liabilities',-1,'FACT-044 (loans)',False),
+ ('BS-EQUITY','Equity paid in',BS,'Equity',-1,'FACT-044 (equity)',False),
+ ('CF-FUND-IN','Funds received',CF,'Funding',1,'FACT-044',False),
+ ('CF-FUND-USE','Funds used',CF,'Funding',-1,'FACT-045',False)]:
+    add('DIM-613',c,account_name=n,statement=st,account_group=gr,sign=sg,source_tables=src,eliminated_in_group=el,external_account_code=None)
+for i,(c,n) in enumerate([('PRE-SEED','Pre-seed'),('SEED','Seed'),('SERIES-A','Series A'),('SERIES-B','Series B')],1):
+    add('DIM-611',c,funding_stage_name=n,sequence_no=i,stage_status='Planned',purpose=None)
+A('DIM-308','labour cost groups','17 groups in 7 cost layers: hub crews, hub shared teams, production management, sales and delivery, kitchen and stores, farm and by-products, holding','Gongju staffing plans 2026-11-17; the layers are a proposal. The staff list in DIM-014 is an older, smaller SYNTHETIC rule and does not match these headcounts')
+A('DIM-611','funding stages','Names and order only','Amounts, purpose and investors are not public')
+A('DIM-612','assets','Land, building and equipment of each production site; useful life 40 years (buildings) and 20 years (equipment)','Founder 2026-12-29 for buildings; equipment PLACEHOLDER. Logistics centers, stores, poultry farms and fertilizer plants follow when designed')
+A('DIM-613','management accounts','25 accounts, the same for every entity','Proposal, to confirm with the finance lead and the tax accountant')
+
 # ---------- finish: tails and column order ----------
 SKIPPED={'DIM-123':'Created in step 3 (flocks placed and replaced during the run)','DIM-118':'Created in step 3 (one batch per seed or substrate treatment)','DIM-008':'Created in step 3 (one LOT per sowing)','DIM-103':'Created in step 3 (seed lots on receipt)','DIM-104':'Created in step 3 (substrate batches on receipt)','DIM-506':'Created by each model run (step 6)'}
 out={}

@@ -21,9 +21,9 @@ _fd=pd.read_excel('/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_2026122
 ND=_dd['Table ID'].nunique(); NF=_fd['Table ID'].nunique()
 rd=wb.create_sheet('README')
 for t,b in [('Saessak Synthetic Data Generation Rules v0.1 (2026-12-20, updated 2026-12-21)',True),
- (f'Scope: {ND} dimensions and {NF} facts, the same as the field dictionary. FACT-023 to FACT-028 and the control segment (DIM-016) were added on 2026-12-21, then FACT-029 to FACT-040 (Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, logistics center tasks and delivery waves) the same day. FACT-041 (store and buffet reservations) was added on 2026-12-30 and is not generated. FACT-042 (seed purchase orders) was added on 2026-12-31.',False),
+ (f'Scope: {ND} dimensions and {NF} facts, the same as the field dictionary. FACT-023 to FACT-028 and the control segment (DIM-016) were added on 2026-12-21, then FACT-029 to FACT-040 (Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, logistics center tasks and delivery waves) the same day. FACT-041 (store and buffet reservations) was added on 2026-12-30 and is not generated. FACT-042 (seed purchase orders) was added on 2026-12-31. FACT-043 to FACT-047 (labour cost, funding, fund use, asset balances, management accounts) were added on 2027-01-01; FACT-044, FACT-045 and FACT-047 are not generated.',False),
  ('Purpose: define how every synthetic row is produced before the generator for step 3 is built, so the simulation tests the Saessak operating architecture rather than random numbers.',False),
- ('Inputs: field dictionary v0.7 (Saessak_OLAP_Field_Dictionary_20261220.xlsx) and synthetic master data run MD-SYN-20261220-01 (Saessak_Synthetic_Master_Data_20261220.xlsx). Rules refer to tables and fields by their dictionary IDs.',False),
+ ('Inputs: field dictionary v0.8 (Saessak_OLAP_Field_Dictionary_20261220.xlsx) and synthetic master data run MD-SYN-20261220-01 (Saessak_Synthetic_Master_Data_20261220.xlsx). Rules refer to tables and fields by their dictionary IDs.',False),
  ('Physical chain: Hub > Facility > Module > Shaft > Harvest Unit. A harvest unit is the 8, 3, 2 or 1 crates of one shaft that descend and are harvested together at one harvest step. It is an event grain (FACT-002, FACT-009), not a fixed position.',False),
  ('Loop the simulation follows: physical structure > operating data > OLAP analysis > AI learning and inference > physical control > new operating data.',False),
  ('Sheets: Pipeline (order of generation), Operating Rules (8-3-2-1 against crop needs and shaft capacity), Capacity (what each module can deliver), Allocation Rules, Parameters (every number the generator uses, with its basis), Fact Rules (what creates each fact row and how each measure is computed), Scenarios (parameter changes), Validation (checks for step 4), Volumes (row counts to expect).',False),
@@ -59,6 +59,7 @@ sheet('Pipeline',['Step','What is generated','Tables','Depends on','Method','Rul
  (14.7,'Ingredient stock and purchasing','FACT-030, FACT-029','Steps 14.5, 14.6','RULE','Stock by warehouse; reorder under 3 days of cover up to 7 days; receipt the next day with inspection','Done (simulator)'),
  (14.8,'Poultry, eggs, residues and fertilizer','FACT-035 to FACT-038, FACT-020 (EGG), FACT-026 (HOUSE), DIM-123','Steps 9, 13, 14.5','RULE + PROBABILISTIC','9 flocks and one empty house per 10-house ring; one turnover per ring every 7 weeks (manure out, new bedding); spent coco to bedding then fertilizer; fertilizer sold to farms weekly','Done (simulator)'),
  (14.9,'Logistics center tasks and delivery waves','FACT-039, FACT-040, FACT-012 (wave)','Steps 12, 14.5 to 14.8','RULE + PROBABILISTIC','Receive and put away; batch picks (sprouts by AMR, kitchen products, eggs, bread and ingredients by people); staging per stop; loading per vehicle; fresh, bread and ingredients in separate waves','Done (simulator)'),
+ (14.95,'Labour cost by group and asset balances','FACT-043, FACT-046, FACT-015 labour entries','Steps 2, 13','RULE','Staffing plan headcount x average cost; straight-line depreciation','Done (simulator)'),
  (15,'Load into OLAP and validate','All facts','Steps 7 to 14','RULE','Validation sheet checks','Step 4'),
  (16,'9-hub simulation and scenarios','All','Step 15','SCENARIO','Scenarios sheet','Step 5'),
  (17,'AI predictions and decisions written back','FACT-017, FACT-018 then FACT-001, FACT-005, FACT-019','Step 16','AI OUTPUT','Model runs only; decisions change the next simulated day','Step 6'),
@@ -113,7 +114,7 @@ P=[ # id, parameter, value, unit, distribution, applies to, basis, status
  ('P-21','Safety stock',1,'day of demand','fixed','FACT-001','PLACEHOLDER','Placeholder'),
  ('P-22','Shelf life',7,'day','fixed','FACT-011','Master data quality standard (PLACEHOLDER)','Placeholder'),
  ('P-23','Microgreens supply price',7500,'KRW/kg (USD 5.56)','fixed','DIM-409, FACT-020','Project SS unit cost','Project'),
- ('P-24','Microgreens cash cost per crate',4.35,'USD','fixed','FACT-015','Project SS unit cost','Project'),
+ ('P-24','Production cost lines other than labour','Yearly plan lines per SS set and CS module, seed per kg, medium per crate, carton per box (finance.py)','USD','fixed','FACT-015','Gongju production company estimated P&L 2026-11-17; leafy-green materials PLACEHOLDER. Replaces the lump sum of USD 4.35 per crate on 2027-01-01','Project'),
  ('P-25','Exchange rate',1350,'KRW per USD','fixed','all money fields','Project SS unit cost','Project'),
  ('P-26','Feed-use price',300,'KRW/kg','fixed','DIM-409','PLACEHOLDER','Placeholder'),
  ('P-27','Environment output resolution','Hourly aggregate per shaft group; 60 s raw for one sample module only','-','-','FACT-004','Rule (raw 60 s for all hubs would be about 1.2 million rows per day)','Rule'),
@@ -132,6 +133,9 @@ P=[ # id, parameter, value, unit, distribution, applies to, basis, status
  ('P-40','Seed order lead time','Normal 14 days, urgent 1 day','day','fixed','FACT-042','PLACEHOLDER until supplier quotes exist','Placeholder'),
  ('P-41','Seed order margin','5% above the planned use','%','fixed','FACT-042','PLACEHOLDER','Placeholder'),
  ('P-42','Seed reorder point','Planned use over the lead time (P-40) plus 7 safety days, not past the month of the seed lot','day','fixed','FACT-042','PLACEHOLDER','Placeholder'),
+ ('P-43','Headcount by labour cost group','Per SS set: crews 20, quality 7, facility 10, hub office 4, production management 1, poultry 6, fertilizer 3. Per CS module 10. Per hub: logistics 10, kitchen 8, store supervisor and hygiene 4. Everyday store 6, Premium store 10. Sales head office 5','person','fixed','FACT-043','Gongju staffing plans 2026-11-17; crew for leafy greens is an assumption; department heads, bakery and holding NOT SET','Project'),
+ ('P-44','Labour cost per head','Average of a published team total (finance.py), the same for every member of the group; not a salary','USD per year','fixed','FACT-043','Gongju staffing plans 2026-11-17','Project'),
+ ('P-45','Useful life','Buildings 40 years, equipment 20 years, land not depreciated','year','fixed','FACT-046, DIM-612','Founder 2026-12-29; equipment PLACEHOLDER','Project'),
 ]
 sheet('Parameters',['Parameter ID','Parameter','Value','Unit','Distribution','Applies to','Basis','Status'],P,[10,46,34,18,12,24,50,12])
 
@@ -150,7 +154,7 @@ FR=[ # fact, trigger, rows, key rule, measure rules, causal rule ref
  ('FACT-012','Delivery runs per line each morning; inter-hub truck when needed','Per shipment line','-','boxes = confirmed orders on the line; transit from route length; cargo temperature from vehicle status','C-12 rules'),
  ('FACT-013','Customer orders, day before delivery','Per customer per product per day','-','ordered_qty = customer share of service-area demand x weekday factor x noise (P-20)','C-09'),
  ('FACT-014','Store sales and delivered orders','Per line','lot via box barcode','quantity = min(demand, stock); price from DIM-409','C-10'),
- ('FACT-015','Month end per entity and hub','Per cost category','-','costs from FACT-006 quantities x unit costs, labour from staff count, depreciation PLACEHOLDER','C-13'),
+ ('FACT-015','Month end per entity and hub','Per cost category','-','yearly plan lines by day; seed by kg, medium by crate, cartons by box, freight by box; labour entries = FACT-043; depreciation is in FACT-046','C-13'),
  ('FACT-016','Weekly per market and product','Per market, product, week','-','actual demand = baseline (P-18) x season x noise; lost sales = demand - sold','C-09'),
  ('FACT-017','Model run (step 6)','Per run and target','-','written by models only','AI'),
  ('FACT-018','Model run (step 6)','Per decision','-','written by models only; executed decisions create FACT-001, FACT-005 or FACT-019 rows next day','AI'),
@@ -178,6 +182,11 @@ FR=[ # fact, trigger, rows, key rule, measure rules, causal rule ref
  ('FACT-040','Each delivery wave per day','3 waves per hub (fresh, bread, kitchen inputs)','-','pick end = start + pick time / pickers or AMR; dispatch = later of plan and staging end; on time = stops reached by the latest arrival time','C-15'),
  ('FACT-041','A store or buffet reservation','0 (not generated)','reservation_id = RSV-visit date-serial','Table kept empty in the simulation; the simulator writes buffet covers straight to FACT-033 (order channel RESERVATION)','C-17'),
  ('FACT-042','Seed stock and open orders of a variety at or below the reorder point (P-42)','Per order','seed_order_id = SPO-date-hub-serial','quantity = planned seed use of the days covered x (1 + margin) - on hand - on order, rounded up to 1 kg; one seed lot per hub, variety and month, so an order never covers more than that month; EXPEDITE when stock cannot last the lead time; decision_id, people and prices are left empty','C-18'),
+ ('FACT-043','Month end per entity, hub and labour cost group','About 14 per hub and month','labor_cost_id = LBC-yyyymm-hub-group','amount = headcount (P-43) x cost per head (P-44) x days / 365; pay components stay empty because the plan gives a total','C-19'),
+ ('FACT-044','A funding movement','0 (not generated)','funding_id = FND-date-serial','Table kept empty: amounts are not public','C-19'),
+ ('FACT-045','A budget, contract or payment','0 (not generated)','fund_use_id = FUS-date-serial','Table kept empty: amounts are not public','C-19'),
+ ('FACT-046','Month end per asset','2 per hub and month (building, equipment)','-','depreciation = cost / useful life (P-45) x days / 365; book value = cost - accumulated depreciation; land has no cost in the public data','C-19'),
+ ('FACT-047','Monthly close','0 (not generated)','close_version rises with each correction','amount = sum of the source facts named in DIM-613','C-19'),
 ]
 sheet('Fact Rules',['Fact','What creates a row','Rows','Key rule','Measure rules','Causal rule (dictionary Causal Model)'],FR,[10,36,36,36,80,22])
 
@@ -205,7 +214,7 @@ sheet('Validation',['Check ID','Check','Rule','Applies to'],[
  ('V-10','Synthetic flag','Every row has data_class = SYNTHETIC and a simulation_run_id that exists in SUP-006','All tables'),
  ('V-11','Keys resolve','Every foreign key value exists in its dimension; runs on every simulation run','All facts'),
  ('V-12','Sales within stock','Sales quantity never exceeds available stock at the time of sale','FACT-014, FACT-011'),
- ('V-13','Money consistent','amount_usd = amount_local / exchange rate (P-25) within 0.01','FACT-014, FACT-015, FACT-020'),
+ ('V-13','Money consistent','amount_usd = amount_local / exchange rate (P-25) within 0.01; labour entries in FACT-015 add up to FACT-043','FACT-014, FACT-015, FACT-020, FACT-043'),
  ('V-14','Reproducible','Same seed and inputs give identical row counts and totals. Needs two extra runs, so it is SKIPPED unless run_sim.py --check-repro is given','SUP-006'),
 ],[9,28,80,32])
 
