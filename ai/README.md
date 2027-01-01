@@ -1,6 +1,6 @@
 # Saessak AI
 
-Prediction and decision models built on the Saessak data model (82 dimensions, 41 facts). One daily run reads the OLAP (Online Analytical Processing) database, predicts, proposes decisions for the next day, passes each one through a safety gate and writes the result to the two AI tables, FACT-017 (predictions) and FACT-018 (decisions).
+Prediction and decision models built on the Saessak data model (82 dimensions, 42 facts). One daily run reads the OLAP (Online Analytical Processing) database, predicts, proposes decisions for the next day, passes each one through a safety gate and writes the result to the two AI tables, FACT-017 (predictions) and FACT-018 (decisions).
 
 > **All data so far is synthetic.** The models were trained and tested on simulator output. The scores below show that the pipeline works and that a model can learn the simulator's own rules. They say nothing about accuracy on a real farm. Retrain on Gongju operating data before using any figure.
 

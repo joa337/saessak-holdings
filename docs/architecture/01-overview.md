@@ -1,6 +1,6 @@
 # 01. Overview: one platform, three layers
 
-**Status:** design for review, version 0.8, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.9, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
 
 ## What the platform is for
 
@@ -28,7 +28,7 @@ flowchart TB
   end
   subgraph K["Country layer: Saessak Holdings Korea, AWS Seoul ap-northeast-2"]
     API["National Platform API"]
-    WH[("National warehouse<br/>82 dimensions, 41 facts")]
+    WH[("National warehouse<br/>82 dimensions, 42 facts")]
     LK[("Country data lake<br/>raw, curated, ML")]
     AI["AI pipeline<br/>predictions and planning rules"]
     SALES["Team servers<br/>orders, logistics center, delivery, finance, kitchen, POS (see 11)"]

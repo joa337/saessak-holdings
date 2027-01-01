@@ -1,6 +1,6 @@
 # 06. Process flows
 
-**Status:** design for review, version 0.7, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.8, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
 
 The platform closes one loop: **demand decides what is sown, what is sown decides what is harvested, what is sold teaches the next forecast.** The flows below are that loop in detail. Times are Korea Standard Time.
 
@@ -12,6 +12,7 @@ The national platform at Saessak Holdings Korea makes every decision below. A hu
 |---|---|---|---|
 | Through the day | Store sales per menu item about every 15 minutes (FACT-033), direct supply orders and reservations from the homepage as they come ([14](14-toss-integration.md)) | Store POS and order servers to National API | Sales business |
 | 22:00 | Store closing: final sales, leftover produce recorded as feed-use sale (FACT-020) | POS | Store manager |
+| 22:30 | Seed stock check: order request where stock and open orders are at the reorder point (FACT-042) | Inventory to purchasing | Buyer approves the next morning |
 | 23:00 | Nightly load check: every hub's outbox drained, batches validated | Loader | Platform team |
 | 00:30 | Demand forecast for the next 14 to 21 days by service area, product and day (FACT-017) | AI pipeline | |
 | 01:30 | Allocation planning: which hub, module, column and rows sow which variety, and which inter-hub transfers are needed (FACT-018, status Pending) | AI pipeline | |
@@ -54,9 +55,37 @@ The allocation follows the system's own structure: **column = variety mix, row =
 
 ## 2. Seed to customer (production execution and traceability)
 
+### Seed supply
+
 ```mermaid
 flowchart LR
-  A["Seed lot received<br/>DIM-103"] --> B["Sowing<br/>new LOT, FACT-002"]
+  subgraph PR["Procurement: purchasing team"]
+    F["Seed use ahead<br/>sowing plan x seed rate"] --> R["Order request<br/>FACT-042 REQUESTED"]
+    R --> O["Buyer approves<br/>FACT-042 ORDERED"]
+  end
+  subgraph IN["Inventory: quantity and lot"]
+    G["Receipt and inspection<br/>FACT-024, DIM-103"] --> K["Stock by seed lot<br/>FACT-025"]
+    K --> T["Disinfection batch<br/>FACT-026, DIM-118"]
+  end
+  subgraph SO["Sowing: seeding team"]
+    S["Sowing LOT by column and row<br/>DIM-008, FACT-002"]
+  end
+  O -->|"seed order number"| G
+  T --> S
+  S -->|"seed used"| K
+  K -->|"stock and open orders at the reorder point"| R
+```
+
+* **One item code and one lot.** All three areas use the same variety (DIM-007) and seed lot (DIM-103). The receipt carries the seed order number, so a sowing LOT traces back to the order it was bought with.
+* **Who answers for what.** Purchasing answers for supply (order, supplier, delivery date), the seeding team for use, and inventory for quantity and lot. Orders are raised per hub and can be bought centrally.
+* **When an order is due.** Stock on hand plus open orders falls to the reorder point: planned use over the lead time plus the safety days. The rule or the AI proposes the quantity; the buyer approves it (decision type `PO_REORDER`). Today the rule runs in the simulator only; the AI code proposes ingredient orders, not seed orders yet. An order that cannot wait the normal lead time is marked EXPEDITE.
+* **Not settled yet.** Lead time (14 days), safety days (7) and the 5% margin are PLACEHOLDER. Prices stay empty until supplier quotes exist, so suppliers cannot be compared yet.
+
+### Sowing to customer
+
+```mermaid
+flowchart LR
+  A["Seed lot in stock, disinfected<br/>DIM-103, FACT-026"] --> B["Sowing<br/>new LOT, FACT-002"]
   B --> C["Germination and growth<br/>FACT-003 observations<br/>FACT-004 environment"]
   C --> D["Harvest<br/>FACT-009"]
   D --> Q["Quality inspection<br/>FACT-008"]

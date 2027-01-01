@@ -67,9 +67,9 @@ def generated_dimensions(sim):
     seeds = pd.DataFrame([dict(seed_lot_key=r['key'], seed_lot_id=r['id'], supplier_key=hy.lot_attr.get(r['key'], {}).get('supplier', seed_sup),
                                variety_key=r['var'], supplier_lot_no=hy.lot_attr.get(r['key'], {}).get('supplier_lot_no'),
                                tested_germination_rate_pct=r['rate'], thousand_seed_weight_g=hy.lot_attr.get(r['key'], {}).get('tsw'),
-                               seed_size_grade=hy.lot_attr.get(r['key'], {}).get('grade'), supplier_pretreated=False, received_date=r['received'],
-                               expiry_date=(dt.date.fromisoformat(r['received']) + dt.timedelta(days=365)).isoformat(),
-                               valid_from=r['received'], valid_to='9999-12-31', is_current=True)
+                               seed_size_grade=hy.lot_attr.get(r['key'], {}).get('grade'), supplier_pretreated=False, received_date=hy.first_receipt.get(r['key'], r['received']),
+                               expiry_date=(dt.date.fromisoformat(hy.first_receipt.get(r['key'], r['received'])) + dt.timedelta(days=365)).isoformat(),
+                               valid_from=hy.first_receipt.get(r['key'], r['received']), valid_to='9999-12-31', is_current=True)
                           for r in sim.seed_lots.values()])
     subs = pd.DataFrame([dict(substrate_key=r['key'], substrate_batch_id=r['id'], material_key=sim.k['DIM-305'][r['mat']],
                               substrate_type=mat_name[r['mat']], supplier_key=sub_sup, supplier_batch_no=f"SB-{r['key']:06d}",

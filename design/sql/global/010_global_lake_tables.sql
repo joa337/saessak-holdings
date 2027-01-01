@@ -2718,6 +2718,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_material_receipt (
     material_receipt_sk bigint,
     date_key int,
     receipt_id string,
+    seed_order_id string,
     item_type string,
     location_key bigint,
     seed_lot_key bigint,
@@ -3292,6 +3293,51 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_reservation (
 )
 PARTITIONED BY (country_code, truncate(100, date_key))
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_reservation/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-042 Fact_Seed_Purchase_Order
+CREATE TABLE IF NOT EXISTS saessak_global.fact_seed_purchase_order (
+    seed_purchase_order_sk bigint,
+    date_key int,
+    seed_order_id string,
+    location_key bigint,
+    variety_key bigint,
+    supplier_key bigint,
+    seed_lot_key bigint,
+    requester_key bigint,
+    approver_key bigint,
+    decision_id bigint,
+    order_type string,
+    order_status string,
+    requested_ts timestamp,
+    approved_ts timestamp,
+    ordered_ts timestamp,
+    needed_date date,
+    due_date date,
+    received_ts timestamp,
+    forecast_use_kg decimal(12,3),
+    cover_days int,
+    on_hand_kg decimal(12,3),
+    on_order_kg decimal(12,3),
+    reorder_point_kg decimal(12,3),
+    proposed_qty_kg decimal(12,3),
+    ordered_qty_kg decimal(12,3),
+    received_qty_kg decimal(12,3),
+    lead_time_days int,
+    unit_price_local decimal(14,2),
+    currency_code string,
+    amount_usd decimal(12,2),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_seed_purchase_order/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
 -- SUP-001 LOT_Lineage

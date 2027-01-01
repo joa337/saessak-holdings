@@ -317,6 +317,21 @@ class Sim:
         share = self.hub_cap[(h, p)] / sum(self.hub_cap[(x, p)] for x in prods)
         return own + orphan * share
 
+    def planned_crates(self, h, v, to):
+        """Crates of a variety a hub plans to sow on a day under the rule plan (seed orders look ahead with it)."""
+        c = self.var[v]['cycle']; prof = self.var[v]['profile']
+        same = [m for m in self.modules if m['hub'] == h and m['profile'] == prof]
+        if not same:
+            return 0
+        kg = self.hub_plan_kg(h, v, to + c) * (1 + P.SAFETY_STOCK_FRAC); tot = sum(m['ncol'] for m in same)
+        n = 0
+        for m in same:
+            cols = int((m['col_var'] == m['vars'].index(v)).sum()) if v in m['vars'] else 0
+            if cols:
+                rows = min(m['nrow'], math.ceil(kg * m['ncol'] / tot / P.BASE_YIELD_KG_PER_CRATE[prof] / (cols * m['tph'])))
+                n += int(rows) * cols * m['tph']
+        return n
+
     def seed_lot(self, h, v, t):
         d = self.date(t)
         sg = self.sc.get('seed_germ', {})
@@ -1028,7 +1043,7 @@ class Sim:
                                           to_axis_key=k['DIM-601'][other], origin_location_key=k['DIM-002'][o], receiving_location_key=k['DIM-002'][recv[len(recv) // 2]],
                                           regional_material_key=int(r.iloc[0]), vehicle_key=k['DIM-404'][f'VH-{o[:2]}-T1'], quantity=P.REGIONAL_MATERIAL_KG_PER_WEEK,
                                           unit='kg', onward_split_count=len(recv), transfer_cost_usd=round(P.REGIONAL_MATERIAL_KG_PER_WEEK / 5 * P.TRANSFER_COST_USD_PER_BOX, 2))
-            # ---------------- seed, substrate and hygiene (FACT-024 to FACT-028) ----------------
+            # ---------------- seed, substrate and hygiene (FACT-024 to FACT-028, FACT-042) ----------------
             hub_mods = defaultdict(list)
             for m in self.modules:
                 hub_mods[m['hub']].append(m)
@@ -1037,6 +1052,7 @@ class Sim:
             self.ds.end_of_day(t, to, write, harvested)
             if t % 15 == 0:
                 log(f'  day {to:4d} ({self.date(to)})')
+        self.hy.finish(self.N - 1)
 
         # ---------------- weekly demand (FACT-016) and monthly cost (FACT-015) ----------------
         for (wk, sa_id, v), (dem, lost) in sorted(demand_week.items()):

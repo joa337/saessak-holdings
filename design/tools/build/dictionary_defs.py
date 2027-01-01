@@ -980,6 +980,7 @@ fact('FACT-023','Fact_Bundle_Transfer','One AMR dispatch: the bundles for up to 
 
 fact('FACT-024','Fact_Material_Receipt','One receipt of one seed lot or one substrate batch at one hub, with the receiving inspection','Per receipt',[
  dk('Receipt date'), nk('receipt_id','Receipt identifier','RCV-20281001-GJ-0001'),
+ c('seed_order_id','VARCHAR(30)','Seed purchase order the receipt belongs to (FACT-042); empty for substrate','SPO-20280917-GJ-0001','KEY'),
  c('item_type','VARCHAR(10)','SEED or SUBSTRATE','SEED'),
  fk('location_key','DIM-002','Receiving hub'), fk('seed_lot_key','DIM-103','Seed lot (seed receipts)'),
  fk('substrate_key','DIM-104','Substrate batch (substrate receipts)'), fk('material_key','DIM-305','Substrate material (substrate receipts)'),
@@ -1222,4 +1223,27 @@ fact('FACT-041','Fact_Reservation','One reserved menu item of one store or buffe
  c('payment_key','VARCHAR(200)','Transaction key returned by the payment provider; empty if none','PAY-20290301-000123'),
  c('payment_status','VARCHAR(12)','Not required, ready, approved, cancelled, refunded','Approved'),
  c('till_order_no','VARCHAR(64)','Order number at the store till for this visit, when matched; empty for the prepaid buffet','A-001'),
+])
+fact('FACT-042','Fact_Seed_Purchase_Order','One seed purchase order for one variety at one hub, from order request to receipt; the buyer approves, one order can have several receipts (FACT-024)','Per order; status updated until received or cancelled',[
+ dk('Order request date'), nk('seed_order_id','Seed purchase order identifier','SPO-20280917-GJ-0001'),
+ fk('location_key','DIM-002','Hub the seed is delivered to'), fk('variety_key','DIM-007','Variety ordered'), fk('supplier_key','DIM-012','Seed supplier'),
+ fk('seed_lot_key','DIM-103','Seed lot received against the order; empty until it arrives'),
+ fk('requester_key','DIM-014','Person who requested the order; empty when the rule raised it','NONE'), fk('approver_key','DIM-014','Buyer who approved the order','NONE'),
+ ('decision_id','BIGINT','','FK','FACT-018','ID','AI proposal behind the order (type PO_REORDER); empty when a rule or a person raised it','CONTEXT',''),
+ c('order_type','VARCHAR(10)','STOCK (normal lead time), EXPEDITE (stock too low to wait the normal lead time)','STOCK'),
+ c('order_status','VARCHAR(15)','REQUESTED, APPROVED, ORDERED, PART_RECEIVED, RECEIVED, REJECTED (by the buyer), CANCELLED','RECEIVED'),
+ ts('requested_ts','Time the order was requested'), ts('approved_ts','Time the buyer approved it; empty while waiting'), ts('ordered_ts','Time the order was placed with the supplier'),
+ c('needed_date','DATE','First sowing day the seed is needed for','2028-10-01'), c('due_date','DATE','Delivery date agreed with the supplier','2028-10-01'), ts('received_ts','Time of the last receipt; empty until it arrives'),
+ m('forecast_use_kg','DECIMAL(12,3)','kg','DERIVED','Seed the sowing plan needs over the days the order covers'),
+ m('cover_days','INTEGER','day','DERIVED','Sowing days the order covers'),
+ m('on_hand_kg','DECIMAL(12,3)','kg','OBSERVED','Usable stock of the variety for those days when the order was requested'),
+ m('on_order_kg','DECIMAL(12,3)','kg','TRANSACTION','Quantity already ordered and not yet received'),
+ m('reorder_point_kg','DECIMAL(12,3)','kg','DERIVED','Stock level that triggers an order: use over the lead time and the safety days'),
+ m('proposed_qty_kg','DECIMAL(12,3)','kg','DECISION','Quantity proposed by the rule or the AI'),
+ m('ordered_qty_kg','DECIMAL(12,3)','kg','TRANSACTION','Quantity the buyer approved and ordered'),
+ m('received_qty_kg','DECIMAL(12,3)','kg','OBSERVED','Quantity received so far (sum of the receipts)','LABEL'),
+ m('lead_time_days','INTEGER','day','CONTEXT','Days from order to delivery agreed with the supplier'),
+ m('unit_price_local','DECIMAL(14,2)','local currency per kg','TRANSACTION','Agreed price; empty until a supplier quote exists'),
+ c('currency_code','CHAR(3)','Currency of the price; empty until a supplier quote exists','KRW'),
+ m('amount_usd','DECIMAL(12,2)','USD','TRANSACTION','Order amount; empty until a supplier quote exists'),
 ])

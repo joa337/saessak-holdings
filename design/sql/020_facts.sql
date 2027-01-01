@@ -619,6 +619,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_material_receipt (
     material_receipt_sk BIGINT NOT NULL,
     date_key INTEGER,
     receipt_id VARCHAR(30) NOT NULL,
+    seed_order_id VARCHAR(30),
     item_type VARCHAR(10),
     location_key BIGINT,
     seed_lot_key BIGINT,
@@ -1103,6 +1104,46 @@ CREATE TABLE IF NOT EXISTS olap.fact_reservation (
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
     CONSTRAINT pk_fact_reservation PRIMARY KEY (reservation_sk)
+);
+
+-- FACT-042 Fact_Seed_Purchase_Order: One seed purchase order for one variety at one hub, from order request to receipt; the buyer approves, one order can have several receipts (FACT-024)
+CREATE TABLE IF NOT EXISTS olap.fact_seed_purchase_order (
+    seed_purchase_order_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    seed_order_id VARCHAR(30) NOT NULL,
+    location_key BIGINT,
+    variety_key BIGINT,
+    supplier_key BIGINT,
+    seed_lot_key BIGINT,
+    requester_key BIGINT,
+    approver_key BIGINT,
+    decision_id BIGINT,
+    order_type VARCHAR(10),
+    order_status VARCHAR(15),
+    requested_ts TIMESTAMPTZ,
+    approved_ts TIMESTAMPTZ,
+    ordered_ts TIMESTAMPTZ,
+    needed_date DATE,
+    due_date DATE,
+    received_ts TIMESTAMPTZ,
+    forecast_use_kg NUMERIC(12,3),
+    cover_days INTEGER,
+    on_hand_kg NUMERIC(12,3),
+    on_order_kg NUMERIC(12,3),
+    reorder_point_kg NUMERIC(12,3),
+    proposed_qty_kg NUMERIC(12,3),
+    ordered_qty_kg NUMERIC(12,3),
+    received_qty_kg NUMERIC(12,3),
+    lead_time_days INTEGER,
+    unit_price_local NUMERIC(14,2),
+    currency_code CHAR(3),
+    amount_usd NUMERIC(12,2),
+    dq_flag_code VARCHAR(10),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_seed_purchase_order PRIMARY KEY (seed_purchase_order_sk)
 );
 
 -- Monthly partitions for olap.fact_environment. Create next month's partition ahead of time (pg_partman or a scheduled job).
@@ -1659,6 +1700,7 @@ COMMENT ON TABLE olap.fact_material_receipt IS 'FACT-024. Grain: One receipt of 
 COMMENT ON COLUMN olap.fact_material_receipt.material_receipt_sk IS 'Surrogate key of the fact row';
 COMMENT ON COLUMN olap.fact_material_receipt.date_key IS 'Receipt date';
 COMMENT ON COLUMN olap.fact_material_receipt.receipt_id IS 'Receipt identifier';
+COMMENT ON COLUMN olap.fact_material_receipt.seed_order_id IS 'Seed purchase order the receipt belongs to (FACT-042); empty for substrate';
 COMMENT ON COLUMN olap.fact_material_receipt.item_type IS 'SEED or SUBSTRATE';
 COMMENT ON COLUMN olap.fact_material_receipt.location_key IS 'Receiving hub';
 COMMENT ON COLUMN olap.fact_material_receipt.seed_lot_key IS 'Seed lot (seed receipts)';
@@ -2091,3 +2133,40 @@ COMMENT ON COLUMN olap.fact_reservation.data_class IS 'REAL (pilot or operation)
 COMMENT ON COLUMN olap.fact_reservation.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.fact_reservation.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.fact_reservation.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_seed_purchase_order IS 'FACT-042. Grain: One seed purchase order for one variety at one hub, from order request to receipt; the buyer approves, one order can have several receipts (FACT-024)';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.seed_purchase_order_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.date_key IS 'Order request date';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.seed_order_id IS 'Seed purchase order identifier';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.location_key IS 'Hub the seed is delivered to';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.variety_key IS 'Variety ordered';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.supplier_key IS 'Seed supplier';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.seed_lot_key IS 'Seed lot received against the order; empty until it arrives';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.requester_key IS 'Person who requested the order; empty when the rule raised it';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.approver_key IS 'Buyer who approved the order';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.decision_id IS 'AI proposal behind the order (type PO_REORDER); empty when a rule or a person raised it';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.order_type IS 'STOCK (normal lead time), EXPEDITE (stock too low to wait the normal lead time)';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.order_status IS 'REQUESTED, APPROVED, ORDERED, PART_RECEIVED, RECEIVED, REJECTED (by the buyer), CANCELLED';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.requested_ts IS 'Time the order was requested';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.approved_ts IS 'Time the buyer approved it; empty while waiting';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.ordered_ts IS 'Time the order was placed with the supplier';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.needed_date IS 'First sowing day the seed is needed for';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.due_date IS 'Delivery date agreed with the supplier';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.received_ts IS 'Time of the last receipt; empty until it arrives';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.forecast_use_kg IS 'Seed the sowing plan needs over the days the order covers [unit: kg]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.cover_days IS 'Sowing days the order covers [unit: day]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.on_hand_kg IS 'Usable stock of the variety for those days when the order was requested [unit: kg]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.on_order_kg IS 'Quantity already ordered and not yet received [unit: kg]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.reorder_point_kg IS 'Stock level that triggers an order: use over the lead time and the safety days [unit: kg]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.proposed_qty_kg IS 'Quantity proposed by the rule or the AI [unit: kg]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.ordered_qty_kg IS 'Quantity the buyer approved and ordered [unit: kg]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.received_qty_kg IS 'Quantity received so far (sum of the receipts) [unit: kg]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.lead_time_days IS 'Days from order to delivery agreed with the supplier [unit: day]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.unit_price_local IS 'Agreed price; empty until a supplier quote exists [unit: local currency per kg]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.currency_code IS 'Currency of the price; empty until a supplier quote exists';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.amount_usd IS 'Order amount; empty until a supplier quote exists [unit: USD]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.loaded_at IS 'Load time into the warehouse (UTC)';

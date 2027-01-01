@@ -4,9 +4,9 @@
  "title": "Saessak OLAP field dictionary",
  "counts": {
   "dimension": 82,
-  "fact": 41,
+  "fact": 42,
   "support": 6,
-  "fields": 2101
+  "fields": 2137
  },
  "reading_rules": [
   "Value Class: what kind of value the field holds. MEASURED (sensor or scale), OBSERVED (counted or judged by a person or camera), PLANNED, SETPOINT (target, only in DIM-202), SETPOINT_REF (key to a setpoint), COMMAND, CONTROL_RESULT, TRANSACTION (business document), DERIVED (computed), PREDICTION (only in FACT-017), DECISION (only in FACT-018), ID, CONTEXT, AUDIT.",
@@ -122,6 +122,12 @@
    "topic": "Reservations",
    "fields": "FACT-041, FACT-033, DIM-410, DIM-411, DIM-412, FACT-034",
    "rule": "Covers booked x expected show share x recipe -> store need for that day; a prepaid buffet visit is written to FACT-033 once, on the visit day (order channel RESERVATION)."
+  },
+  {
+   "id": "C-18",
+   "topic": "Seed supply",
+   "fields": "FACT-001, FACT-042, FACT-024, FACT-025, FACT-026, DIM-103, DIM-008",
+   "rule": "Sowing plan x seed rate -> seed use ahead -> seed purchase order when stock and open orders fall to the reorder point (FACT-042, approved by the buyer) -> receipt and inspection with the order number (FACT-024) -> stock by seed lot (FACT-025) -> disinfection batch (FACT-026) -> sowing LOT (DIM-008), which draws the stock down."
   }
  ],
  "tables": [
@@ -17474,6 +17480,15 @@
     },
     {
      "id": "FACT-024-F04",
+     "name": "seed_order_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Seed purchase order the receipt belongs to (FACT-042); empty for substrate",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-024-F05",
      "name": "item_type",
      "type": "VARCHAR(10)",
      "meaning": "SEED or SUBSTRATE",
@@ -17482,7 +17497,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-024-F05",
+     "id": "FACT-024-F06",
      "name": "location_key",
      "type": "BIGINT",
      "meaning": "Receiving hub",
@@ -17494,7 +17509,7 @@
      ]
     },
     {
-     "id": "FACT-024-F06",
+     "id": "FACT-024-F07",
      "name": "seed_lot_key",
      "type": "BIGINT",
      "meaning": "Seed lot (seed receipts)",
@@ -17506,7 +17521,7 @@
      ]
     },
     {
-     "id": "FACT-024-F07",
+     "id": "FACT-024-F08",
      "name": "substrate_key",
      "type": "BIGINT",
      "meaning": "Substrate batch (substrate receipts)",
@@ -17518,7 +17533,7 @@
      ]
     },
     {
-     "id": "FACT-024-F08",
+     "id": "FACT-024-F09",
      "name": "material_key",
      "type": "BIGINT",
      "meaning": "Substrate material (substrate receipts)",
@@ -17530,7 +17545,7 @@
      ]
     },
     {
-     "id": "FACT-024-F09",
+     "id": "FACT-024-F10",
      "name": "variety_key",
      "type": "BIGINT",
      "meaning": "Variety (seed receipts)",
@@ -17542,7 +17557,7 @@
      ]
     },
     {
-     "id": "FACT-024-F10",
+     "id": "FACT-024-F11",
      "name": "supplier_key",
      "type": "BIGINT",
      "meaning": "Supplier",
@@ -17554,7 +17569,7 @@
      ]
     },
     {
-     "id": "FACT-024-F11",
+     "id": "FACT-024-F12",
      "name": "inspector_key",
      "type": "BIGINT",
      "meaning": "Person who inspected the receipt",
@@ -17566,7 +17581,7 @@
      ]
     },
     {
-     "id": "FACT-024-F12",
+     "id": "FACT-024-F13",
      "name": "received_qty",
      "type": "DECIMAL(12,3)",
      "unit": "kg or L",
@@ -17576,7 +17591,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-024-F13",
+     "id": "FACT-024-F14",
      "name": "unit",
      "type": "VARCHAR(4)",
      "meaning": "kg or L",
@@ -17585,7 +17600,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-024-F14",
+     "id": "FACT-024-F15",
      "name": "germination_test_pct",
      "type": "DECIMAL(5,2)",
      "unit": "%",
@@ -17595,7 +17610,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-024-F15",
+     "id": "FACT-024-F16",
      "name": "thousand_seed_weight_g",
      "type": "DECIMAL(8,2)",
      "unit": "g",
@@ -17605,7 +17620,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-024-F16",
+     "id": "FACT-024-F17",
      "name": "purity_pct",
      "type": "DECIMAL(5,2)",
      "unit": "%",
@@ -17615,7 +17630,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-024-F17",
+     "id": "FACT-024-F18",
      "name": "ph",
      "type": "DECIMAL(4,2)",
      "unit": "pH",
@@ -17625,7 +17640,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-024-F18",
+     "id": "FACT-024-F19",
      "name": "ec_ds_m",
      "type": "DECIMAL(5,2)",
      "unit": "dS/m",
@@ -17635,7 +17650,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-024-F19",
+     "id": "FACT-024-F20",
      "name": "moisture_pct",
      "type": "DECIMAL(5,2)",
      "unit": "%",
@@ -17645,7 +17660,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-024-F20",
+     "id": "FACT-024-F21",
      "name": "amount_usd",
      "type": "DECIMAL(12,2)",
      "unit": "USD",
@@ -17655,7 +17670,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-024-F21",
+     "id": "FACT-024-F22",
      "name": "result_code",
      "type": "VARCHAR(10)",
      "meaning": "ACCEPT, HOLD, REJECT",
@@ -17664,7 +17679,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-024-F22",
+     "id": "FACT-024-F23",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -17676,7 +17691,7 @@
      ]
     },
     {
-     "id": "FACT-024-F23",
+     "id": "FACT-024-F24",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -17685,7 +17700,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-024-F24",
+     "id": "FACT-024-F25",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -17697,7 +17712,7 @@
      ]
     },
     {
-     "id": "FACT-024-F25",
+     "id": "FACT-024-F26",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -17706,7 +17721,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-024-F26",
+     "id": "FACT-024-F27",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -21742,6 +21757,371 @@
     },
     {
      "id": "FACT-041-F28",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-042",
+   "name": "Fact_Seed_Purchase_Order",
+   "kind": "fact",
+   "one_row_is": "One seed purchase order for one variety at one hub, from order request to receipt; the buyer approves, one order can have several receipts (FACT-024)",
+   "collected": "Per order; status updated until received or cancelled",
+   "fields": [
+    {
+     "id": "FACT-042-F01",
+     "name": "seed_purchase_order_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-042-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Order request date",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-042-F03",
+     "name": "seed_order_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Seed purchase order identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-042-F04",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub the seed is delivered to",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-042-F05",
+     "name": "variety_key",
+     "type": "BIGINT",
+     "meaning": "Variety ordered",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-007"
+     ]
+    },
+    {
+     "id": "FACT-042-F06",
+     "name": "supplier_key",
+     "type": "BIGINT",
+     "meaning": "Seed supplier",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-012"
+     ]
+    },
+    {
+     "id": "FACT-042-F07",
+     "name": "seed_lot_key",
+     "type": "BIGINT",
+     "meaning": "Seed lot received against the order; empty until it arrives",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-103"
+     ]
+    },
+    {
+     "id": "FACT-042-F08",
+     "name": "requester_key",
+     "type": "BIGINT",
+     "meaning": "Person who requested the order; empty when the rule raised it",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "DIM-014"
+     ]
+    },
+    {
+     "id": "FACT-042-F09",
+     "name": "approver_key",
+     "type": "BIGINT",
+     "meaning": "Buyer who approved the order",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "DIM-014"
+     ]
+    },
+    {
+     "id": "FACT-042-F10",
+     "name": "decision_id",
+     "type": "BIGINT",
+     "meaning": "AI proposal behind the order (type PO_REORDER); empty when a rule or a person raised it",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "FACT-018"
+     ]
+    },
+    {
+     "id": "FACT-042-F11",
+     "name": "order_type",
+     "type": "VARCHAR(10)",
+     "meaning": "STOCK (normal lead time), EXPEDITE (stock too low to wait the normal lead time)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F12",
+     "name": "order_status",
+     "type": "VARCHAR(15)",
+     "meaning": "REQUESTED, APPROVED, ORDERED, PART_RECEIVED, RECEIVED, REJECTED (by the buyer), CANCELLED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F13",
+     "name": "requested_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time the order was requested",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F14",
+     "name": "approved_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time the buyer approved it; empty while waiting",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F15",
+     "name": "ordered_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time the order was placed with the supplier",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F16",
+     "name": "needed_date",
+     "type": "DATE",
+     "meaning": "First sowing day the seed is needed for",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F17",
+     "name": "due_date",
+     "type": "DATE",
+     "meaning": "Delivery date agreed with the supplier",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F18",
+     "name": "received_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time of the last receipt; empty until it arrives",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F19",
+     "name": "forecast_use_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Seed the sowing plan needs over the days the order covers",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F20",
+     "name": "cover_days",
+     "type": "INTEGER",
+     "unit": "day",
+     "meaning": "Sowing days the order covers",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F21",
+     "name": "on_hand_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Usable stock of the variety for those days when the order was requested",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F22",
+     "name": "on_order_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Quantity already ordered and not yet received",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F23",
+     "name": "reorder_point_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Stock level that triggers an order: use over the lead time and the safety days",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F24",
+     "name": "proposed_qty_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Quantity proposed by the rule or the AI",
+     "key": "MEASURE",
+     "value_class": "DECISION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F25",
+     "name": "ordered_qty_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Quantity the buyer approved and ordered",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F26",
+     "name": "received_qty_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Quantity received so far (sum of the receipts)",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "LABEL"
+    },
+    {
+     "id": "FACT-042-F27",
+     "name": "lead_time_days",
+     "type": "INTEGER",
+     "unit": "day",
+     "meaning": "Days from order to delivery agreed with the supplier",
+     "key": "MEASURE",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F28",
+     "name": "unit_price_local",
+     "type": "DECIMAL(14,2)",
+     "unit": "local currency per kg",
+     "meaning": "Agreed price; empty until a supplier quote exists",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F29",
+     "name": "currency_code",
+     "type": "CHAR(3)",
+     "meaning": "Currency of the price; empty until a supplier quote exists",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-042-F30",
+     "name": "amount_usd",
+     "type": "DECIMAL(12,2)",
+     "unit": "USD",
+     "meaning": "Order amount; empty until a supplier quote exists",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-042-F31",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(10)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-042-F32",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-042-F33",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-042-F34",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-042-F35",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
