@@ -1,6 +1,8 @@
 # Saessak Holdings
 
-Data and simulation work for the Saessak Holdings gravity-descent vertical farm network.
+Official technical repository of Saessak Holdings: data, AI and simulation work for its planned gravity-descent vertical farm network.
+
+Official website: https://saessakholdings.com/ (English) and https://saessakholdings.com/ko/ (Korean). The company is being incorporated; no hub is in operation yet.
 
 | Folder | Contents |
 |---|---|

@@ -882,6 +882,7 @@ window.KO={
 "30 December 2026": "2026년 12월 30일",
 "Try Saessak AI in your browser": "새싹AI를 직접 써 볼 수 있습니다",
 "The new AI Experience page lets anyone plan one simulated day at a hub, from forecast to approval, without an account.": "새 AI 체험 화면에서 계정 없이 누구나 거점의 가상 하루를 예측부터 승인까지 계획해 볼 수 있습니다.",
+"Technical documents and data on GitHub": "GitHub에서 기술 문서와 데이터 보기",
 "See the architecture": "아키텍처 보기",
 "29 December 2026": "2026년 12월 29일",
 "The architecture of the whole system is now public": "전체 시스템의 아키텍처를 공개했습니다",
