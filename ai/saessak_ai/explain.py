@@ -42,7 +42,7 @@ DECISION = {
                         refuses='Robot work outside the fresh zone', not_yet='Zone access rules'),
     'ROUTE': dict(aim='Enough vehicles for each wave', rule='Weight divided by 800 kg per vehicle, rounded up. The order of stops is not calculated.',
                   refuses='Fresh food and bread in one vehicle', not_yet='Order of stops, driver hours and cargo temperature'),
-    'STORE_REPL': dict(aim='Stores do not run out', rule='Tomorrow’s expected menu sales times the recipe, minus the stock in the store.',
+    'STORE_REPL': dict(aim='Stores do not run out', rule='Tomorrow’s expected menu sales times the recipe, minus the stock in the store. With delivery every two days it must cover the days until the following delivery; the current rule covers one day and is still to be changed.',
                        refuses='More than the store can use within the shelf life', not_yet='Storage space in the store'),
     'KITCH_PLAN': dict(aim='Kitchen batches that match store sales', rule='Expected menu sales two days ahead times the recipe.',
                        refuses='A product without a recipe on file', not_yet='Kitchen capacity and food safety holds'),

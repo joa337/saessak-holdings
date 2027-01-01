@@ -1,6 +1,6 @@
 # 10. Cost estimate and build plan
 
-**Status:** design for review, version 0.6, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.7, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
 
 ## Running cost (Korea, 9 hubs, monthly)
 
@@ -41,7 +41,7 @@ This follows the seven-step development order already in use (dictionary, master
 
 | Phase | Content | Data | Done when |
 |---|---|---|---|
-| 0. Design (now) | Field dictionary, star schema, simulator, this architecture | Synthetic | Schema builds from the dictionary; simulator fills all 40 facts |
+| 0. Design (now) | Field dictionary, star schema, simulator, this architecture | Synthetic | Schema builds from the dictionary; simulator fills every fact except FACT-041, which waits for real reservations |
 | 1. Platform foundation | AWS organization owned by the UK company, SCPs, kr-dev and kr-prod accounts, Aurora with the generated schema, National API (ingest, master data, AI endpoints) | Synthetic: simulator output loaded through the API | A 90-day 9-hub simulation loads through the API and passes validation V-01 to V-14 |
 | 2. AI on synthetic data | Training snapshots, demand and yield models, allocation planner, approval screen | Synthetic | Nightly loop runs end to end, decisions approved and recorded |
 | 3. Gongju, first hub | Site store, VPN, outbox and inbox, control panel screen, real production data | Real + synthetic | The hub runs a week offline and catches up without loss; biological parameters calibrated on its operating data |

@@ -1,8 +1,8 @@
 openapi: 3.1.0
 info:
   title: Saessak Sales Intake API
-  version: 0.1.0-draft
-  summary: The public door for homepage direct supply orders and for events from Toss.
+  version: 0.2.0-draft
+  summary: The public door for homepage direct supply orders, store reservations and events from Toss.
   description: |
     Design only, not running. This is the public API of document 11, detailed for Toss in document 14.
     It runs in the public account, stores nothing, checks each call and passes it on: orders and Toss Payments
@@ -14,6 +14,8 @@ servers:
     description: Placeholder domain
 tags:
   - name: Homepage orders
+  - name: Reservations
+    description: Premium store and buffet. Design only; the screen comes later
   - name: Toss events
 paths:
   /products:
@@ -91,15 +93,7 @@ paths:
           description: Values for the payment widget
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  orderId: {type: string, minLength: 6, maxLength: 64, example: ORD-20270301-000451-P1, description: Order number plus the number of the try}
-                  amount:
-                    type: object
-                    properties:
-                      currency: {type: string, const: KRW}
-                      value: {type: integer}
+              schema: {$ref: '#/components/schemas/PaymentAttempt'}
         '409': {$ref: '#/components/responses/Refused'}
   /orders/{orderId}/payment-confirmations:
     post:
@@ -115,13 +109,7 @@ paths:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [paymentKey, orderId, amount]
-              properties:
-                paymentKey: {type: string, maxLength: 200}
-                orderId: {type: string, minLength: 6, maxLength: 64}
-                amount: {type: integer}
+            schema: {$ref: '#/components/schemas/PaymentConfirmation'}
       responses:
         '200':
           description: Paid
@@ -153,6 +141,128 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/PublicOrder'}
         '409': {$ref: '#/components/responses/Refused'}
+  /reservations/slots:
+    get:
+      tags: [Reservations]
+      operationId: listReservationSlots
+      summary: Open visit times of a store or buffet, with the buffet special of each day
+      security: [{}]
+      parameters:
+        - {name: storeId, in: query, required: true, schema: {type: string, example: STR-GJ-021}}
+        - {name: from, in: query, required: true, schema: {type: string, format: date}}
+        - {name: to, in: query, required: true, schema: {type: string, format: date}}
+      responses:
+        '200':
+          description: Free seats by visit time
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    visitAt: {type: string, format: date-time}
+                    seatType: {$ref: '#/components/schemas/SeatType'}
+                    freeCovers: {type: integer}
+                    menuItemId: {type: [string, 'null'], example: MN-BF-VEGAN, description: Buffet special of the day, set by the company}
+                    pricePerGuest: {type: [integer, 'null']}
+  /reservations:
+    post:
+      tags: [Reservations]
+      operationId: createReservation
+      summary: Hold seats; a buffet reservation is booked only after full payment
+      security: [{}]
+      parameters:
+        - {name: Idempotency-Key, in: header, required: true, schema: {type: string, maxLength: 64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [reservationType, storeId, visitAt, covers, guest, refundRuleAccepted]
+              properties:
+                reservationType: {type: string, enum: [BUFFET, PREMIUM]}
+                storeId: {type: string}
+                visitAt: {type: string, format: date-time}
+                covers: {type: integer, minimum: 1}
+                seatType: {$ref: '#/components/schemas/SeatType'}
+                menuItemId: {type: string, description: Required for the buffet; must be the special of that day}
+                refundRuleAccepted: {type: boolean, const: true, description: The guest saw the amounts kept after a late cancellation or no-show}
+                guest:
+                  type: object
+                  description: Kept on the order and customer server only
+                  additionalProperties: false
+                  required: [name, phone]
+                  properties:
+                    name: {type: string}
+                    phone: {type: string}
+      responses:
+        '201':
+          description: HELD (buffet, waiting for payment) or BOOKED (premium store)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+        '422': {$ref: '#/components/responses/Refused'}
+  /reservations/{reservationId}:
+    get:
+      tags: [Reservations]
+      operationId: getReservation
+      security: [{orderToken: []}]
+      parameters: [{$ref: '#/components/parameters/ReservationId'}]
+      responses:
+        '200':
+          description: Reservation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+  /reservations/{reservationId}/payment-attempts:
+    post:
+      tags: [Reservations]
+      operationId: startReservationPayment
+      summary: Same steps and answer as for an order
+      security: [{orderToken: []}]
+      parameters: [{$ref: '#/components/parameters/ReservationId'}]
+      responses:
+        '201':
+          description: Values for the payment widget
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/PaymentAttempt'}
+        '409': {$ref: '#/components/responses/Refused'}
+  /reservations/{reservationId}/payment-confirmations:
+    post:
+      tags: [Reservations]
+      operationId: confirmReservationPayment
+      summary: Same check as for an order; also refused when the hold ended and the seats are gone
+      security: [{orderToken: []}]
+      parameters: [{$ref: '#/components/parameters/ReservationId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentConfirmation'}
+      responses:
+        '200':
+          description: Booked
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+        '409': {$ref: '#/components/responses/Refused'}
+  /reservations/{reservationId}/cancellation:
+    post:
+      tags: [Reservations]
+      operationId: cancelReservation
+      summary: Cancel; the refund follows the rule the guest accepted
+      security: [{orderToken: []}]
+      parameters: [{$ref: '#/components/parameters/ReservationId'}]
+      responses:
+        '200':
+          description: Cancelled, with the refunded amount
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
   /webhooks/toss-payments:
     post:
       tags: [Toss events]
@@ -226,6 +336,7 @@ components:
       description: "v1= followed by hex HMAC-SHA256 of timestamp, a period and the raw body, keyed with the webhook secret"
   parameters:
     OrderId: {name: orderId, in: path, required: true, schema: {type: string, example: ORD-20270301-000451}}
+    ReservationId: {name: reservationId, in: path, required: true, schema: {type: string, example: RSV-20290310-000123}}
   responses:
     Refused:
       description: Refused, with a reason code
@@ -235,8 +346,36 @@ components:
             type: object
             properties:
               title: {type: string}
-              code: {type: string, enum: [AREA_NOT_SERVED, BAD_LINE, PRICE_NOT_ANNOUNCED, NOTHING_TO_PAY, ALREADY_PAID, AMOUNT_OR_ORDER_CHANGED, PAYMENT_REFUSED, AFTER_CUT_OFF]}
+              code: {type: string, enum: [AREA_NOT_SERVED, BAD_LINE, PRICE_NOT_ANNOUNCED, NOTHING_TO_PAY, ALREADY_PAID, AMOUNT_OR_ORDER_CHANGED, PAYMENT_REFUSED, AFTER_CUT_OFF, BAD_RESERVATION, NOT_ON_THE_ROTATION, FULL]}
   schemas:
+    PaymentAttempt:
+      type: object
+      properties:
+        orderId: {type: string, minLength: 6, maxLength: 64, example: ORD-20270301-000451-P1, description: Order number plus the number of the try}
+        amount:
+          type: object
+          properties:
+            currency: {type: string, const: KRW}
+            value: {type: integer}
+    PaymentConfirmation:
+      type: object
+      required: [paymentKey, orderId, amount]
+      properties:
+        paymentKey: {type: string, maxLength: 200}
+        orderId: {type: string, minLength: 6, maxLength: 64}
+        amount: {type: integer}
+    SeatType: {type: string, enum: [HALL, ROOM_8, ROOM_10, ROOM_20, COMBINED]}
+    Reservation:
+      type: object
+      properties:
+        reservationId: {type: string, example: RSV-20290310-000123}
+        orderToken: {type: string, description: Only in the answer that creates the reservation}
+        status: {type: string, enum: [HELD, BOOKED, ARRIVED, NO_SHOW, CANCELLED, CHANGED]}
+        heldUntil: {type: [string, 'null'], format: date-time}
+        covers: {type: integer}
+        prepaidAmount: {type: integer}
+        refundAmount: {type: integer}
+        paymentStatus: {type: string, enum: [NOT_REQUIRED, READY, APPROVED, CANCELLED, REFUNDED]}
     NewOrder:
       type: object
       required: [area, requestedDeliveryDate, lines, recipient]

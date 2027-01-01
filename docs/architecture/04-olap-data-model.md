@@ -1,6 +1,6 @@
 # 04. OLAP Data Model for AI
 
-**Status:** design for review, version 0.15, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.16, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
 
 > Moved from the Claude Doc "Saessak Holdings OLAP Data Architecture for AI" (2026-12-19). This file is now the maintained version. Physical tables generated from the field dictionary are in [`design/sql/`](../../design/sql/), and how they are stored on AWS is in [05-database-design.md](05-database-design.md).
 
@@ -35,7 +35,7 @@ flowchart LR
   E["E. Processing and Logistics<br/>processing, inventory, transport,<br/>delivery, AMR input,<br/>Korea logistics center and waves"] --> M
   F["F. Market and Business Data<br/>market, demand, orders, sales, customers, finance,<br/>purchasing, kitchen and bakery, store POS, direct supply"] --> M
   subgraph M["Integrated Control Motherboard (a concept, not a device)"]
-    W[("OLAP warehouse<br/>82 dimensions, 40 facts")]
+    W[("OLAP warehouse<br/>82 dimensions, 41 facts")]
     S["Events and state<br/>FACT-002, 005, 007, 023"]
     L["LOT lineage<br/>seed lot to sale"]
     R["Rules and recipes<br/>DIM-102, DIM-116"]
@@ -67,7 +67,7 @@ The motherboard manages eight production areas and, since 2026-12-21, six downst
 | Distribution | Delivery waves, routes and vehicles to stores, direct-supply customers, the kitchen and the bakery | DIM-415 Delivery Wave, DIM-404 Transportation, DIM-603 Delivery Line, DIM-405 Distribution Channel | FACT-040 Delivery Wave Run, FACT-012 Logistics (wave) |
 | Purchasing | Ingredient receipts with inspection, stock, reorder, regional materials | DIM-305 Material (storage zone, regional material, purchase unit), DIM-012 Supplier, DIM-609 Regional Material | FACT-029 Purchase Receipt, FACT-030 Ingredient Stock |
 | Central kitchen and bakery | Kimchi, sauce, dressing and bread batches from recipes, traced to sprout LOTs and flocks | DIM-411 Recipe BOM (bill of materials), DIM-412 BOM Component, DIM-401 Processing Operation | FACT-031 Kitchen Batch, FACT-032 Batch Component Use |
-| Stores and direct supply | POS (point of sale) sales by menu item, store stock, direct supply agreements with canteens and restaurants | DIM-608 Store, DIM-410 Menu Item, DIM-413 Supply Agreement, DIM-013 Customer | FACT-033 POS Sales, FACT-034 Store Stock, FACT-013 Order (agreement) |
+| Stores and direct supply | POS (point of sale) sales by menu item, store stock, direct supply agreements with canteens and restaurants | DIM-608 Store, DIM-410 Menu Item, DIM-413 Supply Agreement, DIM-013 Customer | FACT-033 POS Sales, FACT-034 Store Stock, FACT-013 Order (agreement), FACT-041 Reservation |
 | Poultry and fertilizer (resource loop) | Flocks and eggs, spent substrate as bedding, manure and fertilizer, leftover sprouts as feed | DIM-122 Poultry House, DIM-123 Flock, DIM-117 Sanitation Method (house turnover) | FACT-035 Flock Daily, FACT-036 Egg Lot, FACT-037 Residue Transfer, FACT-038 Fertilizer Batch, FACT-020 (egg sale), FACT-026 (house turnover) |
 
 ### 2.2 Cross-domain cascade
@@ -473,7 +473,7 @@ FACT-004 (environment) and FACT-005 (control) also carry the control segment key
 
 ### 5.3 Korea downstream, logistics center and resource loop facts
 
-Twelve more facts bring the total to 40. POS sales are summarised per store, menu item, day part and payment type; receipt-level lines stay in the store POS system. Store use is back-calculated from POS units and recipes, the same way seed use per crate is back-calculated from stock.
+Thirteen more facts bring the total to 41. POS sales are summarised per store, menu item, day part and payment type; receipt-level lines stay in the store POS system. Store use is back-calculated from POS units and recipes, the same way seed use per crate is back-calculated from stock.
 
 | Fact ID | Fact | Grain | Main measures |
 |---|---|---|---|
@@ -489,6 +489,7 @@ Twelve more facts bring the total to 40. POS sales are summarised per store, men
 | FACT-038 | Fertilizer Batch | One fertilizer plant batch | manure and bedding, spent coco, spent peat and perlite in; output, 20 kg bags, moisture, nitrogen, quality result |
 | FACT-039 | LC Task | One logistics center task (receive, put away, pick, stage, load) | from and to storage location, wave, product, material or LOT, executor (person or AMR), equipment, AI decision, start, end, quantity, duration, zone temperature, result |
 | FACT-040 | Delivery Wave Run | One run of one delivery wave on one day | planned and actual stops, order lines, short lines, fill rate, vehicles, AMR and manual picks, pick end, dispatch, last arrival, on-time share, weight |
+| FACT-041 | Reservation | One reserved menu item of one premium store or buffet reservation (added 2026-12-30, design only) | visit time, booked, cancelled and arrived times, guests booked and arrived, amount prepaid and refunded, payment status, till order number; no guest name or phone. Not generated by the simulator |
 
 FACT-011 Inventory now carries the storage location (DIM-414), FACT-012 Logistics the delivery wave (DIM-415) and production LOT, and FACT-013 Order the direct supply agreement (DIM-413).
 
@@ -512,7 +513,7 @@ The view v_order_fulfilment joins these records: one row per order line with its
 
 ## 6. Fact and dimension links
 
-Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2, and FACT-029 to FACT-040 in section 5.3 (40 facts in all).
+Each fact connects only to the dimensions it really relates to, forming a star schema around it. The diagram shows one fact; the table lists the links for FACT-001 to FACT-018. FACT-019 to FACT-022 list theirs in section 5.1, and FACT-023 to FACT-028 in section 5.2, and FACT-029 to FACT-041 in section 5.3 (41 facts in all).
 
 ```mermaid
 erDiagram
@@ -641,7 +642,7 @@ High-frequency raw sensor data belongs in a time-series store. The warehouse rec
 
 ## 9. Supporting structures
 
-Seven structures sit beside the 40 facts and must be managed separately; without them, AI results cannot be traced or trusted.
+Seven structures sit beside the 41 facts and must be managed separately; without them, AI results cannot be traced or trusted.
 
 | No. | Structure | Role |
 |---|---|---|
@@ -700,7 +701,7 @@ The model is judged by the questions it can answer. If a Gongju variety misses i
 
 **Field level:** the Dimension and Fact Dictionaries now define every field (ID, name, data type, unit, dimension, grain, collection frequency, AI role and generation rule).
 
-The field dictionary (version 0.5, 2026-12-29) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 40 facts and 6 support structures, 2,073 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
+The field dictionary (version 0.6, 2026-12-30) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 82 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, and DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop), 41 facts and 6 support structures, 2,101 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
 
 ## 12. Glossary
 

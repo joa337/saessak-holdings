@@ -3256,6 +3256,44 @@ PARTITIONED BY (country_code, truncate(100, date_key))
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_delivery_wave_run/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
+-- FACT-041 Fact_Reservation
+CREATE TABLE IF NOT EXISTS saessak_global.fact_reservation (
+    reservation_sk bigint,
+    date_key int,
+    reservation_id string,
+    line_no int,
+    store_key bigint,
+    menu_item_key bigint,
+    legal_entity_key bigint,
+    reservation_type string,
+    booking_channel string,
+    seat_type string,
+    visit_ts timestamp,
+    booked_ts timestamp,
+    cancelled_ts timestamp,
+    arrived_ts timestamp,
+    reservation_status string,
+    covers_booked int,
+    covers_arrived int,
+    prepaid_amount_local decimal(14,0),
+    refund_amount_local decimal(14,0),
+    payment_provider string,
+    payment_key string,
+    payment_status string,
+    till_order_no string,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_reservation/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
 -- SUP-001 LOT_Lineage
 CREATE TABLE IF NOT EXISTS saessak_global.lot_lineage (
     lineage_id bigint,

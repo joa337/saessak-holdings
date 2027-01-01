@@ -1206,3 +1206,20 @@ fact('FACT-040','Fact_Delivery_Wave_Run','One run of one delivery wave on one da
  m('on_time_pct','DECIMAL(5,1)','%','DERIVED','Stops reached by the latest arrival time','LABEL'),
  m('weight_kg','DECIMAL(12,1)','kg','OBSERVED','Weight shipped in the wave'),
 ])
+fact('FACT-041','Fact_Reservation','One reserved menu item of one store or buffet reservation; a change closes the line and opens a new one','Per reservation; status updated until the visit is over',[
+ dk('Visit date'), nk('reservation_id','Reservation identifier; the buyer name and phone stay on the order and customer server','RSV-20290310-000123'), c('line_no','INTEGER','Line number','1','NONE'),
+ fk('store_key','DIM-608','Store or buffet visited'), fk('menu_item_key','DIM-410','Menu item reserved; empty when only seats are reserved'), fk('legal_entity_key','DIM-606','Selling entity'),
+ c('reservation_type','VARCHAR(10)','BUFFET, PREMIUM','BUFFET'),
+ c('booking_channel','VARCHAR(12)','HOMEPAGE, PHONE, STORE','HOMEPAGE'),
+ c('seat_type','VARCHAR(12)','HALL (tables for 2 or 4), ROOM_8, ROOM_10, ROOM_20, COMBINED (joined rooms)','HALL'),
+ ts('visit_ts','Reserved visit time'), ts('booked_ts','Time the reservation was confirmed'), ts('cancelled_ts','Time it was cancelled or changed; empty if not'), ts('arrived_ts','Time the guests arrived; empty if not'),
+ c('reservation_status','VARCHAR(10)','BOOKED, ARRIVED, NO_SHOW, CANCELLED, CHANGED (replaced by a new line)','BOOKED'),
+ m('covers_booked','INTEGER','person','TRANSACTION','Guests reserved'),
+ m('covers_arrived','INTEGER','person','OBSERVED','Guests who came','LABEL'),
+ m('prepaid_amount_local','DECIMAL(14,0)','KRW','TRANSACTION','Amount paid in advance; 0 when the guest pays at the till'),
+ m('refund_amount_local','DECIMAL(14,0)','KRW','TRANSACTION','Amount refunded after a cancellation or no-show'),
+ c('payment_provider','VARCHAR(20)','Payment provider of the advance payment; empty if none','Toss Payments'),
+ c('payment_key','VARCHAR(200)','Transaction key returned by the payment provider; empty if none','PAY-20290301-000123'),
+ c('payment_status','VARCHAR(12)','Not required, ready, approved, cancelled, refunded','Approved'),
+ c('till_order_no','VARCHAR(64)','Order number at the store till for this visit, when matched; empty for the prepaid buffet','A-001'),
+])

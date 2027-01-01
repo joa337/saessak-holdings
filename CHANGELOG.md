@@ -7,6 +7,8 @@ Main changes to the public material of Saessak Holdings, newest first. Dates are
 * **Homepage:** every page has a content ID shared by English and Korean, and shows its version, date, basis (design, plan, simulated, fact) and source. All records are in `content.json`.
 * **Homepage:** Korean pages at their own addresses under `/ko/`, news feeds, partner proposals page.
 * **Homepage:** the quality page now says that AI proposes and a person approves, as in the architecture documents.
+* **Field dictionary v0.6:** store and buffet reservations (FACT-041), not simulated. 82 dimensions, 41 facts, 2,101 fields, 575 foreign keys.
+* **Toss integration (14):** premium store and buffet reservations added (proposal); no reservation screen yet.
 * **Master data:** Sangju service area 2.23 million people (was 2.10 million), the figure of the Integrated Operating Plan and the homepage. Simulation sets published before this date used 2.10 million.
 * **Master data:** barley, oat and wheat named as bread varieties (VAR-018 to VAR-020). They have no recipe yet and are not simulated.
 * **Documents:** version, status and date on documents 01 to 10 and 13; foreign key count corrected to 569; field dictionary workbook marked v0.5.
