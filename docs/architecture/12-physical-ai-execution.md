@@ -15,6 +15,8 @@ This document brings together what [01](01-overview.md), [03](03-network.md), [0
 
 ## Layers
 
+The plan builder and the pre-write check together are the **command gate** of the system map ([17](17-system-map.md)): the only sender to hubs, run apart from the AI.
+
 ```mermaid
 flowchart TB
   subgraph CLOUD["National platform, Saessak Holdings Korea: decision point for every hub"]
