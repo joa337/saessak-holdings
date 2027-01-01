@@ -1,6 +1,6 @@
 # 11. Operational systems: public site and internal team servers
 
-**Status:** proposal (2026-12-29, updated 2026-12-30; the Toss links are detailed in [14](14-toss-integration.md)). The founder decided four points: the public website is separate from the internal servers; each internal server is run by the lead of its team; web-based information, internal access and the flow between servers form one structure; and there is no server at the hubs: the national platform decides for every region, on a private network. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
+**Status:** proposal (2026-12-29, updated 2027-01-01; the Toss links are detailed in [14](14-toss-integration.md)). The founder decided four points: the public website is separate from the internal servers; each internal server is run by the lead of its team; web-based information, internal access and the flow between servers form one structure; and there is no server at the hubs: the national platform decides for every region, on a private network. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
 
 This document breaks down the "Sales systems" box of [01](01-overview.md) and sits beside the site stores of the hubs. The OLAP warehouse ([04](04-olap-data-model.md)) is not an operating system. Teams work in the servers below, and the warehouse keeps the record of what they did.
 

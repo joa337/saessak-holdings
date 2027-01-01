@@ -1,5 +1,7 @@
 # 05. Database design: where the data lives
 
+**Status:** design for review, version 0.8, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
+
 The logical model is one star schema ([04](04-olap-data-model.md)). Physically it is spread over stores chosen for how each kind of data is written and read.
 
 ## Stores by layer
@@ -58,7 +60,7 @@ If a country grows past roughly 30 hubs, or analytical queries start to slow the
 | `ingest` | Raw batch landing | Hand-written: [`000_schemas.sql`](../../design/sql/000_schemas.sql) |
 | `sec` | Hub scope table and functions for row-level security | Hand-written: [`050_roles_and_rls.sql`](../../design/sql/050_roles_and_rls.sql) |
 
-Keys, indexes and foreign keys are in [`040_foreign_keys.sql`](../../design/sql/040_foreign_keys.sql): 365 foreign keys, natural-key unique indexes (with `valid_from` for dimensions that keep history), and indexes on `date_key`, `location_key`, `module_key` and `lot_key` in every fact that has them.
+Keys, indexes and foreign keys are in [`040_foreign_keys.sql`](../../design/sql/040_foreign_keys.sql): 575 foreign keys, natural-key unique indexes (with `valid_from` for dimensions that keep history), and indexes on `date_key`, `location_key`, `module_key` and `lot_key` in every fact that has them.
 
 ### Rules the generated schema follows
 
@@ -78,7 +80,7 @@ python design/sql/tools/generate_ddl.py design/dictionary/Saessak_OLAP_Field_Dic
 
 This rewrites the generated files (010 to 040 and `global/010`). Apply changes to a running database through migrations, never by editing tables by hand.
 
-The schema was tested by creating it on PostgreSQL 16 (all files in order, 100 tables, 403 foreign keys including partitions, 28 row-level security policies) and checking that a hub manager scoped to GJ-01 sees only GJ-01 rows while the global reader sees all.
+The schema was tested by creating it on PostgreSQL 16 (all files in order, 100 tables and the foreign keys of that date, including partitions, 28 row-level security policies) and checking that a hub manager scoped to GJ-01 sees only GJ-01 rows while the global reader sees all.
 
 ## Loading
 

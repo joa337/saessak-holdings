@@ -78,7 +78,7 @@ def doc13(P, D):
             return f"AUC {h['auc_model']:.2f}", f"AUC {h['auc_simple_rule']:.2f}"
         return (pc(h['wape_model']) if p['status'] == 'TRAINED' else 'not better'), pc(h['wape_simple_rule'])
     use = dict(TRAINED='Trained model', SIMPLE_RULE='Simple rule', NOT_TRAINABLE='Not used')
-    o = ['# 13. AI models and decision rules', '', '> Written by `python context/build_context.py` from `ai/saessak_ai/explain.py` and `ai/models/metrics.json`. Do not edit by hand.', '',
+    o = ['# 13. AI models and decision rules', '', '**Status:** describes the v0.2 models on synthetic data, version 0.3, last updated 2027-01-01 (first version 2026-12-30). No hub is in operation yet.', '', '> Written by `python context/build_context.py` from `ai/saessak_ai/explain.py` and `ai/models/metrics.json`. Do not edit by hand.', '',
          'What the 11 predictions read and give, what the 13 decisions aim at and refuse, and what happens with the result. All figures come from SYNTHETIC data and say nothing about accuracy on a real farm.', '',
          '## 1. Predictions', '', RELEASE_RULE, '', 'WAPE is total error as a share of the total; lower is better. AUC measures ranking: 0.5 is chance, 1.0 is perfect. Trained models use gradient boosting.', '',
          '| Prediction | Reads | Gives | Ahead | Model error | Simple rule error | In use | Serves |', '|---|---|---|---|---|---|---|---|']
@@ -125,6 +125,8 @@ def main():
         V.append(dict(variety_id=v['variety_id'], variety=v['variety_name'], crop=crop[v['crop_key']], profile=p['operating_profile_name'], module_class=p['module_class'], cycle_days=num(v['standard_cycle_days']),
                       dark_days=num(v['standard_dark_days']), seed_g_per_crate=num(v['seed_rate_g_per_crate']), tiers_per_harvest=num(o['crates_per_harvest_unit']), rule_basis=o['rule_basis'],
                       recipes=[dict(recipe_id=r['recipe_id'], version=r['recipe_version'], irrigation=r['irrigation_pattern'], setpoints=sp.get(r['production_recipe_key'], [])) for r in recipes.get(v['variety_key'], [])]))
+        if not V[-1]['recipes']:
+            V[-1]['note'] = 'Named only. The cycle is the SS plan, not a tested cycle; no seed rate, recipe or product yet, and the simulator does not grow it.'
     save('growing_standards.json', dict(title='Varieties, cycles and recipe setpoints', status='Planning values. Setpoints and seed rates are placeholders until measured.', varieties=V))
 
     # AI: what is predicted, what is decided, how well it did

@@ -1,5 +1,7 @@
 # 01. Overview: one platform, three layers
 
+**Status:** design for review, version 0.9, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
+
 ## What the platform is for
 
 **Definition.** Saessak Holdings builds an AI control architecture centred on the gravity-driven production system. It brings the whole production facility into one intelligent operating system: seed receiving and treatment, cultivation, environmental control, internal logistics by AMR (autonomous mobile robots), and harvest, processing and shipping. At its centre is the Integrated Control Motherboard, an architecture concept, not a device and not a supplier: it does not replace individual equipment, it connects every piece of equipment and operating system and manages the state of the whole facility. Safety interlocks, emergency stop and real-time device control stay with PLCs (programmable logic controllers) and dedicated controllers; AI adjusts commands only inside the allowed range. See [04 OLAP data model, section 2](04-olap-data-model.md#2-overall-data-architecture).

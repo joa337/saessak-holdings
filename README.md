@@ -6,19 +6,23 @@ Official website: https://saessakholdings.com/ (English) and https://saessakhold
 
 | Folder | Contents |
 |---|---|
-| `index.html`, `images/` | Company homepage, English and Korean: one HTML file and its photographs. `home/` only forwards older links to it. |
+| `index.html`, `technology/`, `business/`, `architecture/`, `experience/`, `pilot/`, `news/`, `company/`, `ko/` | Company homepage: 24 pages, each in English and in Korean (under `ko/`). Shared files are in `assets/` and `images/`; `content.json` lists every page with its ID, version, dates and sources. `home/` only forwards older links. |
 | `simulation/` | Simulation results page. It reads the published sets in `data/`. |
 | `simulator/` | 9-hub synthetic operation simulator: production LOTs, environment, quality, inventory, logistics, sales and cost, plus purchasing, central kitchen and bakery, store POS (point of sale), direct supply, poultry, fertilizer and the Korea logistics center, loaded into 41 of the 42 OLAP (Online Analytical Processing) fact tables and 82 dimensions, with 14 validation checks and 8 scenarios. See `simulator/README.md`. |
 | `ai/` | Saessak AI: trained prediction models, decision planners and safety gate on the OLAP data. See `ai/README.md`. |
 | `context/`, `llms.txt` | Public context for outside readers and AI: field dictionary, growing standards and AI models as JSON, and a read-only MCP (Model Context Protocol) server. See `context/README.md`. |
-| `docs/architecture/` | Platform architecture documents 01 to 10; 04 is the OLAP data model. See `docs/architecture/README.md`. |
+| `docs/architecture/` | Platform architecture documents 01 to 16; 04 is the OLAP data model. See `docs/architecture/README.md`. |
 | `design/` | Field dictionary, generation rules and master data (`dictionary/`), dimension map (`diagrams/`), PostgreSQL DDL (`sql/`), API (`api/`), access control (`iam/`) and build and cross-check scripts (`tools/build/`). |
 
 ## Homepage
 
 https://saessakholdings.com/ (opens in English; Korean at https://saessakholdings.com/ko/)
 
-The site is a directory tree: `technology/`, `business/`, `architecture/`, `news/` and `company/` grow from the root page, and shared files are in `assets/`.
+The site is a directory tree: `technology/`, `business/`, `architecture/`, `experience/`, `pilot/`, `news/` and `company/` grow from the root page. Every page has one content ID for both languages, and a line at the bottom shows its version, date and source.
+
+## Changes
+
+[`CHANGELOG.md`](CHANGELOG.md) lists the main changes to the data model, documents, simulator, AI and homepage. Every single change is in the Git history.
 
 ## Results page
 

@@ -1,5 +1,7 @@
 # 08. Access roles and permissions
 
+**Status:** design for review, version 0.6, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+
 ## Principles
 
 * **One sign-in for people.** Everyone signs in through AWS IAM Identity Center (single sign-on, multi-factor authentication required). Access is given by group, never to individuals one by one.

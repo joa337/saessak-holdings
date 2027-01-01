@@ -1,5 +1,7 @@
 # 09. Rolling the platform out to another country
 
+**Status:** design for review, version 0.2, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+
 Korea is the first country. Every other country gets the same platform from the same templates; only names, region, currency and the local hub network change. The holding company's control is built in from the first hour, because it comes from the organization, not from the country.
 
 ## What is the same and what changes

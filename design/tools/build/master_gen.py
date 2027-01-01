@@ -34,7 +34,8 @@ HUBS=[ # id,name,axis,province,city,lat,lon,grade,pop,status,cities,lines,basis
  ('MY-01','Miryang','AX-E','Gyeongsangnam-do','Miryang',35.504,128.746,'D',7600000,'planned','Busan, Daegu, Changwon, Gimhae, Yangsan, Haman',['Busan','Daegu','Changwon, Gimhae, Yangsan, Haman'],'PROJ'),
 ]
 A('DIM-002/602','population, grade, cities','PJ-01 C 5.12M, HS-01 C 6.54M, PC-01 A 2.01M, YJ-01 B 3.84M (19 units, 380 SS rows in total)','Integrated Operating Plan section 9 (sent 2026-11-17), resident registration Oct 2026; delivery-line grouping is a SYNTHETIC placeholder')
-A('DIM-602','population','GJ 2.04M, NW 5.6M, SJ 2.1M, GY 1.91M, MY 7.6M','Project hub layout notes (2026-11-10), resident registration Oct 2026')
+A('DIM-602','population','GJ 2.04M, NW 5.6M, GY 1.91M, MY 7.6M','Project hub layout notes (2026-11-10), resident registration Oct 2026')
+A('DIM-602','population, Sangju','SJ 2.23M (was 2.1M until 2027-01-01)','Integrated Operating Plan section 9 (sent 2026-11-17), resident registration Oct 2026')
 A('DIM-002','latitude, longitude','Approximate city centre of the hub city','Rule; real site coordinates to follow site selection')
 for h in HUBS:
     hid,nm,ax,prov,city,lat,lon,gr,pop,st,cities,lines,basis=h
@@ -138,7 +139,7 @@ CROPS=[ # crop id, name, category, profile, module type, varieties
  ('CROP-013','Butterhead lettuce','Large crop','LARGE','CS',['Butterhead whole head']),
  ('CROP-014','Pak choi','Large crop','LARGE','CS',['Large pak choi']),
 ]
-A('DIM-006/007','crops and varieties','14 crops, 18 varieties across the four profiles','SYNTHETIC list for simulation; real line-up to come from the pilot and sales plan')
+A('DIM-006/007','crops and varieties','14 crops, 17 varieties across the four profiles, plus 3 cereal sprouts that are not simulated yet','SYNTHETIC list for simulation; real line-up to come from the pilot and sales plan')
 seedrate={'MICRO':(60,180),'SMALL_SALAD':(15,30),'LEAFY':(None,None),'LARGE':(None,None)}
 A('DIM-007','seed_rate_g_per_crate','Microgreens 60-180 g, small salad 15-30 g; leafy and large empty (transplanted plants)','SYNTHETIC placeholder')
 vn=0
@@ -612,6 +613,18 @@ for c,n,pt,alg in [('MDL-ALLOC-v0.1','Production allocation optimizer','DEMAND',
     add('DIM-501',c,model_name=n,prediction_type_key=k('DIM-502',pt),algorithm=alg,training_data_from=None,training_data_to=None,training_dataset_id=None,model_status='Development')
 A('DIM-501','models 5 and 6','MDL-ALLOC and MDL-TRANSFER added: the simulator already wrote decisions with model keys 5 and 6','Fix 2026-12-21')
 A('DIM-504','executor_layer','HUMAN, TASK_PLANNING, PHYSICAL_AI, CONTROL follow the six-layer AI to Physical AI execution architecture (CEO 2026-12-19); safety control is independent of the AI','CEO 2026-12-19')
+
+# ---------- cereal sprouts for bread dough: named only, not simulated ----------
+# Added last so that no earlier key moves. No product, recipe, seed rate or seed weight yet: the simulator skips a variety without a product.
+for n,(crop,v) in enumerate([('Barley sprouts','Barley'),('Oat sprouts','Oat'),('Wheat sprouts','Wheat')],1):
+    ck=add('DIM-006',f'CROP-{14+n:03d}',crop_name=crop,crop_category='Cereal sprouts',module_class='SS')
+    vk=add('DIM-007',f'VAR-{17+n:03d}',crop_key=ck,variety_name=v,variety_code=f'SYN-{17+n:03d}',standard_cycle_days=9,standard_dark_days=3,seed_rate_g_per_crate=None,operating_profile_key=k('DIM-110','MICRO'),growth_cycle_key=None)
+    T['DIM-007'][-1]['growth_cycle_key']=add('DIM-114',f'GC-VAR-{17+n:03d}-9D',variety_key=vk,operating_profile_key=k('DIM-110','MICRO'),cycle_days=9,dark_days=3,harvests_per_day=1)
+A('DIM-006/007','cereal sprouts','Barley, oat and wheat (VAR-018 to VAR-020) for bread dough, SS modules. The 9-day cycle is the SS plan, not a tested cycle. Seed rate, recipe and product are empty, and the simulator does not grow them yet','Founder: barley, oat and wheat go into the dough as sprouts (2026-12-25); cycle PLACEHOLDER')
+
+# ---------- Sangju population: one figure with the Integrated Operating Plan and the homepage ----------
+# Set last, so that the customer list built from the first figure (2.10M) and every key stay as they are.
+T['DIM-602'][k('DIM-602','SA-SJ')-1]['population']=T['DIM-408'][k('DIM-408','MKT-SA-SJ')-1]['population']=2230000
 
 # ---------- finish: tails and column order ----------
 SKIPPED={'DIM-123':'Created in step 3 (flocks placed and replaced during the run)','DIM-118':'Created in step 3 (one batch per seed or substrate treatment)','DIM-008':'Created in step 3 (one LOT per sowing)','DIM-103':'Created in step 3 (seed lots on receipt)','DIM-104':'Created in step 3 (substrate batches on receipt)','DIM-506':'Created by each model run (step 6)'}

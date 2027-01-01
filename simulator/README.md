@@ -76,7 +76,7 @@ Planning never sees a scenario in advance, so shortages and surpluses appear as 
 
 V-01 harvest unit size, V-02 shaft capacity, V-03 module class match, V-04 module and LOT kept separate, V-05 mass balance, V-06 stock balance, V-07 LOT lineage closed, V-08 value classes not mixed, V-09 physical limits, V-10 synthetic flag, V-11 keys resolve, V-12 sales within stock, V-13 money consistent, V-14 reproducible. The checks run on the database, so the same checks can run on real data loaded into the same tables.
 
-V-11 checks every foreign key of every fact (585 with the dimension keys in the dictionary) against its dimension and runs on every run. V-14 needs two extra runs, so it is SKIPPED unless `--check-repro` is given; then a 14-day copy is run twice with the same seed and the row counts and totals are compared. Last check (2026-12-31, 45 days of 2028, all hubs, AI and random events on, with `--check-repro`): V-01 to V-14 PASS.
+V-11 checks every foreign key of every fact (585 with the dimension keys in the dictionary) against its dimension and runs on every run. V-14 needs two extra runs, so it is SKIPPED unless `--check-repro` is given; then a 14-day copy is run twice with the same seed and the row counts and totals are compared. Last check (2027-01-01, 45 days of 2028, all hubs, AI and random events on, with `--check-repro`): V-01 to V-14 PASS.
 
 ## 6. Parameters and limits
 
