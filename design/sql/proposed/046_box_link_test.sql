@@ -29,8 +29,8 @@ CREATE TABLE olap.fact_box_move AS
    FROM (SELECT DISTINCT product_lot_key,box_id FROM olap.fact_box_content) b JOIN olap.dim_product_lot pl USING(product_lot_key)
    JOIN rc i ON i.product_lot_id=pl.product_lot_id LEFT JOIN opening o ON o.warehouse_key=i.warehouse_key AND o.product_key=pl.product_key),
  ship AS (SELECT l.*,sum(boxes) OVER (PARTITION BY from_warehouse_key,product_key ORDER BY dispatch_ts,logistics_sk) hi FROM olap.fact_logistics l WHERE lot_key IS NOT NULL)
- SELECT 'ISSUE'::varchar(10) movement_type, s.date_key,s.dispatch_ts event_ts,b.box_id,b.product_lot_key,b.product_key,b.warehouse_key,s.shipment_id,s.order_id,s.order_line_no,s.owner_party_key,s.counter_party_key
+ SELECT 'ISSUE'::varchar(10) movement_type, s.date_key,s.dispatch_ts event_ts,b.box_id,b.product_lot_key,b.product_key,b.warehouse_key,s.shipment_id,s.order_id,s.order_line_no,s.owner_party_key,s.holder_party_key,s.counter_party_key
  FROM ship s JOIN box b ON b.warehouse_key=s.from_warehouse_key AND b.product_key=s.product_key AND b.n>s.hi-s.boxes AND b.n<=s.hi AND b.event_ts<=s.dispatch_ts;
-INSERT INTO olap.fact_box_move SELECT 'RECEIPT',i.date_key,i.event_ts,b.box_id,pl.product_lot_key,pl.product_key,i.warehouse_key,NULL,NULL,NULL,i.owner_party_key,pl.owner_party_key
+INSERT INTO olap.fact_box_move SELECT 'RECEIPT',i.date_key,i.event_ts,b.box_id,pl.product_lot_key,pl.product_key,i.warehouse_key,NULL,NULL,NULL,i.owner_party_key,i.holder_party_key,NULL
  FROM (SELECT DISTINCT product_lot_key,box_id FROM olap.fact_box_content) b JOIN olap.dim_product_lot pl USING(product_lot_key) JOIN rc i ON i.product_lot_id=pl.product_lot_id;
 ANALYZE olap.fact_box_content; ANALYZE olap.fact_box_move;

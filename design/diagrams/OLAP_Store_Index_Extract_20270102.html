@@ -31,6 +31,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:11px 14px
 <main class="in">
 <section><p data-t="read"></p></section>
 <section><h2 data-t="fixT"></h2><table class="stack" id="fix"></table><p class="note" data-t="fixN"></p></section>
+<section><h2 data-t="conT"></h2><p data-t="conS"></p><table class="stack" id="con"></table><p class="note" data-t="conN"></p></section>
 <section><h2 data-t="floT"></h2><p data-t="floS"></p><table class="stack" id="flo"></table><p class="note" data-t="floN"></p></section>
 <section><h2 data-t="parT"></h2><p data-t="parS"></p><table class="stack" id="par"></table><p class="note" data-t="parN"></p></section>
 <section><h2 data-t="idxT"></h2><p data-t="idxS"></p><div id="idx"></div><p class="note" data-t="idxN"></p></section>
@@ -39,30 +40,33 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:11px 14px
 </main>
 <script>
 {
-// h = exists today, a = added by this design, n = not needed here. Columns: harvest, packing, intercompany, warehouse in, out, delivery, sale, store use
-const ROWS=['hannnnnn','hhnhnhnn','nanaaana','nhahaaaa','nnnnahhn','aahhhahh'];
+// h = exists today, a = added by this design, n = not needed here. Columns: harvest, packing, handover, warehouse in, out, delivery, sale, store use
+const ROWS=['hannnnnn','hhnhnhnn','nanaaana','nhahaaaa','nnnnahhn','aahaaaaa'];
 const MS=[[590.8,1.1],[1355.1,2.0],[698.1,31.7],[754.6,.8],[679.1,.5]];
 const T={
 en:{lang:'한국어',title:'One box, from the shaft to the accounts',sub:'How the warehouse stores, finds and hands out data by party. Design for review, 2 January 2027. Tested on 14 days of simulated operation; no hub is running yet.',
-st:[['Harvest','Production and shipping server'],['Packing','Production and shipping server'],['Company sale','Finance server'],['Warehouse in','Logistics center server'],['Warehouse out','Logistics center server'],['Delivery','Delivery server'],['Sale','Order and payment server'],['Store use','Order and payment server']],
-exl:'A box found in the test',ex:[['Column 3 row 7, column 17 row 6','4.18 kg and 0.82 kg, sown 25 Dec'],['1 box, 5 kg','Broccoli, product LOT 0037 of 3 Jan'],['$27.78 a box','Gongju farming corporation to Korea'],['3 January','Gongju logistics center'],['6 January','Shipment 008328'],['6 January','Canteen 157, cargo at most 3.79 °C'],['$32.68 a box','Invoice 008328'],['Not tested','Starts with the OPEN scan']],
-rows:['Harvest unit number','Production LOT','Box number','Product LOT','Order number','Owner of the record'],h:'Exists',a:'Added',
+st:[['Harvest','Production and shipping server'],['Packing','Production and shipping server'],['Handover to Korea','Production and logistics servers'],['Warehouse in','Logistics center server'],['Warehouse out','Logistics center server'],['Delivery','Delivery server'],['Sale','Order and payment server'],['Store use','Order and payment server']],
+exl:'A box found in the test',ex:[['Column 3 row 7, column 17 row 6','4.18 kg and 0.82 kg, sown 25 Dec'],['1 box, 5 kg','Broccoli, product LOT 0037 of 3 Jan'],['86 boxes of the LOT','Still owned by the Gongju farming corporation'],['3 January','Gongju logistics center'],['6 January','Shipment 008328'],['6 January','Canteen 157, cargo at most 3.79 °C'],['$32.68 a box','Invoice 008328'],['Not tested','Starts with the OPEN scan']],
+rows:['Harvest unit number','Production LOT','Box number','Product LOT','Order number','Owner of the goods'],h:'Exists',a:'Added',
 read:'Grey is a number the records carry today; orange is one this design adds. Today no single number runs through, so a box can be traced to a batch of 12 to 240 shafts, 70 on average. With the box number and the product LOT filled in, a microgreens box leads to one or two shafts.',
 fixT:'Five breaks and how they close',fixH:['Where it breaks','Today','Change','Result in the test'],
 fix:[['After harvest','Only the LOT goes on. A box reaches 12 to 240 shafts','Packing station records which harvest units went into each box','Microgreens 1 to 2 shafts, leafy greens 3 to 8'],
 ['Warehouse out','No LOT on any of the 22,204 outgoing rows','Every stock movement carries the product LOT and the box scans','131,992 shipped boxes each lead back to packing'],
-['Between companies','LOT empty on all 2,090 rows','One invoice line per product LOT','All 1,778 produce lines matched exactly one LOT'],
+['Handover to Korea','LOT empty on all 2,090 rows, and booked as a sale','One handover line per product LOT, no change of owner','All 1,778 produce lines matched exactly one LOT'],
 ['Sale','LOT empty on all 22,504 rows. 806 order lines have several sales lines, so 9,794 boxes cannot be tied to one line','Sales line carries the shipment line and the product LOT','Not tested: needs the new field'],
 ['Store','Store stock and till sales have no LOT','Stock by product LOT, and a scan when staff open a box','Not tested. The till can show the box that was open, not the box in one dish']],
 fixN:'The link from harvest to box works only if boxes are packed in harvest order. If produce is mixed on the line, the box points to every harvest unit of that stretch instead.',
+conT:'Two companies, three exchanges',conS:'Korea sells the produce on consignment. It belongs to the farming corporation until it is sold; Korea holds, delivers and sells it, and keeps those records.',conH:['Exchange','From and to','What it says','What it leaves out'],
+con:[['1. Production request','Korea to the farming corporation','Kilograms by variety and date','Customers, orders, prices, forecast'],['2. Produce and its record','Farming corporation to Korea','Quantity, quality grade and product LOT','Cost of growing'],['3. Settlement','Korea to the farming corporation','Sales value, commission and amount paid, by product LOT','Customer names']],
+conN:'In the test, 1,047 sales lines worth $74,064 in 14 days were produce moved from another hub. Without the product LOT, that money would go to the wrong farming corporation. That Korea buys what it cooks or processes at the moment of use, and that eggs and fertilizer follow the same rule, is assumed.',
 floT:'From field entry to the signature, and back',floS:'Each holder counts what it has, and every count is compared with the one before. The customer’s signature ends the delivery.',floH:['Step','Who counts','Today','To add'],
-flo:[['Production steps','Farming corporation','793,568 crates harvested; harvest matches sowing for every LOT','Counts between placement and harvest'],['Quality','Farming corporation','One inspection per LOT','Hold or release. A held LOT cannot be loaded'],['Packing','Farming corporation','192,844 boxes, 15,943 kg waste','Box number'],['Handover to the WMS','Farming corporation out, logistics center in','One shared number, so a difference cannot show','Two scans by two companies; the invoice follows the accepted count'],['Loading and transport','Logistics center; VMS gives the vehicle, TMS runs the trip','Vehicle on every shipment','One trip number for vehicle, driver and stops'],['Signature','Customer or store','None','Time, accepted and refused boxes. The sale is made from the accepted boxes'],['Returns','Driver and logistics center','An empty field on the sale','What came back, why, what became of it, which invoice it corrects']],
-floN:'The farming corporation sells to Korea when the WMS accepts the boxes. Korea sells when the customer signs. Each company’s books come from its own records. The moment of supply for tax needs the tax accountant’s confirmation. Simulated data has no differences, signatures or returns, so this part is design only.',
-parT:'Who writes, who extracts, through which server',parS:'Each record gets one owner and, where there are two sides, a counterparty. The server connects where a party writes or extracts, and every request passes the permission server.',parH:['Party','Writes','Extracts','Server','Found by'],
-par:[['Farming corporation, each hub','Sowing, environment, harvest, quality, packing; by-products, fertilizer, energy','Approved plan, own shafts and LOTs, own sales to Korea, outcome of its boxes','Production and shipping','Shaft, owner'],
+flo:[['Production steps','Farming corporation','793,568 crates harvested; harvest matches sowing for every LOT','Counts between placement and harvest'],['Quality','Farming corporation','One inspection per LOT','Hold or release. A held LOT cannot be loaded'],['Packing','Farming corporation','192,844 boxes, 15,943 kg waste','Box number'],['Handover to the WMS','Farming corporation out, logistics center in','One shared number, so a difference cannot show','Two scans by two companies; Korea answers for the accepted count'],['Loading and transport','Logistics center; VMS gives the vehicle, TMS runs the trip','Vehicle on every shipment','One trip number for vehicle, driver and stops'],['Signature','Customer or store','None','Time, accepted and refused boxes. The sale is made from the accepted boxes'],['Returns','Driver and logistics center','An empty field on the sale','What came back, why, what became of it, which settlement it corrects']],
+floN:'When the WMS accepts the boxes, they change hands but not owner. When the customer signs, the farming corporation has its sale and Korea its commission. Each company’s books come from its own records. Invoices and the commission rate need the tax accountant’s confirmation. Simulated data has no differences, signatures or returns, so this part is design only.',
+parT:'Who writes, who extracts, through which server',parS:'Each record gets one owner, a holder where someone else has the goods, and a counterparty where there are two sides. The server connects where a party writes or extracts, and every request passes the permission server.',parH:['Party','Writes','Extracts','Server','Found by'],
+par:[['Farming corporation, each hub','Sowing, environment, harvest, quality, packing; by-products, fertilizer, energy','Production request, own shafts and LOTs, boxes accepted or refused, settlement','Production and shipping','Shaft, owner'],
 ['Korea: logistics','Receipt, stock, picking, loading, delivery, temperature','Orders without names, boxes on the way, LOT near its use-by date','Logistics center; Delivery','Warehouse, box, shipment'],
 ['Korea: food processing and dining','Ingredient receipts, kitchen and bakery batches','Demand forecast, ingredient and product stock','Food processing and dining','Site, supplier'],
-['Korea: sales','Orders, sales, price','Stock that can be sold, delivery status, demand','Order and payment','Order, customer'],
+['Korea: sales','Orders, sales, price, production request, settlement','Stock that can be sold, delivery status, demand','Order and payment','Order, customer'],
 ['Store','Receipt, box opening, stock count, till sales','Boxes due today, own stock and sales','Data collection; Order and payment','Store, product LOT'],
 ['Direct supply customer','Order','Own orders, deliveries and where each box was grown','Order and payment','Order, box'],
 ['Supplier','Nothing directly; its delivery is received by us','Own deliveries and inspection results','Web and API','Supplier'],
@@ -78,27 +82,30 @@ volT:'What goes into the warehouse, and what stays in the lake',
 vol:[['3.4 billion','sensor rows a year if all 6,460 sensors send one value a minute, as the present design says','About 800 GB a year'],['57 million','sensor rows a year as hourly values (average, lowest, highest)','About 14 GB a year. One-minute values stay in the data lake'],['32 columns','are too short or of the wrong type for our own data, in 28 tables','Loading the simulated data stops there. Fixed first']],
 volN:'Harvest, production events, stock, delivery, boxes, scans and sensor values are split by month. Three years stay in the warehouse; older months move to the lake, and a trace reads both.',
 ordT:'Order of the change',ordH:['Step','What changes','Done when'],
-ord:[['1. Repair','Column lengths and types, decision numbers','All simulated data loads without an error'],['2. Owner','One list of parties; owner and counterparty on every record','No record without an owner; each party sees only its rows'],['3. Product LOT and box','Product LOT list, box contents, box scans','Any shipped box leads to its shafts and to its invoice'],['4. Indexes and months','Indexes above, monthly parts, hourly sensor values','The five questions answer within a second on a full year'],['5. Counts, signature, returns','Counts per step, quality release, trip, signature, returns','Every shipped box is signed for, returned or in an open case'],['6. Extraction','One defined extract per question, with owner and freshness','Totals by party add up to the whole']]},
+ord:[['1. Repair','Column lengths and types, decision numbers','All simulated data loads without an error'],['2. Owner','One list of parties; owner, holder and counterparty; production request','No record without an owner; each party sees only its rows'],['3. Product LOT and box','Product LOT list, box contents, box scans','Any shipped box leads to its shafts and its farming corporation'],['4. Indexes and months','Indexes above, monthly parts, hourly sensor values','The five questions answer within a second on a full year'],['5. Counts, signature, returns','Counts per step, quality release, trip, signature, returns','Every shipped box is signed for, returned or in an open case'],['6. Extraction','One defined extract per question, with owner and freshness','Totals by party add up to the whole']]},
 ko:{lang:'English',title:'상자 하나를 샤프트부터 정산까지',sub:'OLAP이 데이터를 주체별로 저장하고, 찾고, 꺼내 주는 방법입니다. 검토용 설계, 2027년 1월 2일. 14일 가상 운영 데이터로 시험했고, 가동 중인 거점은 아직 없습니다.',
-st:[['수확','생산·출하 서버'],['포장','생산·출하 서버'],['법인 간 거래','회계·재무 서버'],['창고 입고','물류센터 서버'],['창고 출고','물류센터 서버'],['배송','배송 서버'],['판매','주문·결제 서버'],['매장 사용','주문·결제 서버']],
-exl:'시험에서 찾아낸 상자',ex:[['3열 7행, 17열 6행 샤프트','4.18 kg과 0.82 kg, 12월 25일 파종'],['5 kg 상자 1개','브로콜리, 1월 3일 제품 LOT 0037'],['상자당 27.78달러','공주 농업법인에서 코리아로'],['1월 3일','공주 물류센터'],['1월 6일','출하 번호 008328'],['1월 6일','급식소 157, 차량 최고 3.79 ℃'],['상자당 32.68달러','송장 008328'],['시험 안 함','상자를 여는 스캔부터 시작']],
-rows:['수확 단위 번호','생산 LOT','상자 번호','제품 LOT','주문 번호','기록의 주인'],h:'있음',a:'추가',
+st:[['수확','생산·출하 서버'],['포장','생산·출하 서버'],['코리아에 인계','생산·출하, 물류센터 서버'],['창고 입고','물류센터 서버'],['창고 출고','물류센터 서버'],['배송','배송 서버'],['판매','주문·결제 서버'],['매장 사용','주문·결제 서버']],
+exl:'시험에서 찾아낸 상자',ex:[['3열 7행, 17열 6행 샤프트','4.18 kg과 0.82 kg, 12월 25일 파종'],['5 kg 상자 1개','브로콜리, 1월 3일 제품 LOT 0037'],['이 LOT 86상자','주인은 그대로 공주 농업법인'],['1월 3일','공주 물류센터'],['1월 6일','출하 번호 008328'],['1월 6일','급식소 157, 차량 최고 3.79 ℃'],['상자당 32.68달러','송장 008328'],['시험 안 함','상자를 여는 스캔부터 시작']],
+rows:['수확 단위 번호','생산 LOT','상자 번호','제품 LOT','주문 번호','물건의 주인'],h:'있음',a:'추가',
 read:'회색은 지금 기록에 있는 번호, 주황색은 이번 설계로 더하는 번호입니다. 지금은 처음부터 끝까지 이어지는 번호가 없어서, 상자 하나를 되짚으면 샤프트 12~240개(평균 70개) 묶음까지만 좁혀집니다. 상자 번호와 제품 LOT를 채우면 새싹 상자는 샤프트 한두 개까지 좁혀집니다.',
 fixT:'끊긴 다섯 곳과 잇는 방법',fixH:['끊긴 곳','지금','바꿀 것','시험 결과'],
 fix:[['수확 뒤','LOT만 남아 상자 하나가 샤프트 12~240개로 퍼짐','포장할 때 어느 수확 단위가 어느 상자에 들어갔는지 기록','새싹은 샤프트 1~2개, 엽채는 3~8개까지 좁혀짐'],
 ['창고 출고','출고 기록 22,204건 모두 LOT 없음','모든 입출고 기록에 제품 LOT를 넣고 상자를 스캔','출고 상자 131,992개가 모두 포장 기록으로 이어짐'],
-['법인 간 거래','2,090건 모두 LOT 비어 있음','제품 LOT 하나에 송장 한 줄','새싹·엽채 거래 1,778건이 모두 LOT 하나와 정확히 맞음'],
+['코리아에 인계','2,090건 모두 LOT가 비어 있고 판매로 적힘','제품 LOT 하나에 인계 기록 한 줄, 주인은 바뀌지 않음','새싹·엽채 1,778건이 모두 LOT 하나와 정확히 맞음'],
 ['판매','22,504건 모두 LOT 비어 있음. 주문 한 줄이 판매 여러 줄로 나뉜 것이 806건이라, 상자 9,794개는 어느 판매 줄인지 모름','판매 기록에 출하 번호·줄과 제품 LOT를 넣음','새 칸이 필요해 아직 시험 안 함'],
 ['매장','매장 재고와 매장 판매에 LOT 없음','재고를 제품 LOT별로 나누고, 상자를 열 때 스캔','아직 시험 안 함. 그때 열려 있던 상자까지만 알 수 있고, 메뉴 한 그릇의 상자는 알 수 없음']],
 fixN:'수확에서 상자로 이으려면 수확한 순서대로 포장해야 합니다. 포장 라인에서 섞이면, 그 구간의 수확 단위 전체로 이어집니다.',
+conT:'두 법인이 주고받는 세 가지',conS:'코리아는 농산물을 위탁받아 팝니다. 팔릴 때까지 주인은 농업법인이고, 보관·배송·판매와 그 기록은 코리아가 맡습니다.',conH:['주고받는 것','방향','담는 것','담지 않는 것'],
+con:[['1. 생산 요청','코리아에서 농업법인으로','품종별, 날짜별 필요한 kg','고객, 주문, 가격, 수요 예측'],['2. 농산물과 기록','농업법인에서 코리아로','물량, 품질 등급, 제품 LOT','재배 원가'],['3. 판매 정산','코리아에서 농업법인으로','제품 LOT별 판매액, 수수료, 지급액','고객 이름']],
+conN:'시험에서 14일 판매 중 1,047줄(74,064달러)은 다른 거점에서 옮겨 온 농산물이었습니다. 제품 LOT가 없으면 이 돈이 다른 농업법인으로 갑니다. 코리아가 조리·가공에 쓰는 물량을 쓰는 시점에 사는 것, 계란과 비료도 같은 방식으로 파는 것은 아직 가정입니다.',
 floT:'현장 등록부터 거래처 서명, 그리고 회수까지',floS:'물건을 가진 쪽이 수량을 세고, 바로 앞 수량과 비교합니다. 거래처가 서명하면 배송이 끝납니다.',floH:['단계','세는 쪽','지금','더할 것'],
-flo:[['생산 과정','농업법인','793,568판 수확. 모든 LOT에서 파종과 수확 수량이 맞음','안착부터 수확 사이의 수량'],['품질','농업법인','LOT마다 검사 1건','보류와 출고 허가. 보류된 LOT는 상차할 수 없음'],['포장','농업법인','192,844상자, 손실 15,943 kg','상자 번호'],['창고(WMS)로 인계','농업법인이 출고, 물류센터가 입고','두 법인이 숫자 하나를 같이 써서 차이가 드러나지 않음','두 법인이 각각 스캔하고, 송장은 인수한 수량으로'],['상차와 운송','물류센터. VMS가 차량을 주고 TMS가 운행','배송마다 차량 번호 있음','차량, 기사, 배송지를 묶는 운행 번호'],['서명','거래처 또는 매장','없음','시각, 인수한 상자와 거절한 상자. 판매는 인수한 상자로 기록'],['회수','기사와 물류센터','판매 기록에 빈 칸 하나','무엇이, 왜 돌아왔고, 어떻게 처리했고, 어느 송장을 고치는지']],
-floN:'농업법인은 WMS가 상자를 인수할 때 코리아에 판매하고, 코리아는 거래처가 서명할 때 판매합니다. 법인마다 자기 기록으로 장부를 만듭니다. 세법상 공급 시점은 세무사 확인이 필요합니다. 가상 데이터에는 수량 차이, 서명, 회수가 없어 이 부분은 아직 설계만 되어 있습니다.',
-parT:'누가 쓰고, 누가, 어느 서버로 꺼내는가',parS:'기록마다 주인 하나를 두고, 거래처럼 양쪽이 있으면 상대도 적습니다. 주체가 쓰고 꺼내는 자리에 서버가 붙고, 모든 요청은 권한 서버를 거칩니다.',parH:['주체','쓰는 것','꺼내는 것','서버','찾는 번호'],
-par:[['농업법인 (거점별)','파종, 환경, 수확, 품질, 포장, 부산물, 비료, 에너지','승인된 계획, 자기 샤프트와 LOT, 코리아에 판 내역, 자기 상자의 배송 결과','생산·출하','샤프트, 주인'],
+flo:[['생산 과정','농업법인','793,568판 수확. 모든 LOT에서 파종과 수확 수량이 맞음','안착부터 수확 사이의 수량'],['품질','농업법인','LOT마다 검사 1건','보류와 출고 허가. 보류된 LOT는 상차할 수 없음'],['포장','농업법인','192,844상자, 손실 15,943 kg','상자 번호'],['창고(WMS)로 인계','농업법인이 출고, 물류센터가 입고','두 법인이 숫자 하나를 같이 써서 차이가 드러나지 않음','두 법인이 각각 스캔하고, 코리아는 인수한 수량에 책임'],['상차와 운송','물류센터. VMS가 차량을 주고 TMS가 운행','배송마다 차량 번호 있음','차량, 기사, 배송지를 묶는 운행 번호'],['서명','거래처 또는 매장','없음','시각, 인수한 상자와 거절한 상자. 판매는 인수한 상자로 기록'],['회수','기사와 물류센터','판매 기록에 빈 칸 하나','무엇이, 왜 돌아왔고, 어떻게 처리했고, 어느 정산을 고치는지']],
+floN:'WMS가 상자를 인수하면 맡는 쪽만 바뀌고 주인은 그대로입니다. 거래처가 서명하면 농업법인은 매출을, 코리아는 수수료를 잡습니다. 법인마다 자기 기록으로 장부를 만듭니다. 계산서 발행 방법과 수수료율은 세무사 확인이 필요합니다. 가상 데이터에는 수량 차이, 서명, 회수가 없어 이 부분은 아직 설계만 되어 있습니다.',
+parT:'누가 쓰고, 누가, 어느 서버로 꺼내는가',parS:'기록마다 주인 하나를 두고, 남이 맡고 있으면 맡은 쪽을, 거래처럼 양쪽이 있으면 상대도 적습니다. 주체가 쓰고 꺼내는 자리에 서버가 붙고, 모든 요청은 권한 서버를 거칩니다.',parH:['주체','쓰는 것','꺼내는 것','서버','찾는 번호'],
+par:[['농업법인 (거점별)','파종, 환경, 수확, 품질, 포장, 부산물, 비료, 에너지','생산 요청, 자기 샤프트와 LOT, 인수·거절된 상자 수, 정산','생산·출하','샤프트, 주인'],
 ['코리아 물류','입고, 재고, 피킹, 상차, 배송, 온도','이름 없는 주문 수량, 이동 중인 상자, 사용 기한이 가까운 LOT','물류센터, 배송','창고, 상자, 출하 번호'],
 ['코리아 식품 가공·외식','재료 입고, 조리·제빵 생산','수요 예측, 재료와 완제품 재고','가공·외식','현장, 공급처'],
-['코리아 영업','주문, 판매, 가격','판매 가능한 재고, 배송 상태, 수요','주문·결제','주문, 고객'],
+['코리아 영업','주문, 판매, 가격, 생산 요청, 정산','판매 가능한 재고, 배송 상태, 수요','주문·결제','주문, 고객'],
 ['매장','입고 확인, 상자 열기, 재고 조사, 매장 판매','오늘 올 상자, 자기 재고와 판매','데이터 수집, 주문·결제','매장, 제품 LOT'],
 ['직납 고객','주문','자기 주문과 배송, 상자가 자란 곳','주문·결제','주문, 상자'],
 ['공급처','직접 쓰지 않음. 납품은 우리가 입고로 기록','자기 납품과 검사 결과','웹·API','공급처'],
@@ -114,7 +121,7 @@ volT:'OLAP에 넣을 것과 데이터 레이크에 둘 것',
 vol:[['34억 행','지금 설계대로 센서 6,460개가 1분마다 값을 보낼 때 1년 분량','1년에 약 800 GB'],['5,700만 행','1시간 값(평균, 최저, 최고)으로 넣을 때 1년 분량','1년에 약 14 GB. 1분 값은 데이터 레이크에 보관'],['32개 칸','우리 데이터를 담기에 너무 짧거나 형식이 다른 칸 (표 28개)','가상 데이터를 넣으면 여기서 멈춤. 가장 먼저 고침']],
 volN:'수확, 생산 작업, 재고, 배송, 상자, 스캔, 센서값은 달마다 나눠 저장합니다. OLAP에는 3년을 두고 더 오래된 달은 데이터 레이크로 옮기며, 추적할 때는 양쪽을 함께 읽습니다.',
 ordT:'바꾸는 순서',ordH:['단계','바꿀 것','끝난 기준'],
-ord:[['1. 고치기','칸의 길이와 형식, 결정 번호','가상 데이터가 오류 없이 모두 들어감'],['2. 주인','주체 목록 하나, 모든 기록에 주인과 상대','주인 없는 기록이 없고, 주체마다 자기 행만 보임'],['3. 제품 LOT와 상자','제품 LOT 목록, 상자 내용, 상자 스캔','출고된 상자가 모두 샤프트와 송장으로 이어짐'],['4. 색인과 월별 저장','위의 색인, 월별 분리, 센서 1시간 값','1년 분량에서 다섯 질문이 1초 안에 나옴'],['5. 수량, 서명, 회수','단계별 수량, 출고 허가, 운행, 서명, 회수','출고된 상자가 모두 서명됐거나, 회수됐거나, 확인 중임'],['6. 추출','질문마다 정해진 추출 하나, 주인과 갱신 시각 표시','주체별 합계를 더하면 전체와 같음']]}};
+ord:[['1. 고치기','칸의 길이와 형식, 결정 번호','가상 데이터가 오류 없이 모두 들어감'],['2. 주인','주체 목록 하나, 주인과 맡은 쪽과 상대, 생산 요청','주인 없는 기록이 없고, 주체마다 자기 행만 보임'],['3. 제품 LOT와 상자','제품 LOT 목록, 상자 내용, 상자 스캔','출고된 상자가 모두 샤프트와 농업법인으로 이어짐'],['4. 색인과 월별 저장','위의 색인, 월별 분리, 센서 1시간 값','1년 분량에서 다섯 질문이 1초 안에 나옴'],['5. 수량, 서명, 회수','단계별 수량, 출고 허가, 운행, 서명, 회수','출고된 상자가 모두 서명됐거나, 회수됐거나, 확인 중임'],['6. 추출','질문마다 정해진 추출 하나, 주인과 갱신 시각 표시','주체별 합계를 더하면 전체와 같음']]}};
 const $=i=>document.getElementById(i);let L=/[?#]?en$/.test(location.hash)?'en':(document.documentElement.dataset.lang||'en');
 function draw(){const t=T[L];document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);$('lang').textContent=t.lang;
  let g='<div></div>'+t.st.map(s=>`<div class="st"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')+'<div></div><div class="rail">'+t.st.map((_,i)=>`<i style="left:${i*12.5}%"></i>`).join('')+'</div>';
@@ -122,7 +129,7 @@ function draw(){const t=T[L];document.documentElement.lang=L;document.querySelec
  ROWS.forEach((r,i)=>{g+=`<div class="lab">${t.rows[i]}</div>`;for(let c=0;c<8;){const k=r[c];let e=c;while(e+1<8&&r[e+1]===k)e++;const l=c===0||r[c-1]==='n',q=e===7||r[e+1]==='n';
   g+=`<div class="bar ${k}${k!=='n'&&l?' l':''}${k!=='n'&&q?' r':''}" style="grid-column:${c+2}/${e+3}">${k==='n'?'':t[k]}</div>`;c=e+1}});$('g').innerHTML=g;
  const tb=(id,h,rows)=>$(id).innerHTML='<thead><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>`<td data-l="${h[i]}">${x}</td>`).join('')+'</tr>').join('')+'</tbody>';
- tb('fix',t.fixH,t.fix);tb('flo',t.floH,t.flo);tb('par',t.parH,t.par);tb('ord',t.ordH,t.ord);
+ tb('fix',t.fixH,t.fix);tb('con',t.conH,t.con);tb('flo',t.floH,t.flo);tb('par',t.parH,t.par);tb('ord',t.ordH,t.ord);
  $('idx').innerHTML=t.idx.map((q,i)=>`<div class="q"><div><b>${q[0]}</b><small>${q[1]}</small></div><div class="t"><i class="b" style="width:${MS[i][0]/1355.1*100}%"></i><span>${MS[i][0].toLocaleString()} ms</span><i class="c" style="width:${MS[i][1]/1355.1*100}%"></i><span>${MS[i][1].toFixed(1)} ms</span></div></div>`).join('');
  $('vol').innerHTML=t.vol.map(v=>`<div><p><b>${v[0]}</b>${v[1]}</p><p>${v[2]}</p></div>`).join('')}
 $('lang').onclick=()=>{L=L==='en'?'ko':'en';draw()};draw();
