@@ -138,7 +138,7 @@ With one hub, a box goes only from the center to a store. With several hubs, a b
 | Step | Scan | Result |
 | --- | --- | --- |
 | Leaves the sending center | LOAD, trip type TRANSFER | Sender's stock down, box in transit |
-| Arrives at the receiving center | RECEIVE at the warehouse | Receiver's stock up by accepted boxes; a difference opens a case |
+| Arrives at the receiving center | CENTER_IN | Receiver's stock up by accepted boxes; a difference opens a case |
 | Goes on to a store | LOAD again, a new trip | Same box number, so its first hub, LOT and temperature history stay with it |
 
 Partner hubs come first (DIM-605: Gongju and Namwon, Gyeongju and Miryang, Sangju and North Yeoju). Long trips use the 5-ton refrigerated truck planned at each hub, not the store delivery vehicles. A vehicle belongs to one center in the VMS and can be lent to another for a set period.
@@ -267,7 +267,7 @@ stateDiagram-v2
 | Nobody at the store when the driver arrives | The driver's scan and a photo stand until staff receive the boxes. The stop shows "waiting for receipt" and reminds the store after a set time (PLACEHOLDER). Stock does not go up before that |
 | Store confirms by mistake | A correction is a new record with a reason; the first one stays |
 | Late scan after confirmation | Closes the matching case as LATE_SCAN and adds the box to stock |
-| Direct supply customer without our device | The driver opens a one-time page for the customer to confirm the count on the customer's own phone. The accepted count is what we invoice (FACT-014) |
+| Direct supply customer without our device | The driver opens a one-time page; the customer checks the count and signs. The signature closes the delivery, and the accepted count is what we invoice (FACT-014). Without a signature the shipment stays open |
 
 **Counting blind.** The store screen does not show the driver's count until the store confirms. If staff see "20" first, they tend to press 20.
 
@@ -356,7 +356,7 @@ The printer at packing gives out the number. Each hub prefixes its own code, so 
 
 ## Data to add
 
-Three new facts and a few fields. **They are not in the field dictionary yet.** FACT numbers are given when they are added, because two other changes to the fact list are still open.
+Three new facts here, two related ones in document 19, and a few fields. **They are not in the field dictionary yet.** FACT numbers are given when they are added, because two other changes to the fact list are still open.
 
 ### New fact: Fact_Box_Scan (one scan of one box at one step)
 
@@ -364,7 +364,8 @@ Three new facts and a few fields. **They are not in the field dictionary yet.** 
 | --- | --- | --- |
 | scan_id | VARCHAR(40) | Made on the device; a repeat is ignored |
 | box_id | VARCHAR(25) | Box number on the label |
-| scan_step | VARCHAR(10) | LOAD, HANDOVER, RECEIVE, OPEN, LEFTOVER, RETURN |
+| scan_step | VARCHAR(10) | PACK, CENTER_IN, LOAD, HANDOVER, RECEIVE, OPEN, LEFTOVER, RETURN. PACK is the production company's packing, CENTER_IN the WMS taking the box in |
+| trip_id | VARCHAR(30) | Trip: one vehicle, one driver, its stops |
 | scan_ts, received_ts | TIMESTAMP | Time on the device, time at the platform |
 | location_key | DIM-002 | Hub whose center or store made the scan; also decides who may see it |
 | shipment_id, order_id, order_line_no | as in FACT-012 | Stop and planned line; empty for an extra box |
@@ -384,7 +385,7 @@ Three new facts and a few fields. **They are not in the field dictionary yet.** 
 | from_location_key, to_location_key | DIM-002 | Hub that sent and hub that receives; the same for a store delivery |
 | shipment_id, order_id, order_line_no | as in FACT-012 | Stop and planned line |
 | box_id | VARCHAR(25) | The box; empty when it was never loaded |
-| gap_step | VARCHAR(12) | LOADING, TRANSIT, HANDOVER, CONDITION, EXTRA |
+| gap_step | VARCHAR(12) | PRODUCTION, PACKING, CENTER_IN, LOADING, TRANSIT, HANDOVER, CONDITION, EXTRA |
 | quantity_boxes | INTEGER | 1 for a numbered box; more when boxes were never loaded or a whole stop is warm |
 | opened_ts, due_ts, closed_ts | TIMESTAMP | For time to close |
 | case_status | VARCHAR(10) | OPEN, CHECKING, LEAD, CLOSED |
@@ -411,11 +412,13 @@ FACT-004 holds the climate of the growing modules and has no vehicle or warehous
 
 A view, `v_box_temperature_history`, joins it with the scans. FACT-012 `cargo_temp_avg_c` and `cargo_temp_max_c` are then computed from these readings.
 
+**Two related records, still a proposal in document 19:** `Fact_Delivery_Receipt` (one row per stop: who signed in which role, accepted and refused boxes) and `Fact_Return` (what came back, why, and what became of it). They use the same `receipt_id`, `trip_id` and `box_id` as here.
+
 ### Fields on existing tables
 
 | Table | Change |
 | --- | --- |
-| FACT-012 Fact_Logistics | Keep `boxes` as loaded. Add `handed_over_boxes`, `received_boxes`, `accepted_boxes`, `receipt_ts`, `receipt_id`. FACT-019 already keeps shipped and received boxes apart for transfers between hubs |
+| FACT-012 Fact_Logistics | Keep `boxes` as loaded. Add `handed_over_boxes`, `received_boxes`, `accepted_boxes`, `receipt_ts`, `receipt_id`, `trip_id`. FACT-019 already keeps shipped and received boxes apart for transfers between hubs |
 | FACT-034 Fact_Store_Stock | `delivered_qty` means accepted, not sent. No new field |
 | FACT-007 Fact_Equipment_Status | Add `vehicle_key`, so faults, inspections and repairs of vehicles are kept beside those of other equipment |
 | DIM-404 Dim_Transportation | Add `zone_count`, `plate_no`, `vehicle_status` (READY, IN_USE, REPAIR, OUT) |
@@ -444,7 +447,7 @@ A view, `v_box_temperature_history`, joins it with the scans. FACT-012 `cargo_te
 | Receive scans, confirmation, store stock | Store system (store POS server) | Read, after confirmation |
 | Comparison of the four counts | National data platform | Read |
 
-No buyer name, address or phone is in a scan or a case ([11](11-operational-systems.md)). Handing boxes to our own store is not a sale: both the logistics center and the stores belong to Saessak Holdings Korea. The sale between companies happens earlier, when the production company hands over to the logistics center (FACT-020). The same scan can be used there.
+No buyer name, address or phone is in a scan or a case ([11](11-operational-systems.md)). Handing boxes to our own store is not a sale: both the logistics center and the stores belong to Saessak Holdings Korea. The sale between companies happens earlier, when the production company hands over to the logistics center (FACT-020). There the production company scans out (PACK) and the WMS scans in (CENTER_IN), each on its own record.
 
 ## Order of building
 
