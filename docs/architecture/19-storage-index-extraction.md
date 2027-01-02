@@ -75,10 +75,11 @@ The farming corporation owns the goods until they are sold. Korea holds, deliver
 
 * **The farm plans from the request.** Today one AI decision (ALLOC) goes from demand and stock straight to the sowing plan, and its record shows forecast and surplus to the hub. It is split in two: Korea's forecast ends in the request, and the farming corporation turns the request into a plan with its own yield and capacity. `request_id` goes on FACT-001. In the run all 2,814 plan rows lead to one of 1,778 requests, and the plans cover 93% of the kilograms those requests need. The answer `accepted_kg` is what would show Korea that gap.
 * **Whose money is it?** Each box sold must name its farming corporation, and only the product LOT does. In the run 1,047 sales lines ($74,064 in 14 days, 1.2%) were produce moved from another hub. Without the LOT, the settlement would pay the wrong corporation. The 24,766 outgoing and daily stock rows at Korea's logistics centers, and sales lines have none today. The product LOT is now needed for settlement, not only for tracing.
+* **Checked against document 18.** Its branch now writes the LOT and the farming corporation on each sale. On the same 14 days both designs give the same result: 17,060 consigned lines worth $4,787,631, 5,444 own lines worth $1,571,094, and no consigned line whose corporation differs from that of its LOT. Its stock rows name the owner as well, so moved boxes keep their farm. The handover itself has no row there; it will be `Fact_Production_Supply`.
 * **Who sees what.** After the handover the owner is the farming corporation itself, not its hub site, so an account at the hub sees no sales. Document 20 closes orders, sales, deliveries and customers to the farming corporation and leaves it its stock and its settlement.
 * **Quality comes back without the customer.** `Fact_Quality_Claim`, owner Korea, counterparty the farming corporation: refused and returned boxes by product LOT, day and reason. It is made from the receipts and returns of section 6 and names no customer.
 * **Unsold produce** still belongs to the farming corporation. Leftovers from the logistics center that go to its poultry farm are a return, not the feed sale FACT-020 records today (186 rows). What a store leaves over is Korea's by then. Spent substrate and manure never leave it.
-* **Assumed, not confirmed:** eggs and fertilizer follow the same rule as produce; what goes to Korea's own stores, kitchens and bakeries it buys when the boxes leave the logistics center, where a scan gives the count, so that the till needs no LOT for the settlement; the contract says who bears waste and loss.
+* **Assumed, not confirmed:** eggs and fertilizer follow the same rule as produce; what goes to Korea's own stores, kitchens and bakeries it buys when the boxes leave the logistics center, where a scan gives the count, so that the till needs no LOT for the settlement (packed eggs sold in stores stay on consignment); the contract says who bears waste and loss.
 
 ### Energy has no place yet
 
@@ -261,7 +262,7 @@ Each step starts in the field dictionary; the SQL, simulator, diagrams and count
 | Point | Why |
 |---|---|
 | Packing in harvest order | The simulator has no packing order. The test assumes it |
-| Box to sales line, store stock by LOT, OPEN scan, settlement by LOT | The fields do not exist yet. The test pairs each sales line with its shipment line to find the farming corporation |
+| Box to sales line, store stock by LOT, OPEN scan | The fields do not exist yet. The test pairs each sales line with its shipment line to find the farming corporation |
 | Counts that differ, holds, signatures, returns | The simulator makes none of them, so section 6 is design only |
 | Boxes moved between hubs | Left out of the box test; 2,337 boxes in 14 days |
 | Writing speed with the new indexes | Only reading was measured |

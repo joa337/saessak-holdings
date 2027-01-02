@@ -96,6 +96,20 @@ WITH s AS (SELECT sales_sk,order_id,order_line_no,row_number() OVER (PARTITION B
 UPDATE olap.fact_sales f SET holder_party_key=(SELECT party_key FROM olap.dim_party WHERE party_type='KOREA') WHERE product_key IN (SELECT product_key FROM c_prod)
   AND NOT EXISTS (SELECT 1 FROM olap.dim_party o WHERE o.party_key=f.counter_party_key AND o.party_type IN ('STORE','SITE'));
 
+-- With the finance change (document 18) the record itself says what is consigned: use that in place of the pairing above.
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid='olap.fact_sales'::regclass AND attname='consignor_entity_key') THEN
+  UPDATE olap.fact_sales f SET owner_party_key=p.party_key FROM olap.dim_party p WHERE f.sale_basis='CONSIGNMENT' AND p.legal_entity_key=f.consignor_entity_key;
+  -- the company on a stock row is the owner of the stock, so boxes moved between hubs keep their farm without a LOT
+  UPDATE olap.fact_inventory f SET owner_party_key=p.party_key FROM olap.dim_party p WHERE f.holder_party_key IS NOT NULL AND p.legal_entity_key=f.legal_entity_key AND p.party_type='APC';
+  UPDATE olap.fact_inventory f SET owner_party_key=f.holder_party_key, holder_party_key=NULL FROM olap.dim_party p WHERE f.holder_party_key IS NOT NULL AND p.legal_entity_key=f.legal_entity_key AND p.party_type='KOREA';
+  -- packed eggs sold in our stores are consigned too: the store holds them
+  ALTER TABLE olap.fact_pos_sales ADD holder_party_key BIGINT;
+  UPDATE olap.fact_pos_sales f SET holder_party_key=f.owner_party_key, owner_party_key=c.farm FROM olap.dim_store st JOIN olap.dim_site s USING(site_key) JOIN c_farm c USING(location_key) WHERE f.sale_basis='CONSIGNMENT' AND st.store_key=f.store_key;
+  -- the settlement is issued by Korea
+  UPDATE olap.fact_intercompany_transaction f SET owner_party_key=k.party_key, counter_party_key=CASE WHEN f.owner_party_key=k.party_key THEN f.counter_party_key ELSE f.owner_party_key END FROM olap.dim_party k WHERE k.party_type='KOREA';
+ END IF; END $$;
+
 -- Stop if any record has no owner: nobody would see it.
 DO $$ DECLARE t TEXT; n BIGINT; BEGIN
  FOR t IN SELECT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='owner_party_key' WHERE c.relnamespace='olap'::regnamespace AND c.relkind IN('r','p') AND NOT c.relispartition AND c.relname LIKE 'fact%' LOOP
