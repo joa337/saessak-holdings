@@ -618,6 +618,7 @@ ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_dq_flag_code FOREIGN KE
 ALTER TABLE olap.fact_order ADD CONSTRAINT fk_fact_order_simulation_run_id FOREIGN KEY (simulation_run_id) REFERENCES meta.simulation_run (simulation_run_id) NOT VALID;
 ALTER TABLE olap.fact_sales ADD CONSTRAINT fk_fact_sales_date_key FOREIGN KEY (date_key) REFERENCES olap.dim_time (date_key) NOT VALID;
 ALTER TABLE olap.fact_sales ADD CONSTRAINT fk_fact_sales_legal_entity_key FOREIGN KEY (legal_entity_key) REFERENCES olap.dim_legal_entity (legal_entity_key) NOT VALID;
+ALTER TABLE olap.fact_sales ADD CONSTRAINT fk_fact_sales_consignor_entity_key FOREIGN KEY (consignor_entity_key) REFERENCES olap.dim_legal_entity (legal_entity_key) NOT VALID;
 ALTER TABLE olap.fact_sales ADD CONSTRAINT fk_fact_sales_customer_key FOREIGN KEY (customer_key) REFERENCES olap.dim_customer (customer_key) NOT VALID;
 ALTER TABLE olap.fact_sales ADD CONSTRAINT fk_fact_sales_store_key FOREIGN KEY (store_key) REFERENCES olap.dim_store (store_key) NOT VALID;
 ALTER TABLE olap.fact_sales ADD CONSTRAINT fk_fact_sales_product_key FOREIGN KEY (product_key) REFERENCES olap.dim_product (product_key) NOT VALID;

@@ -3000,7 +3000,7 @@ COMMENT ON COLUMN olap.dim_regional_material.loaded_at IS 'Load time into the wa
 COMMENT ON TABLE olap.dim_transaction_type IS 'DIM-610. Grain: One row per intercompany transaction type version (history kept)';
 COMMENT ON COLUMN olap.dim_transaction_type.transaction_type_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_transaction_type.transaction_type_code IS 'Transaction type code';
-COMMENT ON COLUMN olap.dim_transaction_type.transaction_type_name IS 'Produce sale, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea), egg sale';
+COMMENT ON COLUMN olap.dim_transaction_type.transaction_type_name IS 'Consigned sale, commission, produce or eggs bought for own use, unsold goods returned, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea)';
 COMMENT ON COLUMN olap.dim_transaction_type.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_transaction_type.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_transaction_type.is_current IS 'Current version flag';

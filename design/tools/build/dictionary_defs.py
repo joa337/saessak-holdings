@@ -704,7 +704,7 @@ dim('DIM-609','Dim_Regional_Material','regional raw material','On change',[
 ])
 dim('DIM-610','Dim_Transaction_Type','intercompany transaction type','On change',[
  N('transaction_type_code','VARCHAR(10)','Transaction type code','FEED'),
- A('transaction_type_name','VARCHAR(40)','Produce sale, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea), egg sale','Feed-use sale','','CONTEXT'),
+ A('transaction_type_name','VARCHAR(40)','Consigned sale, commission, produce or eggs bought for own use, unsold goods returned, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea)','Feed-use sale','','CONTEXT'),
 ])
 
 dim('DIM-611','Dim_Funding_Stage','funding stage','On change',[
@@ -862,7 +862,7 @@ fact('FACT-010','Fact_Processing','One processing run','Per run',[
  m('processing_yield_pct','DECIMAL(5,2)','%','DERIVED','Output over input'),
 ])
 fact('FACT-011','Fact_Inventory','One stock movement, or one daily snapshot, per warehouse and product LOT','Per movement; snapshot daily at close',[
- dk(), ts(), fk('warehouse_key','DIM-403','Warehouse'), fk('legal_entity_key','DIM-606','Owner of the stock'),
+ dk(), ts(), fk('warehouse_key','DIM-403','Warehouse'), fk('legal_entity_key','DIM-606','Owner of the stock: the production company until the goods are sold or taken into use by Saessak Holdings Korea'),
  fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'),
  c('product_lot_id','VARCHAR(25)','Product LOT on the box barcode','PL-20261228-0007','KEY'),
  c('movement_type','VARCHAR(10)','RECEIPT, ISSUE, ADJUST or SNAPSHOT','RECEIPT'),
@@ -906,7 +906,8 @@ fact('FACT-013','Fact_Order','One order line','Per order',[
 ])
 fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, direct supply, distributors, fertilizer); menu sales at stores are in FACT-033',[
  dk(), ts(), nk('sales_doc_id','Receipt or invoice number','INV-20261229-0088'), c('line_no','INTEGER','Line number','1','NONE'),
- fk('legal_entity_key','DIM-606','Selling entity'), fk('customer_key','DIM-013','Customer'), fk('store_key','DIM-608','Store, if store sale'),
+ fk('legal_entity_key','DIM-606','Entity that sells and invoices: always Saessak Holdings Korea'), c('sale_basis','VARCHAR(12)','CONSIGNMENT (goods of a producer, sold on commission) or OWN (goods of the seller, including supply to its own stores and kitchens)','CONSIGNMENT'),
+ fk('consignor_entity_key','DIM-606','Production company that owned the goods until this sale; empty for own goods'), fk('customer_key','DIM-013','Customer'), fk('store_key','DIM-608','Store, if store sale'),
  fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'), fk('location_key','DIM-002','Hub that delivered the order; the LOT shows the hub that grew it'),
  fk('lot_key','DIM-008','Production LOT (traced through the box barcode)'), fk('price_key','DIM-409','Price list entry used'),
  m('quantity','DECIMAL(12,3)','by unit','TRANSACTION','Quantity sold','LABEL'),
@@ -979,12 +980,12 @@ fact('FACT-019','Fact_Inter_Hub_Transfer','One transfer line per variety between
  ts('dispatch_ts','Dispatch time'), ts('receipt_ts','Receipt time'),
  m('transfer_cost_usd','DECIMAL(14,2)','USD','TRANSACTION','Transport cost'),
 ])
-fact('FACT-020','Fact_Intercompany_Transaction','One invoice line between two legal entities','Per invoice',[
- dk('Invoice date'), nk('invoice_id','Invoice identifier','ICI-20261229-0012'), c('line_no','INTEGER','Line number','1','NONE'),
- fk('transaction_type_key','DIM-610','Produce sale or feed-use sale'),
- fk('seller_entity_key','DIM-606','Seller'), fk('buyer_entity_key','DIM-606','Buyer'),
+fact('FACT-020','Fact_Intercompany_Transaction','One line of the account between two group companies: consigned sales, commission, goods bought for own use, unsold goods returned','Daily per company, type and product; paid once a month',[
+ dk('Date of the sale, purchase or return'), nk('invoice_id','Line document identifier','ICI-20261229-0012'), c('line_no','INTEGER','Line number','1','NONE'),
+ fk('transaction_type_key','DIM-610','What the line is: consigned sale, commission, own-use purchase, return and so on'),
+ fk('seller_entity_key','DIM-606','Seller; for a consigned sale the production company that owned the goods'), fk('buyer_entity_key','DIM-606','Buyer; for a consigned sale Saessak Holdings Korea, which collected the money and passes it on'),
  fk('from_site_key','DIM-607','Site handed over from'), fk('to_site_key','DIM-607','Site handed over to'),
- fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'), fk('price_key','DIM-409','Price entry'),
+ fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'), fk('price_key','DIM-409','Price entry; empty when the line adds up several customer prices'),
  m('quantity_boxes','INTEGER','box','TRANSACTION','Boxes'),
  m('quantity_kg','DECIMAL(12,3)','kg','TRANSACTION','Weight'),
  m('unit_price_local','DECIMAL(14,2)','local currency','TRANSACTION','Unit price'),
@@ -993,6 +994,11 @@ fact('FACT-020','Fact_Intercompany_Transaction','One invoice line between two le
  m('amount_usd','DECIMAL(16,2)','USD','DERIVED','Line amount in USD'),
  c('vat_treatment','VARCHAR(10)','Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line','EXEMPT'),
  m('vat_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Value added tax charged on top of the line amount'),
+ c('settlement_id','VARCHAR(20)','Monthly statement of the production company that shows the line; one payment per statement','STL-202902-GJ'),
+ c('contract_id','VARCHAR(30)','Consignment contract that sets the rate, who bears spoilage and the payment day; the contract itself is on the finance server','','NONE'),
+ m('commission_rate_pct','DECIMAL(6,3)','%','TRANSACTION','Commission rate agreed for the line (consigned sales and commission lines)'),
+ c('tax_document_type','VARCHAR(12)','STATEMENT (the customer invoice is the tax document), INVOICE (exempt goods), TAX_INVOICE (commission), NONE; the approval number is on the finance server','STATEMENT'),
+ c('settlement_due_date','DATE','Day the month is paid out','2029-03-10'), c('paid_date','DATE','Day it was paid; empty until then',''),
 ])
 fact('FACT-021','Fact_Cross_Axis_Material_Transfer','One bulk transfer line of a regional material','Per transfer',[
  dk('Dispatch date'), nk('transfer_id','Transfer identifier','XAX-20261229-0002'),
@@ -1161,6 +1167,7 @@ fact('FACT-032','Fact_Batch_Component_Use','One component used in one kitchen or
 ])
 fact('FACT-033','Fact_POS_Sales','One POS summary line per store, menu item, day part and payment type (receipt-level lines stay in the store POS system)','Daily load from each store POS',[
  dk(), fk('store_key','DIM-608','Store'), fk('menu_item_key','DIM-410','Menu item'), fk('legal_entity_key','DIM-606','Selling entity'),
+ c('sale_basis','VARCHAR(12)','CONSIGNMENT (sold unprocessed for a producer, for example egg packs) or OWN (meals, bread, bought goods)','OWN'),
  c('day_part','VARCHAR(10)','BREAKFAST, LUNCH, AFTERNOON, DINNER','LUNCH'),
  c('order_channel','VARCHAR(12)','DINE_IN, TAKEOUT, DELIVERY, RESERVATION (prepaid buffet), OTHER','DINE_IN'),
  c('payment_type','VARCHAR(12)','CARD, MOBILE, CASH, PREPAID, TRANSFER, STAFF_CARD (deferred staff meal settlement), OTHER','CARD'),

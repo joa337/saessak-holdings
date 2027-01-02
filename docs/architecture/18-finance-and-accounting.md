@@ -1,6 +1,6 @@
 # 18. Finance and accounting
 
-**Status:** proposal for review, version 0.2, 2027-01-02. No hub is in operation yet. Access rules, labour cost groups and accounts are proposals. Funding amounts, budgets, pay and contracts are not in this public repository; only the structure is.
+**Status:** proposal for review, version 0.3, 2027-01-02. No hub is in operation yet. Access rules, labour cost groups and accounts are proposals. Funding amounts, budgets, pay and contracts are not in this public repository; only the structure is.
 
 The platform keeps its own management accounts: unit cost, profit by entity and hub, use of funds, and budget against actual are closed every month without a separate accounting program. The same records supply the figures for tax filings, payroll filings, statutory closing and audit. A licensed tax accountant files and signs them.
 
@@ -10,25 +10,55 @@ Work in Korea is split between two companies (founder's structure, 2027-01-02). 
 
 | Entity | Does | Books | Divisions (`business_division`) |
 |---|---|---|---|
-| Agricultural Production Corporation (the production company, or farming corporation) | Grows crops, keeps poultry, recycles by-products, makes and sells fertilizer, produces farm-linked energy | Its own set | `CROPS`, `LIVESTOCK`, `FERTILIZER`, `SHARED` |
-| Saessak Holdings Korea | Distribution and logistics, sales and stores, food processing and restaurants; holds the shares of the production company | One set, results by division | `DISTRIBUTION`, `STORES`, `FOOD_PROCESSING`, `SHARED` |
+| Agricultural Production Corporation (the production company, or farming corporation) | Production only: grows crops, keeps poultry, recycles by-products, makes fertilizer, produces farm-linked energy. Owns its goods until they are sold | Its own set | `CROPS`, `LIVESTOCK`, `FERTILIZER`, `SHARED` |
+| Saessak Holdings Korea | Everything outside the farm: customers, orders, storage, delivery, collection, returns and complaints. Sells the goods of the production company on commission; runs stores, food processing and restaurants; holds the shares of the production company | One set, results by division | `DISTRIBUTION`, `STORES`, `FOOD_PROCESSING`, `SHARED` |
 | Saessak Holdings Ltd | Global holding company | Its own set | None |
 
 * **Divisions are not companies.** Nothing is invoiced between two divisions of Saessak Holdings Korea. FACT-047 shows each account by division, and the divisions add up to the entity. Goods that move between divisions change stock, not sales.
 * **`SHARED`** holds cost that serves the whole entity: the sales head office, the production department heads and the holding work of Saessak Holdings Korea; for the production company, cost that cannot be assigned to one division. It is shown on its own line and not spread silently.
 * **Farming divisions are kept apart** because tax relief for an agricultural company depends on the kind of income. The tax accountant confirms the classes.
 * **Value added tax:** Saessak Holdings Korea is expected to sell both exempt goods (unprocessed produce) and taxable goods (processed food, meals). Input tax shared by both has to be apportioned, so shared purchases keep their own lines.
-* **By-products stay in one company.** Spent substrate and manure arise in the production company and are used by its own fertilizer plant (FACT-037, FACT-038), so they need no intercompany invoice. Eggs, fresh produce and anything else that crosses to Saessak Holdings Korea does (FACT-020). Leftovers coming back from stores also cross between the companies.
+* **By-products stay in one company.** Spent substrate and manure arise in the production company and are used by its own fertilizer plant (FACT-037, FACT-038), so they need no intercompany line. Leftovers coming back from stores belong to Saessak Holdings Korea and do cross between the companies.
 * **Energy is for the farm's own use** in this model. It lowers the energy cost of the production company and creates no sale. Selling electricity, also to Saessak Holdings Korea, is not modelled: it is not in the list of permitted businesses of an agricultural company in the [enforcement decree in force since 2027-01-01](https://lawplayer.com/kr/act/011084). No energy plant is modelled yet.
 
 | Source | Division |
 |---|---|
 | FACT-043 and labour in FACT-015 | `business_division` of the labour cost group (DIM-308) |
 | Other cost in FACT-015 | Production company: the crop, egg or fertilizer work that used it; otherwise `SHARED` |
-| FACT-014 sales | Direct supply: `DISTRIBUTION`; fertilizer: `FERTILIZER` |
-| FACT-033 store sales | `STORES` |
+| FACT-014 sales | Consigned sales are the production company's revenue (see FACT-020); Saessak Holdings Korea books only its commission. Supply to its own stores and kitchens moves stock between divisions and is not a sale |
+| FACT-033 store sales | Own goods: `STORES`; consigned goods, for example egg packs: as FACT-020 |
 | FACT-029 purchases | Kitchen and bakery ingredients: `FOOD_PROCESSING`; poultry feed: `LIVESTOCK`; goods bought for resale: `DISTRIBUTION` |
-| FACT-020 | Seller side: `CROPS` or `LIVESTOCK`. Buyer side: `DISTRIBUTION`, which supplies kitchen and stores; feed-use sale: `LIVESTOCK` |
+| FACT-020 | Production company: the division that made the goods. Saessak Holdings Korea: commission to `DISTRIBUTION`; own-use purchases to `FOOD_PROCESSING` or `STORES` |
+
+## Consignment: how the production company is paid
+
+Saessak Holdings Korea sells on consignment (founder's decision, 2027-01-02). The production company concentrates on production. It receives a production request, hands over the goods, and gets one statement and one payment a month.
+
+| Step | Production company | Saessak Holdings Korea | Record |
+|---|---|---|---|
+| 1 Request | Receives the daily production plan | Plans from orders and store use | FACT-001 |
+| 2 Hand-over | Scans the boxes out. No sale and no invoice yet; it still owns them | Accepts and stores the boxes | FACT-011 RECEIPT, owner = production company |
+| 3a Sale to a customer | Nothing to do. The sale value is its revenue | Sells in its own name, delivers, invoices and collects | FACT-014 or FACT-033 with `sale_basis` CONSIGNMENT; FACT-020 `CONS` |
+| 3b Commission | Cost | Income, with its own tax invoice | FACT-020 `COMM` |
+| 3c Use in own stores, kitchen or bakery | Sells this quantity | Buys it when it leaves the logistics center; from then on it is its own stock | FACT-020 `PROD`, `EGG` |
+| 3d Unsold goods | Bears the loss | Hands them back, normally to the poultry farm of the hub | FACT-020 `RETURN`, no price; `FEED` if another production company takes them |
+| 4 Statement | Checks one page | Makes it automatically from the scans | `settlement_id`, view `v_producer_settlement` |
+| 5 Payment | Receives one amount | Pays customers' money minus commission on the agreed day | `settlement_due_date`, `paid_date` |
+
+* **Amount paid** = consigned sales + goods bought for own use - commission - other charges. In FACT-020 the production company is paid for every line in which it is the seller and charged for every line in which it is the buyer.
+* **Why kitchens and stores buy:** once produce is cooked, it is no longer the producer's good and cannot be sold for it. The own-use price equals the wholesale price minus the commission, so the producer earns the same either way. This part is a proposal.
+* **Transfers between hubs do not change the owner.** The box barcode names the hub that packed it, and that producer is paid.
+* **Fertilizer and packed eggs** are sold the same way.
+* **Commission rate:** 15% of the wholesale price (PLACEHOLDER), the other side of the 85% the producer keeps in the Gongju plan of 2026-11-17. Related companies have to use a market rate: first comparable commissions between independent companies, otherwise cost plus a normal margin. The evidence is kept with the contract.
+* **Loss before sale** falls on the production company as owner, unless the contract makes Saessak Holdings Korea pay for damage in its storage or delivery. Founder to decide.
+* **Money collected for producers** is shown as owed to them (`BS-CONS`) until it is paid. It is not income of Saessak Holdings Korea.
+
+| Tax document | Issued by | To | Note |
+|---|---|---|---|
+| Invoice for exempt produce (electronic) | Saessak Holdings Korea, as consignee | Customer | For unprocessed produce sold on consignment the [Corporate Tax Act, article 121(2)](https://lawplayer.com/kr/act/001563/section/chapter-6), treats the consignee as the supplier for the invoice |
+| Tax invoice for the commission | Saessak Holdings Korea | Production company | A service. Value added tax is expected to apply, and the production company may not be able to recover it, because its produce is exempt. Tax accountant to confirm |
+| Invoice for own-use purchases | Production company; the platform prepares it | Saessak Holdings Korea | Exempt produce |
+| Fertilizer sold to farms | Saessak Holdings Korea | Farm | Treatment to be confirmed; not unprocessed produce |
 
 ## What is done where
 
@@ -75,7 +105,7 @@ Read together, the layers answer three different questions:
 | What does it cost to sell and deliver it? | 4, 5 |
 | What does the whole group spend on people? | 1 to 7, each group counted once |
 
-Produce passes from the production company to Saessak Holdings Korea at a transfer price (FACT-020). That price already covers production labour, so the production labour is never added again to the cost of the sales company. Sales between group entities are removed in the consolidated report (`eliminated_in_group` in DIM-613).
+Production labour stays in the cost of the production company, which also books the sale. Saessak Holdings Korea earns a commission that has to cover its own labour. Commission and own-use purchases between the two companies are removed in the consolidated report (`eliminated_in_group` in DIM-613); consigned sales are not, because the customer is outside the group.
 
 **Not decided:** headcount of the department heads, the bakery and the holding company. These groups exist in DIM-308 and are not generated. In the simulation, head offices scale with the number of SS module sets, so larger hubs are charged several hub offices; the staffing plan for larger hubs will replace this.
 
@@ -93,7 +123,7 @@ Produce passes from the production company to Saessak Holdings Korea at a transf
 | 1 | Operating facts of the month are loaded and pass the data checks | Platform |
 | 2 | Finance sends labour totals per group, funding, payments and asset additions | Finance team |
 | 3 | The platform adds up each account (DIM-613) per entity, division and hub | Platform |
-| 4 | Checks: labour in FACT-015 equals FACT-043; seller and buyer amounts in FACT-020 agree; assets roll forward from last month; cash agrees with the bank statement on the finance server | Platform, finance team |
+| 4 | Checks: labour in FACT-015 equals FACT-043; consigned sales in FACT-014 and FACT-033 equal the amounts credited in FACT-020, and the commission equals its rate; assets roll forward from last month; cash agrees with the bank statement on the finance server | Platform, finance team |
 | 5 | The close is approved; its status becomes CLOSED | Executive |
 | 6 | A later correction is a new version. Closed rows are never changed | Finance team, approved by an executive |
 
@@ -107,7 +137,7 @@ A filing pack is one export with two parts: totals from OLAP, and the details be
 |---|---|---|---|
 | Tax invoices | Date, product, quantity, supply amount, value added tax treatment and amount (FACT-014, FACT-020) | Buyer's name and business registration number, invoice approval number | Finance team through an invoice issuing service |
 | Value added tax | Sales and purchases by treatment: FACT-014, 015, 020, 029, 033, 045 | Each invoice and card slip | Tax accountant |
-| Corporate tax | Profit by entity (FACT-047), depreciation (FACT-046), stock (FACT-011, 025, 030), sales between related entities (FACT-020) | Tax adjustments, contracts, evidence | Tax accountant |
+| Corporate tax | Profit by entity (FACT-047), depreciation (FACT-046), stock (FACT-011, 025, 030), commission and own-use purchases between related entities (FACT-020) | Tax adjustments, contracts, evidence | Tax accountant |
 | Payroll withholding tax | Number of people and total pay by entity, used as a check (FACT-043) | Each person's pay, tax and resident registration number | Tax accountant or payroll service |
 | Four social insurances | Employer share in total by entity, used as a check (FACT-043) | Each person's enrolment and contribution | Tax accountant or payroll service |
 | Statutory closing | Account balances and movements (FACT-047), assets, stock, funding | Bank confirmations, contracts, the statutory ledger | Tax accountant |
@@ -145,7 +175,7 @@ The finance team, auditors and executives have access. Roles are defined in [08]
 | FACT-044 Funding, FACT-045 Fund use | No, empty | Amounts are not public |
 | FACT-047 Management account | No, empty | Starts with the first real monthly close |
 
-The view `v_labor_cost_by_layer` shows people and labour cost by month, hub, entity and layer. Validation check V-13 proves that labour in FACT-015 and FACT-043 is the same amount.
+The view `v_producer_settlement` shows the monthly statement of each production company. The view `v_labor_cost_by_layer` shows people and labour cost by month, hub, entity and layer. Validation check V-13 proves that labour in FACT-015 and FACT-043 is the same amount, and that consigned sales and commission agree with the settlement.
 
 ## Open points
 
@@ -153,8 +183,9 @@ The view `v_labor_cost_by_layer` shows people and labour cost by month, hub, ent
 |---|---|
 | Value added tax treatment of each product and menu item; key for shared input tax | Tax accountant |
 | Income classes of the production company for tax relief | Tax accountant |
-| Whether Saessak Holdings Korea buys the produce or sells it on commission. The model assumes it buys | Founder |
-| Fields that depend on that choice: contract, price basis, accepted quantity, invoice approval, returns, payment and offset between the two companies | After the choice |
+| Commission rate and its market evidence; value added tax on the commission | Tax accountant, founder |
+| Who bears spoilage and damage in storage and delivery; payment day | Founder, in the consignment contract |
+| Warehouse business registration, and the way goods of another owner are delivered with own trucks | Local office, transport ministry, lawyer |
 | Accounts and account numbers for statutory books | Tax accountant |
 | Useful life of equipment for management accounts | After maintenance quotes |
 | Headcount of department heads, bakery and holding company | Founder |

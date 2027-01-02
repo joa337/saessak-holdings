@@ -6,7 +6,7 @@
   "dimension": 86,
   "fact": 47,
   "support": 6,
-  "fields": 2325
+  "fields": 2334
  },
  "reading_rules": [
   "Value Class: what kind of value the field holds. MEASURED (sensor or scale), OBSERVED (counted or judged by a person or camera), PLANNED, SETPOINT (target, only in DIM-202), SETPOINT_REF (key to a setpoint), COMMAND, CONTROL_RESULT, TRANSACTION (business document), DERIVED (computed), PREDICTION (only in FACT-017), DECISION (only in FACT-018), ID, CONTEXT, AUDIT.",
@@ -97,7 +97,7 @@
    "id": "C-13",
    "topic": "Money",
    "fields": "FACT-014, FACT-015, FACT-020",
-   "rule": "Price list x quantity; costs from the yearly plan lines, materials per crate and kg, labour by cost group (FACT-043) and logistics; intercompany prices from DIM-409; all converted to USD."
+   "rule": "Price list x quantity; costs from the yearly plan lines, materials per crate and kg, labour by cost group (FACT-043) and logistics. Consignment: the producer owns boxes until a customer buys them; each day customer sales of its goods (FACT-014, FACT-033) are credited to it and the commission charged in FACT-020; boxes for own stores and kitchens are bought at the own-use price in DIM-409. All converted to USD."
   },
   {
    "id": "C-14",
@@ -115,7 +115,7 @@
    "id": "C-16",
    "topic": "Resource loop",
    "fields": "FACT-009, FACT-037, FACT-035, FACT-036, FACT-038, FACT-011, FACT-014, FACT-020",
-   "rule": "Harvested SS crates release spent coco (FACT-037 bedding) -> poultry houses (FACT-035) -> eggs (FACT-036, FACT-020 intercompany) and manure with bedding at house turnover (FACT-037) + spent CS peat and perlite -> fertilizer batches (FACT-038) -> fertilizer stock and sales to farms (FACT-011, FACT-014). Leftover sprouts from stores and the logistics center go back as feed."
+   "rule": "Harvested SS crates release spent coco (FACT-037 bedding) -> poultry houses (FACT-035) -> eggs (FACT-036, FACT-020 settlement) and manure with bedding at house turnover (FACT-037) + spent CS peat and perlite -> fertilizer batches (FACT-038) -> fertilizer stock and sales to farms (FACT-011, FACT-014). Leftover sprouts from stores and the logistics center go back as feed."
   },
   {
    "id": "C-17",
@@ -12079,7 +12079,7 @@
      "id": "DIM-610-F03",
      "name": "transaction_type_name",
      "type": "VARCHAR(40)",
-     "meaning": "Produce sale, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea), egg sale",
+     "meaning": "Consigned sale, commission, produce or eggs bought for own use, unsold goods returned, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea)",
      "key": "ATTR",
      "value_class": "CONTEXT",
      "ai_role": "CONTEXT"
@@ -15020,7 +15020,7 @@
      "id": "FACT-011-F05",
      "name": "legal_entity_key",
      "type": "BIGINT",
-     "meaning": "Owner of the stock",
+     "meaning": "Owner of the stock: the production company until the goods are sold or taken into use by Saessak Holdings Korea",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -15814,7 +15814,7 @@
      "id": "FACT-014-F06",
      "name": "legal_entity_key",
      "type": "BIGINT",
-     "meaning": "Selling entity",
+     "meaning": "Entity that sells and invoices: always Saessak Holdings Korea",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -15824,6 +15824,27 @@
     },
     {
      "id": "FACT-014-F07",
+     "name": "sale_basis",
+     "type": "VARCHAR(12)",
+     "meaning": "CONSIGNMENT (goods of a producer, sold on commission) or OWN (goods of the seller, including supply to its own stores and kitchens)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-014-F08",
+     "name": "consignor_entity_key",
+     "type": "BIGINT",
+     "meaning": "Production company that owned the goods until this sale; empty for own goods",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-014-F09",
      "name": "customer_key",
      "type": "BIGINT",
      "meaning": "Customer",
@@ -15835,7 +15856,7 @@
      ]
     },
     {
-     "id": "FACT-014-F08",
+     "id": "FACT-014-F10",
      "name": "store_key",
      "type": "BIGINT",
      "meaning": "Store, if store sale",
@@ -15847,7 +15868,7 @@
      ]
     },
     {
-     "id": "FACT-014-F09",
+     "id": "FACT-014-F11",
      "name": "product_key",
      "type": "BIGINT",
      "meaning": "Product",
@@ -15859,7 +15880,7 @@
      ]
     },
     {
-     "id": "FACT-014-F10",
+     "id": "FACT-014-F12",
      "name": "sales_channel_key",
      "type": "BIGINT",
      "meaning": "Sales channel",
@@ -15871,7 +15892,7 @@
      ]
     },
     {
-     "id": "FACT-014-F11",
+     "id": "FACT-014-F13",
      "name": "location_key",
      "type": "BIGINT",
      "meaning": "Hub that delivered the order; the LOT shows the hub that grew it",
@@ -15883,7 +15904,7 @@
      ]
     },
     {
-     "id": "FACT-014-F12",
+     "id": "FACT-014-F14",
      "name": "lot_key",
      "type": "BIGINT",
      "meaning": "Production LOT (traced through the box barcode)",
@@ -15895,7 +15916,7 @@
      ]
     },
     {
-     "id": "FACT-014-F13",
+     "id": "FACT-014-F15",
      "name": "price_key",
      "type": "BIGINT",
      "meaning": "Price list entry used",
@@ -15907,7 +15928,7 @@
      ]
     },
     {
-     "id": "FACT-014-F14",
+     "id": "FACT-014-F16",
      "name": "quantity",
      "type": "DECIMAL(12,3)",
      "unit": "by unit",
@@ -15917,7 +15938,7 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-014-F15",
+     "id": "FACT-014-F17",
      "name": "unit_price_local",
      "type": "DECIMAL(14,2)",
      "unit": "local currency",
@@ -15927,7 +15948,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F16",
+     "id": "FACT-014-F18",
      "name": "currency_code",
      "type": "CHAR(3)",
      "meaning": "Currency",
@@ -15936,7 +15957,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-014-F17",
+     "id": "FACT-014-F19",
      "name": "sales_amount_local",
      "type": "DECIMAL(16,2)",
      "unit": "local currency",
@@ -15946,7 +15967,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F18",
+     "id": "FACT-014-F20",
      "name": "fx_rate_to_usd",
      "type": "DECIMAL(14,6)",
      "unit": "rate",
@@ -15956,7 +15977,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F19",
+     "id": "FACT-014-F21",
      "name": "sales_amount_usd",
      "type": "DECIMAL(16,2)",
      "unit": "USD",
@@ -15966,7 +15987,7 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-014-F20",
+     "id": "FACT-014-F22",
      "name": "vat_treatment",
      "type": "VARCHAR(10)",
      "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
@@ -15975,7 +15996,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-014-F21",
+     "id": "FACT-014-F23",
      "name": "vat_amount_local",
      "type": "DECIMAL(16,2)",
      "unit": "local currency",
@@ -15985,7 +16006,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F22",
+     "id": "FACT-014-F24",
      "name": "returned_qty",
      "type": "DECIMAL(12,3)",
      "unit": "by unit",
@@ -15995,7 +16016,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F23",
+     "id": "FACT-014-F25",
      "name": "order_id",
      "type": "VARCHAR(25)",
      "meaning": "Order the sales line bills (FACT-013); empty for store menu sales and fertilizer",
@@ -16004,7 +16025,7 @@
      "ai_role": "KEY"
     },
     {
-     "id": "FACT-014-F24",
+     "id": "FACT-014-F26",
      "name": "order_line_no",
      "type": "INTEGER",
      "meaning": "Line of that order",
@@ -16013,7 +16034,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F25",
+     "id": "FACT-014-F27",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -16025,7 +16046,7 @@
      ]
     },
     {
-     "id": "FACT-014-F26",
+     "id": "FACT-014-F28",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -16034,7 +16055,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F27",
+     "id": "FACT-014-F29",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -16046,7 +16067,7 @@
      ]
     },
     {
-     "id": "FACT-014-F28",
+     "id": "FACT-014-F30",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -16055,7 +16076,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F29",
+     "id": "FACT-014-F31",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -17246,8 +17267,8 @@
    "id": "FACT-020",
    "name": "Fact_Intercompany_Transaction",
    "kind": "fact",
-   "one_row_is": "One invoice line between two legal entities",
-   "collected": "Per invoice",
+   "one_row_is": "One line of the account between two group companies: consigned sales, commission, goods bought for own use, unsold goods returned",
+   "collected": "Daily per company, type and product; paid once a month",
    "fields": [
     {
      "id": "FACT-020-F01",
@@ -17262,7 +17283,7 @@
      "id": "FACT-020-F02",
      "name": "date_key",
      "type": "INTEGER",
-     "meaning": "Invoice date",
+     "meaning": "Date of the sale, purchase or return",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -17274,7 +17295,7 @@
      "id": "FACT-020-F03",
      "name": "invoice_id",
      "type": "VARCHAR(30)",
-     "meaning": "Invoice identifier",
+     "meaning": "Line document identifier",
      "key": "NK",
      "value_class": "ID",
      "ai_role": "KEY"
@@ -17292,7 +17313,7 @@
      "id": "FACT-020-F05",
      "name": "transaction_type_key",
      "type": "BIGINT",
-     "meaning": "Produce sale or feed-use sale",
+     "meaning": "What the line is: consigned sale, commission, own-use purchase, return and so on",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -17304,7 +17325,7 @@
      "id": "FACT-020-F06",
      "name": "seller_entity_key",
      "type": "BIGINT",
-     "meaning": "Seller",
+     "meaning": "Seller; for a consigned sale the production company that owned the goods",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -17316,7 +17337,7 @@
      "id": "FACT-020-F07",
      "name": "buyer_entity_key",
      "type": "BIGINT",
-     "meaning": "Buyer",
+     "meaning": "Buyer; for a consigned sale Saessak Holdings Korea, which collected the money and passes it on",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -17376,7 +17397,7 @@
      "id": "FACT-020-F12",
      "name": "price_key",
      "type": "BIGINT",
-     "meaning": "Price entry",
+     "meaning": "Price entry; empty when the line adds up several customer prices",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -17464,6 +17485,61 @@
     },
     {
      "id": "FACT-020-F21",
+     "name": "settlement_id",
+     "type": "VARCHAR(20)",
+     "meaning": "Monthly statement of the production company that shows the line; one payment per statement",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F22",
+     "name": "contract_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Consignment contract that sets the rate, who bears spoilage and the payment day; the contract itself is on the finance server",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-020-F23",
+     "name": "commission_rate_pct",
+     "type": "DECIMAL(6,3)",
+     "unit": "%",
+     "meaning": "Commission rate agreed for the line (consigned sales and commission lines)",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-020-F24",
+     "name": "tax_document_type",
+     "type": "VARCHAR(12)",
+     "meaning": "STATEMENT (the customer invoice is the tax document), INVOICE (exempt goods), TAX_INVOICE (commission), NONE; the approval number is on the finance server",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F25",
+     "name": "settlement_due_date",
+     "type": "DATE",
+     "meaning": "Day the month is paid out",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F26",
+     "name": "paid_date",
+     "type": "DATE",
+     "meaning": "Day it was paid; empty until then",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F27",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -17475,7 +17551,7 @@
      ]
     },
     {
-     "id": "FACT-020-F22",
+     "id": "FACT-020-F28",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -17484,7 +17560,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-020-F23",
+     "id": "FACT-020-F29",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -17496,7 +17572,7 @@
      ]
     },
     {
-     "id": "FACT-020-F24",
+     "id": "FACT-020-F30",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -17505,7 +17581,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-020-F25",
+     "id": "FACT-020-F31",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -20520,6 +20596,15 @@
     },
     {
      "id": "FACT-033-F06",
+     "name": "sale_basis",
+     "type": "VARCHAR(12)",
+     "meaning": "CONSIGNMENT (sold unprocessed for a producer, for example egg packs) or OWN (meals, bread, bought goods)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-033-F07",
      "name": "day_part",
      "type": "VARCHAR(10)",
      "meaning": "BREAKFAST, LUNCH, AFTERNOON, DINNER",
@@ -20528,7 +20613,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-033-F07",
+     "id": "FACT-033-F08",
      "name": "order_channel",
      "type": "VARCHAR(12)",
      "meaning": "DINE_IN, TAKEOUT, DELIVERY, RESERVATION (prepaid buffet), OTHER",
@@ -20537,7 +20622,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-033-F08",
+     "id": "FACT-033-F09",
      "name": "payment_type",
      "type": "VARCHAR(12)",
      "meaning": "CARD, MOBILE, CASH, PREPAID, TRANSFER, STAFF_CARD (deferred staff meal settlement), OTHER",
@@ -20546,7 +20631,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-033-F09",
+     "id": "FACT-033-F10",
      "name": "receipts",
      "type": "INTEGER",
      "unit": "receipt",
@@ -20556,7 +20641,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F10",
+     "id": "FACT-033-F11",
      "name": "items_sold",
      "type": "INTEGER",
      "unit": "unit",
@@ -20566,7 +20651,7 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-033-F11",
+     "id": "FACT-033-F12",
      "name": "gross_amount_local",
      "type": "DECIMAL(14,0)",
      "unit": "KRW",
@@ -20576,7 +20661,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F12",
+     "id": "FACT-033-F13",
      "name": "discount_local",
      "type": "DECIMAL(14,0)",
      "unit": "KRW",
@@ -20586,7 +20671,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F13",
+     "id": "FACT-033-F14",
      "name": "net_amount_local",
      "type": "DECIMAL(14,0)",
      "unit": "KRW",
@@ -20596,7 +20681,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F14",
+     "id": "FACT-033-F15",
      "name": "net_amount_usd",
      "type": "DECIMAL(14,2)",
      "unit": "USD",
@@ -20606,7 +20691,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F15",
+     "id": "FACT-033-F16",
      "name": "vat_treatment",
      "type": "VARCHAR(10)",
      "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
@@ -20615,7 +20700,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-033-F16",
+     "id": "FACT-033-F17",
      "name": "vat_amount_local",
      "type": "DECIMAL(16,2)",
      "unit": "local currency",
@@ -20625,7 +20710,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F17",
+     "id": "FACT-033-F18",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -20637,7 +20722,7 @@
      ]
     },
     {
-     "id": "FACT-033-F18",
+     "id": "FACT-033-F19",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -20646,7 +20731,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-033-F19",
+     "id": "FACT-033-F20",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -20658,7 +20743,7 @@
      ]
     },
     {
-     "id": "FACT-033-F20",
+     "id": "FACT-033-F21",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -20667,7 +20752,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-033-F21",
+     "id": "FACT-033-F22",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",

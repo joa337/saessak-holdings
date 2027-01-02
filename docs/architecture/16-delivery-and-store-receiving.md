@@ -102,7 +102,7 @@ sequenceDiagram
 
 Two later scans in the store are optional and useful: **OPEN**, when staff open a box, and **LEFTOVER**, when unused produce goes back as poultry feed. Both are explained below.
 
-The driver does not enter the kitchen. Store staff receive the boxes and bring out leftovers, as already decided. Leftovers are scanned and weighed at the store, the box is recycled, and only the contents go back (FACT-034 `returned_feed_qty`, FACT-037 LEFTOVER_SPROUT, FACT-020 FEED).
+The driver does not enter the kitchen. Store staff receive the boxes and bring out leftovers, as already decided. Leftovers are scanned and weighed at the store, the box is recycled, and only the contents go back (FACT-034 `returned_feed_qty`, FACT-037 LEFTOVER_SPROUT).
 
 ### "Ordered quantity" for our own stores
 
@@ -337,7 +337,7 @@ A view, `v_box_temperature_history`, joins it with the scans. FACT-012 `cargo_te
 | Receive scans, confirmation, store stock | Store system (store POS server) | Read, after confirmation |
 | Comparison of the four counts | National data platform | Read |
 
-No buyer name, address or phone is in a scan or a case ([11](11-operational-systems.md)). Handing boxes to our own store is not a sale: both the logistics center and the stores belong to Saessak Holdings Korea. The sale between companies happens earlier, when the production company hands over to the logistics center (FACT-020). The same scan can be used there.
+No buyer name, address or phone is in a scan or a case ([11](11-operational-systems.md)). Handing boxes to our own store is not a sale: both the logistics center and the stores belong to Saessak Holdings Korea. The production company still owns the boxes in the logistics center. Saessak Holdings Korea buys the boxes for its own stores and kitchens when they leave it; other boxes are sold to customers on consignment (FACT-020, [18](18-finance-and-accounting.md)). The same scans are used.
 
 ## Order of building
 

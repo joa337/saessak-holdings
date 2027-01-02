@@ -53,7 +53,9 @@ PRODUCTS_PER_CUSTOMER = 5          # PLACEHOLDER
 # ---- money ----
 INTERCOMPANY_KRW_PER_KG = {'MICRO': 7500, 'SMALL_SALAD': 10000, 'LEAFY': 8000, 'LARGE': 6500}  # MICRO project, others PLACEHOLDER
 FEED_KRW_PER_KG = 300                     # P-26 PLACEHOLDER
-CUSTOMER_PRICE_MARKUP = 1 / 0.85              # wholesale price; Korea buys at about 85% of wholesale (Gongju P&L 2026-11-17)
+CUSTOMER_PRICE_MARKUP = 1 / 0.85              # wholesale price; the producer keeps about 85% of wholesale (Gongju P&L 2026-11-17)
+COMMISSION_RATE = 0.15                        # Korea's commission on consigned sales, PLACEHOLDER: the other 15% of the same P&L
+SETTLEMENT_DAY = 10                           # day of the next month on which a month is paid out, PLACEHOLDER
 DELIVERY_COST_USD_PER_BOX = 0.30          # PLACEHOLDER
 TRANSFER_COST_USD_PER_BOX = 0.80          # PLACEHOLDER
 ELEC_KWH_PER_ACTIVE_SHAFT_DAY = 6.0       # PLACEHOLDER

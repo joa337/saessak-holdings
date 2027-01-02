@@ -118,11 +118,11 @@ Every decision is one FACT-018 row, and the record that carried it out points ba
 
 Saessak Holdings Korea runs one logistics center per hub. Stores do not order; the logistics center replenishes them from POS use. Each store is supplied every two days; the wave runs daily and serves half of the stores each morning ([16](16-delivery-and-store-receiving.md)).
 
-1. The production company packs 5 kg boxes and sells them to Saessak Holdings Korea at the intercompany price (FACT-020 PROD). The logistics center receives and puts them away (FACT-011, FACT-039 RECEIVE and PUTAWAY).
+1. The production company packs 5 kg boxes and hands them over on consignment; it owns them until they are sold (FACT-011 owner, [18](18-finance-and-accounting.md)). Saessak Holdings Korea sells them for a commission (FACT-020 CONS and COMM) and buys only what its own stores and kitchens use (FACT-020 PROD). The logistics center receives and puts them away (FACT-011, FACT-039 RECEIVE and PUTAWAY).
 2. Wave FRESH-1 serves own stores and direct-supply customers (canteens and restaurants with an agreement, DIM-413) each morning. Sprouts are picked by AMR; kitchen products and eggs by people.
 3. Bread has its own wave (BREAD-1), zone and vehicles (DIM-405 BREAD-DED, DIM-404 dedicated_use Bread) and never shares a vehicle with fresh produce.
 4. Wave FRESH-K takes ingredients to the central kitchen and bakery in the evening.
-5. Back flows: leftover sprouts from stores and expired stock go to poultry feed (FACT-037 LEFTOVER_SPROUT, FACT-020 FEED); eggs go to Korea daily (FACT-020 EGG) and surplus eggs become 10-packs at stores; fertilizer goes to farms weekly (FACT-014, sales channel FARM).
+5. Back flows: leftover sprouts from stores and expired stock go to poultry feed (FACT-037 LEFTOVER_SPROUT, FACT-020 RETURN); eggs go to Korea daily, those cooked are bought (FACT-020 EGG) and surplus eggs become 10-packs sold on consignment at stores; fertilizer goes to farms weekly (FACT-014, sales channel FARM).
 
 | Wave | From | Serves | Order cut-off | Pick | Dispatch | Arrive by |
 |---|---|---|---|---|---|---|
@@ -316,7 +316,7 @@ These dimensions make the whole country one model. Axis, Service Area and Hub Gr
 | DIM-607 | Site | Site type (production hub, shipping warehouse, logistics center, central kitchen, bakery, store), owning entity, parcel |
 | DIM-608 | Store | Store ID, store type, service area, opening date |
 | DIM-609 | Regional Material | Regional raw material (for example Hanwoo beef, kimchi, chili powder), origin hub |
-| DIM-610 | Transaction Type | Sale of produce, feed-use sale, material transfer, service charge |
+| DIM-610 | Transaction Type | Consigned sale, commission, own-use purchase, unsold goods returned, feed-use sale, material transfer, service charge |
 
 Hub Relationship and Service Area are kept with validity dates, because hub areas and complement pairs will change as the network grows.
 
@@ -448,20 +448,20 @@ flowchart LR
     OA["Other-axis hub<br/>regional raw materials"]
   end
   GJ <-- "FACT-019 inter-hub transfer" --> NW
-  GJ -- "FACT-020 produce sale" --> LC
-  LC -- "FACT-020 feed-use sale" --> GJ
+  GJ -- "boxes on consignment<br/>FACT-011" --> LC
+  LC -- "FACT-020 settlement,<br/>unsold boxes" --> GJ
   OA -- "FACT-021 bulk transfer" --> LC
   LC -- FACT-012 --> ST["Stores"]
   LC -- FACT-012 --> CK["Central kitchen"]
   LC -- FACT-012 --> BK["Bakery"]
   LC -- FACT-012 --> B2B["Business customers"]
 ```
-_Every move of produce between hubs and entities is its own fact. FACT-014 records store and business sales, traced back to hub and LOT through box barcodes. Leftover store produce is sold back for poultry feed, never recorded as a return._
+_Every move of produce between hubs and entities is its own fact. FACT-014 records store and business sales, traced back to hub and LOT through box barcodes. Unsold boxes stay the producer's property and go to poultry feed; leftover store produce goes back for feed, never recorded as a customer return._
 
 | Fact ID | Fact table | Data stored | Proposed grain (one record =) | Linked dimensions |
 |---|---|---|---|---|
 | FACT-019 | Fact_Inter_Hub_Transfer | Boxes and kg moved, variety, reason (shortage, surplus, backup production), planned versus actual | One transfer line per variety between two hubs | Time, Hub (from, to), Hub Relationship, Axis, Variety, Product, LOT, Transportation |
-| FACT-020 | Fact_Intercompany_Transaction | Quantity, unit price, amount, transaction type (produce sale, feed-use sale) | One invoice line between two legal entities | Time, Legal Entity (seller, buyer), Site, Product, LOT, Transaction Type |
+| FACT-020 | Fact_Intercompany_Transaction | Quantity, amount, commission rate, statement, payment day, transaction type (consigned sale, commission, own-use purchase, return, feed use) | One line per day, producer, type and product between two group companies | Time, Legal Entity (seller, buyer), Site, Product, LOT, Transaction Type |
 | FACT-021 | Fact_Cross_Axis_Material_Transfer | Regional raw material, quantity, origin hub, receiving axis, onward split along the axis | One bulk transfer line | Time, Axis (from, to), Hub, Regional Material, Transportation |
 | FACT-022 | Fact_Hub_Capacity | Active rows and shafts, module sets, planned versus used capacity | One snapshot per hub and day | Time, Hub, Hub Grade, Module, Service Area |
 
@@ -509,7 +509,7 @@ Homepage orders (added 2026-12-29) use the same FACT-013 Order table. Sales chan
 
 ### 5.4 Finance facts
 
-Five more facts were added on 2027-01-01 and bring the total to 47. FACT-014, FACT-015, FACT-020, FACT-029 and FACT-033 also gained the value added tax treatment and amount, and FACT-015 the labour cost group and account.
+Five more facts were added on 2027-01-01 and bring the total to 47. FACT-014, FACT-015, FACT-020, FACT-029 and FACT-033 also gained the value added tax treatment and amount, and FACT-015 the labour cost group and account. On 2027-01-02 FACT-014 and FACT-033 gained the sale basis, FACT-014 the consignor, and FACT-020 the settlement fields.
 
 | Fact ID | Fact | Grain | Main measures |
 |---|---|---|---|
@@ -621,6 +621,7 @@ The goal is to trace where contamination starts and how it spreads, and later to
 | How much residue goes round the loop? | Spent coco, peat and perlite, manure and leftover sprouts by purpose, with fertilizer made | v_resource_loop |
 | Are waves on time? | Each wave against its plan: stops, lines, fill rate, AMR and manual picks, dispatch, on-time share | v_lc_wave_performance |
 | What do people cost at each level? | Labour by month, hub, entity and layer, from the hub crew to stores | v_labor_cost_by_layer |
+| What is each production company paid this month? | Consigned sales, commission, own-use purchases, unsold kilograms and payout by month and producer | v_producer_settlement |
 | Who carries out each AI decision? | Decision types by area, executor layer, approval, safety boundary and count | v_ai_decision_layer |
 
 ## 8. Physical storage pattern
@@ -726,7 +727,7 @@ The model is judged by the questions it can answer. If a Gongju variety misses i
 
 **Field level:** the Dimension and Fact Dictionaries now define every field (ID, name, data type, unit, dimension, grain, collection frequency, AI role and generation rule).
 
-The field dictionary (version 0.8, 2027-01-01) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 86 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop, and DIM-308 and DIM-611 to DIM-613 for finance), 47 facts and 6 support structures, 2,325 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
+The field dictionary (version 0.8, 2027-01-01) is in [`design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx`](../../design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx): 86 dimension tables (including DIM-116 operating rules, DIM-016 control segments, DIM-117 to DIM-121 for seed, substrate and hygiene, DIM-122, DIM-123 and DIM-410 to DIM-415 for the Korea downstream, logistics center and resource loop, and DIM-308 and DIM-611 to DIM-613 for finance), 47 facts and 6 support structures, 2,334 fields, with generation rules and scenarios for the 9-hub synthetic simulation. [`design/sql/tools/generate_ddl.py`](../../design/sql/tools/generate_ddl.py) turns it into the PostgreSQL schema.
 
 ## 12. Glossary
 

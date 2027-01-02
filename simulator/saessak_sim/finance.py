@@ -2,7 +2,8 @@
 
 Entities
   Agricultural production company per hub (APC; Saessak Holdings Korea 90%, farmer 10%)
-  Saessak Holdings Korea, sales division (no separate sales company; it buys all output and sells it)
+  Saessak Holdings Korea, sales division (no separate sales company; it sells for the producers on commission and buys
+  only what its own stores and kitchens use)
   Consolidated (intercompany sales and purchases eliminated; farmer 10% shown as minority share)
 
 Base values come from the project files (see SOURCES). Values marked PLACEHOLDER have no project basis.
@@ -92,7 +93,7 @@ OPENING_YEAR = P.OPENING_YEAR
 CONSTRUCTION_LEAD_YEARS = 1          # PLACEHOLDER: capex paid in the year before opening
 RAMP_UP = P.RAMP_UP
 PROJECTION_YEARS = range(2027, 2038)
-VARIABLE_LINES = ('Revenue', 'Seed', 'Growing medium', 'Packaging', 'CS materials', 'Feed buy-back')
+VARIABLE_LINES = ('Revenue', 'Seed', 'Growing medium', 'Packaging', 'CS materials', 'Commission', 'Feed-use')
 
 
 def capex_split(ss, cs, lf=1.0):
@@ -140,11 +141,19 @@ def entity_pnl(db_path, days):
     harv = _q(con, """SELECT l.hub_id, m.module_type, SUM(h.net_weight_kg) kg, SUM(h.crates_harvested) crates FROM Fact_Harvest h
                      JOIN Dim_Module m ON m.module_key = h.module_key JOIN Dim_Location l ON l.location_key = h.location_key GROUP BY 1, 2""")
     boxes = _q(con, 'SELECT l.hub_id, SUM(p.boxes_packed) boxes FROM Fact_Processing p JOIN Dim_Location l ON l.location_key = p.location_key GROUP BY 1')
-    ic = _q(con, """SELECT substr(s.site_id, 6, 2) || '-01' hub_id, y.transaction_type_code typ, SUM(t.amount_usd) usd, SUM(t.quantity_kg) kg
-                   FROM Fact_Intercompany_Transaction t JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
-                   JOIN Dim_Site s ON s.site_key = CASE WHEN y.transaction_type_code = 'PROD' THEN t.from_site_key ELSE t.to_site_key END GROUP BY 1, 2""")
+    # settlement lines of each producer, sprouts and leafy greens only: + credited to it, - charged to it
+    box = "t.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG')"
+    ic = _q(con, f"""SELECT hub_id, typ, SUM(usd) usd FROM (
+                      SELECT substr(e.entity_id, 9, 2) || '-01' hub_id, y.transaction_type_code typ, t.amount_usd usd FROM Fact_Intercompany_Transaction t
+                      JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
+                      JOIN Dim_Legal_Entity e ON e.legal_entity_key = t.seller_entity_key WHERE e.entity_id LIKE 'ENT-APC-%' AND {box}
+                      UNION ALL SELECT substr(e.entity_id, 9, 2) || '-01', y.transaction_type_code, -t.amount_usd FROM Fact_Intercompany_Transaction t
+                      JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
+                      JOIN Dim_Legal_Entity e ON e.legal_entity_key = t.buyer_entity_key WHERE e.entity_id LIKE 'ENT-APC-%' AND {box}) GROUP BY 1, 2""")
     sales = _q(con, """SELECT l.hub_id, SUM(s.sales_amount_usd) usd, SUM(s.quantity) * 5.0 kg FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key
                       WHERE s.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1""")   # sprout boxes only (fertilizer sales are in downstream.py)
+    own = _q(con, """SELECT l.hub_id, SUM(s.sales_amount_usd) usd FROM Fact_Sales s JOIN Dim_Location l ON l.location_key = s.location_key
+                    WHERE s.sale_basis = 'OWN' AND s.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1""")
     trf = _q(con, 'SELECT l.hub_id, SUM(t.transfer_cost_usd) usd FROM Fact_Inter_Hub_Transfer t JOIN Dim_Location l ON l.location_key = t.from_location_key GROUP BY 1')
     rid = con.execute('SELECT simulation_run_id FROM Fact_Harvest LIMIT 1').fetchone()
     con.close()
@@ -160,18 +169,20 @@ def entity_pnl(db_path, days):
         ss_kg = hv[hv.module_type == 'SS'].kg.sum() * ann; ss_cr = hv[hv.module_type == 'SS'].crates.sum() * ann
         cs_cr = hv[hv.module_type == 'CS'].crates.sum() * ann
         bx = boxes[boxes.hub_id == h].boxes.sum() * ann
-        rev = ic[(ic.hub_id == h) & (ic.typ == 'PROD')].usd.sum() * ann
-        feed_buy = ic[(ic.hub_id == h) & (ic.typ == 'FEED')].usd.sum() * ann
+        part = {y: ic[(ic.hub_id == h) & (ic.typ == y)].usd.sum() * ann for y in ('CONS', 'PROD', 'COMM', 'FEED')}
+        rev = part['CONS'] + part['PROD']
         order = build_order()
         lf = learning_factor(order.index(h) + 1 if h in order else 1)
         capex, capex_bld = capex_split(ss, cs, lf)
         lines = {
-            'Revenue: sales to Saessak Holdings Korea': rev,
+            'Revenue: sales to customers through Saessak Holdings Korea (consignment)': part['CONS'],
+            'Revenue: produce bought by Saessak Holdings Korea for its stores and kitchens': part['PROD'],
+            'Commission to Saessak Holdings Korea': part['COMM'],
             'Seed (SS)': -SS_SEED_USD_PER_KG * ss_kg,
             'Growing medium (SS)': -SS_MEDIUM_USD_PER_CRATE * ss_cr,
             'Packaging': -PACKAGING_USD_PER_BOX * bx,
             'CS materials (PLACEHOLDER)': -CS_MATERIALS_USD_PER_CRATE * cs_cr,
-            'Feed buy-back of expired product': -feed_buy,
+            'Feed-use produce between production companies': part['FEED'],
         }
         for k, v in SS_FIXED_USD.items():
             lines[f'{k} (SS)'] = -v * ss
@@ -186,25 +197,25 @@ def entity_pnl(db_path, days):
                          cash_cost_usd=rev - ebitda, ebitda_usd=ebitda, depreciation_usd=dep, interest_usd=interest,
                          profit_before_tax_usd=pbt, farmer_share_usd=pbt * APC_FARMER_SHARE, lines=lines,
                          sales_ext_usd=sales[sales.hub_id == h].usd.sum() * ann, transfer_cost_usd=trf[trf.hub_id == h].usd.sum() * ann,
-                         feed_rev_usd=feed_buy))
+                         commission_usd=-part['COMM'], own_use_buy_usd=part['PROD'], own_use_value_usd=own[own.hub_id == h].usd.sum() * ann))
     apc = pd.DataFrame(rows)
 
     # Korea sales division
-    k_rev = apc.sales_ext_usd.sum() + apc.feed_rev_usd.sum()
+    k_rev = apc.commission_usd.sum() + apc.own_use_value_usd.sum()
     k_lines = {
-        'Revenue: sprout and leafy-green sales (wholesale price)': apc.sales_ext_usd.sum(),
-        'Revenue: expired product sold back as feed': apc.feed_rev_usd.sum(),
-        'Purchases from production companies': -apc.revenue_usd.sum(),
+        'Revenue: commission on consigned sprout and leafy-green sales': apc.commission_usd.sum(),
+        'Revenue: produce supplied to own stores and kitchens (wholesale price)': apc.own_use_value_usd.sum(),
+        'Purchases from production companies for own use': -apc.own_use_buy_usd.sum(),
         'Logistics and delivery teams and vehicles (9 service areas)': -KR_LOGISTICS_PER_AREA_USD * len(apc),
         'Head office (Head of Sales, office staff)': -KR_HQ_USD,
-        'Marketing (1% of revenue)': -KR_MARKETING_SHARE * k_rev,
+        'Marketing (1% of goods sold)': -KR_MARKETING_SHARE * apc.sales_ext_usd.sum(),
         'Inter-hub transfer freight': -apc.transfer_cost_usd.sum(),
     }
     k_ebitda = sum(k_lines.values())
     korea = dict(entity='Saessak Holdings Korea (sales)', revenue_usd=k_rev, ebitda_usd=k_ebitda, depreciation_usd=0.0,
                  interest_usd=0.0, profit_before_tax_usd=k_ebitda, capex_usd=0.0, lines=k_lines)
 
-    cons_rev = k_rev
+    cons_rev = apc.sales_ext_usd.sum()
     cons_ebitda = apc.ebitda_usd.sum() + k_ebitda
     cons_dep = apc.depreciation_usd.sum()
     cons_pbt = cons_ebitda - cons_dep - apc.interest_usd.sum()
@@ -247,7 +258,7 @@ def projection(apc, korea):
     cum = 0.0
     for y in PROJECTION_YEARS:
         p_rev = p_e = p_dep = p_capex = 0.0
-        k_sales = k_feed = k_purch = k_trf = 0.0
+        g_sales = k_comm = k_own = k_purch = k_trf = 0.0
         open_hubs = []
         for r in apc.itertuples():
             f = ramp(y, r.hub_id)
@@ -262,17 +273,17 @@ def projection(apc, korea):
             p_rev += r.revenue_usd * f
             p_e += var * f + fixed
             p_dep += r.depreciation_usd
-            k_sales += r.sales_ext_usd * f; k_feed += r.feed_rev_usd * f; k_purch += r.revenue_usd * f; k_trf += r.transfer_cost_usd * f
-        k_rev = k_sales + k_feed
+            g_sales += r.sales_ext_usd * f; k_comm += r.commission_usd * f; k_own += r.own_use_value_usd * f; k_purch += r.own_use_buy_usd * f; k_trf += r.transfer_cost_usd * f
+        k_rev = k_comm + k_own
         k_e = (k_rev - k_purch - KR_LOGISTICS_PER_AREA_USD * len(open_hubs) - (KR_HQ_USD if open_hubs else 0)
-               - KR_MARKETING_SHARE * k_rev - k_trf)
+               - KR_MARKETING_SHARE * g_sales - k_trf)
         c_e = p_e + k_e
         cum += c_e - p_capex
         open_hubs.sort(key=lambda h: (OPENING_YEAR.get(h, 0), build_order().index(h) if h in build_order() else 99))
         out.append(dict(year=y, hubs_operating=', '.join(open_hubs) or '–', production_revenue_usd=p_rev, production_ebitda_usd=p_e,
                         production_depreciation_usd=p_dep, production_profit_before_tax_usd=p_e - p_dep,
                         korea_revenue_usd=k_rev, korea_profit_before_tax_usd=k_e,
-                        consolidated_revenue_usd=k_rev, consolidated_ebitda_usd=c_e, consolidated_depreciation_usd=p_dep,
+                        consolidated_revenue_usd=g_sales, consolidated_ebitda_usd=c_e, consolidated_depreciation_usd=p_dep,
                         consolidated_profit_before_tax_usd=c_e - p_dep, capex_usd=p_capex, cumulative_cash_usd=cum))
     return pd.DataFrame(out)
 
@@ -309,6 +320,7 @@ def pnl_tables(db_path, days):
               dict(entity=cons['entity'], line='Minority share (farmers, 10% of production companies)', usd=-cons['minority_share_usd']),
               dict(entity=cons['entity'], line='Profit before tax attributable to the group', usd=cons['group_share_usd'])]
     basis = pd.DataFrame([(k, v) for k, v in SOURCES.items()] + [
+        ('Who sells', f'The production company owns its goods until they are sold. Saessak Holdings Korea sells them on commission ({100 * P.COMMISSION_RATE:.0f}% of the wholesale price, PLACEHOLDER) and buys what its own stores and kitchens use at the same net price. Value added tax on the commission is not included'),
         ('Annualised', f'Simulation totals x 365 / {days} days'),
         ('SS capex, first set at a hub', f'{CAPEX_FIRST_SS_SET:,.0f} USD (510 eok KRW, SS-UC)'),
         ('SS capex, each extra set', f'{CAPEX_EXTRA_SS_SET:,.0f} USD (derived from GJ-CAPEX)'),

@@ -1,8 +1,8 @@
 account_key,account_code,account_name,statement,account_group,sign,source_tables,eliminated_in_group,external_account_code,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
-1,PL-SALE-DIR,Sales to outside customers,PROFIT_LOSS,Sales,1,FACT-014 (customers that are not internal),False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-2,PL-SALE-STO,Store sales,PROFIT_LOSS,Sales,1,FACT-033,False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-3,PL-SALE-GRP,Sales to group entities,PROFIT_LOSS,Sales,1,FACT-020 (seller side),True,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
-4,PL-BUY-GRP,Purchases from group entities,PROFIT_LOSS,Purchases,-1,FACT-020 (buyer side),True,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+1,PL-SALE-DIR,Sales to outside customers,PROFIT_LOSS,Sales,1,"FACT-014 (own goods, customers that are not internal)",False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,PL-SALE-STO,Store sales,PROFIT_LOSS,Sales,1,FACT-033 (own goods),False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,PL-SALE-GRP,Sales to group entities,PROFIT_LOSS,Sales,1,"FACT-020 PROD, EGG, FEED (seller side)",True,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,PL-BUY-GRP,Purchases from group entities,PROFIT_LOSS,Purchases,-1,"FACT-020 PROD, EGG, FEED (buyer side)",True,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 5,PL-BUY-ING,"Purchased ingredients, feed and packaging",PROFIT_LOSS,Purchases,-1,FACT-029,False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 6,PL-MAT,"Seed, medium, packaging, sanitation materials",PROFIT_LOSS,Production cost,-1,FACT-015,False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 7,PL-ENE,Electricity and water,PROFIT_LOSS,Production cost,-1,FACT-015,False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
@@ -24,3 +24,7 @@ account_key,account_code,account_name,statement,account_group,sign,source_tables
 23,BS-EQUITY,Equity paid in,BALANCE,Equity,-1,FACT-044 (equity),False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 24,CF-FUND-IN,Funds received,CASH_FLOW,Funding,1,FACT-044,False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 25,CF-FUND-USE,Funds used,CASH_FLOW,Funding,-1,FACT-045,False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+26,PL-SALE-CONS,Sales to customers on consignment (producer),PROFIT_LOSS,Sales,1,FACT-020 CONS (seller side),False,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+27,PL-COMM-IN,Commission earned on consigned sales,PROFIT_LOSS,Sales,1,FACT-020 COMM (seller side),True,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+28,PL-COMM-OUT,Commission paid on consigned sales,PROFIT_LOSS,Selling cost,-1,FACT-020 COMM (buyer side),True,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+29,BS-CONS,"Money collected for producers, not yet paid out",BALANCE,Liabilities,-1,FACT-020 (lines without paid_date),True,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

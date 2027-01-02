@@ -136,6 +136,7 @@ P=[ # id, parameter, value, unit, distribution, applies to, basis, status
  ('P-43','Headcount by labour cost group','Per SS set: crews 20, quality 7, facility 10, hub office 4, production management 1, poultry 6, fertilizer 3. Per CS module 10. Per hub: logistics 10, kitchen 8, store supervisor and hygiene 4. Everyday store 6, Premium store 10. Sales head office 5','person','fixed','FACT-043','Gongju staffing plans 2026-11-17; crew for leafy greens is an assumption; department heads, bakery and holding NOT SET','Project'),
  ('P-44','Labour cost per head','Average of a published team total (finance.py), the same for every member of the group; not a salary','USD per year','fixed','FACT-043','Gongju staffing plans 2026-11-17','Project'),
  ('P-45','Useful life','Buildings 40 years, equipment 20 years, land not depreciated','year','fixed','FACT-046, DIM-612','Founder 2026-12-29; equipment PLACEHOLDER','Project'),
+ ('P-46','Commission on consigned sales',15,'% of the wholesale price','fixed','FACT-020','PLACEHOLDER: the other side of the 85% the producer keeps in the Gongju plan (2026-11-17). Needs a market comparison for related companies','Placeholder'),
 ]
 sheet('Parameters',['Parameter ID','Parameter','Value','Unit','Distribution','Applies to','Basis','Status'],P,[10,46,34,18,12,24,50,12])
 
@@ -159,7 +160,7 @@ FR=[ # fact, trigger, rows, key rule, measure rules, causal rule ref
  ('FACT-017','Model run (step 6)','Per run and target','-','written by models only','AI'),
  ('FACT-018','Model run (step 6)','Per decision','-','written by models only; executed decisions create FACT-001, FACT-005 or FACT-019 rows next day','AI'),
  ('FACT-019','Shortage at a hub after own stock and production','Per transfer line','-','boxes = min(shortage, partner surplus); partner by AL-07','C-11'),
- ('FACT-020','Every hand-over between entities','Per invoice line','-','produce sale at intercompany price; feed-use sale for leftovers','C-13'),
+ ('FACT-020','Each day a producer has sales, own-use purchases or unsold goods','Per day, producer, type and product','settlement_id = STL-yyyymm-hub','CONS = customer amount of its goods; COMM = CONS x rate (P-46); PROD and EGG = own-use quantity x own-use price; RETURN = unsold goods, no price; FEED = unsold goods used by the poultry farm of another producer','C-13'),
  ('FACT-021','Weekly bulk run of regional materials','Per material per week','-','quantity PLACEHOLDER per material; onward split by hub population on the receiving axis','Rule'),
  ('FACT-022','Daily 23:59 per hub, module, profile','Per hub, module, profile, day','-','counts from shaft states; actual output = sum of FACT-009','Derived'),
  ('FACT-023','Each AMR dispatch on floor 5','Per module, column and group of up to 5 rows, day','transfer_id = BTR-date-hub-serial','lift 20 s per frame with 2 active lifts, AMR cycle 8 min (both PLACEHOLDER); 11 AMRs per module (5 working, 5 charging in rotation, 1 spare; 4 h shift and 5 min swap PLACEHOLDER); LATE only if not placed before the next day descent (24 h)','Rule'),
@@ -175,7 +176,7 @@ FR=[ # fact, trigger, rows, key rule, measure rules, causal rule ref
  ('FACT-033','Store POS day close','Per store, menu item, day part, payment type','-','units = Poisson(receipts x menu mix); split by day part and payment','C-15'),
  ('FACT-034','Store day close','Per store and item','-','used = POS units x recipe; sprouts delivered by the engine orders; other items delivered = yesterday use; sprouts beyond one day of use go back as feed','C-15'),
  ('FACT-035','Each laying house per day','Per house with a flock','-','eggs = Poisson(birds x laying rate by age); mortality Poisson; feed less the sprout feed share','C-16'),
- ('FACT-036','Egg grading per farm per day','Per hub and day','egg_lot_id = EG-hub-date','rejected = floor eggs + 2% cracked; the rest goes to Korea (FACT-020 EGG)','C-16'),
+ ('FACT-036','Egg grading per farm per day','Per hub and day','egg_lot_id = EG-hub-date','rejected = floor eggs + 2% cracked; the rest goes to Saessak Holdings Korea for sale (FACT-020 EGG when cooked, CONS when sold in packs)','C-16'),
  ('FACT-037','Residue hand-over','Per type and purpose per day; manure at each turnover','transfer_id = RT-hub-date-serial','coco = SS crates x 0.8 kg to bedding up to stock, rest to fertilizer; CS peat and perlite to fertilizer; leftover sprouts to feed','C-16'),
  ('FACT-038','Fertilizer plant run when inputs reach 1 t','Per hub and day','fert_batch_id = FB-hub-date','output = inputs x 0.45, capped at the plant capacity; bags = output / 20','C-16'),
  ('FACT-039','Each logistics center task','Receive and put away per receipt; pick per product in a wave; stage per stop; load per vehicle','task_id = LCT-hub-date-serial','duration = handling units x rate (AMR or person) x noise; AMR tasks carry the AI decision when --ai on','C-15'),
@@ -214,7 +215,7 @@ sheet('Validation',['Check ID','Check','Rule','Applies to'],[
  ('V-10','Synthetic flag','Every row has data_class = SYNTHETIC and a simulation_run_id that exists in SUP-006','All tables'),
  ('V-11','Keys resolve','Every foreign key value exists in its dimension; runs on every simulation run','All facts'),
  ('V-12','Sales within stock','Sales quantity never exceeds available stock at the time of sale','FACT-014, FACT-011'),
- ('V-13','Money consistent','amount_usd = amount_local / exchange rate (P-25) within 0.01; labour entries in FACT-015 add up to FACT-043','FACT-014, FACT-015, FACT-020, FACT-043'),
+ ('V-13','Money consistent','amount_usd = amount_local / exchange rate (P-25) within 0.01; labour entries in FACT-015 add up to FACT-043; consigned sales in FACT-014 and FACT-033 = CONS lines in FACT-020; commission = rate','FACT-014, FACT-015, FACT-020, FACT-033, FACT-043'),
  ('V-14','Reproducible','Same seed and inputs give identical row counts and totals. Needs two extra runs, so it is SKIPPED unless run_sim.py --check-repro is given','SUP-006'),
 ],[9,28,80,32])
 

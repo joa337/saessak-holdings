@@ -40,7 +40,7 @@ Architecture of the data platform that links production to sales across every Sa
 
 | Folder | Content |
 |---|---|
-| [`design/dictionary/`](../../design/dictionary/) | OLAP field dictionary v0.8 (source of truth for the schema: 86 dimensions, 47 facts, 6 support structures, 2,325 fields), synthetic data generation rules, synthetic master data workbook |
+| [`design/dictionary/`](../../design/dictionary/) | OLAP field dictionary v0.8 (source of truth for the schema: 86 dimensions, 47 facts, 6 support structures, 2,334 fields), synthetic data generation rules, synthetic master data workbook |
 | [`design/diagrams/`](../../design/diagrams/) | Dimension map: how the 86 dimensions and 47 facts connect ([HTML](../../design/diagrams/OLAP_Dimension_Map_20261221.html), [PDF](../../design/diagrams/OLAP_Dimension_Map_20261221.pdf)) |
 | [`design/tools/build/`](../../design/tools/build/) | Scripts that build the dictionary, master data, rules workbook and diagram, and `cross_check.py`, which checks that dictionary, SQL, master data, simulator output and documents agree |
 | [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, site store database, global lake (Athena/Iceberg) tables and views |

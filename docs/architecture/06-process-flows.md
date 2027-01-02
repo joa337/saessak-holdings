@@ -11,7 +11,7 @@ The national platform at Saessak Holdings Korea makes every decision below. A hu
 | Time | Step | System | Responsible person |
 |---|---|---|---|
 | Through the day | Store sales per menu item about every 15 minutes (FACT-033), direct supply orders and reservations from the homepage as they come ([14](14-toss-integration.md)) | Store POS and order servers to National API | Sales business |
-| 22:00 | Store closing: final sales, leftover produce recorded as feed-use sale (FACT-020) | POS | Store manager |
+| 22:00 | Store closing: final sales, leftover produce recorded for feed (FACT-034, FACT-037) | POS | Store manager |
 | 22:30 | Seed stock check: order request where stock and open orders are at the reorder point (FACT-042) | Inventory to purchasing | Buyer approves the next morning |
 | 23:00 | Nightly load check: every hub's outbox drained, batches validated | Loader | Platform team |
 | 00:30 | Demand forecast for the next 14 to 21 days by service area, product and day (FACT-017) | AI pipeline | |
@@ -90,15 +90,15 @@ flowchart LR
   C --> D["Harvest<br/>FACT-009"]
   D --> Q["Quality inspection<br/>FACT-008"]
   Q -->|marketable| P["Packing 5 kg box<br/>barcode, product LOT<br/>FACT-010, lineage"]
-  Q -->|not marketable| X["Feed-use sale<br/>FACT-020"]
+  Q -->|not marketable| X["Feed use<br/>FACT-037"]
   P --> I["Hub shipping stock<br/>FACT-011"]
-  I --> T["Sale to sales business<br/>FACT-020"]
+  I --> T["Hand-over on consignment<br/>producer still owns the boxes"]
   T --> L["Logistics center<br/>FACT-012"]
   L --> S["Store, kitchen, bakery,<br/>business customer<br/>FACT-014"]
   S -->|leftover| X
 ```
 
-Every hand-over between legal entities (production corporation to sales business, sales business back for feed) is its own intercompany fact, so each entity's profit is visible. The box barcode links each sale to its product LOT, and LOT lineage (`meta.lot_lineage`) links that back to the production LOT, module, shaft group, recipe version and environment history: `GET /trace/boxes/{barcode}`.
+The production company owns the boxes until they are sold. Each day, sales of its goods, the commission of Saessak Holdings Korea and the boxes used in its own stores and kitchens are written to FACT-020, so each company's profit is visible ([18](18-finance-and-accounting.md)). The box barcode links each sale to its product LOT, and LOT lineage (`meta.lot_lineage`) links that back to the production LOT, module, shaft group, recipe version and environment history: `GET /trace/boxes/{barcode}`.
 
 Between the logistics center and the store, the driver and the store each scan the same boxes as separate events, and only accepted boxes become store stock: [16](16-delivery-and-store-receiving.md) (proposal).
 
