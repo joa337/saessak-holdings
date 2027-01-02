@@ -1,6 +1,6 @@
 # 19. Storage, index and extraction by party
 
-**Status:** proposal for review, version 0.1, 2027-01-02. No hub is in operation yet. The data structure is not changed: the field dictionary and the SQL run order are as before, and the SQL of this proposal is in [`design/sql/proposed/`](../../design/sql/proposed/). Set by the founder: the warehouse is managed around the shaft, goods in and out of the logistics warehouse, and each party; servers attach where a party writes or extracts; a server carries out the permissions. The rest is proposed here.
+**Status:** proposal for review, version 0.2, 2027-01-02. No hub is in operation yet. The data structure is not changed: the field dictionary and the SQL run order are as before, and the SQL of this proposal is in [`design/sql/proposed/`](../../design/sql/proposed/). Set by the founder: the warehouse is managed around the shaft, goods in and out of the logistics warehouse, and each party; servers attach where a party writes or extracts; a server carries out the permissions. The rest is proposed here.
 
 **Drawing:** [`design/diagrams/OLAP_Store_Index_Extract_20270102.html`](../../design/diagrams/OLAP_Store_Index_Extract_20270102.html) (Korean and English)
 
@@ -146,7 +146,65 @@ Rules for every extract:
 * A customer's trace shows where and when the box was grown, not prices between companies, other customers or staff.
 * Daily summaries by party add up to the total of the facts. This is checked after each load.
 
-## 6. Order of the change
+## 6. From field entry to the signature
+
+The founder set the flow (2027-01-02): field entry, quantity at each production step, quality, agreement with the WMS, vehicle to transport (VMS to TMS), the customer's signature as the end, and returns in the same flow. Each step was checked against the data model and the simulated run.
+
+| Step | In the model today | Missing | Change |
+|---|---|---|---|
+| Field entry and quantity per step | Crates at seeding, sowing and harvest; frames at the floor-5 transfer. In the run all 2,814 harvested LOTs have as many crates harvested as sown | No count after placement, through germination and descent. Crates lost on the way show only at harvest | One count per LOT at each of the 13 steps of DIM-101: in, out, rejected with cause |
+| Packing | 980,163 kg in, 964,220 kg out, 15,943 kg waste, 192,844 boxes | Nothing in the totals | Box link of section 1 |
+| Quality | One inspection per LOT, grade and defects | No hold. A failed LOT is not stopped at packing or loading, and a stock row has no quality state | `release_status` on the product LOT: HELD, RELEASED, REJECTED. Only RELEASED can be loaded |
+| Agreement with the WMS | Packed, invoiced and received boxes agree for all 1,778 product LOTs, because the simulator writes one number three times | The production company's shipping warehouse has no stock rows. Two companies share one count, so a difference cannot appear | The production company scans out, the WMS scans in, each on its own record. A difference opens a case, and the invoice follows the accepted count |
+| Picking | 192,233 boxes shipped, 184,079 picked | 8,154 boxes for our own kitchens and bakeries have no pick task | Give internal deliveries pick tasks as well |
+| VMS to TMS | Vehicle on every shipment; the messages are designed in 16 | No trip record that joins vehicle, driver and stops | `trip_id` on the shipment, and one trip row with departure, return and distance |
+| Signature | Handover and receipt are designed in 16 for stores; customers confirm the count on a one-time page | No signature anywhere | `Fact_Delivery_Receipt`, below |
+| Returns | `returned_qty` on the sale (never filled), the RETURN and LEFTOVER scans | No record of what came back, why, what became of it, and which invoice it corrects | `Fact_Return`, below |
+
+### One chain of counts
+
+Per product LOT, later per box: sown, harvested, packed, handed over by the production company, received by the WMS, loaded, signed for, returned. Each count is made by the party that holds the produce at that moment, and compared with the one before. Document 16 already does this from planned to accepted; this adds the production side before it and the returns after it. The cases of 16 (`Fact_Delivery_Case`) get three more steps: PRODUCTION, PACKING and CENTER_IN.
+
+### The signature closes the delivery
+
+`Fact_Delivery_Receipt`, one row per stop:
+
+| Field | Meaning |
+|---|---|
+| `receipt_id`, `shipment_id`, `trip_id` | The stop |
+| `signed_ts`, `signer_party_key`, `signer_role` | When, for which party, in which role. No name |
+| `sign_method` | SIGNATURE for a customer, CONFIRM for our own store, UNATTENDED with a photo until someone confirms |
+| `accepted_boxes`, `refused_boxes` | What was signed for |
+| `signature_ref` | Number of the signature file. The file and the name stay on the delivery server |
+
+* Signed: the shipment is delivered, and the sales line is made from the accepted boxes, not the loaded ones.
+* Not signed: the shipment stays open, and no sale is recorded.
+* A trip ends when every stop is signed or its boxes have come back, and the vehicle has returned.
+
+### Returns run the same way back
+
+`Fact_Return`, one row per box or product LOT that comes back:
+
+| Field | Meaning |
+|---|---|
+| `return_id`, `receipt_id`, `box_id`, product LOT | What came back, and from which delivery |
+| `return_reason` | REFUSED, UNDELIVERED, CUSTOMER, RECALL, LEFTOVER |
+| `result` | RESTOCK, FEED, WASTE. Produce that left a customer's hands is never restocked |
+| `sales_doc_id`, `invoice_id` | The sale it corrects, and the intercompany invoice if the production company is answerable |
+
+Leftovers from our stores stay a feed sale, as decided, and are not a correction of a sale. Cages and other reusable carriers are counted per trip, out and back.
+
+### Two companies, two sets of accounts
+
+| Moment | Production company | Saessak Holdings Korea |
+|---|---|---|
+| WMS accepts the boxes | Sale to Korea | Purchase and stock |
+| Customer signs | | Sale to the customer, cost of the boxes |
+| Return | Correction only if the fault was in production | Correction of the sale |
+
+Each record has one owner, so each company's books are made from its own records, and the group total removes the sale between them (document 18, finance). Which moment counts as supply for tax, and the rules for trade between related companies, are for the tax accountant and a lawyer to confirm.
+
+## 7. Order of the change
 
 | Step | Change | Done when |
 |---|---|---|
@@ -154,7 +212,8 @@ Rules for every extract:
 | 2. Owner | `Dim_Party`, owner and counterparty | No record without an owner; each party sees only its rows |
 | 3. Product LOT and box | `Dim_Product_LOT`, `Fact_Box_Content`, scans, product LOT on FACT-011, 012, 014, 020, 034 | Any shipped box leads to its shafts and its invoice line |
 | 4. Indexes and months | Section 3 | The five questions answer within a second on a full year |
-| 5. Extracts | Section 5 | Totals by party add up to the whole |
+| 5. Counts, signature, returns | Section 6 | Every box shipped is signed for, returned or in an open case |
+| 6. Extracts | Section 5 | Totals by party add up to the whole |
 
 Each step starts in the field dictionary; the SQL, simulator, diagrams and counts on the website follow from it. The open pull requests on the dictionary come first.
 
@@ -164,6 +223,7 @@ Each step starts in the field dictionary; the SQL, simulator, diagrams and count
 |---|---|
 | Packing in harvest order | The simulator has no packing order. The test assumes it |
 | Box to sales line, store stock by LOT, OPEN scan | The fields do not exist yet |
+| Counts that differ, holds, signatures, returns | The simulator makes none of them, so section 6 is design only |
 | Boxes moved between hubs | Left out of the box test; 2,337 boxes in 14 days |
 | Writing speed with the new indexes | Only reading was measured |
 | Reading a trace across warehouse and lake | Design only |
