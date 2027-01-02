@@ -1,8 +1,8 @@
 -- PROPOSED, not part of the run order yet (docs/architecture/20-identity-and-access.md).
 -- Saessak identity and access management (IAM): the rules the permission server carries out and the second check in the warehouse.
 -- Design: docs/architecture/20-identity-and-access.md. Roles and rights: design/iam/policy/iam_policy.json, loaded by 061_iam_policy_data.sql.
--- Needs: 000 to 050 and the party register of document 19 (olap.dim_party, olap.party_tree, owner_party_key and counter_party_key on every fact, holder_party_key on goods kept for another party).
--- Order: 060, then 061, which ends with SELECT iam.apply_policies(). Call that again after any new table or partition.
+-- Needs: 000 to 050 and 080, with the parties and owners of field dictionary v0.9 (olap.dim_party, olap.party_tree; owner_, holder_ and counter_party_key on the facts).
+-- Order: 060, then 061, which ends with SELECT iam.apply_policies(). Call that again after any new table, partition or extract.
 --
 -- How it works
 --   1. A server asks the permission server for a session for a signed-in person, a machine or its own scheduled job.
@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS iam.area_table (
     area_code  VARCHAR(20) NOT NULL REFERENCES iam.area,
     row_rule   VARCHAR(10) NOT NULL CHECK (row_rule IN ('shared','party','company','customer','country')),
     correctable BOOLEAN NOT NULL DEFAULT TRUE,
-    counterparty_reads BOOLEAN NOT NULL DEFAULT TRUE
+    counterparty_reads BOOLEAN NOT NULL DEFAULT TRUE,
+    owner_reads_held BOOLEAN NOT NULL DEFAULT TRUE                       -- FALSE: once somebody else holds the goods, the owner no longer reads the row
 );
 CREATE TABLE IF NOT EXISTS iam.role (
     role_code VARCHAR(40) PRIMARY KEY, role_name VARCHAR(60) NOT NULL,
@@ -44,6 +45,7 @@ CREATE TABLE IF NOT EXISTS iam.server (server_code VARCHAR(30) PRIMARY KEY, serv
     company_kind VARCHAR(8) CHECK (company_kind IN ('KOREA','APC')));    -- the company the server belongs to; NULL = shared platform
     -- customers never use a staff door, staff never the outside door
 CREATE TABLE IF NOT EXISTS iam.hidden_column (server_code VARCHAR(30) REFERENCES iam.server, table_name NAME, column_name NAME, PRIMARY KEY (server_code, table_name, column_name));
+CREATE TABLE IF NOT EXISTS iam.extract (extract_name NAME, server_code VARCHAR(30) REFERENCES iam.server, PRIMARY KEY (extract_name, server_code));   -- views and functions of schema serve
 CREATE TABLE IF NOT EXISTS iam.server_right (
     server_code VARCHAR(30) REFERENCES iam.server, mode VARCHAR(8) CHECK (mode IN ('PEOPLE','SERVICE')),
     area_code VARCHAR(20) REFERENCES iam.area, right_code CHAR(1), PRIMARY KEY (server_code, mode, area_code, right_code)
@@ -285,7 +287,7 @@ BEGIN
     EXECUTE format('DROP POLICY %I ON %I.%I', p.policyname, p.schemaname, p.tablename);
   END LOOP;
 
-  FOR t IN SELECT c.oid, n.nspname, c.relname, c.relispartition, a.area_code, a.row_rule, a.correctable, a.counterparty_reads
+  FOR t IN SELECT c.oid, n.nspname, c.relname, c.relispartition, a.area_code, a.row_rule, a.correctable, a.counterparty_reads, a.owner_reads_held
            FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace LEFT JOIN iam.area_table a ON a.table_name = c.relname
            WHERE n.nspname IN ('olap','meta') AND c.relkind IN ('r','p') LOOP
     EXECUTE format('ALTER TABLE %I.%I ENABLE ROW LEVEL SECURITY', t.nspname, t.relname);
@@ -305,7 +307,7 @@ BEGIN
       WHEN 'customer' THEN format('((SELECT iam.allowed_country(%1$L, ''%%1$s'')) OR customer_key = ANY ((SELECT iam.customers(%1$L, ''%%1$s''))::bigint[]))', t.area_code)
       ELSE format('%s = ANY ((SELECT iam.parties(%L, ''%%1$s''))::bigint[])', CASE WHEN v_holder THEN 'coalesce(holder_party_key, owner_party_key)' ELSE 'owner_party_key' END, t.area_code) END;
     v_read := format(v_row, 'R');
-    IF t.row_rule = 'party' AND v_holder THEN v_read := v_read || format(' OR owner_party_key = ANY ((SELECT iam.parties(%L, ''R''))::bigint[])', t.area_code); END IF;
+    IF t.row_rule = 'party' AND v_holder AND t.owner_reads_held THEN v_read := v_read || format(' OR owner_party_key = ANY ((SELECT iam.parties(%L, ''R''))::bigint[])', t.area_code); END IF;
     IF t.row_rule = 'party' AND t.counterparty_reads AND EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = t.oid AND attname = 'counter_party_key' AND NOT attisdropped) THEN
       v_read := v_read || format(' OR counter_party_key = ANY ((SELECT iam.parties(%L, ''R''))::bigint[])', t.area_code);
     END IF;
@@ -340,6 +342,23 @@ BEGIN
       EXECUTE format('CREATE TRIGGER iam_audit AFTER UPDATE ON %I.%I FOR EACH ROW EXECUTE FUNCTION iam.audit_change(%L)', t.nspname, t.relname, v_key);
     END IF;
   END LOOP;
+
+  -- Extracts (080): each server calls only its own. They run with the caller's rights, so the row rules above decide what comes back
+  IF to_regnamespace('serve') IS NOT NULL THEN
+    REVOKE ALL ON SCHEMA serve FROM PUBLIC; REVOKE ALL ON ALL TABLES IN SCHEMA serve FROM PUBLIC; REVOKE ALL ON ALL FUNCTIONS IN SCHEMA serve FROM PUBLIC;
+    FOR s IN SELECT db_login FROM iam.server LOOP
+      EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA serve FROM %1$I; REVOKE ALL ON ALL FUNCTIONS IN SCHEMA serve FROM %1$I', s.db_login);
+    END LOOP;
+    FOR p IN SELECT c.relname FROM pg_class c WHERE c.relnamespace = 'serve'::regnamespace AND c.relkind IN ('v','m') AND NOT coalesce('security_invoker=true' = ANY (c.reloptions), FALSE) LOOP
+      RAISE EXCEPTION 'serve.% does not run with the rights of the caller', p.relname;
+    END LOOP;
+    FOR s IN SELECT v.db_login, e.extract_name, (SELECT min(f.oid::regprocedure::text) FROM pg_proc f WHERE f.pronamespace = 'serve'::regnamespace AND f.proname = e.extract_name) AS fn
+             FROM iam.extract e JOIN iam.server v USING (server_code) LOOP
+      EXECUTE format('GRANT USAGE ON SCHEMA serve TO %I', s.db_login);
+      IF s.fn IS NOT NULL THEN EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO %I', s.fn, s.db_login);
+      ELSIF to_regclass('serve.' || s.extract_name) IS NOT NULL THEN EXECUTE format('GRANT SELECT ON serve.%I TO %I', s.extract_name, s.db_login); END IF;
+    END LOOP;
+  END IF;
 
   -- A transfer between hubs moves stock of the logistics centers; the farming corporation at either end still sees it
   IF to_regclass('olap.fact_inter_hub_transfer') IS NOT NULL THEN

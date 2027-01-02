@@ -45,6 +45,7 @@ def check():
     shut = {a for a, x in P['areas'].items() if x.get('korea_only')}
     assert not any(shut & set(r['rights']) for r in P['roles'].values() if r['part'] == 'FARM'), 'the farming corporation has no role for customers, orders, deliveries or kitchens'
     assert not any(shut & (set(s['people']) | set(s['service'])) for s in P['servers'].values() if s['company'] == 'APC')
+    assert all(s in P['servers'] and P['servers'][s]['people'] for ss in P['extracts'].values() for s in ss)
     # every right of a role can be used on at least one server
     for code, r in P['roles'].items():
         for area, rights in r['rights'].items():
@@ -55,14 +56,14 @@ def check():
 def sql():
     q = lambda v: 'NULL' if v is None else "'" + str(v).replace("'", "''") + "'"
     o = ['-- GENERATED FILE. Do not edit by hand.', '-- Source: design/iam/policy/iam_policy.json (version %s, %s)' % (P['version'], P['date']), '-- Generator: design/iam/policy/build_policy.py', '',
-         'BEGIN;', 'DELETE FROM iam.server_door; DELETE FROM iam.server_right; DELETE FROM iam.role_right; DELETE FROM iam.role_decision; DELETE FROM iam.role_conflict; DELETE FROM iam.area_table; DELETE FROM iam.hidden_column;']
+         'BEGIN;', 'DELETE FROM iam.server_door; DELETE FROM iam.extract; DELETE FROM iam.server_right; DELETE FROM iam.role_right; DELETE FROM iam.role_decision; DELETE FROM iam.role_conflict; DELETE FROM iam.area_table; DELETE FROM iam.hidden_column;']
 
     def ins(table, cols, rows, conflict=''):
         o.append(f'INSERT INTO iam.{table} ({cols}) VALUES\n  ' + ',\n  '.join('(' + ', '.join(q(v) if not isinstance(v, bool) else str(v).upper() for v in r) + ')' for r in rows) + conflict + ';')
     ins('setting', 'name, value', [('country_party', 'ENT-KR'), ('session_minutes_person', P['session_minutes']['PERSON']), ('session_minutes_system', P['session_minutes']['SYSTEM']),
                                   ('strong_rights', ','.join(P['strong_sign_in_rights'])), ('own_company_writes', ','.join(P['own_company_writes'])), ('policy_version', P['version'])], ' ON CONFLICT (name) DO UPDATE SET value = EXCLUDED.value')
     ins('area', 'area_code, area_name, korea_only', [(k, a['name'], bool(a.get('korea_only'))) for k, a in P['areas'].items()], ' ON CONFLICT (area_code) DO UPDATE SET area_name = EXCLUDED.area_name, korea_only = EXCLUDED.korea_only')
-    ins('area_table', 'table_name, area_code, row_rule, correctable, counterparty_reads', [(t, k, P['table_rules'].get(t, a['rule']), t not in P['never_corrected'], t not in P['owner_only']) for k, a in P['areas'].items() for t in a['tables']])
+    ins('area_table', 'table_name, area_code, row_rule, correctable, counterparty_reads, owner_reads_held', [(t, k, P['table_rules'].get(t, a['rule']), t not in P['never_corrected'], t not in P['owner_only'], t not in P['held_closed_to_owner']) for k, a in P['areas'].items() for t in a['tables']])
     ins('role', 'role_code, role_name, scope_kind, approver_role, approver_role_apc', [(k, r['name'], r['scope'], r['approver'], r.get('approver_apc')) for k, r in P['roles'].items()],
         ' ON CONFLICT (role_code) DO UPDATE SET role_name = EXCLUDED.role_name, scope_kind = EXCLUDED.scope_kind, approver_role = EXCLUDED.approver_role, approver_role_apc = EXCLUDED.approver_role_apc')
     ins('role_right', 'role_code, area_code, right_code', [(k, a, x) for k, r in P['roles'].items() for a, rr in r['rights'].items() for x in rr])
@@ -71,6 +72,7 @@ def sql():
     ins('server', 'server_code, server_name, db_login, audience, company_kind', [(k, s['name'], s['login'], s.get('audience', 'STAFF'), s['company']) for k, s in P['servers'].items()], ' ON CONFLICT (server_code) DO UPDATE SET server_name = EXCLUDED.server_name, audience = EXCLUDED.audience, company_kind = EXCLUDED.company_kind')
     ins('server_right', 'server_code, mode, area_code, right_code', [(k, m.upper(), a, x) for k, s in P['servers'].items() for m in ('people', 'service') for a, rr in s[m].items() for x in rr])
     ins('server_door', 'server_code, role_code', [(k, c) for k in P['servers'] for c in P['roles'] if enters(c, k)])
+    ins('extract', 'extract_name, server_code', [(x, s) for x, ss in P['extracts'].items() for s in ss])
     ins('hidden_column', 'server_code, table_name, column_name', [(s, t, c) for s, d in P['hidden_columns'].items() for t, cs in d.items() for c in cs])
     o += ['COMMIT;', '', '-- Tables that stay closed to everyone but the holding company are listed here', 'SELECT * FROM iam.apply_policies();', '']
     return '\n'.join(o)
@@ -87,7 +89,8 @@ def blocks():
     part = {'GROUP': 'Group management', 'BUSINESS': 'Business operation', 'BOTH': 'Each company', 'FARM': 'Farming corporation', 'PLATFORM': 'Platform', 'OUTSIDE': 'Outside the two companies'}
     groups = [('company-wide roles', [k for k, r in P['roles'].items() if r['scope'] in ('COUNTRY', 'KOREA', 'COMPANY') and r['rights']]),
               ('roles of one hub, site, store or customer', [k for k, r in P['roles'].items() if r['scope'] not in ('COUNTRY', 'KOREA', 'COMPANY', 'GROUP') and r['rights']])]
-    b = {'doors': table(['Server', 'Roles that may sign in'], [[s['name'], 'Every staff role with a right' if s['enter'] == '*' else ', '.join(P['roles'][c]['name'] for c in s['enter'])] for s in P['servers'].values() if s.get('enter')]),
+    b = {'extracts': table(['Extract', 'Called from'], [['`serve.%s`' % x, ', '.join(P['servers'][s]['name'] for s in ss)] for x, ss in P['extracts'].items()]),
+         'doors': table(['Server', 'Roles that may sign in'], [[s['name'], 'Every staff role with a right' if s['enter'] == '*' else ', '.join(P['roles'][c]['name'] for c in s['enter'])] for s in P['servers'].values() if s.get('enter')]),
          'owners': table(['Server', 'Belongs to', 'Run by', 'Accountable', 'Whose records', 'What the other company sees'], [[s[x] for x in ('name', 'owner', 'operator', 'accountable', 'records', 'other_company')] for s in P['servers'].values()]),
          'areas': table(['Area', 'Holds', 'Tables', 'Row rule', 'Farming corporation'], [[a['name'], a['about'], str(len(a['tables'])), a['rule'], 'closed' if a.get('korea_only') else 'by role'] for a in A.values()]),
          'roles': table(['Role', 'Part', 'Works for', 'Given by approval of', 'Decisions it may approve'], [[r['name'], part[r['part']], scope[r['scope']], P['roles'][r['approver']]['name'] if r['approver'] else 'Appointment as director', ', '.join(r.get('approve', [])) or ('Monthly close' if 'V' in r['rights'].get('finance', '') else '-')] for r in P['roles'].values()]),

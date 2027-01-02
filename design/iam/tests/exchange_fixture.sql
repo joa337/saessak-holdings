@@ -12,5 +12,8 @@ DO $$ BEGIN
   IF to_regclass('olap.fact_quality_claim') IS NULL THEN
     CREATE TABLE olap.fact_quality_claim (quality_claim_sk BIGINT PRIMARY KEY, date_key INTEGER, product_lot_id VARCHAR(40), reason_code VARCHAR(20), refused_boxes INTEGER, returned_boxes INTEGER, owner_party_key BIGINT, counter_party_key BIGINT);
     INSERT INTO olap.fact_quality_claim SELECT row_number() OVER (), 20270101, 'TEST', 'TEMPERATURE', 1, 1, k.party_key, a.party_key FROM olap.dim_party k, olap.dim_party a WHERE k.party_type = 'KOREA' AND a.party_type = 'APC';
+  ELSIF NOT EXISTS (SELECT 1 FROM olap.fact_quality_claim) THEN        -- the simulator records no claims yet
+    INSERT INTO olap.fact_quality_claim (quality_claim_sk, date_key, claim_id, owner_party_key, counter_party_key)
+      SELECT row_number() OVER (), 20270101, 'TEST-' || a.party_id, k.party_key, a.party_key FROM olap.dim_party k, olap.dim_party a WHERE k.party_type = 'KOREA' AND a.party_type = 'APC';
   END IF;
 END $$;

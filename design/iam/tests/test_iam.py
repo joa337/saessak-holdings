@@ -106,8 +106,11 @@ def db():
             d.file(f)
         load(d, path)
         party_sql = os.path.join(ROOT, 'design', 'sql', 'proposed', '045_party.sql')
-        d.file(party_sql if os.path.exists(party_sql) else os.path.join(HERE, 'party_fixture.sql'))
+        if d.run("SELECT to_regclass('olap.dim_party') IS NULL") == 't':        # from field dictionary v0.9 on, the register and the owners are part of the data
+            d.file(party_sql if os.path.exists(party_sql) else os.path.join(HERE, 'party_fixture.sql'))
         d.file(os.path.join(HERE, 'exchange_fixture.sql'))
+        for f in glob.glob(os.path.join(ROOT, 'design', 'sql', '080_*.sql')):
+            d.file(f)
         d.file(os.path.join(SQLDIR, '060_iam.sql'))
         d.file(os.path.join(SQLDIR, '061_iam_policy_data.sql'))
         party = dict(PARTY)
@@ -164,7 +167,7 @@ def expected(db, t, schema, counter, party, rights_ok, own_company):
     rule = RULE[t]
     country = party == 'ENT-KR'
     w = {'shared': 'true', 'company': f'legal_entity_key IN (SELECT legal_entity_key FROM olap.dim_party WHERE party_key IN {mine})', 'country': str(country).lower(), 'customer': 'true' if country else f'customer_key IN (SELECT customer_key FROM olap.dim_party WHERE party_key IN {mine})',
-         'party': f'owner_party_key IN {mine}' + (f' OR counter_party_key IN {mine}' if int(counter) & 1 and t not in POL['owner_only'] else '') + (f' OR holder_party_key IN {mine}' if int(counter) & 2 else '')}[rule]
+         'party': ('(holder_party_key IS NULL AND owner_party_key IN %s)' % mine if t in POL['held_closed_to_owner'] else f'owner_party_key IN {mine}') + (f' OR counter_party_key IN {mine}' if int(counter) & 1 and t not in POL['owner_only'] else '') + (f' OR holder_party_key IN {mine}' if int(counter) & 2 else '')}[rule]
     if t == 'fact_inter_hub_transfer' and party.startswith('ENT-APC-'):
         w += ''.join(f" OR {e}_location_key IN (SELECT location_key FROM olap.dim_location WHERE hub_id LIKE '{party[-2:]}-%')" for e in ('from', 'to'))
     return f"(SELECT count(*) FROM {schema}.{t} WHERE {w})"
@@ -392,6 +395,44 @@ def test_consignment_owner_reads_holder_writes(db):
         assert ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_production_supply') != '0' != ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_order')
         for t in ('fact_harvest', 'fact_environment', 'fact_growth_observation'):
             assert ask(db, who, 'ai', f'SELECT count(*) FROM olap.{t}') == '0', (who, t)
+
+
+def test_extracts_follow_the_rights_of_the_caller(db):
+    if db.run("SELECT to_regnamespace('serve') IS NULL") == 't':
+        pytest.skip('this tree has no extracts yet')
+    views = db.run("SELECT relname FROM pg_class WHERE relnamespace = 'serve'::regnamespace AND relkind = 'v'").split('\n')
+    funcs = {'trace_box': "serve.trace_box('NO-SUCH-BOX')", 'boxes_of_shaft': 'serve.boxes_of_shaft(1, 20270101, 20270102)'}
+    assert set(views) | set(funcs) == set(POL['extracts'])                                        # every extract has its servers
+    who = {'production_shipping': 'hub_manager', 'logistics_center': 'logistics_lead', 'delivery': 'logistics_lead', 'order_payment': 'sales_manager', 'finance_korea': 'finance_team',
+           'finance_apc': 'country_executive', 'processing': 'kitchen_lead', 'ai': 'country_executive', 'ai_external': 'direct_customer'}
+    for name in views + list(funcs):
+        for server, role in who.items():
+            r = ask(db, db.who[role][0], server, f'SELECT count(*) FROM {funcs.get(name, "serve." + name)}', ok=False)
+            assert (r[0] == 0) == (server in POL['extracts'][name]), (name, server, r[2])
+    gj = db.run("SELECT party_key FROM olap.dim_party WHERE party_id = 'ENT-APC-GJ'")
+    hub, cust = db.who['hub_manager'][0], db.who['direct_customer'][0]
+    req = 'SELECT count(*) FROM serve.production_request'
+    assert ask(db, hub, 'production_shipping', req) == db.run(f'{req} WHERE counter_party_key = {gj}') != '0'
+    me = db.run(f"SELECT party_key FROM olap.dim_party WHERE party_id = '{db.party['CUSTOMER']}'")
+    for server in ('order_payment', 'ai_external'):
+        assert ask(db, cust, server, 'SELECT string_agg(DISTINCT counter_party_key::text, \',\') FROM serve.customer_order') == me
+        assert 'permission denied' in ask(db, cust, server, 'SELECT quantity_packed FROM olap.dim_product_lot', ok=False)[2]
+    assert ask(db, hub, 'ai', 'SELECT (SELECT count(*) FROM serve.sales_day) + (SELECT count(*) FROM serve.delivery) + (SELECT count(*) FROM serve.store_day)') == '0'
+
+
+def test_box_scans_close_to_the_farm_after_handover(db):
+    if db.run("SELECT to_regclass('olap.fact_box_scan') IS NULL") == 't':
+        pytest.skip('this tree has no box scans yet')
+    k = lambda p: db.run(f"SELECT party_key FROM olap.dim_party WHERE party_id = '{p}'")
+    gj, lc = k('ENT-APC-GJ'), k(db.party['logistics'])
+    hub, lead = db.who['hub_manager'][0], db.who['logistics_lead'][0]
+    put = lambda i, h: f"INSERT INTO olap.fact_box_scan (box_scan_sk, date_key, scan_id, box_id, owner_party_key, holder_party_key) VALUES ({i}, 20270101, 'T{i}', 'T-BOX', {gj}, {h})"
+    ask(db, hub, 'production_shipping', put(960000001, 'NULL'))
+    ask(db, lead, 'logistics_center', put(960000002, lc))
+    assert 'row-level security' in ask(db, hub, 'production_shipping', put(960000003, lc), ok=False)[2]
+    q = "SELECT string_agg(box_scan_sk::text, ',') FROM olap.fact_box_scan WHERE box_id = 'T-BOX'"
+    assert ask(db, hub, 'production_shipping', q) == '960000001' and ask(db, lead, 'logistics_center', q) == '960000002'
+    db.run("DELETE FROM olap.fact_box_scan WHERE box_id = 'T-BOX'")
 
 
 def test_giving_rights(db):
