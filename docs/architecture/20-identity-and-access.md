@@ -53,12 +53,13 @@ Produce stays the farming corporation's until it is sold, while Korea stores, de
 | Holder (Korea: logistics center or sales) | Yes | Yes. It cannot change whose goods they are |
 | Counterparty (customer, store) | Yes | No |
 
-**What passes between the two companies is three things, and nothing else:**
+**What passes between the two companies is three things, with quality feedback on the second, and nothing else:**
 
 | From | To | What | Record |
 |---|---|---|---|
 | Korea | Farming corporation | Volume needed, per variety and day | `fact_production_request` (new, for document 19) |
 | Farming corporation | Korea | Volume planned and made, with quality grade | `fact_production_supply` (new, for document 19) |
+| Korea | Farming corporation | Boxes refused for quality, by product LOT and reason, without the customer | `fact_quality_claim` (new, for document 19) |
 | Korea | Farming corporation | Settlement: sold, in stock, discarded, commission | `fact_intercompany_transaction` |
 
 Orders, customers, prices, deliveries, returns, kitchens and stores are **closed to every account of the farming corporation**, whatever its role, and it has no role that deals with outside parties. Customers, suppliers of Korea and outside AI connect through Korea only. Seeing its own stock at Korea is the one addition to the three. The decision behind a request (ALLOC) shows demand, so it stays with Korea; the farming corporation reads the request only.
@@ -245,7 +246,7 @@ The areas cover every table of the warehouse. A table that is in no area is clos
 | Purchasing | Purchase orders, receipts, material and ingredient stock | 5 | party | by role |
 | Kitchen and bakery | Batches and the ingredients used | 2 | party | closed |
 | Stock and transfers | Warehouse stock and movements, transfers between hubs | 3 | party | by role |
-| Exchange between the two companies | Volume Korea asks for and volume the farming corporation makes, per variety and day, with quality grade. No customer, no price. The settlement is in cost | 2 | party | by role |
+| Exchange between the two companies | Volume Korea asks for and volume the farming corporation makes, per variety and day, with quality grade, and boxes refused for quality with the reason. No customer, no price. The settlement is in cost | 3 | party | by role |
 | Delivery and warehouse work | Deliveries, warehouse tasks, waves | 3 | party | closed |
 | Orders and sales | Orders, sales, reservations, demand | 4 | party | closed |
 | Store sales and stock | Store sales per menu item, store stock | 2 | party | closed |
@@ -428,7 +429,7 @@ Not tested: the sign-in itself, certificates, the network path, load with many u
 |---|---|
 | Farm-linked energy | The farming corporation owns it. The data model holds energy used but not energy produced; to be added with the rest of its records in document 19 |
 | Korea as holding and operating company | Purposes in the articles of incorporation, limits on a farming corporation, permits and separation of accounts. For legal review |
-| Volume request and supply records | The two new records above need a place in document 19, and so do boxes refused for quality, with the reason, that the farming corporation should see. Proposed: the sales team sees the volume only |
+| Request, supply and quality claim records | Described in document 19, not yet in the field dictionary. Tested here with stand-in tables. Proposed: the sales team sees the volume only |
 | Settlement record | The simulated data still books these deals as sales by the farming corporation, which makes it the owner. Under consignment Korea's finance team writes the settlement, so documents 18 and 19 should make Korea the owner and the farming corporation the counterparty |
 | Goods from several hubs in one record | Daily stock, outgoing stock and sales rows have no LOT yet, so produce moved between hubs is booked to the hub where the warehouse stands. Needs a product LOT in document 19 |
 | Contracts between the two companies | Service contract for running servers, a consignment contract, and terms for the three exchanges. For legal review |

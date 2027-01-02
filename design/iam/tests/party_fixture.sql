@@ -58,8 +58,9 @@ BEGIN
    WHEN 'KR' THEN '(SELECT party_key FROM olap.dim_party WHERE party_type=''KOREA'')' WHEN 'E' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.legal_entity_key=f.legal_entity_key)'
    WHEN 'IC' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.legal_entity_key=f.seller_entity_key)' WHEN 'TR' THEN format(lc,'f.from_location_key') WHEN 'CA' THEN format(hub,'f.origin_location_key')
    WHEN 'RE' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.legal_entity_key=f.receiving_entity_key)'
-   -- a decision belongs to the party that carries it out, a prediction to the party that plans with it
-   WHEN 'DE' THEN format('CASE (SELECT decision_type_code FROM olap.dim_decision_type d WHERE d.decision_type_key=f.decision_type_key) WHEN ''KITCH_PLAN'' THEN %1$s WHEN ''PO_REORDER'' THEN %1$s WHEN ''SHIP'' THEN %2$s WHEN ''TRANSFER'' THEN %2$s WHEN ''STORE_REPL'' THEN %2$s WHEN ''LC_WAVE'' THEN %2$s WHEN ''LC_AMR_TASK'' THEN %2$s WHEN ''ROUTE'' THEN %2$s WHEN ''FERT_BATCH'' THEN %4$s ELSE %3$s END',format(ck,'f.location_key'),format(lc,'f.location_key'),format(hub,'f.location_key'),format(fp,'f.location_key'))
+   -- ALLOC reads demand and stock, so it is Korea's and ends as a production request (048); the farming corporation plans from the request.
+   -- any other decision belongs to the party that carries it out, a prediction to the party that plans with it
+   WHEN 'DE' THEN format('CASE (SELECT decision_type_code FROM olap.dim_decision_type d WHERE d.decision_type_key=f.decision_type_key) WHEN ''KITCH_PLAN'' THEN %1$s WHEN ''PO_REORDER'' THEN %1$s WHEN ''SHIP'' THEN %2$s WHEN ''TRANSFER'' THEN %2$s WHEN ''STORE_REPL'' THEN %2$s WHEN ''LC_WAVE'' THEN %2$s WHEN ''LC_AMR_TASK'' THEN %2$s WHEN ''ROUTE'' THEN %2$s WHEN ''FERT_BATCH'' THEN %4$s WHEN ''ALLOC'' THEN %5$s ELSE %3$s END',format(ck,'f.location_key'),format(lc,'f.location_key'),format(hub,'f.location_key'),format(fp,'f.location_key'),'(SELECT party_key FROM olap.dim_party WHERE party_type=''KOREA'')')
    WHEN 'PR' THEN format('CASE (SELECT prediction_type_code FROM olap.dim_prediction_type d WHERE d.prediction_type_key=f.prediction_type_key) WHEN ''DEMAND'' THEN %1$s WHEN ''POS_DEMAND'' THEN %1$s WHEN ''INGR_USE'' THEN %2$s WHEN ''LC_WORKLOAD'' THEN %3$s WHEN ''ON_TIME'' THEN %3$s WHEN ''FERT_OUT'' THEN %5$s ELSE %4$s END','(SELECT party_key FROM olap.dim_party WHERE party_type=''KOREA'')',format(ck,'f.location_key'),format(lc,'f.location_key'),format(hub,'f.location_key'),format(fp,'f.location_key')) END;
   cp := CASE r.c WHEN 'S' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.supplier_key=f.supplier_key)' WHEN 'C' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.customer_key=f.customer_key)'
    WHEN 'CT' THEN 'coalesce((SELECT p.party_key FROM olap.dim_party p WHERE p.customer_key=f.customer_key),(SELECT p.party_key FROM olap.dim_party p WHERE p.site_key=f.to_site_key))'
@@ -70,6 +71,29 @@ BEGIN
  END LOOP;
 END $$;
 
+-- Sale on consignment: after the handover the goods still belong to the farming corporation that grew them, and Korea holds,
+-- delivers and sells them. owner = the farming corporation itself (not its hub site), holder = who has the goods or acts for the owner.
+-- The product LOT names the farm. Rows without one take the farm of the warehouse's own hub, which is wrong for boxes moved between hubs.
+CREATE TEMP TABLE c_farm AS SELECT s.location_key,e.party_key farm,l.party_key lc FROM olap.dim_site s JOIN olap.dim_party e ON e.legal_entity_key=s.legal_entity_key
+  JOIN olap.dim_site ls ON ls.location_key=s.location_key AND ls.site_type='Logistics center' JOIN olap.dim_party l ON l.site_key=ls.site_key WHERE s.site_type='Production hub';
+CREATE TEMP TABLE c_lot AS SELECT d.production_lot_key lot_key,c.farm FROM olap.dim_production_lot d JOIN olap.dim_module m USING(module_key) JOIN olap.dim_facility USING(facility_key) JOIN c_farm c USING(location_key);
+CREATE TEMP TABLE c_plot AS SELECT DISTINCT output_product_lot_id product_lot_id,c.farm FROM olap.fact_processing JOIN c_farm c USING(location_key) WHERE output_product_lot_id IS NOT NULL;
+CREATE TEMP TABLE c_prod AS SELECT product_key FROM olap.dim_product WHERE product_type IN ('Raw produce','Egg','Fertilizer');
+DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['fact_inventory','fact_logistics','fact_sales','fact_store_stock','fact_inter_hub_transfer','fact_residue_transfer'] LOOP
+  EXECUTE format('ALTER TABLE olap.%I ADD holder_party_key BIGINT',t); END LOOP; END $$;
+UPDATE olap.fact_inventory f SET holder_party_key=f.owner_party_key, owner_party_key=coalesce((SELECT farm FROM c_plot WHERE product_lot_id=f.product_lot_id),c.farm)
+  FROM olap.dim_warehouse w JOIN olap.dim_site s USING(site_key) JOIN c_farm c USING(location_key) WHERE w.warehouse_key=f.warehouse_key AND s.site_type='Logistics center' AND f.product_key IN (SELECT product_key FROM c_prod);
+UPDATE olap.fact_logistics f SET holder_party_key=c.lc, owner_party_key=coalesce((SELECT farm FROM c_lot WHERE lot_key=f.lot_key),c.farm)
+  FROM olap.dim_warehouse w JOIN olap.dim_site s USING(site_key) JOIN c_farm c USING(location_key) WHERE w.warehouse_key=f.from_warehouse_key AND f.product_key IN (SELECT product_key FROM c_prod);
+UPDATE olap.fact_inter_hub_transfer f SET holder_party_key=f.owner_party_key, owner_party_key=coalesce((SELECT farm FROM c_lot WHERE lot_key=f.lot_key),c.farm) FROM c_farm c WHERE c.location_key=f.from_location_key;
+UPDATE olap.fact_store_stock f SET holder_party_key=f.owner_party_key, owner_party_key=c.farm FROM olap.dim_store st JOIN olap.dim_site s USING(site_key) JOIN c_farm c USING(location_key) WHERE st.store_key=f.store_key AND f.product_key IN (SELECT product_key FROM c_prod);
+UPDATE olap.fact_residue_transfer f SET holder_party_key=f.owner_party_key, owner_party_key=c.farm FROM olap.dim_site s JOIN c_farm c USING(location_key) WHERE s.site_key=f.to_site_key AND f.residue_type='LEFTOVER_SPROUT';
+-- A sales line has no LOT yet. The simulator writes one sales line per shipment line, so the two are paired here by order line and boxes.
+WITH s AS (SELECT sales_sk,order_id,order_line_no,row_number() OVER (PARTITION BY order_id,order_line_no ORDER BY quantity,sales_sk) n FROM olap.fact_sales WHERE order_id IS NOT NULL),
+     l AS (SELECT owner_party_key,order_id,order_line_no,row_number() OVER (PARTITION BY order_id,order_line_no ORDER BY boxes,logistics_sk) n FROM olap.fact_logistics WHERE lot_key IS NOT NULL)
+ UPDATE olap.fact_sales f SET owner_party_key=l.owner_party_key FROM s JOIN l USING(order_id,order_line_no,n) WHERE s.sales_sk=f.sales_sk;
+UPDATE olap.fact_sales SET holder_party_key=(SELECT party_key FROM olap.dim_party WHERE party_type='KOREA') WHERE product_key IN (SELECT product_key FROM c_prod);
+
 -- Stop if any record has no owner: nobody would see it.
 DO $$ DECLARE t TEXT; n BIGINT; BEGIN
  FOR t IN SELECT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='owner_party_key' WHERE c.relnamespace='olap'::regnamespace AND c.relkind IN('r','p') AND NOT c.relispartition AND c.relname LIKE 'fact%' LOOP
@@ -77,9 +101,10 @@ DO $$ DECLARE t TEXT; n BIGINT; BEGIN
   IF n>0 THEN RAISE EXCEPTION '% has % rows without an owner',t,n; END IF;
  END LOOP; END $$;
 
--- Stop if the owner belongs to another company than the one the record itself names.
-DO $$ DECLARE t TEXT; n BIGINT; BEGIN
+-- Stop if the record names a company that is neither its owner's nor its holder's.
+DO $$ DECLARE t TEXT; n BIGINT; h TEXT; BEGIN
  FOR t IN SELECT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='owner_party_key' JOIN pg_attribute e ON e.attrelid=c.oid AND e.attname='legal_entity_key' WHERE c.relnamespace='olap'::regnamespace AND c.relkind IN('r','p') AND NOT c.relispartition AND c.relname LIKE 'fact%' LOOP
-  EXECUTE format('SELECT count(*) FROM olap.%I f JOIN olap.dim_party p ON p.party_key=f.owner_party_key LEFT JOIN olap.dim_party q ON q.party_key=p.parent_party_key WHERE coalesce(p.legal_entity_key,q.legal_entity_key)<>f.legal_entity_key',t) INTO n;
-  IF n>0 THEN RAISE EXCEPTION '% has % rows owned by another company than the record names',t,n; END IF;
+  h := CASE WHEN EXISTS(SELECT 1 FROM pg_attribute WHERE attrelid=('olap.'||t)::regclass AND attname='holder_party_key') THEN ',f.holder_party_key' ELSE '' END;
+  EXECUTE format('SELECT count(*) FROM olap.%I f WHERE NOT EXISTS (SELECT 1 FROM olap.dim_party p LEFT JOIN olap.dim_party q ON q.party_key=p.parent_party_key WHERE p.party_key IN (f.owner_party_key%s) AND coalesce(p.legal_entity_key,q.legal_entity_key)=f.legal_entity_key)',t,h) INTO n;
+  IF n>0 THEN RAISE EXCEPTION '% has % rows whose company is neither owner nor holder',t,n; END IF;
  END LOOP; END $$;

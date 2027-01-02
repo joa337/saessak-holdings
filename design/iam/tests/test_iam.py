@@ -107,8 +107,7 @@ def db():
         load(d, path)
         party_sql = os.path.join(ROOT, 'design', 'sql', 'proposed', '045_party.sql')
         d.file(party_sql if os.path.exists(party_sql) else os.path.join(HERE, 'party_fixture.sql'))
-        if d.run("SELECT count(*) FROM information_schema.columns WHERE table_name = 'fact_inventory' AND column_name = 'holder_party_key'") == '0':
-            d.file(os.path.join(HERE, 'consignment_fixture.sql'))
+        d.file(os.path.join(HERE, 'exchange_fixture.sql'))
         d.file(os.path.join(SQLDIR, '060_iam.sql'))
         d.file(os.path.join(SQLDIR, '061_iam_policy_data.sql'))
         party = dict(PARTY)
@@ -368,7 +367,8 @@ def test_consignment_owner_reads_holder_writes(db):
     hub, lead, sales = (db.who[x][0] for x in ('hub_manager', 'logistics_lead', 'sales_manager'))
     held = db.run(f'SELECT count(*) FROM olap.fact_inventory WHERE owner_party_key = {gj} AND holder_party_key = {lc}')
     q = f'SELECT count(*) FROM olap.fact_inventory WHERE holder_party_key = {lc}'
-    assert held != '0' and ask(db, hub, 'production_shipping', q) == held and ask(db, lead, 'logistics_center', q) == held     # both see the same stock
+    assert held != '0' and ask(db, hub, 'production_shipping', q) == held                                          # the owner sees its own stock at the logistics center
+    assert ask(db, lead, 'logistics_center', q) == db.run(q)                                                        # the holder sees all it holds, goods moved in from other hubs too
     put = lambda i, o, h: f'INSERT INTO olap.fact_inventory (inventory_sk, date_key, owner_party_key, holder_party_key) VALUES ({i}, 20270101, {o}, {h})'
     ask(db, lead, 'logistics_center', put(970000001, gj, lc))                                                       # Korea writes what it holds
     assert 'row-level security' in ask(db, hub, 'production_shipping', put(970000002, gj, lc), ok=False)[2]         # the owner does not
@@ -384,7 +384,8 @@ def test_consignment_owner_reads_holder_writes(db):
     for who in (hub, 'J-AI-GJ'):
         for t in ('fact_sales', 'fact_order', 'fact_logistics', 'dim_customer', 'dim_price', 'fact_pos_sales', 'fact_kitchen_batch'):
             assert ask(db, who, 'ai', f'SELECT count(*) FROM olap.{t}') == '0', (who, t)
-        assert ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_production_request') == '1'
+        for t in ('fact_production_request', 'fact_quality_claim'):
+            assert ask(db, who, 'ai', f'SELECT count(*) FROM olap.{t}') == db.run(f'SELECT count(*) FROM olap.{t} WHERE counter_party_key = {gj}') != '0'
         assert ask(db, who, 'ai', "SELECT count(*) FROM olap.fact_ai_decision JOIN olap.dim_decision_type USING (decision_type_key) WHERE decision_type_code = 'ALLOC'") == '0'
     # Korea's AI and sales staff see orders and the volume made, not how it was grown
     for who in ('J-AI', sales):

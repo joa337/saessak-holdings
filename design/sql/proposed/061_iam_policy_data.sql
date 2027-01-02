@@ -149,6 +149,7 @@ INSERT INTO iam.area_table (table_name, area_code, row_rule, correctable, counte
   ('fact_cross_axis_material_transfer', 'stock', 'party', TRUE, TRUE),
   ('fact_production_request', 'exchange', 'party', TRUE, TRUE),
   ('fact_production_supply', 'exchange', 'party', TRUE, TRUE),
+  ('fact_quality_claim', 'exchange', 'party', TRUE, TRUE),
   ('fact_logistics', 'logistics', 'party', TRUE, TRUE),
   ('fact_lc_task', 'logistics', 'party', TRUE, FALSE),
   ('fact_delivery_wave_run', 'logistics', 'party', TRUE, TRUE),
