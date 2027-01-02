@@ -1,5 +1,5 @@
 import json
-P=json.load(open('parts.json'))
+P=json.load(open('/tmp/md/parts.json'))
 page=f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Saessak OLAP dimension map</title>
 <meta name="claude:search" content="A one-page map of the Saessak Holdings OLAP data model: {P["ndims"]} dimension tables in seven groups, the {P["nfacts"]} fact tables they describe, and the physical and crop hierarchies. Line diagrams with a fact-by-group matrix, like a star-schema poster.">
@@ -41,6 +41,6 @@ tr.sg td{{font-weight:600;padding-top:16px;color:var(--ac);border-bottom:0}} td.
 <h2>Which facts use which dimension groups</h2>
 <p class="mut">Number of dimension tables from each group that the fact points to. Hover a number to see the tables.</p>
 <div class="scroll">{P["matrix"]}</div>
-<p class="mut" style="margin-top:18px">Source: Saessak OLAP Field Dictionary v0.1 (2026-12-20, updated 2026-12-21). Codes and groupings are proposals, not yet confirmed. Every row in every table also carries data_class (REAL or SYNTHETIC) and simulation_run_id.</p>
+<p class="mut" style="margin-top:18px">Source: Saessak OLAP Field Dictionary v0.9 (2027-01-02). Codes and groupings are proposals, not yet confirmed. Every row in every table also carries data_class (REAL or SYNTHETIC) and simulation_run_id.</p>
 </main></body></html>'''
-open('index.html','w').write(page)
+open('design/diagrams/OLAP_Dimension_Map_20261221.html','w').write(page)

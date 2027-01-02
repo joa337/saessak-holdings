@@ -171,7 +171,7 @@ dim('DIM-014','Dim_Employee','employee (pseudonymised)','On change',[
  A('employment_type','VARCHAR(20)','Full-time, part-time, contract','Full-time','','CONTEXT'),
 ])
 dim('DIM-015','Dim_Equipment','equipment, device or sensor asset','On change',[
- N('equipment_id','VARCHAR(20)','Equipment identifier','EQ-GJ01-HVAC-03'),
+ N('equipment_id','VARCHAR(50)','Equipment identifier','EQ-GJ01-HVAC-03'),
  A('equipment_type','VARCHAR(30)','HVAC, LED lighting, nozzle, lift, inter-floor lift, stacking station, AMR, sensor, washer','HVAC'),
  A('manufacturer','VARCHAR(50)','Manufacturer','','','CONTEXT'),
  A('model','VARCHAR(50)','Model','','','CONTEXT'),
@@ -182,11 +182,11 @@ dim('DIM-015','Dim_Equipment','equipment, device or sensor asset','On change',[
 ])
 dim('DIM-101','Dim_Production_Process','production process step','On change',[
  N('process_code','VARCHAR(10)','Process code','SOW'),
- A('process_name','VARCHAR(40)','Seed receipt, seed disinfection, seed soaking, seed input, sowing, frame fixing, inter-floor lift, bundle stacking, AMR transfer, placement, germination, descent, harvest','Sowing','','CONTEXT'),
+ A('process_name','VARCHAR(60)','Seed receipt, seed disinfection, seed soaking, seed input, sowing, frame fixing, inter-floor lift, bundle stacking, AMR transfer, placement, germination, descent, harvest','Sowing','','CONTEXT'),
  A('sequence_no','INTEGER','Order in the cycle','2'),
 ])
 dim('DIM-102','Dim_Production_Recipe','growth recipe version','On every new version',[
- N('recipe_id','VARCHAR(15)','Recipe identifier','RCP-VAR001'),
+ N('recipe_id','VARCHAR(25)','Recipe identifier','RCP-VAR001'),
  A('recipe_version','VARCHAR(10)','Version; a change creates a new row','v1.2'),
  R('variety_key','DIM-007','Variety the recipe is for'),
  A('cycle_days','INTEGER','Days from sowing to harvest','9','day'),
@@ -242,7 +242,7 @@ dim('DIM-111','Dim_Harvest_Configuration','harvest configuration','On change',[
  N('harvest_configuration_code','CHAR(2)','Tiers moved per harvest: 8, 3, 2 or 1','8'),
  A('tiers_per_harvest','INTEGER','Tiers that descend and are harvested together','8','tier'),
  A('configuration_name','VARCHAR(40)','SS microgreens, CS-03 small salad, CS-02 leafy greens, CS-01 large crop','SS microgreens','','CONTEXT'),
- A('density_class','VARCHAR(12)','High density to per-plant space','High density'),
+ A('density_class','VARCHAR(20)','High density to per-plant space','High density'),
 ])
 dim('DIM-112','Dim_Crop_Size_Class','crop size class','On change',[
  N('size_class_code','VARCHAR(8)','MICRO, SMALL, STANDARD, LARGE','MICRO'),
@@ -256,7 +256,7 @@ dim('DIM-113','Dim_Shaft_Configuration','shaft configuration','On every change o
  A('tier_pitch_mm','DECIMAL(6,1)','Vertical spacing between crates (to set per configuration)','','mm'),
  A('crate_type','VARCHAR(10)','Crate type and depth (A, B)','A'),
  A('dark_tiers','INTEGER','Tiers kept dark','','tier'),
- A('irrigated_blocks','VARCHAR(40)','Irrigated tier blocks','','','FEATURE'),
+ A('irrigated_blocks','VARCHAR(80)','Irrigated tier blocks','','','FEATURE'),
 ])
 dim('DIM-114','Dim_Growth_Cycle','growth cycle','On every new version',[
  N('growth_cycle_id','VARCHAR(16)','Growth cycle identifier','GC-VAR001-9D'),
@@ -301,7 +301,7 @@ dim('DIM-117','Dim_Sanitation_Method','sanitation method (selectable; seed, subs
  A('rinse_required','BOOLEAN','Rinse with clean water after treatment','true'),
  A('dry_required','BOOLEAN','Drying required before reuse','false'),
  A('standard_soak_min','DECIMAL(6,1)','Seed soaking time after treatment, 0 = sown dry (SETPOINT)','0','min'),
- A('method_basis','VARCHAR(120)','Source of the standard values or PLACEHOLDER','','','NONE'),
+ A('method_basis','VARCHAR(200)','Source of the standard values or PLACEHOLDER','','','NONE'),
 ])
 dim('DIM-118','Dim_Treatment_Batch','treatment batch of seed or substrate','On every treatment',[
  N('treatment_batch_id','VARCHAR(30)','Batch identifier (target + hub + item + date + serial)','STB-GJ-001-20281003-01'),
@@ -321,7 +321,7 @@ dim('DIM-119','Dim_Substrate_Mix','substrate mix (materials, depth and volume pe
  A('volume_l_per_crate','DECIMAL(6,2)','Standard substrate volume per crate','12','L'),
  A('nutrient_preloaded','BOOLEAN','Nutrient for the cycle mixed into the substrate at sowing (CS)','false'),
  R('sterilization_method_key','DIM-117','Substrate sterilization method (selectable)','FEATURE'),
- A('mix_basis','VARCHAR(120)','Source of the values or PLACEHOLDER','','','NONE'),
+ A('mix_basis','VARCHAR(200)','Source of the values or PLACEHOLDER','','','NONE'),
 ])
 dim('DIM-120','Dim_Substrate_Mix_Component','material share in a substrate mix (bridge)','On every new version',[
  N('mix_component_id','VARCHAR(25)','Component identifier = mix + material','MIX-CS-90-COCO'),
@@ -348,10 +348,10 @@ dim('DIM-122','Dim_Poultry_House','poultry house of a free-range laying farm','O
  A('capacity_birds','INTEGER','Birds the house holds (4,000 to 5,000 per house)','4500','bird'),
  A('width_m','DECIMAL(5,1)','House width','20','m'),
  A('has_range','BOOLEAN','Own fenced free-range plot with trees','true'),
- A('house_basis','VARCHAR(120)','Source of the values or PLACEHOLDER','','','NONE'),
+ A('house_basis','VARCHAR(200)','Source of the values or PLACEHOLDER','','','NONE'),
 ])
 dim('DIM-123','Dim_Flock','flock of laying hens raised from chicks on the farm','On change',[
- N('flock_id','VARCHAR(20)','Flock identifier','GJ-01-FL-2028-03'),
+ N('flock_id','VARCHAR(30)','Flock identifier','GJ-01-FL-2028-03'),
  R('site_key','DIM-607','Poultry farm site'),
  A('breed','VARCHAR(30)','Native Korean laying breed, chosen for avian influenza resistance','Korean native','','CONTEXT'),
  A('hatch_date','DATE','Hatch date of the chicks','','','CONTEXT'),
@@ -359,6 +359,21 @@ dim('DIM-123','Dim_Flock','flock of laying hens raised from chicks on the farm',
  A('placed_birds','INTEGER','Birds placed','4500','bird'),
  A('planned_depletion_date','DATE','Planned date the spent hens leave from house 1 (PLACEHOLDER)','','','CONTEXT'),
  A('flock_status','VARCHAR(10)','REARING, LAYING, DEPLETED','LAYING'),
+],scd=False)
+dim('DIM-124','Dim_Product_LOT','product LOT: what one packing run, egg day or fertilizer batch made','On every packing run; release status on change',[
+ N('product_lot_id','VARCHAR(25)','Product LOT identifier; the box number is this identifier and a serial number','PL-20261228-GJ-0007'),
+ A('lot_type','VARCHAR(12)','PRODUCE, EGG or FERTILIZER','PRODUCE'),
+ R('product_key','DIM-010','Product'),
+ R('variety_key','DIM-007','Variety, for produce'),
+ R('location_key','DIM-002','Hub that made it; it stays the same when boxes move to another hub'),
+ R('producer_party_key','DIM-614','Farming corporation that made it and owns it until it is sold or bought by Saessak Holdings Korea'),
+ A('packed_date','DATE','Date packed or graded','2026-12-28'),
+ A('use_by_date','DATE','Packed date plus the shelf life of the product; empty where the product has none','2027-01-04'),
+ A('quantity_packed','INTEGER','Units made: 5 kg boxes, eggs or 20 kg bags','108'),
+ A('net_weight_kg','DECIMAL(12,3)','Net weight made','540','kg'),
+ A('release_status','VARCHAR(10)','HELD until the inspection result is in, then RELEASED or REJECTED; only RELEASED may be loaded','RELEASED'),
+ A('release_ts','TIMESTAMP','Time the status was set (UTC)','','','CONTEXT'),
+ R('released_by_key','DIM-014','Who set the status','NONE'),
 ],scd=False)
 dim('DIM-201','Dim_Environmental_Parameter','environmental parameter','On change',[
  N('parameter_code','VARCHAR(10)','Parameter code','TEMP'),
@@ -368,7 +383,7 @@ dim('DIM-201','Dim_Environmental_Parameter','environmental parameter','On change
  A('physical_max','DECIMAL(10,3)','Highest physically possible value (outlier check)','','','NONE'),
 ])
 dim('DIM-202','Dim_Environmental_Setpoint','setpoint version (the only home of target values)','On every new version',[
- N('setpoint_id','VARCHAR(20)','Setpoint identifier','SP-RCP001-DARK-TEMP-v3'),
+ N('setpoint_id','VARCHAR(40)','Setpoint identifier','SP-RCP001-DARK-TEMP-v3'),
  R('recipe_key','DIM-102','Recipe version'),
  R('growth_stage_key','DIM-009','Growth stage'),
  R('parameter_key','DIM-201','Parameter'),
@@ -381,7 +396,7 @@ dim('DIM-203','Dim_Control_Mode','control mode','On change',[
  A('control_mode_name','VARCHAR(30)','Automatic, manual, AI control','AI control','','CONTEXT'),
 ])
 dim('DIM-204','Dim_Sensor','sensor','On change and every calibration',[
- N('sensor_id','VARCHAR(20)','Sensor identifier','SN-GJ01-SG01-T01'),
+ N('sensor_id','VARCHAR(50)','Sensor identifier','SN-GJ01-SG01-T01'),
  R('equipment_key','DIM-015','Asset record of the sensor'),
  R('parameter_key','DIM-201','Parameter measured'),
  R('position_key','DIM-005','Position where it is mounted'),
@@ -392,7 +407,7 @@ dim('DIM-204','Dim_Sensor','sensor','On change and every calibration',[
  A('calibration_status','VARCHAR(12)','Valid, due, overdue','Valid','','FEATURE'),
 ])
 dim('DIM-205','Dim_Control_Device','control device','On change',[
- N('control_device_id','VARCHAR(20)','Control device identifier','CD-GJ01-SG01-LED'),
+ N('control_device_id','VARCHAR(50)','Control device identifier','CD-GJ01-SG01-LED'),
  R('equipment_key','DIM-015','Asset record'),
  A('device_type','VARCHAR(20)','HVAC, lighting, nozzle, mist, curtain, lift','Lighting'),
  R('segment_key','DIM-016','Control segment (floor x shaft group) the device controls'),
@@ -429,7 +444,7 @@ dim('DIM-303','Dim_Defect_Type','defect type','On change',[
  A('defect_name','VARCHAR(40)','Defect or hazard name','Mould','','CONTEXT'),
  A('defect_category','VARCHAR(20)','Disease, discoloration, physical, foreign matter','Disease'),
  A('severity','VARCHAR(8)','Minor, major, critical','Critical'),
- A('hazard_group','VARCHAR(12)','Produce defect, indicator organism, pathogen, airborne, pest, physical','Produce defect'),
+ A('hazard_group','VARCHAR(24)','Produce defect, indicator organism, pathogen, airborne, pest, physical','Produce defect'),
  A('action_limit','DECIMAL(10,2)','Result at or above which action is taken (PLACEHOLDER; quality director sets)','',''),
  A('limit_unit','VARCHAR(16)','Unit of the limit (log CFU/g, CFU/m3, count, detected)','','','CONTEXT'),
 ])
@@ -456,13 +471,13 @@ dim('DIM-306','Dim_Energy_Type','energy type','On change',[
 ])
 dim('DIM-307','Dim_Cost_Category','cost category','On change',[
  N('cost_category_code','VARCHAR(10)','Cost category code','LAB-DIR'),
- A('cost_category_name','VARCHAR(40)','Cost category name','Direct labour','','CONTEXT'),
+ A('cost_category_name','VARCHAR(60)','Cost category name','Direct labour','','CONTEXT'),
  A('cost_group','VARCHAR(20)','Labour, materials, energy, logistics, overhead','Labour'),
  A('is_direct','BOOLEAN','Direct or allocated cost','true'),
 ])
 dim('DIM-308','Dim_Labor_Cost_Group','labour cost group (who works, for which entity, and which product cost carries it)','On change',[
  N('labor_group_code','VARCHAR(10)','Labour cost group code','SSCREW'),
- A('labor_group_name','VARCHAR(60)','Labour cost group name','Microgreens sowing and harvest crews','','CONTEXT'),
+ A('labor_group_name','VARCHAR(100)','Labour cost group name','Microgreens sowing and harvest crews','','CONTEXT'),
  A('employer_type','VARCHAR(20)','PRODUCTION_COMPANY, KOREA or HOLDING: the entity that pays these people','PRODUCTION_COMPANY'),
  A('org_level','VARCHAR(12)','HUB (one hub), MULTI_HUB (several hubs), COUNTRY, GROUP','HUB'),
  A('business_division','VARCHAR(16)','Division of the employer the people work for. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED','CROPS'),
@@ -474,7 +489,7 @@ dim('DIM-308','Dim_Labor_Cost_Group','labour cost group (who works, for which en
 ])
 dim('DIM-401','Dim_Processing_Operation','processing operation','On change',[
  N('processing_op_code','VARCHAR(10)','Processing operation code','PACK'),
- A('processing_op_name','VARCHAR(30)','Sorting, washing, packing, processing','Packing','','CONTEXT'),
+ A('processing_op_name','VARCHAR(50)','Sorting, washing, packing, processing','Packing','','CONTEXT'),
  A('standard_minutes','DECIMAL(6,2)','Standard time per box','','min'),
 ])
 dim('DIM-402','Dim_Packaging','packaging','On change',[
@@ -485,7 +500,7 @@ dim('DIM-402','Dim_Packaging','packaging','On change',[
  A('is_returnable','BOOLEAN','Box is collected back (false for paper boxes)','false','','CONTEXT'),
 ])
 dim('DIM-403','Dim_Warehouse','warehouse','On change',[
- N('warehouse_id','VARCHAR(12)','Warehouse identifier','WH-GJ01-SHIP'),
+ N('warehouse_id','VARCHAR(20)','Warehouse identifier','WH-GJ01-SHIP'),
  R('site_key','DIM-607','Site of the warehouse'),
  R('legal_entity_key','DIM-606','Owning entity'),
  A('warehouse_type','VARCHAR(30)','Shipping warehouse, logistics center, cold store','Shipping warehouse'),
@@ -497,7 +512,7 @@ dim('DIM-403','Dim_Warehouse','warehouse','On change',[
 ])
 dim('DIM-404','Dim_Transportation','vehicle','On change',[
  N('vehicle_id','VARCHAR(12)','Vehicle identifier','VH-GJ-07'),
- A('vehicle_type','VARCHAR(20)','Truck size and type','1-ton refrigerated'),
+ A('vehicle_type','VARCHAR(40)','Truck size and type','1-ton refrigerated'),
  A('is_refrigerated','BOOLEAN','Refrigerated vehicle','true'),
  A('dedicated_use','VARCHAR(12)','Fresh produce or bread (never mixed in one vehicle)','Fresh'),
  A('capacity_kg','DECIMAL(8,1)','Load capacity','','kg'),
@@ -505,7 +520,7 @@ dim('DIM-404','Dim_Transportation','vehicle','On change',[
 ])
 dim('DIM-405','Dim_Distribution_Channel','distribution channel','On change',[
  N('distribution_channel_code','VARCHAR(10)','Channel code','DIRECT'),
- A('distribution_channel_name','VARCHAR(30)','Direct delivery, via logistics center, other','Direct delivery','','CONTEXT'),
+ A('distribution_channel_name','VARCHAR(80)','Direct delivery, via logistics center, other','Direct delivery','','CONTEXT'),
 ])
 dim('DIM-406','Dim_Sales_Channel','sales channel','On change',[
  N('sales_channel_code','VARCHAR(10)','Channel code','STORE'),
@@ -523,7 +538,7 @@ dim('DIM-408','Dim_Market','market','On change',[
  A('population_ref_date','DATE','Date of the population figure','2026-10-31','','CONTEXT'),
 ])
 dim('DIM-409','Dim_Price','price list entry','On every price change',[
- N('price_id','VARCHAR(20)','Price identifier','PR-PRD001-IC-2027'),
+ N('price_id','VARCHAR(40)','Price identifier','PR-PRD001-IC-2027'),
  R('product_key','DIM-010','Product'),
  A('price_type','VARCHAR(20)','List, contract, intercompany, feed-use','Intercompany'),
  A('unit_price_local','DECIMAL(14,2)','Price per unit in local currency','','local currency'),
@@ -543,7 +558,7 @@ dim('DIM-410','Dim_Menu_Item','menu item sold at the store POS (point of sale)',
 ])
 dim('DIM-411','Dim_Recipe_BOM','recipe or bill of materials (BOM) for one output','On every new version',[
  N('bom_id','VARCHAR(20)','Recipe identifier','BOM-MN-EV-BIB'),
- A('output_type','VARCHAR(12)','MENU_ITEM (made in the store) or KITCHEN_PRODUCT (made in the central kitchen or bakery)','MENU_ITEM'),
+ A('output_type','VARCHAR(20)','MENU_ITEM (made in the store) or KITCHEN_PRODUCT (made in the central kitchen or bakery)','MENU_ITEM'),
  R('output_product_key','DIM-010','Kitchen or bakery product made (KITCHEN_PRODUCT only)'),
  A('producing_site_type','VARCHAR(20)','Store, central kitchen, bakery','Store','','CONTEXT'),
  A('output_qty','DECIMAL(10,3)','Output of one recipe run','1','by unit'),
@@ -571,7 +586,7 @@ dim('DIM-413','Dim_Supply_Agreement','direct supply agreement with a canteen, ca
  A('price_basis','VARCHAR(20)','Price list used','Customer list','','CONTEXT'),
 ])
 dim('DIM-414','Dim_Storage_Location','zone or slot inside a warehouse or logistics center','On change',[
- N('storage_location_id','VARCHAR(24)','Storage location identifier = warehouse + zone + slot','WH-GJ-LC-PICK-01'),
+ N('storage_location_id','VARCHAR(40)','Storage location identifier = warehouse + zone + slot','WH-GJ-LC-PICK-01'),
  R('warehouse_key','DIM-403','Warehouse or logistics center'),
  A('zone_code','VARCHAR(12)','RECEIVE, STORE, PICK, STAGE, DISPATCH','PICK'),
  A('location_type','VARCHAR(20)','Receiving dock, storage rack, pick face, staging lane, dispatch dock','Pick face'),
@@ -585,7 +600,7 @@ dim('DIM-415','Dim_Delivery_Wave','planned delivery wave of a logistics center (
  R('warehouse_key','DIM-403','Logistics center the wave leaves from'),
  R('service_area_key','DIM-602','Service area served'),
  A('segregation_group','VARCHAR(12)','FRESH or BREAD (never in the same wave or vehicle)','FRESH'),
- A('customer_scope','VARCHAR(30)','Own stores, direct supply (canteens, restaurants), kitchen and bakery, farms','Own stores and direct supply'),
+ A('customer_scope','VARCHAR(60)','Own stores, direct supply (canteens, restaurants), kitchen and bakery, farms','Own stores and direct supply'),
  A('order_cutoff_time','TIME','Orders after this time go to the next wave','15:00'),
  A('pick_start_time','TIME','Picking starts','02:00'),
  A('dispatch_time','TIME','Vehicles leave','06:00'),
@@ -671,11 +686,11 @@ dim('DIM-605','Dim_Hub_Relationship','hub relationship','On change',[
  A('relationship_type','VARCHAR(20)','Volume complement','Volume complement'),
 ])
 dim('DIM-606','Dim_Legal_Entity','legal entity','On change',[
- N('entity_id','VARCHAR(10)','Entity identifier','ENT-KR-SALES'),
+ N('entity_id','VARCHAR(20)','Entity identifier','ENT-KR-SALES'),
  A('entity_name','VARCHAR(80)','Entity name','Saessak Holdings Korea','','CONTEXT'),
- A('entity_type','VARCHAR(30)','Holding company, operating company, agricultural production corporation','Operating company'),
+ A('entity_type','VARCHAR(60)','Holding company, operating company, agricultural production corporation','Operating company'),
  A('country_code','CHAR(3)','Country of registration','KOR','','CONTEXT'),
- A('parent_entity_id','VARCHAR(10)','Parent entity','ENT-UK-HOLD','','CONTEXT'),
+ A('parent_entity_id','VARCHAR(20)','Parent entity','ENT-UK-HOLD','','CONTEXT'),
  A('parent_ownership_pct','DECIMAL(5,2)','Share held by the parent','100','%','CONTEXT'),
  A('functional_currency','CHAR(3)','Currency of the books','KRW','','CONTEXT'),
 ])
@@ -684,6 +699,7 @@ dim('DIM-607','Dim_Site','site (parcel and use)','On change',[
  A('site_type','VARCHAR(30)','Production hub, shipping warehouse, logistics center, central kitchen, bakery, store, office','Logistics center'),
  R('legal_entity_key','DIM-606','Entity that owns the parcel'),
  R('location_key','DIM-002','Hub location nearby'),
+ A('business_division','VARCHAR(16)','Division that runs the site, same names as DIM-308 and FACT-047. Farming corporation: CROPS, LIVESTOCK, FERTILIZER. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED','DISTRIBUTION'),
  A('parcel_id','VARCHAR(30)','Land parcel reference','','','NONE'),
  A('site_area_m2','DECIMAL(10,1)','Site area','','m2'),
 ])
@@ -740,6 +756,17 @@ dim('DIM-613','Dim_Account','management account (group chart of accounts)','On c
  A('external_account_code','VARCHAR(20)','Account number in the outside ledger of the tax accountant; empty until one is connected','','','NONE'),
 ])
 
+dim('DIM-614','Dim_Party','party: whoever owns, holds or receives a record','On change',[
+ N('party_id','VARCHAR(40)','Party identifier: the entity, store, site, customer or supplier identifier','ENT-APC-GJ'),
+ A('party_type','VARCHAR(12)','HOLDINGS, KOREA, APC (farming corporation), SITE, STORE, CUSTOMER, SUPPLIER','APC'),
+ R('parent_party_key','DIM-614','Company that runs the site or store, or owns the company'),
+ R('legal_entity_key','DIM-606','Filled when the party is a company'),
+ R('site_key','DIM-607','Filled when the party is a site or a store'),
+ R('store_key','DIM-608','Filled when the party is a store'),
+ R('customer_key','DIM-013','Filled when the party is a customer, also for our own stores, kitchens and bakeries'),
+ R('supplier_key','DIM-012','Filled when the party is a supplier'),
+])
+
 # ---------------- Facts ----------------
 # field tuple: (name, type, unit, role, ref, value_class, description, ai, example)
 F = []
@@ -760,7 +787,8 @@ fact('FACT-001','Fact_Production_Plan','One plan line per module, variety, plan 
  m('planned_rows','INTEGER','row','PLANNED','Rows allocated to the variety'),
  m('planned_crates','INTEGER','crate','PLANNED','Crates to sow'),
  m('planned_output_kg','DECIMAL(12,3)','kg','PLANNED','Planned harvest weight'),
- ('source_decision_id','BIGINT','','FK','FACT-018','ID','AI decision the plan came from, if any','CONTEXT',''),
+ ('source_decision_id','VARCHAR(40)','','FK','FACT-018','ID','AI decision the plan came from, if any','CONTEXT',''),
+ c('request_id','VARCHAR(40)','Production request the plan answers (FACT-048)','REQ-20261220-GJ-V-001','KEY'),
 ])
 fact('FACT-002','Fact_Production_Event','One event on one LOT','Per event',[
  dk(), ts(), fk('lot_key','DIM-008','Production LOT'), fk('module_key','DIM-004','Module'),
@@ -801,7 +829,7 @@ fact('FACT-005','Fact_Control_Event','One control command and its result','Per c
  ('setpoint_key','BIGINT','','FK','DIM-202','SETPOINT_REF','Setpoint in force; the value itself stays in DIM-202','FEATURE',''),
  fk('control_device_key','DIM-205','Device'), fk('control_mode_key','DIM-203','Auto, manual or AI'),
  fk('alarm_key','DIM-206','Alarm that triggered the command, if any'),
- ('decision_id','BIGINT','','FK','FACT-018','ID','AI decision behind the command, if any','CONTEXT',''),
+ ('decision_id','VARCHAR(40)','','FK','FACT-018','ID','AI decision behind the command, if any','CONTEXT',''),
  m('command_value','DECIMAL(10,3)','by device','COMMAND','Value sent to the device (for example fan speed %)'),
  c('execution_status','VARCHAR(12)','Executed, Rejected (outside the allowed range or blocked by a safety interlock in the PLC or controller), Failed, Timed out','Executed'),
  m('executed_value','DECIMAL(10,3)','by device','CONTROL_RESULT','Value the device reports it reached'),
@@ -865,6 +893,7 @@ fact('FACT-011','Fact_Inventory','One stock movement, or one daily snapshot, per
  dk(), ts(), fk('warehouse_key','DIM-403','Warehouse'), fk('legal_entity_key','DIM-606','Owner of the stock: the production company until the goods are sold or taken into use by Saessak Holdings Korea'),
  fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'),
  c('product_lot_id','VARCHAR(25)','Product LOT on the box barcode','PL-20261228-0007','KEY'),
+ fk('product_lot_key','DIM-124','Product LOT moved or on hand; on every row of produce, eggs and fertilizer','KEY'),
  c('movement_type','VARCHAR(10)','RECEIPT, ISSUE, ADJUST or SNAPSHOT','RECEIPT'),
  m('quantity_boxes','INTEGER','box','OBSERVED','Boxes moved or on hand'),
  m('quantity_kg','DECIMAL(12,3)','kg','OBSERVED','Weight moved or on hand'),
@@ -877,7 +906,7 @@ fact('FACT-012','Fact_Logistics','One shipment line','Per shipment',[
  fk('from_warehouse_key','DIM-403','Warehouse shipped from'), fk('to_site_key','DIM-607','Site delivered to'),
  fk('customer_key','DIM-013','Customer, if external'), fk('vehicle_key','DIM-404','Vehicle'), fk('delivery_line_key','DIM-603','Delivery line'),
  fk('distribution_channel_key','DIM-405','Distribution channel'),
- fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT (from box barcode)'),
+ fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT (from box barcode)'), fk('product_lot_key','DIM-124','Product LOT delivered','KEY'),
  ts('dispatch_ts','Dispatch time'), ts('arrival_ts','Arrival time'),
  m('boxes','INTEGER','box','OBSERVED','Boxes shipped'),
  m('weight_kg','DECIMAL(12,3)','kg','OBSERVED','Weight shipped'),
@@ -887,6 +916,8 @@ fact('FACT-012','Fact_Logistics','One shipment line','Per shipment',[
  m('freight_cost_usd','DECIMAL(14,2)','USD','TRANSACTION','Freight cost allocated to the line'),
  fk('wave_key','DIM-415','Delivery wave of the logistics center'),
  c('order_id','VARCHAR(25)','Order the shipment line delivers (FACT-013); empty for transfers and internal supply','ORD-20261220-0451','KEY'), c('order_line_no','INTEGER','Line of that order','1','NONE'),
+ c('trip_id','VARCHAR(40)','Trip that carried the line (FACT-058)','TRP-GJ-20261229-FRESH-1-01','KEY'), c('receipt_id','VARCHAR(40)','Signature or confirmation at the stop (FACT-053); empty while the delivery is open','','KEY'),
+ m('accepted_boxes','INTEGER','box','TRANSACTION','Boxes the receiver signed for'),
 ])
 fact('FACT-013','Fact_Order','One order line','Per order',[
  dk('Order date'), ts('order_ts','Order time'), nk('order_id','Order identifier','ORD-20261220-0451'), c('line_no','INTEGER','Line number','1','NONE'),
@@ -909,7 +940,7 @@ fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, d
  fk('legal_entity_key','DIM-606','Entity that sells and invoices: always Saessak Holdings Korea'), c('sale_basis','VARCHAR(12)','CONSIGNMENT (goods of a producer, sold on commission) or OWN (goods of the seller, including supply to its own stores and kitchens)','CONSIGNMENT'),
  fk('consignor_entity_key','DIM-606','Production company that owned the goods until this sale; empty for own goods'), fk('customer_key','DIM-013','Customer'), fk('store_key','DIM-608','Store, if store sale'),
  fk('product_key','DIM-010','Product'), fk('sales_channel_key','DIM-406','Sales channel'), fk('location_key','DIM-002','Hub that delivered the order; the LOT shows the hub that grew it'),
- fk('lot_key','DIM-008','Production LOT (traced through the box barcode)'), fk('price_key','DIM-409','Price list entry used'),
+ fk('lot_key','DIM-008','Production LOT (traced through the box barcode)'), fk('product_lot_key','DIM-124','Product LOT sold; it names the farming corporation to be paid','KEY'), fk('price_key','DIM-409','Price list entry used'),
  m('quantity','DECIMAL(12,3)','by unit','TRANSACTION','Quantity sold','LABEL'),
  m('unit_price_local','DECIMAL(14,2)','local currency','TRANSACTION','Unit price charged'),
  c('currency_code','CHAR(3)','Currency','KRW'),
@@ -919,7 +950,7 @@ fact('FACT-014','Fact_Sales','One sales line','Per invoice line (store supply, d
  c('vat_treatment','VARCHAR(10)','Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line','EXEMPT'),
  m('vat_amount_local','DECIMAL(16,2)','local currency','TRANSACTION','Value added tax charged on top of the net sales amount'),
  m('returned_qty','DECIMAL(12,3)','by unit','TRANSACTION','Quantity returned by the customer'),
- c('order_id','VARCHAR(25)','Order the sales line bills (FACT-013); empty for store menu sales and fertilizer','ORD-20261220-0451','KEY'), c('order_line_no','INTEGER','Line of that order','1','NONE'),
+ c('order_id','VARCHAR(25)','Order the sales line bills (FACT-013); empty for store menu sales and fertilizer','ORD-20261220-0451','KEY'), c('order_line_no','INTEGER','Line of that order','1','NONE'), c('shipment_id','VARCHAR(30)','Shipment that delivered the goods (FACT-012)','SHP-20261229-0102','KEY'),
 ])
 fact('FACT-015','Fact_Cost','One cost entry per entity, cost category and period','Monthly close; daily where available',[
  dk('Last day of the period'), nk('cost_entry_id','Cost entry identifier','CST-202612-00031'),
@@ -965,14 +996,14 @@ fact('FACT-018','Fact_AI_Decision','One decision and its execution status','Ever
  c('execution_ref','VARCHAR(30)','ID of the plan line, control event or transfer that executed it','','NONE'),
  m('expected_benefit_usd','DECIMAL(14,2)','USD','DECISION','Benefit the model expected','NONE'),
 ])
-fact('FACT-019','Fact_Inter_Hub_Transfer','One transfer line per variety between two hubs','Per transfer',[
+fact('FACT-019','Fact_Inter_Hub_Transfer','One transfer line per product LOT between two hubs','Per transfer',[
  dk('Dispatch date'), nk('transfer_id','Transfer identifier','TRF-20261229-0004'),
  fk('from_location_key','DIM-002','Sending hub'), fk('to_location_key','DIM-002','Receiving hub'),
  fk('hub_relationship_key','DIM-605','Complement relationship used'), fk('axis_key','DIM-601','Axis'),
- fk('variety_key','DIM-007','Variety'), fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'),
- fk('vehicle_key','DIM-404','Vehicle'),
- c('transfer_reason','VARCHAR(12)','Shortage, surplus, backup production','Shortage','FEATURE'),
- ('decision_id','BIGINT','','FK','FACT-018','ID','AI decision behind the transfer, if any','CONTEXT',''),
+ fk('variety_key','DIM-007','Variety'), fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Production LOT'), fk('product_lot_key','DIM-124','Product LOT moved; one line per product LOT','KEY'),
+ fk('vehicle_key','DIM-404','Vehicle'), c('trip_id','VARCHAR(40)','Trip that carried the line (FACT-058)','TRP-NW-20261229-TRANSFER-01','KEY'), c('line_no','INTEGER','Line of the transfer','1','NONE'),
+ c('transfer_reason','VARCHAR(20)','Shortage, surplus, backup production','Shortage','FEATURE'),
+ ('decision_id','VARCHAR(40)','','FK','FACT-018','ID','AI decision behind the transfer, if any','CONTEXT',''),
  m('planned_boxes','INTEGER','box','PLANNED','Boxes planned'),
  m('shipped_boxes','INTEGER','box','TRANSACTION','Boxes shipped','LABEL'),
  m('received_boxes','INTEGER','box','TRANSACTION','Boxes received'),
@@ -1214,13 +1245,13 @@ fact('FACT-036','Fact_Egg_Lot','One daily egg lot per poultry farm, graded and s
  m('eggs_rejected','INTEGER','egg','OBSERVED','Cracked, dirty or floor eggs rejected'),
  m('eggs_to_korea','INTEGER','egg','TRANSACTION','Eggs sent to Saessak Holdings Korea'),
  c('shell_code','VARCHAR(2)','Housing code printed on the shell; 1 = free range','1'),
- c('range_label','VARCHAR(30)','Pack label in an avian influenza special period (housed, code 1 kept)','','NONE'),
+ c('range_label','VARCHAR(60)','Pack label in an avian influenza special period (housed, code 1 kept)','','NONE'),
 ])
 fact('FACT-037','Fact_Residue_Transfer','One transfer of a residue inside the resource loop (spent substrate, manure, leftover sprouts)','Per transfer',[
  dk(), ts('transfer_ts','Transfer time'), nk('transfer_id','Transfer identifier','RT-GJ-20280312-03'),
  fk('from_site_key','DIM-607','Site it comes from'), fk('to_site_key','DIM-607','Site it goes to'), fk('location_key','DIM-002','Hub'),
  c('residue_type','VARCHAR(20)','SPENT_COCO, SPENT_PEAT_PERLITE, MANURE_BEDDING, LEFTOVER_SPROUT','SPENT_COCO'),
- c('purpose','VARCHAR(16)','BEDDING, FEED, FERTILIZER_INPUT','BEDDING'),
+ c('purpose','VARCHAR(16)','BEDDING, FEED, FERTILIZER_INPUT, ENERGY_INPUT','BEDDING'),
  fk('lot_key','DIM-008','Production LOT the substrate or sprouts came from, if known'),
  fk('house_key','DIM-122','Poultry house (bedding in, manure out)'),
  m('weight_kg','DECIMAL(12,1)','kg','MEASURED','Weight moved'),
@@ -1247,7 +1278,7 @@ fact('FACT-039','Fact_LC_Task','One warehouse task at a logistics center: receiv
  fk('to_site_key','DIM-607','Store, kitchen or customer site the pick is for'), fk('customer_key','DIM-013','Customer the pick is for'),
  c('executor_type','VARCHAR(8)','PERSON or AMR','AMR'),
  fk('equipment_key','DIM-015','AMR or lift that did the task'), fk('employee_key','DIM-014','Person who did or checked the task'),
- ('decision_id','BIGINT','','FK','FACT-018','ID','AI decision that assigned the task, if any','CONTEXT',''),
+ ('decision_id','VARCHAR(40)','','FK','FACT-018','ID','AI decision that assigned the task, if any','CONTEXT',''),
  ts('start_ts','Task start'), ts('end_ts','Task end'),
  m('quantity','DECIMAL(12,3)','by unit','OBSERVED','Quantity handled'),
  c('unit','VARCHAR(8)','box, kg, each, tray','box'),
@@ -1292,7 +1323,7 @@ fact('FACT-042','Fact_Seed_Purchase_Order','One seed purchase order for one vari
  fk('location_key','DIM-002','Hub the seed is delivered to'), fk('variety_key','DIM-007','Variety ordered'), fk('supplier_key','DIM-012','Seed supplier'),
  fk('seed_lot_key','DIM-103','Seed lot received against the order; empty until it arrives'),
  fk('requester_key','DIM-014','Person who requested the order; empty when the rule raised it','NONE'), fk('approver_key','DIM-014','Buyer who approved the order','NONE'),
- ('decision_id','BIGINT','','FK','FACT-018','ID','AI proposal behind the order (type PO_REORDER); empty when a rule or a person raised it','CONTEXT',''),
+ ('decision_id','VARCHAR(40)','','FK','FACT-018','ID','AI proposal behind the order (type PO_REORDER); empty when a rule or a person raised it','CONTEXT',''),
  c('order_type','VARCHAR(10)','STOCK (normal lead time), EXPEDITE (stock too low to wait the normal lead time)','STOCK'),
  c('order_status','VARCHAR(15)','REQUESTED, APPROVED, ORDERED, PART_RECEIVED, RECEIVED, REJECTED (by the buyer), CANCELLED','RECEIVED'),
  ts('requested_ts','Time the order was requested'), ts('approved_ts','Time the buyer approved it; empty while waiting'), ts('ordered_ts','Time the order was placed with the supplier'),
@@ -1381,3 +1412,99 @@ fact('FACT-047','Fact_Management_Account','One management account of one entity,
  c('reconciliation_status','VARCHAR(15)','NOT_COMPARED, MATCHED, EXPLAINED (known difference, for example tax depreciation), OPEN','NOT_COMPARED'),
  c('difference_reason','VARCHAR(120)','Why the two amounts differ','','NONE'),
 ])
+# ---- documents 16 and 19: exchange between the two companies, boxes, delivery proof, returns, energy ----
+fact('FACT-048','Fact_Production_Request','One request of Saessak Holdings Korea to one farming corporation for one variety, needed date and version','Daily; a change is a new version',[
+ dk('Date of the request'), ts(), nk('request_id','Request identifier','REQ-20261220-GJ-V-001',L=40), c('request_version','INTEGER','Version; earlier versions are kept','1'),
+ fk('location_key','DIM-002','Hub asked to produce'), fk('variety_key','DIM-007','Variety'), fk('product_key','DIM-010','Product'),
+ c('needed_date','DATE','Date the produce is needed','2026-12-28'),
+ m('requested_kg','DECIMAL(12,3)','kg','PLANNED','Weight needed. The request names no customer, order, price or forecast'),
+ m('accepted_kg','DECIMAL(12,3)','kg','PLANNED','Weight the farming corporation expects to deliver from its plan, never more than requested; its answer to the request'),
+ c('request_status','VARCHAR(10)','OPEN, ACCEPTED, PARTLY, DECLINED, REPLACED','ACCEPTED'), ts('answered_ts','Time of the answer'),
+])
+fact('FACT-049','Fact_Production_Supply','One product LOT handed over by a farming corporation to the logistics center','Per handover',[
+ dk('Date of the handover'), nk('supply_id','Handover identifier','SUP-PL-20261228-GJ-0007',L=40), c('request_id','VARCHAR(40)','Production request it answers (FACT-048)','REQ-20261220-GJ-V-001','KEY'),
+ fk('location_key','DIM-002','Hub that grew it'), fk('variety_key','DIM-007','Variety'), fk('product_key','DIM-010','Product'), fk('product_lot_key','DIM-124','Product LOT','KEY'),
+ fk('grade_key','DIM-302','Quality grade: the lowest grade of the production LOTs in it','FEATURE'),
+ m('planned_kg','DECIMAL(12,3)','kg','PLANNED','Weight planned at sowing for the LOTs in it'),
+ m('harvested_kg','DECIMAL(12,3)','kg','MEASURED','Weight harvested'),
+ m('packed_kg','DECIMAL(12,3)','kg','MEASURED','Weight packed'),
+ m('rejected_kg','DECIMAL(12,3)','kg','DERIVED','Harvested minus packed'),
+ m('boxes_handed_over','INTEGER','box','OBSERVED','Boxes the farming corporation scanned out'), ts('handover_ts','Time handed over'),
+ m('boxes_accepted','INTEGER','box','OBSERVED','Boxes the logistics center scanned in; Saessak Holdings Korea answers for this count'), ts('accepted_ts','Time accepted'),
+])
+fact('FACT-050','Fact_Box_Content','One harvest unit in one box','Per box at packing',[
+ dk('Packing date'), ts('packed_ts','Time packed'), fk('location_key','DIM-002','Hub that packed it'),
+ c('box_id','VARCHAR(25)','Box number on the label: product LOT and serial number','PL-20261228-GJ-0007-0012','KEY'),
+ c('harvest_unit_id','VARCHAR(40)','Harvest unit in the box (FACT-009)','','KEY'), fk('position_key','DIM-005','Shaft it came from'),
+ fk('lot_key','DIM-008','Production LOT'), fk('product_lot_key','DIM-124','Product LOT','KEY'), fk('product_key','DIM-010','Product'),
+ m('weight_kg','DECIMAL(8,3)','kg','DERIVED','Weight of this harvest unit in the box'),
+])
+fact('FACT-051','Fact_Box_Scan','One scan of one box at one step','Per scan',[
+ dk('Date of the scan'), nk('scan_id','Scan number made on the device; a repeat is ignored','',L=50), c('box_id','VARCHAR(25)','Box number on the label','PL-20261228-GJ-0007-0012','KEY'),
+ c('scan_step','VARCHAR(10)','PACK, CENTER_IN, LOAD, HANDOVER, RECEIVE, OPEN, LEFTOVER or RETURN. PACK is the scan of the farming corporation, CENTER_IN that of the logistics center','LOAD'),
+ ts('scan_ts','Time on the device'), ts('received_ts','Time at the platform'),
+ fk('location_key','DIM-002','Hub whose center or store made the scan'), fk('product_lot_key','DIM-124','Product LOT','KEY'), fk('product_key','DIM-010','Product'), fk('lot_key','DIM-008','Main production LOT'),
+ c('trip_id','VARCHAR(40)','Trip (FACT-058)','','KEY'), c('shipment_id','VARCHAR(30)','Stop (FACT-012); empty for an extra box','','KEY'),
+ c('order_id','VARCHAR(25)','Order (FACT-013)','','KEY'), c('order_line_no','INTEGER','Line of that order','','NONE'), c('transfer_id','VARCHAR(30)','Transfer between hubs (FACT-019)','','KEY'),
+ fk('warehouse_key','DIM-403','Warehouse of the scan'), fk('site_key','DIM-607','Site of the scan'), fk('store_key','DIM-608','Store of the scan'),
+ fk('vehicle_key','DIM-404','Vehicle'), fk('wave_key','DIM-415','Delivery wave'), fk('employee_key','DIM-014','Who scanned (role-limited)','NONE'),
+ c('device_id','VARCHAR(30)','Device','','NONE'), c('input_method','VARCHAR(10)','SCANNER, CAMERA or MANUAL','SCANNER'), c('condition_code','VARCHAR(12)','OK, DAMAGED, WARM or WRONG_ITEM','OK'),
+])
+fact('FACT-052','Fact_Delivery_Case','One difference between two counts, from opening to closing','Per difference',[
+ dk('Date opened'), nk('case_id','Case number','CASE-20270101-0001',L=40), fk('from_location_key','DIM-002','Hub that sent'), fk('to_location_key','DIM-002','Hub that receives; the same for a store delivery'),
+ c('shipment_id','VARCHAR(30)','Stop (FACT-012)','','KEY'), c('order_id','VARCHAR(25)','Order (FACT-013)','','KEY'), c('order_line_no','INTEGER','Line of that order','','NONE'),
+ c('box_id','VARCHAR(25)','The box; empty when it was never loaded','','KEY'), fk('product_lot_key','DIM-124','Product LOT, when known','KEY'),
+ c('gap_step','VARCHAR(12)','PRODUCTION, PACKING, CENTER_IN, LOADING, TRANSIT, HANDOVER, CONDITION or EXTRA','TRANSIT'),
+ m('quantity_boxes','INTEGER','box','OBSERVED','Boxes missing, extra or refused'), ts('opened_ts','Time opened'), ts('due_ts','Time it has to be closed'), ts('closed_ts','Time closed'),
+ c('case_status','VARCHAR(10)','OPEN, CHECKING, LEAD or CLOSED','OPEN'), c('cause_code','VARCHAR(20)','Cause found (document 16)',''),
+ c('linked_case_id','VARCHAR(40)','Missing box matched with an extra one elsewhere','','KEY'), fk('closed_by_key','DIM-014','Who closed it','NONE'),
+])
+fact('FACT-053','Fact_Delivery_Receipt','One signature or confirmation of one shipment at its stop; it ends the delivery','Per stop',[
+ dk('Date signed'), nk('receipt_id','Receipt identifier','RCV-SHP-20261229-0102',L=40), c('shipment_id','VARCHAR(30)','Shipment received (FACT-012)','SHP-20261229-0102','KEY'), c('trip_id','VARCHAR(40)','Trip (FACT-058)','','KEY'),
+ fk('location_key','DIM-002','Hub that delivered'), ts('signed_ts','Time signed'), fk('signer_party_key','DIM-614','Party that signed'),
+ c('signer_role','VARCHAR(20)','Role of the signer; the name stays on the delivery server','Receiver'), c('sign_method','VARCHAR(12)','SIGNATURE (customer), CONFIRM (own store, kitchen or bakery) or UNATTENDED (photo until someone confirms)','SIGNATURE'),
+ m('accepted_boxes','INTEGER','box','TRANSACTION','Boxes signed for'), m('refused_boxes','INTEGER','box','TRANSACTION','Boxes refused'), m('accepted_kg','DECIMAL(12,3)','kg','TRANSACTION','Weight signed for'),
+ c('signature_ref','VARCHAR(40)','Number of the signature file on the delivery server','','NONE'),
+])
+fact('FACT-054','Fact_Return','One box or product LOT that comes back from a stop','Per return',[
+ dk('Date it came back'), ts(), nk('return_id','Return identifier','RTN-GJ-20270101-000001',L=40), fk('location_key','DIM-002','Hub that takes it back'),
+ c('receipt_id','VARCHAR(40)','Receipt it belongs to (FACT-053)','','KEY'), c('trip_id','VARCHAR(40)','Trip that brought it back (FACT-058)','','KEY'), c('box_id','VARCHAR(25)','Box number','','KEY'),
+ fk('product_key','DIM-010','Product'), fk('product_lot_key','DIM-124','Product LOT; empty for loose leftovers of a store','KEY'),
+ c('return_reason','VARCHAR(12)','REFUSED, UNDELIVERED, CUSTOMER, RECALL or LEFTOVER','LEFTOVER'), c('return_result','VARCHAR(10)','RESTOCK, FEED or WASTE. Produce that left the hands of a customer is never restocked','FEED'),
+ m('quantity_boxes','INTEGER','box','OBSERVED','Boxes'), m('quantity_kg','DECIMAL(12,3)','kg','OBSERVED','Weight'),
+ c('sales_doc_id','VARCHAR(30)','Sale it corrects (FACT-014)','','KEY'), c('settlement_id','VARCHAR(20)','Settlement it corrects (FACT-020)','','KEY'), c('claim_id','VARCHAR(40)','Quality claim made from it (FACT-055)','','KEY'),
+])
+fact('FACT-055','Fact_Quality_Claim','One product LOT, day and reason that customers refused or returned, reported to the farming corporation without naming a customer','Daily',[
+ dk('Date of the claim'), nk('claim_id','Claim identifier','QCL-GJ-20270101-0001',L=40), fk('location_key','DIM-002','Hub that grew it'), fk('product_key','DIM-010','Product'), fk('product_lot_key','DIM-124','Product LOT','KEY'),
+ c('claim_reason','VARCHAR(12)','REFUSED, CUSTOMER or RECALL','REFUSED'), fk('defect_type_key','DIM-303','Defect found'),
+ m('quantity_boxes','INTEGER','box','OBSERVED','Boxes'), m('quantity_kg','DECIMAL(12,3)','kg','OBSERVED','Weight'),
+ c('claim_status','VARCHAR(10)','OPEN, ACCEPTED, DISPUTED or CLOSED','OPEN'), ts('answered_ts','Time the farming corporation answered'),
+])
+fact('FACT-056','Fact_LOT_Step_Count','One production LOT at one of the 13 process steps','Per LOT and step',[
+ dk('Date of the step'), ts(), fk('location_key','DIM-002','Hub'), fk('module_key','DIM-004','Module'), fk('lot_key','DIM-008','Production LOT'), fk('process_key','DIM-101','Process step'),
+ m('crates_in','INTEGER','crate','OBSERVED','Crates that entered the step'), m('crates_out','INTEGER','crate','OBSERVED','Crates that left the step'), m('crates_rejected','INTEGER','crate','OBSERVED','Crates taken out at the step'),
+ fk('defect_type_key','DIM-303','Cause of the rejected crates'), c('count_method','VARCHAR(10)','SCAN, CAMERA or MANUAL','SCAN'),
+])
+fact('FACT-057','Fact_Energy_Production','One energy source of one site in one hour','Hourly meter',[
+ dk(), ts('period_start_ts','Start of the hour'), fk('location_key','DIM-002','Hub'), fk('site_key','DIM-607','Site of the source'), fk('energy_type_key','DIM-306','Source, for example on-site solar or biomass'), fk('equipment_key','DIM-015','Generator or panel field'),
+ m('produced_kwh','DECIMAL(14,3)','kWh','MEASURED','Energy made'), m('used_on_site_kwh','DECIMAL(14,3)','kWh','MEASURED','Energy used by the farming corporation itself'), m('sent_out_kwh','DECIMAL(14,3)','kWh','MEASURED','Energy that left the site; zero while energy is for own use only'),
+ m('by_product_input_kg','DECIMAL(12,3)','kg','MEASURED','By-products used as fuel or feedstock (FACT-037, purpose ENERGY_INPUT)'),
+])
+fact('FACT-058','Fact_Delivery_Trip','One trip: one vehicle, one driver and its stops, from departure to return','Per trip',[
+ dk('Dispatch date'), nk('trip_id','Trip identifier','TRP-GJ-20261229-FRESH-1-01',L=40), c('trip_type','VARCHAR(10)','DELIVERY or TRANSFER','DELIVERY'),
+ fk('location_key','DIM-002','Hub that sends the vehicle'), fk('warehouse_key','DIM-403','Warehouse it leaves from'), fk('to_location_key','DIM-002','Receiving hub of a transfer'), fk('wave_key','DIM-415','Delivery wave'),
+ fk('vehicle_key','DIM-404','Vehicle'), fk('employee_key','DIM-014','Driver (role-limited)','NONE'),
+ m('stop_count','INTEGER','stop','OBSERVED','Stops'), m('load_kg','DECIMAL(12,3)','kg','OBSERVED','Weight loaded'),
+ ts('depart_ts','Departure'), ts('last_stop_ts','Last stop signed'), ts('return_ts','Vehicle back'), m('distance_km','DECIMAL(10,1)','km','MEASURED','Distance driven'),
+ m('carriers_out','INTEGER','carrier','OBSERVED','Cages and other reusable carriers sent out'), m('carriers_back','INTEGER','carrier','OBSERVED','Reusable carriers that came back'),
+])
+
+# ---------------- Parties on every fact (document 19) ----------------
+# owner on every fact; holder only where goods can be with someone other than their owner; counterparty only where there is another side
+HOLDER_FACTS = {'FACT-011','FACT-012','FACT-014','FACT-019','FACT-033','FACT-037','FACT-051'}
+COUNTER_FACTS = {'FACT-006','FACT-012','FACT-013','FACT-014','FACT-016','FACT-019','FACT-020','FACT-021','FACT-024','FACT-029','FACT-037','FACT-039','FACT-042','FACT-043','FACT-044','FACT-045',
+                 'FACT-048','FACT-049','FACT-051','FACT-052','FACT-053','FACT-054','FACT-055','FACT-058'}
+for f in F:
+    f['fields'].append(fk('owner_party_key','DIM-614','Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty'))
+    if f['id'] in HOLDER_FACTS: f['fields'].append(fk('holder_party_key','DIM-614','Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads'))
+    if f['id'] in COUNTER_FACTS: f['fields'].append(fk('counter_party_key','DIM-614','Other side: customer, supplier, receiving site or other company'))

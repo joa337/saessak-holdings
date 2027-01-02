@@ -139,7 +139,7 @@ sequenceDiagram
     PLC->>PLC: control inside the limits (local loop)
     PLC->>E: readings and results
   end
-  E->>C: 1-minute aggregates (FACT-004), commands and results (FACT-005)
+  E->>C: hourly values (FACT-004), commands and results (FACT-005)
   AI->>C: proposed ENVIRONMENT_ADJUSTMENT (FACT-018, Pending)
   HM->>C: approve (every change while the models are in development)
   C->>E: inbox SETPOINT_CHANGE

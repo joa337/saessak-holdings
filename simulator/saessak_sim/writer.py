@@ -14,11 +14,12 @@ import sqlite3
 import pandas as pd
 
 from .engine import SCHEMA
+from .parties import party_tree
 from .scenarios import SCENARIOS
 
 GENERATOR_VERSION = 'saessak_sim 0.1'
 DIM_NAMES = {
-    'DIM-506': 'Dim_Model_Execution', 'DIM-001': 'Dim_Time', 'DIM-008': 'Dim_Production_LOT', 'DIM-103': 'Dim_Seed_Lot', 'DIM-104': 'Dim_Substrate', 'DIM-118': 'Dim_Treatment_Batch', 'DIM-123': 'Dim_Flock'}
+    'DIM-506': 'Dim_Model_Execution', 'DIM-001': 'Dim_Time', 'DIM-008': 'Dim_Production_LOT', 'DIM-103': 'Dim_Seed_Lot', 'DIM-104': 'Dim_Substrate', 'DIM-118': 'Dim_Treatment_Batch', 'DIM-123': 'Dim_Flock', 'DIM-124': 'Dim_Product_LOT'}
 
 
 def _season(m):
@@ -85,6 +86,7 @@ def generated_dimensions(sim):
     runs = pd.DataFrame(sim.model_runs, columns=SCHEMA['dim_columns']['DIM-506'][:7])
     out = {'DIM-001': time_dimension(M['DIM-001'], first, last), 'DIM-008': lots, 'DIM-506': _stamp(runs, run),
             'DIM-103': _stamp(seeds, run), 'DIM-104': _stamp(subs, run), 'DIM-118': _stamp(batches, run),
+            'DIM-124': _stamp(pd.DataFrame(sim.product_lots), run),
             'DIM-123': _stamp(sim.ds.flock_rows(), run)}
     for tid, df in list(out.items()):
         cols = [c for c in SCHEMA['dim_columns'][tid] if c in df.columns]
@@ -107,7 +109,7 @@ def support_tables(sim, created):
                   if k not in ('name', 'desc', 'start', 'days')}
         scn.append(dict(scenario_id=sid, scenario_name=s['name'], scenario_type=('Baseline' if sid == 'SCN-000' else sid[4]),
                         affected_hubs=', '.join(hubs) or 'All', start_offset_days=s.get('start', 0), duration_days=s.get('days'),
-                        parameters=json.dumps(params) + ' | ' + s['desc']))
+                        parameters=json.dumps(dict(params, description=s['desc']))))
     run_row = pd.DataFrame([dict(simulation_run_id=run, scenario_id=sim.sc_id, random_seed=sim.seed, sim_start_date=sim.start.isoformat(),
                                  sim_end_date=sim.date(sim.N - 1).isoformat(), generator_version=GENERATOR_VERSION,
                                  calibration_set='PLACEHOLDER parameters (no pilot data yet)', created_ts=created)])
@@ -121,7 +123,7 @@ def support_tables(sim, created):
                         for i, e in enumerate(sim.events)],
                        columns=['event_log_id', 'entity_type', 'entity_id', 'event_name', 'event_ts', 'actor', 'payload'])
     return {'SUP-004 Event_Log': _stamp(evs, run), 'SUP-001 LOT_Lineage': _stamp(lin, run), 'SUP-003 Data_Quality_Flag': dq,
-            'SUP-005 Scenario': pd.DataFrame(scn), 'SUP-006 Simulation_Run': run_row}
+            'SUP-007 Party_Tree': party_tree(sim.M['DIM-614']), 'SUP-005 Scenario': pd.DataFrame(scn), 'SUP-006 Simulation_Run': run_row}
 
 
 VIEWS = {

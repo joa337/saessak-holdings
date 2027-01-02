@@ -10,4 +10,4 @@ These scripts produce the data structure files in `design/dictionary/` and `desi
 | `gen.py`, `build.py` | Dimension map (HTML) |
 | `cross_check.py` | Cross-check report: dictionary against SQL DDL, master data, simulator schema and SQLite output, generation rules, architecture documents and diagram |
 
-The input and output paths at the top of each script point to the folder they were first run in. Change them to your own folders before running.
+Run every script from the repository root, in the order of the table. After `dictionary_build.py` also run `design/sql/tools/generate_ddl.py` and `make_schema_json.py`. `cross_check.py` reads a simulation run from `/tmp/xcheck_run`.

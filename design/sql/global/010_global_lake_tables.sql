@@ -936,6 +936,34 @@ PARTITIONED BY (country_code)
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_flock/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
+-- DIM-124 Dim_Product_LOT
+CREATE TABLE IF NOT EXISTS saessak_global.dim_product_lot (
+    product_lot_key bigint,
+    product_lot_id string,
+    lot_type string,
+    product_key bigint,
+    variety_key bigint,
+    location_key bigint,
+    producer_party_key bigint,
+    packed_date date,
+    use_by_date date,
+    quantity_packed int,
+    net_weight_kg decimal(12,3),
+    release_status string,
+    release_ts timestamp,
+    released_by_key bigint,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_product_lot/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
 -- DIM-201 Dim_Environmental_Parameter
 CREATE TABLE IF NOT EXISTS saessak_global.dim_environmental_parameter (
     environmental_parameter_key bigint,
@@ -1931,6 +1959,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.dim_site (
     site_type string,
     legal_entity_key bigint,
     location_key bigint,
+    business_division string,
     parcel_id string,
     site_area_m2 decimal(10,1),
     valid_from date,
@@ -2095,6 +2124,32 @@ PARTITIONED BY (country_code)
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_account/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
+-- DIM-614 Dim_Party
+CREATE TABLE IF NOT EXISTS saessak_global.dim_party (
+    party_key bigint,
+    party_id string,
+    party_type string,
+    parent_party_key bigint,
+    legal_entity_key bigint,
+    site_key bigint,
+    store_key bigint,
+    customer_key bigint,
+    supplier_key bigint,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_party/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
 -- FACT-001 Fact_Production_Plan
 CREATE TABLE IF NOT EXISTS saessak_global.fact_production_plan (
     production_plan_sk bigint,
@@ -2110,7 +2165,9 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_production_plan (
     planned_rows int,
     planned_crates int,
     planned_output_kg decimal(12,3),
-    source_decision_id bigint,
+    source_decision_id string,
+    request_id string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2144,6 +2201,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_production_event (
     crate_count int,
     seed_input_g decimal(10,2),
     production_status_key bigint,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2175,6 +2233,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_growth_observation (
     color_index decimal(6,3),
     observation_method string,
     image_ref string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2203,6 +2262,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_environment (
     unit string,
     aggregation_level string,
     sample_count int,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2229,11 +2289,12 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_control_event (
     control_device_key bigint,
     control_mode_key bigint,
     alarm_key bigint,
-    decision_id bigint,
+    decision_id string,
     command_value decimal(10,3),
     execution_status string,
     executed_value decimal(10,3),
     response_time_s decimal(8,2),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2264,6 +2325,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_resource_consumption (
     quantity decimal(14,3),
     unit string,
     metering_method string,
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2293,6 +2356,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_equipment_status (
     downtime_min decimal(10,1),
     failure_code string,
     maintenance_cost_usd decimal(14,2),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2324,6 +2388,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_quality_inspection (
     defect_count int,
     defect_rate_pct decimal(5,2),
     is_marketable boolean,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2360,6 +2425,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_harvest (
     net_weight_kg decimal(12,3),
     yield_per_crate_kg decimal(8,3),
     labour_min decimal(8,1),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2390,6 +2456,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_processing (
     waste_kg decimal(12,3),
     boxes_packed int,
     processing_yield_pct decimal(5,2),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2413,12 +2480,15 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_inventory (
     product_key bigint,
     lot_key bigint,
     product_lot_id string,
+    product_lot_key bigint,
     movement_type string,
     quantity_boxes int,
     quantity_kg decimal(12,3),
     storage_days int,
     storage_temp_c decimal(5,2),
     storage_location_key bigint,
+    owner_party_key bigint,
+    holder_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2446,6 +2516,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_logistics (
     distribution_channel_key bigint,
     product_key bigint,
     lot_key bigint,
+    product_lot_key bigint,
     dispatch_ts timestamp,
     arrival_ts timestamp,
     boxes int,
@@ -2457,6 +2528,12 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_logistics (
     wave_key bigint,
     order_id string,
     order_line_no int,
+    trip_id string,
+    receipt_id string,
+    accepted_boxes int,
+    owner_party_key bigint,
+    holder_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2493,6 +2570,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_order (
     payment_key string,
     payment_status string,
     wave_key bigint,
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2522,6 +2601,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_sales (
     sales_channel_key bigint,
     location_key bigint,
     lot_key bigint,
+    product_lot_key bigint,
     price_key bigint,
     quantity decimal(12,3),
     unit_price_local decimal(14,2),
@@ -2534,6 +2614,10 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_sales (
     returned_qty decimal(12,3),
     order_id string,
     order_line_no int,
+    shipment_id string,
+    owner_party_key bigint,
+    holder_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2565,6 +2649,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_cost (
     vat_treatment string,
     vat_amount_local decimal(16,2),
     allocation_basis string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2590,6 +2675,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_market_demand (
     lost_sales_qty decimal(14,3),
     unit string,
     data_source string,
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2622,6 +2709,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_ai_prediction (
     upper_bound decimal(14,4),
     horizon_days int,
     feature_snapshot_id string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2655,6 +2743,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_ai_decision (
     approved_by_key bigint,
     execution_ref string,
     expected_benefit_usd decimal(14,2),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2680,9 +2769,12 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_inter_hub_transfer (
     variety_key bigint,
     product_key bigint,
     lot_key bigint,
+    product_lot_key bigint,
     vehicle_key bigint,
+    trip_id string,
+    line_no int,
     transfer_reason string,
-    decision_id bigint,
+    decision_id string,
     planned_boxes int,
     shipped_boxes int,
     received_boxes int,
@@ -2690,6 +2782,9 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_inter_hub_transfer (
     dispatch_ts timestamp,
     receipt_ts timestamp,
     transfer_cost_usd decimal(14,2),
+    owner_party_key bigint,
+    holder_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2731,6 +2826,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_intercompany_transaction (
     tax_document_type string,
     settlement_due_date date,
     paid_date date,
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2760,6 +2857,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_cross_axis_material_transfer (
     unit string,
     onward_split_count int,
     transfer_cost_usd decimal(14,2),
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2788,6 +2887,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_hub_capacity (
     planned_output_kg decimal(12,3),
     actual_output_kg decimal(12,3),
     row_utilization_pct decimal(5,2),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2824,6 +2924,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_bundle_transfer (
     wait_min decimal(8,2),
     amr_cycle_min decimal(8,2),
     result_code string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2861,6 +2962,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_material_receipt (
     moisture_pct decimal(5,2),
     amount_usd decimal(12,2),
     result_code string,
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2895,6 +2998,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_material_stock (
     seed_count_per_crate int,
     standard_use_per_crate decimal(10,3),
     variance_pct decimal(6,2),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2938,6 +3042,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_sanitation_event (
     dry_min decimal(6,1),
     agent_used_l decimal(10,2),
     result_code string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2974,6 +3079,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_hygiene_test (
     exceeds_limit boolean,
     log_reduction decimal(6,2),
     result_code string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3000,6 +3106,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_zone_movement (
     gowning_done boolean,
     is_allowed_route boolean,
     result_code string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3037,6 +3144,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_purchase_receipt (
     vat_amount_local decimal(16,2),
     receipt_temp_c decimal(5,1),
     inspection_result string,
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3064,6 +3173,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_ingredient_stock (
     closing_qty decimal(12,3),
     unit string,
     days_of_cover decimal(6,1),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3094,6 +3204,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_kitchen_batch (
     yield_pct decimal(5,1),
     waste_qty decimal(12,3),
     staff_count int,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3122,6 +3233,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_batch_component_use (
     actual_qty decimal(12,4),
     unit string,
     variance_pct decimal(6,1),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3154,6 +3266,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_pos_sales (
     net_amount_usd decimal(14,2),
     vat_treatment string,
     vat_amount_local decimal(16,2),
+    owner_party_key bigint,
+    holder_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3182,6 +3296,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_store_stock (
     closing_qty decimal(12,3),
     unit string,
     count_variance decimal(12,3),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3214,6 +3329,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_flock_daily (
     range_hours decimal(4,1),
     house_temp_avg_c decimal(5,1),
     range_status string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3241,6 +3357,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_egg_lot (
     eggs_to_korea int,
     shell_code string,
     range_label string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3269,6 +3386,9 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_residue_transfer (
     house_key bigint,
     weight_kg decimal(12,1),
     crate_count int,
+    owner_party_key bigint,
+    holder_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3299,6 +3419,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_fertilizer_batch (
     moisture_pct decimal(5,1),
     nitrogen_pct decimal(5,2),
     quality_result string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3330,7 +3451,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_lc_task (
     executor_type string,
     equipment_key bigint,
     employee_key bigint,
-    decision_id bigint,
+    decision_id string,
     start_ts timestamp,
     end_ts timestamp,
     quantity decimal(12,3),
@@ -3340,6 +3461,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_lc_task (
     result_code string,
     order_id string,
     order_line_no int,
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3373,6 +3496,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_delivery_wave_run (
     last_arrival_ts timestamp,
     on_time_pct decimal(5,1),
     weight_kg decimal(12,1),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3411,6 +3535,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_reservation (
     payment_key string,
     payment_status string,
     till_order_no string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3435,7 +3560,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_seed_purchase_order (
     seed_lot_key bigint,
     requester_key bigint,
     approver_key bigint,
-    decision_id bigint,
+    decision_id string,
     order_type string,
     order_status string,
     requested_ts timestamp,
@@ -3456,6 +3581,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_seed_purchase_order (
     unit_price_local decimal(14,2),
     currency_code string,
     amount_usd decimal(12,2),
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3492,6 +3619,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_labor_cost (
     currency_code string,
     amount_usd decimal(16,2),
     is_small_group boolean,
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3519,6 +3648,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_funding (
     currency_code string,
     fx_rate_to_usd decimal(14,6),
     amount_usd decimal(18,2),
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3553,6 +3684,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_fund_use (
     amount_usd decimal(18,2),
     vat_treatment string,
     vat_amount_local decimal(16,2),
+    owner_party_key bigint,
+    counter_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3581,6 +3714,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_asset_balance (
     currency_code string,
     depreciation_usd decimal(18,2),
     book_value_usd decimal(18,2),
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3614,6 +3748,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_management_account (
     external_difference_local decimal(18,2),
     reconciliation_status string,
     difference_reason string,
+    owner_party_key bigint,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3625,6 +3760,360 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_management_account (
 )
 PARTITIONED BY (country_code, truncate(100, date_key))
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_management_account/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-048 Fact_Production_Request
+CREATE TABLE IF NOT EXISTS saessak_global.fact_production_request (
+    production_request_sk bigint,
+    date_key int,
+    event_ts timestamp,
+    request_id string,
+    request_version int,
+    location_key bigint,
+    variety_key bigint,
+    product_key bigint,
+    needed_date date,
+    requested_kg decimal(12,3),
+    accepted_kg decimal(12,3),
+    request_status string,
+    answered_ts timestamp,
+    owner_party_key bigint,
+    counter_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_production_request/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-049 Fact_Production_Supply
+CREATE TABLE IF NOT EXISTS saessak_global.fact_production_supply (
+    production_supply_sk bigint,
+    date_key int,
+    supply_id string,
+    request_id string,
+    location_key bigint,
+    variety_key bigint,
+    product_key bigint,
+    product_lot_key bigint,
+    grade_key bigint,
+    planned_kg decimal(12,3),
+    harvested_kg decimal(12,3),
+    packed_kg decimal(12,3),
+    rejected_kg decimal(12,3),
+    boxes_handed_over int,
+    handover_ts timestamp,
+    boxes_accepted int,
+    accepted_ts timestamp,
+    owner_party_key bigint,
+    counter_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_production_supply/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-050 Fact_Box_Content
+CREATE TABLE IF NOT EXISTS saessak_global.fact_box_content (
+    box_content_sk bigint,
+    date_key int,
+    packed_ts timestamp,
+    location_key bigint,
+    box_id string,
+    harvest_unit_id string,
+    position_key bigint,
+    lot_key bigint,
+    product_lot_key bigint,
+    product_key bigint,
+    weight_kg decimal(8,3),
+    owner_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_box_content/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-051 Fact_Box_Scan
+CREATE TABLE IF NOT EXISTS saessak_global.fact_box_scan (
+    box_scan_sk bigint,
+    date_key int,
+    scan_id string,
+    box_id string,
+    scan_step string,
+    scan_ts timestamp,
+    received_ts timestamp,
+    location_key bigint,
+    product_lot_key bigint,
+    product_key bigint,
+    lot_key bigint,
+    trip_id string,
+    shipment_id string,
+    order_id string,
+    order_line_no int,
+    transfer_id string,
+    warehouse_key bigint,
+    site_key bigint,
+    store_key bigint,
+    vehicle_key bigint,
+    wave_key bigint,
+    employee_key bigint,
+    device_id string,
+    input_method string,
+    condition_code string,
+    owner_party_key bigint,
+    holder_party_key bigint,
+    counter_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_box_scan/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-052 Fact_Delivery_Case
+CREATE TABLE IF NOT EXISTS saessak_global.fact_delivery_case (
+    delivery_case_sk bigint,
+    date_key int,
+    case_id string,
+    from_location_key bigint,
+    to_location_key bigint,
+    shipment_id string,
+    order_id string,
+    order_line_no int,
+    box_id string,
+    product_lot_key bigint,
+    gap_step string,
+    quantity_boxes int,
+    opened_ts timestamp,
+    due_ts timestamp,
+    closed_ts timestamp,
+    case_status string,
+    cause_code string,
+    linked_case_id string,
+    closed_by_key bigint,
+    owner_party_key bigint,
+    counter_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_delivery_case/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-053 Fact_Delivery_Receipt
+CREATE TABLE IF NOT EXISTS saessak_global.fact_delivery_receipt (
+    delivery_receipt_sk bigint,
+    date_key int,
+    receipt_id string,
+    shipment_id string,
+    trip_id string,
+    location_key bigint,
+    signed_ts timestamp,
+    signer_party_key bigint,
+    signer_role string,
+    sign_method string,
+    accepted_boxes int,
+    refused_boxes int,
+    accepted_kg decimal(12,3),
+    signature_ref string,
+    owner_party_key bigint,
+    counter_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_delivery_receipt/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-054 Fact_Return
+CREATE TABLE IF NOT EXISTS saessak_global.fact_return (
+    return_sk bigint,
+    date_key int,
+    event_ts timestamp,
+    return_id string,
+    location_key bigint,
+    receipt_id string,
+    trip_id string,
+    box_id string,
+    product_key bigint,
+    product_lot_key bigint,
+    return_reason string,
+    return_result string,
+    quantity_boxes int,
+    quantity_kg decimal(12,3),
+    sales_doc_id string,
+    settlement_id string,
+    claim_id string,
+    owner_party_key bigint,
+    counter_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_return/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-055 Fact_Quality_Claim
+CREATE TABLE IF NOT EXISTS saessak_global.fact_quality_claim (
+    quality_claim_sk bigint,
+    date_key int,
+    claim_id string,
+    location_key bigint,
+    product_key bigint,
+    product_lot_key bigint,
+    claim_reason string,
+    defect_type_key bigint,
+    quantity_boxes int,
+    quantity_kg decimal(12,3),
+    claim_status string,
+    answered_ts timestamp,
+    owner_party_key bigint,
+    counter_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_quality_claim/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-056 Fact_LOT_Step_Count
+CREATE TABLE IF NOT EXISTS saessak_global.fact_lot_step_count (
+    lot_step_count_sk bigint,
+    date_key int,
+    event_ts timestamp,
+    location_key bigint,
+    module_key bigint,
+    lot_key bigint,
+    process_key bigint,
+    crates_in int,
+    crates_out int,
+    crates_rejected int,
+    defect_type_key bigint,
+    count_method string,
+    owner_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_lot_step_count/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-057 Fact_Energy_Production
+CREATE TABLE IF NOT EXISTS saessak_global.fact_energy_production (
+    energy_production_sk bigint,
+    date_key int,
+    period_start_ts timestamp,
+    location_key bigint,
+    site_key bigint,
+    energy_type_key bigint,
+    equipment_key bigint,
+    produced_kwh decimal(14,3),
+    used_on_site_kwh decimal(14,3),
+    sent_out_kwh decimal(14,3),
+    by_product_input_kg decimal(12,3),
+    owner_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_energy_production/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-058 Fact_Delivery_Trip
+CREATE TABLE IF NOT EXISTS saessak_global.fact_delivery_trip (
+    delivery_trip_sk bigint,
+    date_key int,
+    trip_id string,
+    trip_type string,
+    location_key bigint,
+    warehouse_key bigint,
+    to_location_key bigint,
+    wave_key bigint,
+    vehicle_key bigint,
+    employee_key bigint,
+    stop_count int,
+    load_kg decimal(12,3),
+    depart_ts timestamp,
+    last_stop_ts timestamp,
+    return_ts timestamp,
+    distance_km decimal(10,1),
+    carriers_out int,
+    carriers_back int,
+    owner_party_key bigint,
+    counter_party_key bigint,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_delivery_trip/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
 -- SUP-001 LOT_Lineage
@@ -3727,4 +4216,17 @@ CREATE TABLE IF NOT EXISTS saessak_global.simulation_run (
 )
 PARTITIONED BY (country_code)
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/simulation_run/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- SUP-007 Party_Tree
+CREATE TABLE IF NOT EXISTS saessak_global.party_tree (
+    ancestor_key bigint,
+    descendant_key bigint,
+    same_company boolean,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/party_tree/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');

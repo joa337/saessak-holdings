@@ -1,0 +1,137 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>One box, seed to accounts</title>
+<meta name="claude:search" content="Design page for the Saessak Holdings data warehouse. It follows one box of microgreens from the shaft through packing, warehouse, delivery and sale, shows which number links each step today and which is added, who writes and reads, measured search times and storage volumes. Korean and English.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;700&family=Hahmlet:wght@500&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#191512);--ink:light-dark(#1d1d1b,#f1ede6);--soft:light-dark(#5b5952,#b9b2a6);--line:light-dark(#d8d5cf,#453d35);--pale:light-dark(#f3f2ef,#29231e);--have:light-dark(#77736b,#8d877c);--add:light-dark(#7a4a2b,#b4774c);--brown:#4b2f1e}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gothic A1","Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif;overflow-x:clip}
+html[lang=ko] body{word-break:keep-all}h1,h2,h3,p{margin:0}h1,h2{font-family:Hahmlet,"Apple SD Gothic Neo",serif;font-weight:500;line-height:1.2}
+h1{font-size:clamp(28px,3.4vw,42px)}h2{font-size:clamp(22px,2.3vw,29px)}
+.in{max-width:1320px;margin:auto;padding-inline:max(16px,3vw)}section{padding-block:38px;border-top:1px solid var(--line)}section>*+*{margin-top:16px}
+.soft{color:var(--soft)}.note{font-size:14px;color:var(--soft);max-width:72em}
+button{font:inherit;color:inherit;min-height:44px;border:1px solid #8f8b82;border-radius:3px;background:none;padding:0 16px;cursor:pointer}:focus-visible{outline:2px solid #257de0;outline-offset:2px}
+header.in{display:flex;flex-wrap:wrap;gap:16px;align-items:end;justify-content:space-between;padding-block:28px 24px}header p{margin-top:8px;max-width:60em}
+#hero{background:var(--brown);color:#fff;padding-block:30px 34px}.scroll{overflow-x:auto}
+.g{display:grid;grid-template-columns:150px repeat(8,minmax(118px,1fr));min-width:1100px;row-gap:9px}
+.st{padding:0 10px 14px 0;position:relative}.st b{display:block;font:500 21px/1.25 Hahmlet,"Apple SD Gothic Neo",serif}.st span{display:block;font-size:13px;color:#e3d3c5;line-height:1.35}
+.rail{grid-column:2/-1;height:4px;background:#fff;position:relative;margin-right:10px}.rail i{position:absolute;top:-5px;width:14px;height:14px;border-radius:50%;background:var(--brown);border:3px solid #fff}
+.ex{padding:10px 10px 16px 0;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums}.ex b{display:block;font-size:15px}
+.lab{font-size:15px;font-weight:600;align-self:center;padding-right:10px;line-height:1.25}
+.bar{height:38px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;line-height:1.15;text-align:center;padding:0 6px}
+.h{background:#b9aca0;color:#21150d}.a{background:#f0b27d;color:#2b1607}.n{background:none;border-bottom:1px dashed #8d7462;height:20px;align-self:center}
+.l{border-radius:19px 0 0 19px}.r{border-radius:0 19px 19px 0}.l.r{border-radius:19px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:11px 14px 11px 0;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--soft);font-weight:600;border-bottom:2px solid var(--ink)}td:first-child{font-weight:600}
+.q{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:10px 28px;align-items:center;padding-block:12px;border-bottom:1px solid var(--line)}.q small{display:block;font-size:14px;color:var(--soft)}
+.t{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:3px 12px;align-items:center;font-size:14px;font-variant-numeric:tabular-nums}.t i{display:block;height:13px;min-width:2px}.t .b{background:var(--have)}.t .c{background:var(--add)}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}.big b{display:block;font:500 clamp(30px,4vw,50px)/1.25 Hahmlet,serif}.big p+p{font-size:14px;color:var(--soft);margin-top:6px}
+@media(max-width:760px){.big,.q{grid-template-columns:minmax(0,1fr)}.stack thead{display:none}.stack tr{display:block;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0}.stack td:not(:first-child)::before{content:attr(data-l)": ";color:var(--soft)}}
+</style></head><body>
+<header class="in"><div><h1 data-t="title"></h1><p class="soft" data-t="sub"></p></div><button id="lang"></button></header>
+<div id="hero"><div class="in"><div class="scroll" tabindex="0"><div class="g" id="g"></div></div></div></div>
+<main class="in">
+<section><p data-t="read"></p></section>
+<section><h2 data-t="fixT"></h2><table class="stack" id="fix"></table><p class="note" data-t="fixN"></p></section>
+<section><h2 data-t="conT"></h2><p data-t="conS"></p><table class="stack" id="con"></table><p class="note" data-t="conN"></p></section>
+<section><h2 data-t="floT"></h2><p data-t="floS"></p><table class="stack" id="flo"></table><p class="note" data-t="floN"></p></section>
+<section><h2 data-t="parT"></h2><p data-t="parS"></p><table class="stack" id="par"></table><p class="note" data-t="parN"></p></section>
+<section><h2 data-t="idxT"></h2><p data-t="idxS"></p><div id="idx"></div><p class="note" data-t="idxN"></p></section>
+<section><h2 data-t="volT"></h2><div class="big" id="vol"></div><p class="note" data-t="volN"></p></section>
+<section><h2 data-t="ordT"></h2><table class="stack" id="ord"></table></section>
+</main>
+<script>
+{
+// h = exists today, a = added by this design, n = not needed here. Columns: harvest, packing, handover, warehouse in, out, delivery, sale, store use
+const ROWS=['hannnnnn','hhnhnhnn','nanaaana','nhahaaaa','nnnnahhn','aahaaaaa'];
+const MS=[[590.8,1.1],[1355.1,2.0],[698.1,31.7],[754.6,.8],[679.1,.5]];
+const T={
+en:{lang:'한국어',title:'One box, from the shaft to the accounts',sub:'How the warehouse stores, finds and hands out data by party. Built into the data structure on 2 January 2027. Tested on 14 days of simulated operation; no hub is running yet.',
+st:[['Harvest','Production and shipping server'],['Packing','Production and shipping server'],['Handover to Korea','Production and logistics servers'],['Warehouse in','Logistics center server'],['Warehouse out','Logistics center server'],['Delivery','Delivery server'],['Sale','Order and payment server'],['Store use','Order and payment server']],
+exl:'A box found in the test',ex:[['Column 3 row 1, column 10 row 1','0.15 kg and 4.85 kg, sown 25 Dec'],['1 box, 5 kg','Broccoli, product LOT 0037 of 3 Jan'],['86 boxes of the LOT','Still owned by the Gongju farming corporation'],['3 January','Gongju logistics center'],['5 January','Shipment 006540'],['5 January','Canteen GJ-019, signed for'],['$32.68 a box','Invoice 006540'],['Not tested','Starts with the OPEN scan']],
+rows:['Harvest unit number','Production LOT','Box number','Product LOT','Order number','Owner of the goods'],h:'Before',a:'Added',
+read:'Grey is a number the records carried before; orange is one this design added. Before, no single number ran through, so a box could be traced only to a batch of 12 to 240 shafts, 70 on average. With the box number and the product LOT, 95% of boxes lead to one or two shafts.',
+fixT:'Five breaks and how they close',fixH:['Where it broke','Before','Change','Result in the test'],
+fix:[['After harvest','Only the LOT goes on. A box reaches 12 to 240 shafts','Packing station records which harvest units went into each box','1.6 shafts a box on average, 7 at most'],
+['Warehouse out','No LOT on any of the 22,204 outgoing rows','Every stock movement carries the product LOT and the box scans','192,233 delivered boxes each lead back to packing'],
+['Handover to Korea','LOT empty on all 2,090 rows','One handover line per product LOT, no change of owner','1,778 produce lines, one for each product LOT'],
+['Sale','LOT empty on all 22,504 rows. 806 order lines have several sales lines, so 9,794 boxes could not be tied to one line','Sales line carries the shipment number and the product LOT','Every consigned line names the farming corporation that grew it'],
+['Store','Store stock and till sales have no LOT','The last scan names the store; what comes back has its own record. A scan when staff open a box comes later','Returns work. The opening scan is not tested, and the till cannot show the box in one dish']],
+fixN:'The link from harvest to box works only if boxes are packed in harvest order. If produce is mixed on the line, the box points to every harvest unit of that stretch instead.',
+conT:'Two companies, three exchanges',conS:'Korea sells the produce on consignment. It belongs to the farming corporation until it is sold; Korea holds, delivers and sells it, and keeps those records.',conH:['Exchange','From and to','What it says','What it leaves out'],
+con:[['1. Production request','Korea to the farming corporation','Kilograms by variety and date','Customers, orders, prices, forecast'],['2. Produce and its record','Farming corporation to Korea','Quantity, quality grade and product LOT','Cost of growing'],['3. Settlement','Korea to the farming corporation','Sales value, commission and amount paid, by product LOT','Customer names']],
+conN:'In the test, 1,047 sales lines worth $74,064 in 14 days were produce moved from another hub. Without the product LOT, that money would go to the wrong farming corporation. That Korea buys what goes to its own stores and kitchens when it leaves the logistics center, and that eggs and fertilizer follow the same rule, is assumed.',
+floT:'From field entry to the signature, and back',floS:'Each holder counts what it has, and every count is compared with the one before. The customer’s signature ends the delivery.',floH:['Step','Who counts','In the simulated run','Added'],
+flo:[['Production steps','Farming corporation','793,568 crates; 9,538 rejected at harvest','A count at each of ten steps from sowing to packing'],['Quality','Farming corporation','One inspection per LOT','Hold or release. A held LOT cannot be loaded'],['Packing','Farming corporation','192,844 boxes, 15,943 kg waste','Box number'],['Handover to the WMS','Farming corporation out, logistics center in','1,778 product LOTs, no difference','Two scans by two companies; Korea answers for the accepted count'],['Loading and transport','Logistics center; VMS gives the vehicle, TMS runs the trip','3,030 trips. The morning wave needs 10 to 37 trips a hub; the plan has 3 to 5 fresh vehicles','One trip number for vehicle, driver and stops'],['Signature','Customer or store','Every shipment signed for','Time, accepted and refused boxes. The sale is made from the accepted boxes'],['Returns','Driver and logistics center','4,408 returns of leftovers from our stores','What came back, why, what became of it, which settlement it corrects']],
+floN:'When the WMS accepts the boxes, they change hands but not owner. When the customer signs, the farming corporation has its sale and Korea its commission. Each company’s books come from its own records. Invoices and the commission rate need the tax accountant’s confirmation. The simulated data has no count differences and no refusals, so those two are built but not tested.',
+parT:'Who writes, who extracts, through which server',parS:'Each record gets one owner, a holder where someone else has the goods, and a counterparty where there are two sides. The server connects where a party writes or extracts, and every request passes the permission server.',parH:['Party','Writes','Extracts','Server','Found by'],
+par:[['Farming corporation, each hub','Sowing, environment, harvest, quality, packing; by-products, fertilizer, energy','Production request, own shafts and LOTs, boxes accepted or refused, settlement','Production and shipping','Shaft, owner'],
+['Korea: logistics','Receipt, stock, picking, loading, delivery, temperature','Orders without names, boxes on the way, LOT near its use-by date','Logistics center; Delivery','Warehouse, box, shipment'],
+['Korea: food processing and dining','Ingredient receipts, kitchen and bakery batches','Demand forecast, ingredient and product stock','Food processing and dining','Site, supplier'],
+['Korea: sales','Orders, sales, price, production request, settlement','Stock that can be sold, delivery status, demand','Order and payment','Order, customer'],
+['Store','Receipt, box opening, stock count, till sales','Boxes due today, own stock and sales','Data collection; Order and payment','Store, product LOT'],
+['Direct supply customer','Order','Own orders, deliveries and where each box was grown','Order and payment','Order, box'],
+['Supplier','Nothing directly; its delivery is received by us','Own deliveries and inspection results','Web and API','Supplier'],
+['Finance, audit, executives','Cost, settlement, monthly close','Totals by company and hub, each traced to its records','Finance','Company, month'],
+['Saessak Holdings (UK)','Group standards','Every country and every party','Own copy in London','Country, company'],
+['AI','Predictions and proposals','What the signed-in user may see; scheduled jobs read a fixed training set','AI','Owner, LOT, date'],
+['Equipment at the hub','Readings, command results','Approved plans only','Data collection; Command','Shaft, equipment']],
+parN:'Who may do what is set in the identity and access design (document 20). This page sets the keys those rules use. Every row of all 58 record types must name an owner; the database refuses it otherwise. In the test each party, from the two companies to a store, a customer and a supplier, saw exactly the expected rows; with no party set, none. Korea’s daily work does not open the farming corporations’ records; only its holding role does.',
+idxT:'Five questions, before and after the indexes',idxS:'One year for nine hubs: 8.2 million box contents and 8.4 million box movements.',
+idx:[['Which shafts is this box from?','Box number'],['Where did one shaft’s boxes go this month?','Shaft and date'],['What came in and went out of one warehouse today?','Warehouse and date'],['What did one store get this week?','Party and date'],['Who holds this recalled LOT?','Product LOT']],
+idxN:'Milliseconds on a small test computer, second run. Grey: no index. Brown: with index. Measured on test tables before the change. Indexes 0.9 GB, tables 2.4 GB; with four scans a box the scan table will be about twice as large.',
+volT:'What goes into the warehouse, and what stays in the lake',
+vol:[['3.4 billion','sensor rows a year if all 6,460 sensors send one value a minute, as the earlier design said','About 800 GB a year'],['57 million','sensor rows a year as hourly values (average, lowest, highest)','About 14 GB a year. One-minute values stay in the data lake'],['34 columns','were too short or of the wrong type for our own data, in 30 tables','Fixed. All simulated data now loads without an error']],
+volN:'Harvest, production events, stock, delivery, boxes, scans and sensor values are split by month. Three years stay in the warehouse; older months move to the lake, and a trace reads both.',
+ordT:'State of the change',ordH:['Step','What changed','Result of the check'],
+ord:[['1. Repair','Column lengths and types, decision numbers','Done. All simulated data loads without an error'],['2. Owner','One list of parties; owner, holder and counterparty; production request','Done. No row without an owner'],['3. Product LOT and box','Product LOT list, box contents, box scans','Done. Every box leads to its shafts and its farming corporation'],['4. Indexes and months','Indexes above, monthly parts, hourly sensor values','Built. Full-year test on the final tables still to run'],['5. Counts, signature, returns','Counts per step, quality release, trip, signature, returns','Done. Every shipment is signed for and on a trip'],['6. Extraction','One defined extract per question, with owner and freshness','Done. Totals equal the records']]},
+ko:{lang:'English',title:'상자 하나를 샤프트부터 정산까지',sub:'OLAP이 데이터를 주체별로 저장하고, 찾고, 꺼내 주는 방법입니다. 2027년 1월 2일에 데이터 구조에 반영했습니다. 14일 가상 운영 데이터로 시험했고, 가동 중인 거점은 아직 없습니다.',
+st:[['수확','생산·출하 서버'],['포장','생산·출하 서버'],['코리아에 인계','생산·출하, 물류센터 서버'],['창고 입고','물류센터 서버'],['창고 출고','물류센터 서버'],['배송','배송 서버'],['판매','주문·결제 서버'],['매장 사용','주문·결제 서버']],
+exl:'시험에서 찾아낸 상자',ex:[['3열 1행, 10열 1행 샤프트','0.15 kg과 4.85 kg, 12월 25일 파종'],['5 kg 상자 1개','브로콜리, 1월 3일 제품 LOT 0037'],['이 LOT 86상자','주인은 그대로 공주 농업법인'],['1월 3일','공주 물류센터'],['1월 5일','출하 번호 006540'],['1월 5일','급식소 GJ-019, 서명 완료'],['상자당 32.68달러','송장 006540'],['시험 안 함','상자를 여는 스캔부터 시작']],
+rows:['수확 단위 번호','생산 LOT','상자 번호','제품 LOT','주문 번호','물건의 주인'],h:'전부터 있음',a:'추가',
+read:'회색은 전부터 있던 번호, 주황색은 이번에 더한 번호입니다. 전에는 처음부터 끝까지 이어지는 번호가 없어서, 상자 하나를 되짚으면 샤프트 12~240개(평균 70개) 묶음까지만 좁혀졌습니다. 이제 상자 번호와 제품 LOT가 있어서 상자의 95%가 샤프트 한두 개까지 좁혀집니다.',
+fixT:'끊긴 다섯 곳과 잇는 방법',fixH:['끊긴 곳','전','바꾼 것','시험 결과'],
+fix:[['수확 뒤','LOT만 남아 상자 하나가 샤프트 12~240개로 퍼짐','포장할 때 어느 수확 단위가 어느 상자에 들어갔는지 기록','상자당 샤프트 평균 1.6개, 많아도 7개'],
+['창고 출고','출고 기록 22,204건 모두 LOT 없음','모든 입출고 기록에 제품 LOT를 넣고 상자를 스캔','배송한 상자 192,233개가 모두 포장 기록으로 이어짐'],
+['코리아에 인계','2,090건 모두 LOT가 비어 있음','제품 LOT 하나에 인계 기록 한 줄, 주인은 바뀌지 않음','새싹·엽채 인계 1,778건, 제품 LOT마다 한 건'],
+['판매','22,504건 모두 LOT 비어 있음. 주문 한 줄이 판매 여러 줄로 나뉜 것이 806건이라, 상자 9,794개는 어느 판매 줄인지 몰랐음','판매 기록에 출하 번호와 제품 LOT를 넣음','위탁 판매 기록마다 키운 농업법인이 나옴'],
+['매장','매장 재고와 매장 판매에 LOT 없음','마지막 스캔에 매장이 남고, 돌아온 물건은 회수 기록에 남음. 상자를 열 때의 스캔은 나중에','회수 기록은 확인함. 여는 스캔은 아직 시험 안 함. 메뉴 한 그릇의 상자는 알 수 없음']],
+fixN:'수확에서 상자로 이으려면 수확한 순서대로 포장해야 합니다. 포장 라인에서 섞이면, 그 구간의 수확 단위 전체로 이어집니다.',
+conT:'두 법인이 주고받는 세 가지',conS:'코리아는 농산물을 위탁받아 팝니다. 팔릴 때까지 주인은 농업법인이고, 보관·배송·판매와 그 기록은 코리아가 맡습니다.',conH:['주고받는 것','방향','담는 것','담지 않는 것'],
+con:[['1. 생산 요청','코리아에서 농업법인으로','품종별, 날짜별 필요한 kg','고객, 주문, 가격, 수요 예측'],['2. 농산물과 기록','농업법인에서 코리아로','물량, 품질 등급, 제품 LOT','재배 원가'],['3. 판매 정산','코리아에서 농업법인으로','제품 LOT별 판매액, 수수료, 지급액','고객 이름']],
+conN:'시험에서 14일 판매 중 1,047줄(74,064달러)은 다른 거점에서 옮겨 온 농산물이었습니다. 제품 LOT가 없으면 이 돈이 다른 농업법인으로 갑니다. 직영 매장·주방으로 가는 물량을 물류센터에서 나갈 때 코리아가 사는 것, 계란과 비료도 같은 방식으로 파는 것은 아직 가정입니다.',
+floT:'현장 등록부터 거래처 서명, 그리고 회수까지',floS:'물건을 가진 쪽이 수량을 세고, 바로 앞 수량과 비교합니다. 거래처가 서명하면 배송이 끝납니다.',floH:['단계','세는 쪽','가상 운영 결과','더한 것'],
+flo:[['생산 과정','농업법인','793,568판, 수확 때 9,538판 탈락','파종부터 포장까지 열 단계마다 수량'],['품질','농업법인','LOT마다 검사 1건','보류와 출고 허가. 보류된 LOT는 상차할 수 없음'],['포장','농업법인','192,844상자, 손실 15,943 kg','상자 번호'],['창고(WMS)로 인계','농업법인이 출고, 물류센터가 입고','제품 LOT 1,778개, 차이 없음','두 법인이 각각 스캔하고, 코리아는 인수한 수량에 책임'],['상차와 운송','물류센터. VMS가 차량을 주고 TMS가 운행','운행 3,030회. 아침 배송에 거점마다 10~37회가 필요한데 계획된 신선 차량은 3~5대','차량, 기사, 배송지를 묶는 운행 번호'],['서명','거래처 또는 매장','모든 배송에 서명 또는 확인','시각, 인수한 상자와 거절한 상자. 판매는 인수한 상자로 기록'],['회수','기사와 물류센터','직영 매장에서 남은 물건 회수 4,408건','무엇이, 왜 돌아왔고, 어떻게 처리했고, 어느 정산을 고치는지']],
+floN:'WMS가 상자를 인수하면 맡는 쪽만 바뀌고 주인은 그대로입니다. 거래처가 서명하면 농업법인은 매출을, 코리아는 수수료를 잡습니다. 법인마다 자기 기록으로 장부를 만듭니다. 계산서 발행 방법과 수수료율은 세무사 확인이 필요합니다. 가상 데이터에는 수량 차이와 인수 거절이 없어서, 이 두 가지는 만들어 두었지만 시험하지 못했습니다.',
+parT:'누가 쓰고, 누가, 어느 서버로 꺼내는가',parS:'기록마다 주인 하나를 두고, 남이 맡고 있으면 맡은 쪽을, 거래처럼 양쪽이 있으면 상대도 적습니다. 주체가 쓰고 꺼내는 자리에 서버가 붙고, 모든 요청은 권한 서버를 거칩니다.',parH:['주체','쓰는 것','꺼내는 것','서버','찾는 번호'],
+par:[['농업법인 (거점별)','파종, 환경, 수확, 품질, 포장, 부산물, 비료, 에너지','생산 요청, 자기 샤프트와 LOT, 인수·거절된 상자 수, 정산','생산·출하','샤프트, 주인'],
+['코리아 물류','입고, 재고, 피킹, 상차, 배송, 온도','이름 없는 주문 수량, 이동 중인 상자, 사용 기한이 가까운 LOT','물류센터, 배송','창고, 상자, 출하 번호'],
+['코리아 식품 가공·외식','재료 입고, 조리·제빵 생산','수요 예측, 재료와 완제품 재고','가공·외식','현장, 공급처'],
+['코리아 영업','주문, 판매, 가격, 생산 요청, 정산','판매 가능한 재고, 배송 상태, 수요','주문·결제','주문, 고객'],
+['매장','입고 확인, 상자 열기, 재고 조사, 매장 판매','오늘 올 상자, 자기 재고와 판매','데이터 수집, 주문·결제','매장, 제품 LOT'],
+['직납 고객','주문','자기 주문과 배송, 상자가 자란 곳','주문·결제','주문, 상자'],
+['공급처','직접 쓰지 않음. 납품은 우리가 입고로 기록','자기 납품과 검사 결과','웹·API','공급처'],
+['재무, 감사, 임원','원가, 정산, 월 마감','법인별·거점별 합계와 그 근거 기록','회계·재무','법인, 월'],
+['새싹홀딩스 (영국)','그룹 기준','모든 나라, 모든 주체','런던의 사본','나라, 법인'],
+['AI','예측과 제안','접속한 사용자가 볼 수 있는 것만. 예약 작업은 정해진 학습 자료','AI','주인, LOT, 날짜'],
+['거점 설비','센서값, 명령 실행 결과','승인된 계획만','데이터 수집, 명령','샤프트, 설비']],
+parN:'누가 무엇을 할 수 있는지는 IAM 설계(20번 문서)에서 정하고, 여기서는 그 규칙이 쓸 번호를 정합니다. 기록 58종 모두 주인이 없으면 저장되지 않습니다. 시험에서 두 법인부터 매장·고객·공급처까지 시험한 주체마다 보여야 할 행만 보였습니다. 주체가 정해지지 않으면 한 행도 보이지 않습니다. 코리아의 일상 업무에서는 농업법인 기록이 열리지 않고, 지주회사 역할로 볼 때만 열립니다.',
+idxT:'다섯 가지 질문, 색인 전과 후',idxS:'9개 거점 1년 분량입니다. 상자 내용 820만 행, 상자 이동 840만 행.',
+idx:[['이 상자는 어느 샤프트에서 왔나?','상자 번호'],['한 샤프트의 상자가 이번 달 어디로 갔나?','샤프트와 날짜'],['한 창고에 오늘 무엇이 들어오고 나갔나?','창고와 날짜'],['한 매장이 이번 주에 무엇을 받았나?','주체와 날짜'],['회수할 LOT가 지금 누구에게 있나?','제품 LOT']],
+idxN:'작은 시험용 컴퓨터에서 두 번째 실행한 시간(밀리초)입니다. 회색은 색인 없음, 갈색은 색인 있음. 구조를 바꾸기 전 시험용 표로 잰 값입니다. 색인은 0.9 GB, 두 표는 2.4 GB이고, 상자마다 네 번 스캔하면 스캔 표는 두 배쯤 커집니다.',
+volT:'OLAP에 넣을 것과 데이터 레이크에 둘 것',
+vol:[['34억 행','이전 설계대로 센서 6,460개가 1분마다 값을 보낼 때 1년 분량','1년에 약 800 GB'],['5,700만 행','1시간 값(평균, 최저, 최고)으로 넣을 때 1년 분량','1년에 약 14 GB. 1분 값은 데이터 레이크에 보관'],['34개 칸','우리 데이터를 담기에 너무 짧거나 형식이 다르던 칸 (표 30개)','고침. 가상 데이터가 오류 없이 모두 들어감']],
+volN:'수확, 생산 작업, 재고, 배송, 상자, 스캔, 센서값은 달마다 나눠 저장합니다. OLAP에는 3년을 두고 더 오래된 달은 데이터 레이크로 옮기며, 추적할 때는 양쪽을 함께 읽습니다.',
+ordT:'바꾼 내용과 확인 결과',ordH:['단계','바꾼 것','확인 결과'],
+ord:[['1. 고치기','칸의 길이와 형식, 결정 번호','완료. 가상 데이터가 오류 없이 모두 들어감'],['2. 주인','주체 목록 하나, 주인과 맡은 쪽과 상대, 생산 요청','완료. 주인 없는 기록이 없음'],['3. 제품 LOT와 상자','제품 LOT 목록, 상자 내용, 상자 스캔','완료. 모든 상자가 샤프트와 농업법인으로 이어짐'],['4. 색인과 월별 저장','위의 색인, 월별 분리, 센서 1시간 값','만듦. 최종 표로 1년 분량 시험은 남음'],['5. 수량, 서명, 회수','단계별 수량, 출고 허가, 운행, 서명, 회수','완료. 모든 배송이 운행에 묶이고 서명됨'],['6. 추출','질문마다 정해진 추출 하나, 주인과 갱신 시각 표시','완료. 추출한 합계가 원래 기록과 같음']]}};
+const $=i=>document.getElementById(i);let L=/[?#]?en$/.test(location.hash)?'en':(document.documentElement.dataset.lang||'en');
+function draw(){const t=T[L];document.documentElement.lang=L;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t[e.dataset.t]);$('lang').textContent=t.lang;
+ let g='<div></div>'+t.st.map(s=>`<div class="st"><b>${s[0]}</b><span>${s[1]}</span></div>`).join('')+'<div></div><div class="rail">'+t.st.map((_,i)=>`<i style="left:${i*12.5}%"></i>`).join('')+'</div>';
+ g+=`<div class="lab">${t.exl}</div>`+t.ex.map(e=>`<div class="ex"><b>${e[0]}</b>${e[1]}</div>`).join('');
+ ROWS.forEach((r,i)=>{g+=`<div class="lab">${t.rows[i]}</div>`;for(let c=0;c<8;){const k=r[c];let e=c;while(e+1<8&&r[e+1]===k)e++;const l=c===0||r[c-1]==='n',q=e===7||r[e+1]==='n';
+  g+=`<div class="bar ${k}${k!=='n'&&l?' l':''}${k!=='n'&&q?' r':''}" style="grid-column:${c+2}/${e+3}">${k==='n'?'':t[k]}</div>`;c=e+1}});$('g').innerHTML=g;
+ const tb=(id,h,rows)=>$(id).innerHTML='<thead><tr>'+h.map(x=>`<th>${x}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>`<td data-l="${h[i]}">${x}</td>`).join('')+'</tr>').join('')+'</tbody>';
+ tb('fix',t.fixH,t.fix);tb('con',t.conH,t.con);tb('flo',t.floH,t.flo);tb('par',t.parH,t.par);tb('ord',t.ordH,t.ord);
+ $('idx').innerHTML=t.idx.map((q,i)=>`<div class="q"><div><b>${q[0]}</b><small>${q[1]}</small></div><div class="t"><i class="b" style="width:${MS[i][0]/1355.1*100}%"></i><span>${MS[i][0].toLocaleString()} ms</span><i class="c" style="width:${MS[i][1]/1355.1*100}%"></i><span>${MS[i][1].toFixed(1)} ms</span></div></div>`).join('');
+ $('vol').innerHTML=t.vol.map(v=>`<div><p><b>${v[0]}</b>${v[1]}</p><p>${v[2]}</p></div>`).join('')}
+$('lang').onclick=()=>{L=L==='en'?'ko':'en';draw()};draw();
+}
+</script></body></html>

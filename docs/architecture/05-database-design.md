@@ -1,6 +1,6 @@
 # 05. Database design: where the data lives
 
-**Status:** design for review, version 0.8, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.9, last updated 2027-01-02 (first version 2026-12-20). No hub is in operation yet.
 
 The logical model is one star schema ([04](04-olap-data-model.md)). Physically it is spread over stores chosen for how each kind of data is written and read.
 
@@ -22,7 +22,7 @@ flowchart LR
   subgraph GLB["Global account (London)"]
     GL[("S3 global lake<br/>Iceberg, all countries")]
   end
-  TS -- "1-minute aggregates" --> EDB
+  TS -- "hourly values, minutes around an alarm" --> EDB
   EDB -- "API batches" --> ING
   EDB -- "batch files" --> RAW
   ING -- "validate, resolve keys" --> WH
@@ -33,18 +33,18 @@ flowchart LR
 
 | Store | Technology | Holds | Retention |
 |---|---|---|---|
-| Site readings | Record part of the site store ([03](03-network.md)) | Recent raw readings at sensor frequency (seconds) | PLACEHOLDER days on site; 1-minute aggregates go to the warehouse |
+| Site readings | Record part of the site store ([03](03-network.md)) | Recent raw readings at sensor frequency (seconds) | PLACEHOLDER days on site; hourly values go to the warehouse, 1-minute values to the lake |
 | Site tables | Tables of [`070_edge_hub.sql`](../../design/sql/070_edge_hub.sql) in the site store; database engine open | Plans, recipes and limits in force, inbox, outbox, control log | Outbox rows deleted 30 days after acknowledgement |
 | Raw zone | S3 (`saessak-kr-core-raw`), KMS encrypted, versioned | Every API batch and batch file exactly as received | Permanent (S3 Glacier after 1 year). This is the replay source if a loader bug is found |
 | Landing | `ingest.batch` table in Aurora ([`000_schemas.sql`](../../design/sql/000_schemas.sql)) | Batches waiting for validation | 30 days |
-| National warehouse | Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), Serverless v2, Multi-AZ | The full star schema: 86 dimensions, 47 facts, 6 support structures | Facts online for 3 years, older months detached to the curated lake |
+| National warehouse | Amazon Aurora PostgreSQL-Compatible (PostgreSQL 16), Serverless v2, Multi-AZ | The full star schema: 88 dimensions, 58 facts, 7 support structures | Facts online for 3 years, older months detached to the curated lake |
 | Curated zone | S3 (`saessak-kr-core-curated`), Apache Iceberg, queried with Athena | Nightly copy of every olap and meta table | Permanent |
 | ML zone | S3 (`saessak-kr-ml`) | Frozen training snapshots, model artifacts, batch predictions | Permanent for snapshots behind any model in use |
 | Global lake | S3 in London, Iceberg ([`global/010_global_lake_tables.sql`](../../design/sql/global/010_global_lake_tables.sql)) | Every country's curated tables with `country_code`, plus group reference data ([`global/020`](../../design/sql/global/020_global_reference_and_views.sql)) | Permanent |
 
 ## Why Aurora PostgreSQL for the national warehouse
 
-* The volumes are moderate. Nine hubs send environment data as 1-minute aggregates per shaft group, not raw per-second readings; the simulator's 90-day run for all nine hubs is about 500 MB. Tens of gigabytes a year fit comfortably in PostgreSQL.
+* The volumes are moderate if sensor values come hourly. The 6,460 sensors of nine hubs give 57 million rows and about 14 GB a year as hourly average, lowest and highest. As 1-minute values they would give 3.4 billion rows and about 800 GB, so those stay in the lake, with the minutes around an alarm copied to the warehouse. Everything else, box scans included, stays in the tens of gigabytes a year.
 * The same database serves the API (plans, orders, traceability lookups) and analytics, with row-level security for hub managers, which a columnar warehouse does not give as simply.
 * Serverless v2 scales down at night and up for the nightly AI and export jobs.
 * The heavy, wide analysis (multi-year, all countries) runs on Athena over the Iceberg copies, not on Aurora.
@@ -55,18 +55,20 @@ If a country grows past roughly 30 hubs, or analytical queries start to slow the
 
 | Schema | Content | Source |
 |---|---|---|
-| `olap` | 82 dimension tables and 42 fact tables | Generated from the field dictionary: [`010_dimensions.sql`](../../design/sql/010_dimensions.sql), [`020_facts.sql`](../../design/sql/020_facts.sql) |
+| `olap` | 88 dimension tables, 58 fact tables and the party tree | Generated from the field dictionary: [`010_dimensions.sql`](../../design/sql/010_dimensions.sql), [`020_facts.sql`](../../design/sql/020_facts.sql) |
 | `meta` | LOT lineage, audit log, data quality flags, event log, scenarios, simulation runs | Generated: [`030_support.sql`](../../design/sql/030_support.sql) |
 | `ingest` | Raw batch landing | Hand-written: [`000_schemas.sql`](../../design/sql/000_schemas.sql) |
 | `sec` | Hub scope table and functions for row-level security | Hand-written: [`050_roles_and_rls.sql`](../../design/sql/050_roles_and_rls.sql) |
 
-Keys, indexes and foreign keys are in [`040_foreign_keys.sql`](../../design/sql/040_foreign_keys.sql): 575 foreign keys, natural-key unique indexes (with `valid_from` for dimensions that keep history), and indexes on `date_key`, `location_key`, `module_key` and `lot_key` in every fact that has them.
+Keys, indexes and foreign keys are in [`040_foreign_keys.sql`](../../design/sql/040_foreign_keys.sql): 825 foreign keys, natural-key unique indexes (with `valid_from` for dimensions that keep history), and one index for each way in: owner, holder, counterparty, location, module, warehouse, LOT, product LOT, box, shipment, trip and order, each with the date where a date range is usual (420 in all, [19](19-storage-index-extraction.md)).
+
+Servers and people read through the extracts in schema `serve` ([`080_extracts.sql`](../../design/sql/080_extracts.sql)): one view per question, run with the rights of the caller.
 
 ### Rules the generated schema follows
 
 * **Surrogate keys in facts, natural keys at the site.** Facts reference dimensions by `*_key` (BIGINT). Hubs and stores send natural IDs (`GJ-01-F01-SS-08-01`, `LOT-20261219-0001`); the loader resolves them to the dimension version valid at the event time.
 * **History in dimensions (SCD type 2).** Dimensions with `valid_from`, `valid_to`, `is_current` keep every version. Only one current version per natural key is allowed (partial unique index).
-* **Big facts are partitioned.** `fact_environment` (FACT-004) and `fact_control_event` (FACT-005) are range-partitioned by `date_key`, one partition per month; old months are detached and kept in the lake.
+* **Big facts are partitioned.** FACT-002, FACT-004, FACT-005, FACT-009, FACT-011, FACT-012, FACT-050 and FACT-051 are range-partitioned by `date_key`, one partition per month; old months are detached and kept in the lake.
 * **Foreign keys are created `NOT VALID`** so bulk loads are fast; they are validated after each load window.
 * **Lineage columns on every row:** `data_class`, `simulation_run_id`, `source_system`, `loaded_at`, `dq_flag_code`.
 

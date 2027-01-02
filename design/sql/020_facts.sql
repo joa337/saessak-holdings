@@ -18,8 +18,10 @@ CREATE TABLE IF NOT EXISTS olap.fact_production_plan (
     planned_rows INTEGER,
     planned_crates INTEGER,
     planned_output_kg NUMERIC(12,3),
-    source_decision_id BIGINT,
-    dq_flag_code VARCHAR(10),
+    source_decision_id VARCHAR(40),
+    request_id VARCHAR(40),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -47,13 +49,14 @@ CREATE TABLE IF NOT EXISTS olap.fact_production_event (
     crate_count INTEGER,
     seed_input_g NUMERIC(10,2),
     production_status_key BIGINT,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
-    CONSTRAINT pk_fact_production_event PRIMARY KEY (production_event_sk)
-);
+    CONSTRAINT pk_fact_production_event PRIMARY KEY (production_event_sk, date_key)
+) PARTITION BY RANGE (date_key);
 
 -- FACT-003 Fact_Growth_Observation: One observation of one LOT at one time and position
 CREATE TABLE IF NOT EXISTS olap.fact_growth_observation (
@@ -73,7 +76,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_growth_observation (
     color_index NUMERIC(6,3),
     observation_method VARCHAR(10),
     image_ref VARCHAR(200),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -96,7 +100,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_environment (
     unit VARCHAR(12),
     aggregation_level VARCHAR(8),
     sample_count INTEGER,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -117,12 +122,13 @@ CREATE TABLE IF NOT EXISTS olap.fact_control_event (
     control_device_key BIGINT,
     control_mode_key BIGINT,
     alarm_key BIGINT,
-    decision_id BIGINT,
+    decision_id VARCHAR(40),
     command_value NUMERIC(10,3),
     execution_status VARCHAR(12),
     executed_value NUMERIC(10,3),
     response_time_s NUMERIC(8,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -147,7 +153,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_resource_consumption (
     quantity NUMERIC(14,3),
     unit VARCHAR(8),
     metering_method VARCHAR(10),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -171,7 +179,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_equipment_status (
     downtime_min NUMERIC(10,1),
     failure_code VARCHAR(12),
     maintenance_cost_usd NUMERIC(14,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -197,7 +206,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_quality_inspection (
     defect_count INTEGER,
     defect_rate_pct NUMERIC(5,2),
     is_marketable BOOLEAN,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -228,13 +238,14 @@ CREATE TABLE IF NOT EXISTS olap.fact_harvest (
     net_weight_kg NUMERIC(12,3),
     yield_per_crate_kg NUMERIC(8,3),
     labour_min NUMERIC(8,1),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
-    CONSTRAINT pk_fact_harvest PRIMARY KEY (harvest_sk)
-);
+    CONSTRAINT pk_fact_harvest PRIMARY KEY (harvest_sk, date_key)
+) PARTITION BY RANGE (date_key);
 
 -- FACT-010 Fact_Processing: One processing run
 CREATE TABLE IF NOT EXISTS olap.fact_processing (
@@ -253,7 +264,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_processing (
     waste_kg NUMERIC(12,3),
     boxes_packed INTEGER,
     processing_yield_pct NUMERIC(5,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -271,19 +283,22 @@ CREATE TABLE IF NOT EXISTS olap.fact_inventory (
     product_key BIGINT,
     lot_key BIGINT,
     product_lot_id VARCHAR(25),
+    product_lot_key BIGINT,
     movement_type VARCHAR(10),
     quantity_boxes INTEGER,
     quantity_kg NUMERIC(12,3),
     storage_days INTEGER,
     storage_temp_c NUMERIC(5,2),
     storage_location_key BIGINT,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    holder_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
-    CONSTRAINT pk_fact_inventory PRIMARY KEY (inventory_sk)
-);
+    CONSTRAINT pk_fact_inventory PRIMARY KEY (inventory_sk, date_key)
+) PARTITION BY RANGE (date_key);
 
 -- FACT-012 Fact_Logistics: One shipment line
 CREATE TABLE IF NOT EXISTS olap.fact_logistics (
@@ -299,6 +314,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_logistics (
     distribution_channel_key BIGINT,
     product_key BIGINT,
     lot_key BIGINT,
+    product_lot_key BIGINT,
     dispatch_ts TIMESTAMPTZ,
     arrival_ts TIMESTAMPTZ,
     boxes INTEGER,
@@ -310,13 +326,19 @@ CREATE TABLE IF NOT EXISTS olap.fact_logistics (
     wave_key BIGINT,
     order_id VARCHAR(25),
     order_line_no INTEGER,
-    dq_flag_code VARCHAR(10),
+    trip_id VARCHAR(40),
+    receipt_id VARCHAR(40),
+    accepted_boxes INTEGER,
+    owner_party_key BIGINT NOT NULL,
+    holder_party_key BIGINT,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
-    CONSTRAINT pk_fact_logistics PRIMARY KEY (logistics_sk)
-);
+    CONSTRAINT pk_fact_logistics PRIMARY KEY (logistics_sk, date_key)
+) PARTITION BY RANGE (date_key);
 
 -- FACT-013 Fact_Order: One order line
 CREATE TABLE IF NOT EXISTS olap.fact_order (
@@ -341,7 +363,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_order (
     payment_key VARCHAR(200),
     payment_status VARCHAR(12),
     wave_key BIGINT,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -365,6 +389,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_sales (
     sales_channel_key BIGINT,
     location_key BIGINT,
     lot_key BIGINT,
+    product_lot_key BIGINT,
     price_key BIGINT,
     quantity NUMERIC(12,3),
     unit_price_local NUMERIC(14,2),
@@ -377,7 +402,11 @@ CREATE TABLE IF NOT EXISTS olap.fact_sales (
     returned_qty NUMERIC(12,3),
     order_id VARCHAR(25),
     order_line_no INTEGER,
-    dq_flag_code VARCHAR(10),
+    shipment_id VARCHAR(30),
+    owner_party_key BIGINT NOT NULL,
+    holder_party_key BIGINT,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -403,7 +432,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_cost (
     vat_treatment VARCHAR(10),
     vat_amount_local NUMERIC(16,2),
     allocation_basis VARCHAR(30),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -423,7 +453,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_market_demand (
     lost_sales_qty NUMERIC(14,3),
     unit VARCHAR(8),
     data_source VARCHAR(30),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -450,7 +482,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_ai_prediction (
     upper_bound NUMERIC(14,4),
     horizon_days INTEGER,
     feature_snapshot_id VARCHAR(40),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -478,7 +511,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_ai_decision (
     approved_by_key BIGINT,
     execution_ref VARCHAR(30),
     expected_benefit_usd NUMERIC(14,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -486,7 +520,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_ai_decision (
     CONSTRAINT pk_fact_ai_decision PRIMARY KEY (ai_decision_sk)
 );
 
--- FACT-019 Fact_Inter_Hub_Transfer: One transfer line per variety between two hubs
+-- FACT-019 Fact_Inter_Hub_Transfer: One transfer line per product LOT between two hubs
 CREATE TABLE IF NOT EXISTS olap.fact_inter_hub_transfer (
     inter_hub_transfer_sk BIGINT NOT NULL,
     date_key INTEGER,
@@ -498,9 +532,12 @@ CREATE TABLE IF NOT EXISTS olap.fact_inter_hub_transfer (
     variety_key BIGINT,
     product_key BIGINT,
     lot_key BIGINT,
+    product_lot_key BIGINT,
     vehicle_key BIGINT,
-    transfer_reason VARCHAR(12),
-    decision_id BIGINT,
+    trip_id VARCHAR(40),
+    line_no INTEGER,
+    transfer_reason VARCHAR(20),
+    decision_id VARCHAR(40),
     planned_boxes INTEGER,
     shipped_boxes INTEGER,
     received_boxes INTEGER,
@@ -508,7 +545,10 @@ CREATE TABLE IF NOT EXISTS olap.fact_inter_hub_transfer (
     dispatch_ts TIMESTAMPTZ,
     receipt_ts TIMESTAMPTZ,
     transfer_cost_usd NUMERIC(14,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    holder_party_key BIGINT,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -544,7 +584,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_intercompany_transaction (
     tax_document_type VARCHAR(12),
     settlement_due_date DATE,
     paid_date DATE,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -568,7 +610,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_cross_axis_material_transfer (
     unit VARCHAR(8),
     onward_split_count INTEGER,
     transfer_cost_usd NUMERIC(14,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -591,7 +635,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_hub_capacity (
     planned_output_kg NUMERIC(12,3),
     actual_output_kg NUMERIC(12,3),
     row_utilization_pct NUMERIC(5,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -622,7 +667,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_bundle_transfer (
     wait_min NUMERIC(8,2),
     amr_cycle_min NUMERIC(8,2),
     result_code VARCHAR(10),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -654,7 +700,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_material_receipt (
     moisture_pct NUMERIC(5,2),
     amount_usd NUMERIC(12,2),
     result_code VARCHAR(10),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -683,7 +731,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_material_stock (
     seed_count_per_crate INTEGER,
     standard_use_per_crate NUMERIC(10,3),
     variance_pct NUMERIC(6,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -721,7 +770,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_sanitation_event (
     dry_min NUMERIC(6,1),
     agent_used_l NUMERIC(10,2),
     result_code VARCHAR(10),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -752,7 +802,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_hygiene_test (
     exceeds_limit BOOLEAN,
     log_reduction NUMERIC(6,2),
     result_code VARCHAR(10),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -773,7 +824,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_zone_movement (
     gowning_done BOOLEAN,
     is_allowed_route BOOLEAN,
     result_code VARCHAR(10),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -805,7 +857,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_purchase_receipt (
     vat_amount_local NUMERIC(16,2),
     receipt_temp_c NUMERIC(5,1),
     inspection_result VARCHAR(10),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -827,7 +881,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_ingredient_stock (
     closing_qty NUMERIC(12,3),
     unit VARCHAR(8),
     days_of_cover NUMERIC(6,1),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -852,7 +907,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_kitchen_batch (
     yield_pct NUMERIC(5,1),
     waste_qty NUMERIC(12,3),
     staff_count INTEGER,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -875,7 +931,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_batch_component_use (
     actual_qty NUMERIC(12,4),
     unit VARCHAR(8),
     variance_pct NUMERIC(6,1),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -902,7 +959,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_pos_sales (
     net_amount_usd NUMERIC(14,2),
     vat_treatment VARCHAR(10),
     vat_amount_local NUMERIC(16,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    holder_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -925,7 +984,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_store_stock (
     closing_qty NUMERIC(12,3),
     unit VARCHAR(8),
     count_variance NUMERIC(12,3),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -952,7 +1012,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_flock_daily (
     range_hours NUMERIC(4,1),
     house_temp_avg_c NUMERIC(5,1),
     range_status VARCHAR(12),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -973,8 +1034,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_egg_lot (
     eggs_rejected INTEGER,
     eggs_to_korea INTEGER,
     shell_code VARCHAR(2),
-    range_label VARCHAR(30),
-    dq_flag_code VARCHAR(10),
+    range_label VARCHAR(60),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -997,7 +1059,10 @@ CREATE TABLE IF NOT EXISTS olap.fact_residue_transfer (
     house_key BIGINT,
     weight_kg NUMERIC(12,1),
     crate_count INTEGER,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    holder_party_key BIGINT,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1022,7 +1087,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_fertilizer_batch (
     moisture_pct NUMERIC(5,1),
     nitrogen_pct NUMERIC(5,2),
     quality_result VARCHAR(10),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1048,7 +1114,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_lc_task (
     executor_type VARCHAR(8),
     equipment_key BIGINT,
     employee_key BIGINT,
-    decision_id BIGINT,
+    decision_id VARCHAR(40),
     start_ts TIMESTAMPTZ,
     end_ts TIMESTAMPTZ,
     quantity NUMERIC(12,3),
@@ -1058,7 +1124,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_lc_task (
     result_code VARCHAR(10),
     order_id VARCHAR(25),
     order_line_no INTEGER,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1086,7 +1154,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_delivery_wave_run (
     last_arrival_ts TIMESTAMPTZ,
     on_time_pct NUMERIC(5,1),
     weight_kg NUMERIC(12,1),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1119,7 +1188,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_reservation (
     payment_key VARCHAR(200),
     payment_status VARCHAR(12),
     till_order_no VARCHAR(64),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1138,7 +1208,7 @@ CREATE TABLE IF NOT EXISTS olap.fact_seed_purchase_order (
     seed_lot_key BIGINT,
     requester_key BIGINT,
     approver_key BIGINT,
-    decision_id BIGINT,
+    decision_id VARCHAR(40),
     order_type VARCHAR(10),
     order_status VARCHAR(15),
     requested_ts TIMESTAMPTZ,
@@ -1159,7 +1229,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_seed_purchase_order (
     unit_price_local NUMERIC(14,2),
     currency_code CHAR(3),
     amount_usd NUMERIC(12,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1190,7 +1262,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_labor_cost (
     currency_code CHAR(3),
     amount_usd NUMERIC(16,2),
     is_small_group BOOLEAN,
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1212,7 +1286,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_funding (
     currency_code CHAR(3),
     fx_rate_to_usd NUMERIC(14,6),
     amount_usd NUMERIC(18,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1241,7 +1317,9 @@ CREATE TABLE IF NOT EXISTS olap.fact_fund_use (
     amount_usd NUMERIC(18,2),
     vat_treatment VARCHAR(10),
     vat_amount_local NUMERIC(16,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1264,7 +1342,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_asset_balance (
     currency_code CHAR(3),
     depreciation_usd NUMERIC(18,2),
     book_value_usd NUMERIC(18,2),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1292,7 +1371,8 @@ CREATE TABLE IF NOT EXISTS olap.fact_management_account (
     external_difference_local NUMERIC(18,2),
     reconciliation_status VARCHAR(15),
     difference_reason VARCHAR(120),
-    dq_flag_code VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
     data_class VARCHAR(10),
     simulation_run_id VARCHAR(30),
     source_system VARCHAR(20),
@@ -1300,13 +1380,424 @@ CREATE TABLE IF NOT EXISTS olap.fact_management_account (
     CONSTRAINT pk_fact_management_account PRIMARY KEY (management_account_sk)
 );
 
+-- FACT-048 Fact_Production_Request: One request of Saessak Holdings Korea to one farming corporation for one variety, needed date and version
+CREATE TABLE IF NOT EXISTS olap.fact_production_request (
+    production_request_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    request_id VARCHAR(40) NOT NULL,
+    request_version INTEGER,
+    location_key BIGINT,
+    variety_key BIGINT,
+    product_key BIGINT,
+    needed_date DATE,
+    requested_kg NUMERIC(12,3),
+    accepted_kg NUMERIC(12,3),
+    request_status VARCHAR(10),
+    answered_ts TIMESTAMPTZ,
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_production_request PRIMARY KEY (production_request_sk)
+);
+
+-- FACT-049 Fact_Production_Supply: One product LOT handed over by a farming corporation to the logistics center
+CREATE TABLE IF NOT EXISTS olap.fact_production_supply (
+    production_supply_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    supply_id VARCHAR(40) NOT NULL,
+    request_id VARCHAR(40),
+    location_key BIGINT,
+    variety_key BIGINT,
+    product_key BIGINT,
+    product_lot_key BIGINT,
+    grade_key BIGINT,
+    planned_kg NUMERIC(12,3),
+    harvested_kg NUMERIC(12,3),
+    packed_kg NUMERIC(12,3),
+    rejected_kg NUMERIC(12,3),
+    boxes_handed_over INTEGER,
+    handover_ts TIMESTAMPTZ,
+    boxes_accepted INTEGER,
+    accepted_ts TIMESTAMPTZ,
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_production_supply PRIMARY KEY (production_supply_sk)
+);
+
+-- FACT-050 Fact_Box_Content: One harvest unit in one box
+CREATE TABLE IF NOT EXISTS olap.fact_box_content (
+    box_content_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    packed_ts TIMESTAMPTZ,
+    location_key BIGINT,
+    box_id VARCHAR(25),
+    harvest_unit_id VARCHAR(40),
+    position_key BIGINT,
+    lot_key BIGINT,
+    product_lot_key BIGINT,
+    product_key BIGINT,
+    weight_kg NUMERIC(8,3),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_box_content PRIMARY KEY (box_content_sk, date_key)
+) PARTITION BY RANGE (date_key);
+
+-- FACT-051 Fact_Box_Scan: One scan of one box at one step
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan (
+    box_scan_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    scan_id VARCHAR(50) NOT NULL,
+    box_id VARCHAR(25),
+    scan_step VARCHAR(10),
+    scan_ts TIMESTAMPTZ,
+    received_ts TIMESTAMPTZ,
+    location_key BIGINT,
+    product_lot_key BIGINT,
+    product_key BIGINT,
+    lot_key BIGINT,
+    trip_id VARCHAR(40),
+    shipment_id VARCHAR(30),
+    order_id VARCHAR(25),
+    order_line_no INTEGER,
+    transfer_id VARCHAR(30),
+    warehouse_key BIGINT,
+    site_key BIGINT,
+    store_key BIGINT,
+    vehicle_key BIGINT,
+    wave_key BIGINT,
+    employee_key BIGINT,
+    device_id VARCHAR(30),
+    input_method VARCHAR(10),
+    condition_code VARCHAR(12),
+    owner_party_key BIGINT NOT NULL,
+    holder_party_key BIGINT,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_box_scan PRIMARY KEY (box_scan_sk, date_key)
+) PARTITION BY RANGE (date_key);
+
+-- FACT-052 Fact_Delivery_Case: One difference between two counts, from opening to closing
+CREATE TABLE IF NOT EXISTS olap.fact_delivery_case (
+    delivery_case_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    case_id VARCHAR(40) NOT NULL,
+    from_location_key BIGINT,
+    to_location_key BIGINT,
+    shipment_id VARCHAR(30),
+    order_id VARCHAR(25),
+    order_line_no INTEGER,
+    box_id VARCHAR(25),
+    product_lot_key BIGINT,
+    gap_step VARCHAR(12),
+    quantity_boxes INTEGER,
+    opened_ts TIMESTAMPTZ,
+    due_ts TIMESTAMPTZ,
+    closed_ts TIMESTAMPTZ,
+    case_status VARCHAR(10),
+    cause_code VARCHAR(20),
+    linked_case_id VARCHAR(40),
+    closed_by_key BIGINT,
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_delivery_case PRIMARY KEY (delivery_case_sk)
+);
+
+-- FACT-053 Fact_Delivery_Receipt: One signature or confirmation of one shipment at its stop; it ends the delivery
+CREATE TABLE IF NOT EXISTS olap.fact_delivery_receipt (
+    delivery_receipt_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    receipt_id VARCHAR(40) NOT NULL,
+    shipment_id VARCHAR(30),
+    trip_id VARCHAR(40),
+    location_key BIGINT,
+    signed_ts TIMESTAMPTZ,
+    signer_party_key BIGINT,
+    signer_role VARCHAR(20),
+    sign_method VARCHAR(12),
+    accepted_boxes INTEGER,
+    refused_boxes INTEGER,
+    accepted_kg NUMERIC(12,3),
+    signature_ref VARCHAR(40),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_delivery_receipt PRIMARY KEY (delivery_receipt_sk)
+);
+
+-- FACT-054 Fact_Return: One box or product LOT that comes back from a stop
+CREATE TABLE IF NOT EXISTS olap.fact_return (
+    return_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    return_id VARCHAR(40) NOT NULL,
+    location_key BIGINT,
+    receipt_id VARCHAR(40),
+    trip_id VARCHAR(40),
+    box_id VARCHAR(25),
+    product_key BIGINT,
+    product_lot_key BIGINT,
+    return_reason VARCHAR(12),
+    return_result VARCHAR(10),
+    quantity_boxes INTEGER,
+    quantity_kg NUMERIC(12,3),
+    sales_doc_id VARCHAR(30),
+    settlement_id VARCHAR(20),
+    claim_id VARCHAR(40),
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_return PRIMARY KEY (return_sk)
+);
+
+-- FACT-055 Fact_Quality_Claim: One product LOT, day and reason that customers refused or returned, reported to the farming corporation without naming a customer
+CREATE TABLE IF NOT EXISTS olap.fact_quality_claim (
+    quality_claim_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    claim_id VARCHAR(40) NOT NULL,
+    location_key BIGINT,
+    product_key BIGINT,
+    product_lot_key BIGINT,
+    claim_reason VARCHAR(12),
+    defect_type_key BIGINT,
+    quantity_boxes INTEGER,
+    quantity_kg NUMERIC(12,3),
+    claim_status VARCHAR(10),
+    answered_ts TIMESTAMPTZ,
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_quality_claim PRIMARY KEY (quality_claim_sk)
+);
+
+-- FACT-056 Fact_LOT_Step_Count: One production LOT at one of the 13 process steps
+CREATE TABLE IF NOT EXISTS olap.fact_lot_step_count (
+    lot_step_count_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    event_ts TIMESTAMPTZ,
+    location_key BIGINT,
+    module_key BIGINT,
+    lot_key BIGINT,
+    process_key BIGINT,
+    crates_in INTEGER,
+    crates_out INTEGER,
+    crates_rejected INTEGER,
+    defect_type_key BIGINT,
+    count_method VARCHAR(10),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_lot_step_count PRIMARY KEY (lot_step_count_sk)
+);
+
+-- FACT-057 Fact_Energy_Production: One energy source of one site in one hour
+CREATE TABLE IF NOT EXISTS olap.fact_energy_production (
+    energy_production_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    period_start_ts TIMESTAMPTZ,
+    location_key BIGINT,
+    site_key BIGINT,
+    energy_type_key BIGINT,
+    equipment_key BIGINT,
+    produced_kwh NUMERIC(14,3),
+    used_on_site_kwh NUMERIC(14,3),
+    sent_out_kwh NUMERIC(14,3),
+    by_product_input_kg NUMERIC(12,3),
+    owner_party_key BIGINT NOT NULL,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_energy_production PRIMARY KEY (energy_production_sk)
+);
+
+-- FACT-058 Fact_Delivery_Trip: One trip: one vehicle, one driver and its stops, from departure to return
+CREATE TABLE IF NOT EXISTS olap.fact_delivery_trip (
+    delivery_trip_sk BIGINT NOT NULL,
+    date_key INTEGER,
+    trip_id VARCHAR(40) NOT NULL,
+    trip_type VARCHAR(10),
+    location_key BIGINT,
+    warehouse_key BIGINT,
+    to_location_key BIGINT,
+    wave_key BIGINT,
+    vehicle_key BIGINT,
+    employee_key BIGINT,
+    stop_count INTEGER,
+    load_kg NUMERIC(12,3),
+    depart_ts TIMESTAMPTZ,
+    last_stop_ts TIMESTAMPTZ,
+    return_ts TIMESTAMPTZ,
+    distance_km NUMERIC(10,1),
+    carriers_out INTEGER,
+    carriers_back INTEGER,
+    owner_party_key BIGINT NOT NULL,
+    counter_party_key BIGINT,
+    dq_flag_code VARCHAR(16),
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_fact_delivery_trip PRIMARY KEY (delivery_trip_sk)
+);
+
+-- Monthly partitions for olap.fact_production_event. Create next month's partition ahead of time (pg_partman or a scheduled job).
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_01 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_02 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270201) TO (20270301);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_03 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270301) TO (20270401);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_04 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270401) TO (20270501);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_05 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270501) TO (20270601);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_06 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270601) TO (20270701);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_07 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270701) TO (20270801);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_08 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270801) TO (20270901);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_09 PARTITION OF olap.fact_production_event FOR VALUES FROM (20270901) TO (20271001);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_10 PARTITION OF olap.fact_production_event FOR VALUES FROM (20271001) TO (20271101);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_11 PARTITION OF olap.fact_production_event FOR VALUES FROM (20271101) TO (20271201);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_2027_12 PARTITION OF olap.fact_production_event FOR VALUES FROM (20271201) TO (20280101);
+CREATE TABLE IF NOT EXISTS olap.fact_production_event_default PARTITION OF olap.fact_production_event DEFAULT;
+
 -- Monthly partitions for olap.fact_environment. Create next month's partition ahead of time (pg_partman or a scheduled job).
 CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_01 PARTITION OF olap.fact_environment FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_02 PARTITION OF olap.fact_environment FOR VALUES FROM (20270201) TO (20270301);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_03 PARTITION OF olap.fact_environment FOR VALUES FROM (20270301) TO (20270401);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_04 PARTITION OF olap.fact_environment FOR VALUES FROM (20270401) TO (20270501);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_05 PARTITION OF olap.fact_environment FOR VALUES FROM (20270501) TO (20270601);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_06 PARTITION OF olap.fact_environment FOR VALUES FROM (20270601) TO (20270701);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_07 PARTITION OF olap.fact_environment FOR VALUES FROM (20270701) TO (20270801);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_08 PARTITION OF olap.fact_environment FOR VALUES FROM (20270801) TO (20270901);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_09 PARTITION OF olap.fact_environment FOR VALUES FROM (20270901) TO (20271001);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_10 PARTITION OF olap.fact_environment FOR VALUES FROM (20271001) TO (20271101);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_11 PARTITION OF olap.fact_environment FOR VALUES FROM (20271101) TO (20271201);
+CREATE TABLE IF NOT EXISTS olap.fact_environment_2027_12 PARTITION OF olap.fact_environment FOR VALUES FROM (20271201) TO (20280101);
 CREATE TABLE IF NOT EXISTS olap.fact_environment_default PARTITION OF olap.fact_environment DEFAULT;
 
 -- Monthly partitions for olap.fact_control_event. Create next month's partition ahead of time (pg_partman or a scheduled job).
 CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_01 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_02 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270201) TO (20270301);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_03 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270301) TO (20270401);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_04 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270401) TO (20270501);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_05 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270501) TO (20270601);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_06 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270601) TO (20270701);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_07 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270701) TO (20270801);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_08 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270801) TO (20270901);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_09 PARTITION OF olap.fact_control_event FOR VALUES FROM (20270901) TO (20271001);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_10 PARTITION OF olap.fact_control_event FOR VALUES FROM (20271001) TO (20271101);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_11 PARTITION OF olap.fact_control_event FOR VALUES FROM (20271101) TO (20271201);
+CREATE TABLE IF NOT EXISTS olap.fact_control_event_2027_12 PARTITION OF olap.fact_control_event FOR VALUES FROM (20271201) TO (20280101);
 CREATE TABLE IF NOT EXISTS olap.fact_control_event_default PARTITION OF olap.fact_control_event DEFAULT;
+
+-- Monthly partitions for olap.fact_harvest. Create next month's partition ahead of time (pg_partman or a scheduled job).
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_01 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_02 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270201) TO (20270301);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_03 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270301) TO (20270401);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_04 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270401) TO (20270501);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_05 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270501) TO (20270601);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_06 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270601) TO (20270701);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_07 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270701) TO (20270801);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_08 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270801) TO (20270901);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_09 PARTITION OF olap.fact_harvest FOR VALUES FROM (20270901) TO (20271001);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_10 PARTITION OF olap.fact_harvest FOR VALUES FROM (20271001) TO (20271101);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_11 PARTITION OF olap.fact_harvest FOR VALUES FROM (20271101) TO (20271201);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_2027_12 PARTITION OF olap.fact_harvest FOR VALUES FROM (20271201) TO (20280101);
+CREATE TABLE IF NOT EXISTS olap.fact_harvest_default PARTITION OF olap.fact_harvest DEFAULT;
+
+-- Monthly partitions for olap.fact_inventory. Create next month's partition ahead of time (pg_partman or a scheduled job).
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_01 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_02 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270201) TO (20270301);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_03 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270301) TO (20270401);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_04 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270401) TO (20270501);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_05 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270501) TO (20270601);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_06 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270601) TO (20270701);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_07 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270701) TO (20270801);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_08 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270801) TO (20270901);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_09 PARTITION OF olap.fact_inventory FOR VALUES FROM (20270901) TO (20271001);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_10 PARTITION OF olap.fact_inventory FOR VALUES FROM (20271001) TO (20271101);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_11 PARTITION OF olap.fact_inventory FOR VALUES FROM (20271101) TO (20271201);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_2027_12 PARTITION OF olap.fact_inventory FOR VALUES FROM (20271201) TO (20280101);
+CREATE TABLE IF NOT EXISTS olap.fact_inventory_default PARTITION OF olap.fact_inventory DEFAULT;
+
+-- Monthly partitions for olap.fact_logistics. Create next month's partition ahead of time (pg_partman or a scheduled job).
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_01 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_02 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270201) TO (20270301);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_03 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270301) TO (20270401);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_04 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270401) TO (20270501);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_05 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270501) TO (20270601);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_06 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270601) TO (20270701);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_07 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270701) TO (20270801);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_08 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270801) TO (20270901);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_09 PARTITION OF olap.fact_logistics FOR VALUES FROM (20270901) TO (20271001);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_10 PARTITION OF olap.fact_logistics FOR VALUES FROM (20271001) TO (20271101);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_11 PARTITION OF olap.fact_logistics FOR VALUES FROM (20271101) TO (20271201);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_2027_12 PARTITION OF olap.fact_logistics FOR VALUES FROM (20271201) TO (20280101);
+CREATE TABLE IF NOT EXISTS olap.fact_logistics_default PARTITION OF olap.fact_logistics DEFAULT;
+
+-- Monthly partitions for olap.fact_box_content. Create next month's partition ahead of time (pg_partman or a scheduled job).
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_01 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_02 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270201) TO (20270301);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_03 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270301) TO (20270401);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_04 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270401) TO (20270501);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_05 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270501) TO (20270601);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_06 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270601) TO (20270701);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_07 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270701) TO (20270801);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_08 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270801) TO (20270901);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_09 PARTITION OF olap.fact_box_content FOR VALUES FROM (20270901) TO (20271001);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_10 PARTITION OF olap.fact_box_content FOR VALUES FROM (20271001) TO (20271101);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_11 PARTITION OF olap.fact_box_content FOR VALUES FROM (20271101) TO (20271201);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_2027_12 PARTITION OF olap.fact_box_content FOR VALUES FROM (20271201) TO (20280101);
+CREATE TABLE IF NOT EXISTS olap.fact_box_content_default PARTITION OF olap.fact_box_content DEFAULT;
+
+-- Monthly partitions for olap.fact_box_scan. Create next month's partition ahead of time (pg_partman or a scheduled job).
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_01 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270101) TO (20270201);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_02 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270201) TO (20270301);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_03 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270301) TO (20270401);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_04 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270401) TO (20270501);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_05 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270501) TO (20270601);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_06 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270601) TO (20270701);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_07 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270701) TO (20270801);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_08 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270801) TO (20270901);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_09 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20270901) TO (20271001);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_10 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20271001) TO (20271101);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_11 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20271101) TO (20271201);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_2027_12 PARTITION OF olap.fact_box_scan FOR VALUES FROM (20271201) TO (20280101);
+CREATE TABLE IF NOT EXISTS olap.fact_box_scan_default PARTITION OF olap.fact_box_scan DEFAULT;
 
 COMMENT ON TABLE olap.fact_production_plan IS 'FACT-001. Grain: One plan line per module, variety, plan date and plan version';
 COMMENT ON COLUMN olap.fact_production_plan.production_plan_sk IS 'Surrogate key of the fact row';
@@ -1323,6 +1814,8 @@ COMMENT ON COLUMN olap.fact_production_plan.planned_rows IS 'Rows allocated to t
 COMMENT ON COLUMN olap.fact_production_plan.planned_crates IS 'Crates to sow [unit: crate]';
 COMMENT ON COLUMN olap.fact_production_plan.planned_output_kg IS 'Planned harvest weight [unit: kg]';
 COMMENT ON COLUMN olap.fact_production_plan.source_decision_id IS 'AI decision the plan came from, if any';
+COMMENT ON COLUMN olap.fact_production_plan.request_id IS 'Production request the plan answers (FACT-048)';
+COMMENT ON COLUMN olap.fact_production_plan.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_production_plan.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_production_plan.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_production_plan.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1348,6 +1841,7 @@ COMMENT ON COLUMN olap.fact_production_event.tier_no IS 'Tier the crate is on at
 COMMENT ON COLUMN olap.fact_production_event.crate_count IS 'Crates handled in the event [unit: crate]';
 COMMENT ON COLUMN olap.fact_production_event.seed_input_g IS 'Seed weight put in (seed input events only) [unit: g]';
 COMMENT ON COLUMN olap.fact_production_event.production_status_key IS 'LOT status after the event';
+COMMENT ON COLUMN olap.fact_production_event.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_production_event.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_production_event.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_production_event.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1371,6 +1865,7 @@ COMMENT ON COLUMN olap.fact_growth_observation.sample_fresh_weight_g IS 'Fresh w
 COMMENT ON COLUMN olap.fact_growth_observation.color_index IS 'Colour index from image analysis [unit: index]';
 COMMENT ON COLUMN olap.fact_growth_observation.observation_method IS 'Camera or manual';
 COMMENT ON COLUMN olap.fact_growth_observation.image_ref IS 'Link to the stored image';
+COMMENT ON COLUMN olap.fact_growth_observation.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_growth_observation.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_growth_observation.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_growth_observation.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1391,6 +1886,7 @@ COMMENT ON COLUMN olap.fact_environment.actual_value IS 'Measured value only; se
 COMMENT ON COLUMN olap.fact_environment.unit IS 'Unit of the value (must match the parameter standard unit)';
 COMMENT ON COLUMN olap.fact_environment.aggregation_level IS 'RAW, HOUR or DAY';
 COMMENT ON COLUMN olap.fact_environment.sample_count IS 'Readings behind an aggregate row [unit: count]';
+COMMENT ON COLUMN olap.fact_environment.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_environment.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_environment.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_environment.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1414,6 +1910,7 @@ COMMENT ON COLUMN olap.fact_control_event.command_value IS 'Value sent to the de
 COMMENT ON COLUMN olap.fact_control_event.execution_status IS 'Executed, Rejected (outside the allowed range or blocked by a safety interlock in the PLC or controller), Failed, Timed out';
 COMMENT ON COLUMN olap.fact_control_event.executed_value IS 'Value the device reports it reached [unit: by device]';
 COMMENT ON COLUMN olap.fact_control_event.response_time_s IS 'Time from command to execution [unit: s]';
+COMMENT ON COLUMN olap.fact_control_event.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_control_event.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_control_event.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_control_event.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1436,6 +1933,8 @@ COMMENT ON COLUMN olap.fact_resource_consumption.cost_category_key IS 'Cost cate
 COMMENT ON COLUMN olap.fact_resource_consumption.quantity IS 'Quantity used [unit: by resource]';
 COMMENT ON COLUMN olap.fact_resource_consumption.unit IS 'Unit of the quantity';
 COMMENT ON COLUMN olap.fact_resource_consumption.metering_method IS 'METERED or ALLOCATED';
+COMMENT ON COLUMN olap.fact_resource_consumption.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_resource_consumption.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_resource_consumption.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_resource_consumption.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_resource_consumption.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1457,6 +1956,7 @@ COMMENT ON COLUMN olap.fact_equipment_status.run_hours IS 'Operating hours in th
 COMMENT ON COLUMN olap.fact_equipment_status.downtime_min IS 'Unplanned downtime [unit: min]';
 COMMENT ON COLUMN olap.fact_equipment_status.failure_code IS 'Failure code, if any';
 COMMENT ON COLUMN olap.fact_equipment_status.maintenance_cost_usd IS 'Cost of the job [unit: USD]';
+COMMENT ON COLUMN olap.fact_equipment_status.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_equipment_status.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_equipment_status.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_equipment_status.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1480,6 +1980,7 @@ COMMENT ON COLUMN olap.fact_quality_inspection.sample_weight_g IS 'Weight of the
 COMMENT ON COLUMN olap.fact_quality_inspection.defect_count IS 'Defective units found [unit: count]';
 COMMENT ON COLUMN olap.fact_quality_inspection.defect_rate_pct IS 'Defect count over sample [unit: %]';
 COMMENT ON COLUMN olap.fact_quality_inspection.is_marketable IS 'Passed for sale';
+COMMENT ON COLUMN olap.fact_quality_inspection.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_quality_inspection.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_quality_inspection.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_quality_inspection.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1508,6 +2009,7 @@ COMMENT ON COLUMN olap.fact_harvest.crates_harvested IS 'Crates harvested [unit:
 COMMENT ON COLUMN olap.fact_harvest.net_weight_kg IS 'Harvested weight after trimming [unit: kg]';
 COMMENT ON COLUMN olap.fact_harvest.yield_per_crate_kg IS 'Net weight over crates [unit: kg]';
 COMMENT ON COLUMN olap.fact_harvest.labour_min IS 'Labour time [unit: min]';
+COMMENT ON COLUMN olap.fact_harvest.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_harvest.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_harvest.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_harvest.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1530,6 +2032,7 @@ COMMENT ON COLUMN olap.fact_processing.output_weight_kg IS 'Output weight [unit:
 COMMENT ON COLUMN olap.fact_processing.waste_kg IS 'Waste weight [unit: kg]';
 COMMENT ON COLUMN olap.fact_processing.boxes_packed IS '5 kg boxes packed [unit: box]';
 COMMENT ON COLUMN olap.fact_processing.processing_yield_pct IS 'Output over input [unit: %]';
+COMMENT ON COLUMN olap.fact_processing.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_processing.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_processing.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_processing.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1545,12 +2048,15 @@ COMMENT ON COLUMN olap.fact_inventory.legal_entity_key IS 'Owner of the stock: t
 COMMENT ON COLUMN olap.fact_inventory.product_key IS 'Product';
 COMMENT ON COLUMN olap.fact_inventory.lot_key IS 'Production LOT';
 COMMENT ON COLUMN olap.fact_inventory.product_lot_id IS 'Product LOT on the box barcode';
+COMMENT ON COLUMN olap.fact_inventory.product_lot_key IS 'Product LOT moved or on hand; on every row of produce, eggs and fertilizer';
 COMMENT ON COLUMN olap.fact_inventory.movement_type IS 'RECEIPT, ISSUE, ADJUST or SNAPSHOT';
 COMMENT ON COLUMN olap.fact_inventory.quantity_boxes IS 'Boxes moved or on hand [unit: box]';
 COMMENT ON COLUMN olap.fact_inventory.quantity_kg IS 'Weight moved or on hand [unit: kg]';
 COMMENT ON COLUMN olap.fact_inventory.storage_days IS 'Days since harvest [unit: day]';
 COMMENT ON COLUMN olap.fact_inventory.storage_temp_c IS 'Store temperature at the snapshot [unit: degC]';
 COMMENT ON COLUMN olap.fact_inventory.storage_location_key IS 'Zone or slot in the warehouse';
+COMMENT ON COLUMN olap.fact_inventory.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_inventory.holder_party_key IS 'Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads';
 COMMENT ON COLUMN olap.fact_inventory.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_inventory.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_inventory.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1570,6 +2076,7 @@ COMMENT ON COLUMN olap.fact_logistics.delivery_line_key IS 'Delivery line';
 COMMENT ON COLUMN olap.fact_logistics.distribution_channel_key IS 'Distribution channel';
 COMMENT ON COLUMN olap.fact_logistics.product_key IS 'Product';
 COMMENT ON COLUMN olap.fact_logistics.lot_key IS 'Production LOT (from box barcode)';
+COMMENT ON COLUMN olap.fact_logistics.product_lot_key IS 'Product LOT delivered';
 COMMENT ON COLUMN olap.fact_logistics.dispatch_ts IS 'Dispatch time';
 COMMENT ON COLUMN olap.fact_logistics.arrival_ts IS 'Arrival time';
 COMMENT ON COLUMN olap.fact_logistics.boxes IS 'Boxes shipped [unit: box]';
@@ -1581,6 +2088,12 @@ COMMENT ON COLUMN olap.fact_logistics.freight_cost_usd IS 'Freight cost allocate
 COMMENT ON COLUMN olap.fact_logistics.wave_key IS 'Delivery wave of the logistics center';
 COMMENT ON COLUMN olap.fact_logistics.order_id IS 'Order the shipment line delivers (FACT-013); empty for transfers and internal supply';
 COMMENT ON COLUMN olap.fact_logistics.order_line_no IS 'Line of that order';
+COMMENT ON COLUMN olap.fact_logistics.trip_id IS 'Trip that carried the line (FACT-058)';
+COMMENT ON COLUMN olap.fact_logistics.receipt_id IS 'Signature or confirmation at the stop (FACT-053); empty while the delivery is open';
+COMMENT ON COLUMN olap.fact_logistics.accepted_boxes IS 'Boxes the receiver signed for [unit: box]';
+COMMENT ON COLUMN olap.fact_logistics.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_logistics.holder_party_key IS 'Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads';
+COMMENT ON COLUMN olap.fact_logistics.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_logistics.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_logistics.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_logistics.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1609,6 +2122,8 @@ COMMENT ON COLUMN olap.fact_order.payment_provider IS 'Payment provider for onli
 COMMENT ON COLUMN olap.fact_order.payment_key IS 'Transaction key returned by the payment provider; empty for invoice orders';
 COMMENT ON COLUMN olap.fact_order.payment_status IS 'Not required, ready, approved, cancelled, refunded';
 COMMENT ON COLUMN olap.fact_order.wave_key IS 'Delivery wave planned to serve the order';
+COMMENT ON COLUMN olap.fact_order.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_order.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_order.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_order.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_order.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1630,6 +2145,7 @@ COMMENT ON COLUMN olap.fact_sales.product_key IS 'Product';
 COMMENT ON COLUMN olap.fact_sales.sales_channel_key IS 'Sales channel';
 COMMENT ON COLUMN olap.fact_sales.location_key IS 'Hub that delivered the order; the LOT shows the hub that grew it';
 COMMENT ON COLUMN olap.fact_sales.lot_key IS 'Production LOT (traced through the box barcode)';
+COMMENT ON COLUMN olap.fact_sales.product_lot_key IS 'Product LOT sold; it names the farming corporation to be paid';
 COMMENT ON COLUMN olap.fact_sales.price_key IS 'Price list entry used';
 COMMENT ON COLUMN olap.fact_sales.quantity IS 'Quantity sold [unit: by unit]';
 COMMENT ON COLUMN olap.fact_sales.unit_price_local IS 'Unit price charged [unit: local currency]';
@@ -1642,6 +2158,10 @@ COMMENT ON COLUMN olap.fact_sales.vat_amount_local IS 'Value added tax charged o
 COMMENT ON COLUMN olap.fact_sales.returned_qty IS 'Quantity returned by the customer [unit: by unit]';
 COMMENT ON COLUMN olap.fact_sales.order_id IS 'Order the sales line bills (FACT-013); empty for store menu sales and fertilizer';
 COMMENT ON COLUMN olap.fact_sales.order_line_no IS 'Line of that order';
+COMMENT ON COLUMN olap.fact_sales.shipment_id IS 'Shipment that delivered the goods (FACT-012)';
+COMMENT ON COLUMN olap.fact_sales.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_sales.holder_party_key IS 'Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads';
+COMMENT ON COLUMN olap.fact_sales.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_sales.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_sales.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_sales.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1665,6 +2185,7 @@ COMMENT ON COLUMN olap.fact_cost.amount_usd IS 'Cost amount in USD [unit: USD]';
 COMMENT ON COLUMN olap.fact_cost.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
 COMMENT ON COLUMN olap.fact_cost.vat_amount_local IS 'Value added tax paid on top of the cost amount (input tax) [unit: local currency]';
 COMMENT ON COLUMN olap.fact_cost.allocation_basis IS 'Direct, by crate, by kWh, by labour hour';
+COMMENT ON COLUMN olap.fact_cost.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_cost.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_cost.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_cost.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1682,6 +2203,8 @@ COMMENT ON COLUMN olap.fact_market_demand.actual_demand_qty IS 'Demand that occu
 COMMENT ON COLUMN olap.fact_market_demand.lost_sales_qty IS 'Demand not served (stock-outs) [unit: by unit]';
 COMMENT ON COLUMN olap.fact_market_demand.unit IS 'Unit';
 COMMENT ON COLUMN olap.fact_market_demand.data_source IS 'Orders, POS, market survey';
+COMMENT ON COLUMN olap.fact_market_demand.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_market_demand.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_market_demand.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_market_demand.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_market_demand.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1706,6 +2229,7 @@ COMMENT ON COLUMN olap.fact_ai_prediction.lower_bound IS 'Lower bound of the int
 COMMENT ON COLUMN olap.fact_ai_prediction.upper_bound IS 'Upper bound of the interval [unit: by target]';
 COMMENT ON COLUMN olap.fact_ai_prediction.horizon_days IS 'Days between run and target date [unit: day]';
 COMMENT ON COLUMN olap.fact_ai_prediction.feature_snapshot_id IS 'Frozen inputs used, for audit and retraining';
+COMMENT ON COLUMN olap.fact_ai_prediction.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_ai_prediction.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_ai_prediction.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_ai_prediction.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1731,13 +2255,14 @@ COMMENT ON COLUMN olap.fact_ai_decision.approval_status IS 'Auto-approved, appro
 COMMENT ON COLUMN olap.fact_ai_decision.approved_by_key IS 'Person who approved';
 COMMENT ON COLUMN olap.fact_ai_decision.execution_ref IS 'ID of the plan line, control event or transfer that executed it';
 COMMENT ON COLUMN olap.fact_ai_decision.expected_benefit_usd IS 'Benefit the model expected [unit: USD]';
+COMMENT ON COLUMN olap.fact_ai_decision.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_ai_decision.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_ai_decision.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_ai_decision.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.fact_ai_decision.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.fact_ai_decision.loaded_at IS 'Load time into the warehouse (UTC)';
 
-COMMENT ON TABLE olap.fact_inter_hub_transfer IS 'FACT-019. Grain: One transfer line per variety between two hubs';
+COMMENT ON TABLE olap.fact_inter_hub_transfer IS 'FACT-019. Grain: One transfer line per product LOT between two hubs';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.inter_hub_transfer_sk IS 'Surrogate key of the fact row';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.date_key IS 'Dispatch date';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.transfer_id IS 'Transfer identifier';
@@ -1748,7 +2273,10 @@ COMMENT ON COLUMN olap.fact_inter_hub_transfer.axis_key IS 'Axis';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.variety_key IS 'Variety';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.product_key IS 'Product';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.lot_key IS 'Production LOT';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.product_lot_key IS 'Product LOT moved; one line per product LOT';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.vehicle_key IS 'Vehicle';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.trip_id IS 'Trip that carried the line (FACT-058)';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.line_no IS 'Line of the transfer';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.transfer_reason IS 'Shortage, surplus, backup production';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.decision_id IS 'AI decision behind the transfer, if any';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.planned_boxes IS 'Boxes planned [unit: box]';
@@ -1758,6 +2286,9 @@ COMMENT ON COLUMN olap.fact_inter_hub_transfer.shipped_kg IS 'Weight shipped [un
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.dispatch_ts IS 'Dispatch time';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.receipt_ts IS 'Receipt time';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.transfer_cost_usd IS 'Transport cost [unit: USD]';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.holder_party_key IS 'Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads';
+COMMENT ON COLUMN olap.fact_inter_hub_transfer.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_inter_hub_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1791,6 +2322,8 @@ COMMENT ON COLUMN olap.fact_intercompany_transaction.commission_rate_pct IS 'Com
 COMMENT ON COLUMN olap.fact_intercompany_transaction.tax_document_type IS 'STATEMENT (the customer invoice is the tax document), INVOICE (exempt goods), TAX_INVOICE (commission), NONE; the approval number is on the finance server';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.settlement_due_date IS 'Day the month is paid out';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.paid_date IS 'Day it was paid; empty until then';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_intercompany_transaction.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_intercompany_transaction.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1812,6 +2345,8 @@ COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.quantity IS 'Quantity m
 COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.unit IS 'Unit';
 COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.onward_split_count IS 'Hubs it is split to along the receiving axis [unit: hub]';
 COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.transfer_cost_usd IS 'Transport cost [unit: USD]';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_cross_axis_material_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1832,6 +2367,7 @@ COMMENT ON COLUMN olap.fact_hub_capacity.active_shafts IS 'Shafts in production 
 COMMENT ON COLUMN olap.fact_hub_capacity.planned_output_kg IS 'Planned output for the day [unit: kg]';
 COMMENT ON COLUMN olap.fact_hub_capacity.actual_output_kg IS 'Harvested output for the day (sum of FACT-009) [unit: kg]';
 COMMENT ON COLUMN olap.fact_hub_capacity.row_utilization_pct IS 'Active over installed rows [unit: %]';
+COMMENT ON COLUMN olap.fact_hub_capacity.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_hub_capacity.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_hub_capacity.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_hub_capacity.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1860,6 +2396,7 @@ COMMENT ON COLUMN olap.fact_bundle_transfer.placed_ts IS 'All bundles of the gro
 COMMENT ON COLUMN olap.fact_bundle_transfer.wait_min IS 'Time the ready group waited for the AMR fleet [unit: min]';
 COMMENT ON COLUMN olap.fact_bundle_transfer.amr_cycle_min IS 'AMR travel, placement and return [unit: min]';
 COMMENT ON COLUMN olap.fact_bundle_transfer.result_code IS 'OK, LATE (not placed before the next day descent, 24 h), FAILED';
+COMMENT ON COLUMN olap.fact_bundle_transfer.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_bundle_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_bundle_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_bundle_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1889,6 +2426,8 @@ COMMENT ON COLUMN olap.fact_material_receipt.ec_ds_m IS 'Substrate: electrical c
 COMMENT ON COLUMN olap.fact_material_receipt.moisture_pct IS 'Substrate: moisture [unit: %]';
 COMMENT ON COLUMN olap.fact_material_receipt.amount_usd IS 'Purchase amount [unit: USD]';
 COMMENT ON COLUMN olap.fact_material_receipt.result_code IS 'ACCEPT, HOLD, REJECT';
+COMMENT ON COLUMN olap.fact_material_receipt.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_material_receipt.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_material_receipt.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_material_receipt.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_material_receipt.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1915,6 +2454,7 @@ COMMENT ON COLUMN olap.fact_material_stock.use_per_crate IS 'Seed g per crate or
 COMMENT ON COLUMN olap.fact_material_stock.seed_count_per_crate IS 'Seed lines: use_per_crate / thousand-seed weight x 1,000 [unit: seeds]';
 COMMENT ON COLUMN olap.fact_material_stock.standard_use_per_crate IS 'Seed rate of the variety, or mix volume x component share [unit: g or L]';
 COMMENT ON COLUMN olap.fact_material_stock.variance_pct IS 'Back-calculated use against standard [unit: %]';
+COMMENT ON COLUMN olap.fact_material_stock.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_material_stock.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_material_stock.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_material_stock.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1950,6 +2490,7 @@ COMMENT ON COLUMN olap.fact_sanitation_event.soak_min IS 'Seed: soaking time [un
 COMMENT ON COLUMN olap.fact_sanitation_event.dry_min IS 'Crate or frame: drying time [unit: min]';
 COMMENT ON COLUMN olap.fact_sanitation_event.agent_used_l IS 'Agent solution used [unit: L]';
 COMMENT ON COLUMN olap.fact_sanitation_event.result_code IS 'DONE, RELEASED, RETREAT, DISCARDED';
+COMMENT ON COLUMN olap.fact_sanitation_event.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_sanitation_event.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_sanitation_event.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_sanitation_event.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1978,6 +2519,7 @@ COMMENT ON COLUMN olap.fact_hygiene_test.is_detected IS 'Hazard detected [unit: 
 COMMENT ON COLUMN olap.fact_hygiene_test.exceeds_limit IS 'result_value at or above the action limit [unit: flag]';
 COMMENT ON COLUMN olap.fact_hygiene_test.log_reduction IS 'AFTER samples: log10 drop against the BEFORE sample of the same job (verifies the sanitation) [unit: log]';
 COMMENT ON COLUMN olap.fact_hygiene_test.result_code IS 'PASS, ACTION, NOT_TESTED';
+COMMENT ON COLUMN olap.fact_hygiene_test.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_hygiene_test.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_hygiene_test.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_hygiene_test.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -1996,6 +2538,7 @@ COMMENT ON COLUMN olap.fact_zone_movement.hand_wash_done IS 'Hand wash recorded 
 COMMENT ON COLUMN olap.fact_zone_movement.gowning_done IS 'Gowning recorded [unit: flag]';
 COMMENT ON COLUMN olap.fact_zone_movement.is_allowed_route IS 'Move from a dirtier to a cleaner zone only with the hygiene steps done [unit: flag]';
 COMMENT ON COLUMN olap.fact_zone_movement.result_code IS 'OK or BREACH';
+COMMENT ON COLUMN olap.fact_zone_movement.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_zone_movement.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_zone_movement.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_zone_movement.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2025,6 +2568,8 @@ COMMENT ON COLUMN olap.fact_purchase_receipt.vat_treatment IS 'Value added tax: 
 COMMENT ON COLUMN olap.fact_purchase_receipt.vat_amount_local IS 'Value added tax paid on top of the amount (input tax) [unit: local currency]';
 COMMENT ON COLUMN olap.fact_purchase_receipt.receipt_temp_c IS 'Product temperature at receipt (chilled and frozen goods) [unit: degC]';
 COMMENT ON COLUMN olap.fact_purchase_receipt.inspection_result IS 'ACCEPTED, REJECTED, PARTIAL';
+COMMENT ON COLUMN olap.fact_purchase_receipt.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_purchase_receipt.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_purchase_receipt.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_purchase_receipt.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_purchase_receipt.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2044,6 +2589,7 @@ COMMENT ON COLUMN olap.fact_ingredient_stock.waste_qty IS 'Written off (expired,
 COMMENT ON COLUMN olap.fact_ingredient_stock.closing_qty IS 'Counted stock at end of day [unit: by unit]';
 COMMENT ON COLUMN olap.fact_ingredient_stock.unit IS 'Unit';
 COMMENT ON COLUMN olap.fact_ingredient_stock.days_of_cover IS 'Closing stock / average daily issue [unit: day]';
+COMMENT ON COLUMN olap.fact_ingredient_stock.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_ingredient_stock.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_ingredient_stock.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_ingredient_stock.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2066,6 +2612,7 @@ COMMENT ON COLUMN olap.fact_kitchen_batch.unit IS 'Unit';
 COMMENT ON COLUMN olap.fact_kitchen_batch.yield_pct IS 'Output against the recipe standard for the inputs used [unit: %]';
 COMMENT ON COLUMN olap.fact_kitchen_batch.waste_qty IS 'Rejected or wasted output [unit: by unit]';
 COMMENT ON COLUMN olap.fact_kitchen_batch.staff_count IS 'People on the batch [unit: person]';
+COMMENT ON COLUMN olap.fact_kitchen_batch.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_kitchen_batch.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_kitchen_batch.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_kitchen_batch.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2086,6 +2633,7 @@ COMMENT ON COLUMN olap.fact_batch_component_use.standard_qty IS 'Recipe quantity
 COMMENT ON COLUMN olap.fact_batch_component_use.actual_qty IS 'Quantity actually used [unit: by unit]';
 COMMENT ON COLUMN olap.fact_batch_component_use.unit IS 'Unit';
 COMMENT ON COLUMN olap.fact_batch_component_use.variance_pct IS 'Actual against standard [unit: %]';
+COMMENT ON COLUMN olap.fact_batch_component_use.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_batch_component_use.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_batch_component_use.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_batch_component_use.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2110,6 +2658,8 @@ COMMENT ON COLUMN olap.fact_pos_sales.net_amount_local IS 'Gross - discount [uni
 COMMENT ON COLUMN olap.fact_pos_sales.net_amount_usd IS 'Net amount in USD [unit: USD]';
 COMMENT ON COLUMN olap.fact_pos_sales.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
 COMMENT ON COLUMN olap.fact_pos_sales.vat_amount_local IS 'Value added tax contained in the net amount (menu prices include it) [unit: local currency]';
+COMMENT ON COLUMN olap.fact_pos_sales.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_pos_sales.holder_party_key IS 'Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads';
 COMMENT ON COLUMN olap.fact_pos_sales.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_pos_sales.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_pos_sales.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2130,6 +2680,7 @@ COMMENT ON COLUMN olap.fact_store_stock.returned_feed_qty IS 'Leftover sprouts s
 COMMENT ON COLUMN olap.fact_store_stock.closing_qty IS 'Counted stock at closing [unit: by unit]';
 COMMENT ON COLUMN olap.fact_store_stock.unit IS 'Unit';
 COMMENT ON COLUMN olap.fact_store_stock.count_variance IS 'Counted - (opening + delivered - used - waste - returned) [unit: by unit]';
+COMMENT ON COLUMN olap.fact_store_stock.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_store_stock.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_store_stock.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_store_stock.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2154,6 +2705,7 @@ COMMENT ON COLUMN olap.fact_flock_daily.water_l IS 'Water drunk [unit: L]';
 COMMENT ON COLUMN olap.fact_flock_daily.range_hours IS 'Hours on the free range (0 in an avian influenza special period) [unit: h]';
 COMMENT ON COLUMN olap.fact_flock_daily.house_temp_avg_c IS 'Average house temperature [unit: degC]';
 COMMENT ON COLUMN olap.fact_flock_daily.range_status IS 'FREE_RANGE or HOUSED (avian influenza special period)';
+COMMENT ON COLUMN olap.fact_flock_daily.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_flock_daily.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_flock_daily.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_flock_daily.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2173,6 +2725,7 @@ COMMENT ON COLUMN olap.fact_egg_lot.eggs_rejected IS 'Cracked, dirty or floor eg
 COMMENT ON COLUMN olap.fact_egg_lot.eggs_to_korea IS 'Eggs sent to Saessak Holdings Korea [unit: egg]';
 COMMENT ON COLUMN olap.fact_egg_lot.shell_code IS 'Housing code printed on the shell; 1 = free range';
 COMMENT ON COLUMN olap.fact_egg_lot.range_label IS 'Pack label in an avian influenza special period (housed, code 1 kept)';
+COMMENT ON COLUMN olap.fact_egg_lot.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_egg_lot.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_egg_lot.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_egg_lot.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2188,11 +2741,14 @@ COMMENT ON COLUMN olap.fact_residue_transfer.from_site_key IS 'Site it comes fro
 COMMENT ON COLUMN olap.fact_residue_transfer.to_site_key IS 'Site it goes to';
 COMMENT ON COLUMN olap.fact_residue_transfer.location_key IS 'Hub';
 COMMENT ON COLUMN olap.fact_residue_transfer.residue_type IS 'SPENT_COCO, SPENT_PEAT_PERLITE, MANURE_BEDDING, LEFTOVER_SPROUT';
-COMMENT ON COLUMN olap.fact_residue_transfer.purpose IS 'BEDDING, FEED, FERTILIZER_INPUT';
+COMMENT ON COLUMN olap.fact_residue_transfer.purpose IS 'BEDDING, FEED, FERTILIZER_INPUT, ENERGY_INPUT';
 COMMENT ON COLUMN olap.fact_residue_transfer.lot_key IS 'Production LOT the substrate or sprouts came from, if known';
 COMMENT ON COLUMN olap.fact_residue_transfer.house_key IS 'Poultry house (bedding in, manure out)';
 COMMENT ON COLUMN olap.fact_residue_transfer.weight_kg IS 'Weight moved [unit: kg]';
 COMMENT ON COLUMN olap.fact_residue_transfer.crate_count IS 'Spent substrate crates emptied [unit: crate]';
+COMMENT ON COLUMN olap.fact_residue_transfer.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_residue_transfer.holder_party_key IS 'Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads';
+COMMENT ON COLUMN olap.fact_residue_transfer.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_residue_transfer.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_residue_transfer.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_residue_transfer.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2215,6 +2771,7 @@ COMMENT ON COLUMN olap.fact_fertilizer_batch.bags_20kg IS '20 kg bags filled [un
 COMMENT ON COLUMN olap.fact_fertilizer_batch.moisture_pct IS 'Moisture of the product [unit: %]';
 COMMENT ON COLUMN olap.fact_fertilizer_batch.nitrogen_pct IS 'Total nitrogen (PLACEHOLDER until lab results) [unit: %]';
 COMMENT ON COLUMN olap.fact_fertilizer_batch.quality_result IS 'PASS or HOLD';
+COMMENT ON COLUMN olap.fact_fertilizer_batch.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_fertilizer_batch.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_fertilizer_batch.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_fertilizer_batch.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2248,6 +2805,8 @@ COMMENT ON COLUMN olap.fact_lc_task.zone_temp_c IS 'Zone temperature during the 
 COMMENT ON COLUMN olap.fact_lc_task.result_code IS 'OK, SHORT (less than asked), DAMAGED, BLOCKED (safety stop)';
 COMMENT ON COLUMN olap.fact_lc_task.order_id IS 'Order line the task serves when it serves one line; empty for a batch pick across the wave';
 COMMENT ON COLUMN olap.fact_lc_task.order_line_no IS 'Line of that order';
+COMMENT ON COLUMN olap.fact_lc_task.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_lc_task.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_lc_task.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_lc_task.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_lc_task.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2273,6 +2832,7 @@ COMMENT ON COLUMN olap.fact_delivery_wave_run.dispatch_ts IS 'Last vehicle left'
 COMMENT ON COLUMN olap.fact_delivery_wave_run.last_arrival_ts IS 'Last stop reached';
 COMMENT ON COLUMN olap.fact_delivery_wave_run.on_time_pct IS 'Stops reached by the latest arrival time [unit: %]';
 COMMENT ON COLUMN olap.fact_delivery_wave_run.weight_kg IS 'Weight shipped in the wave [unit: kg]';
+COMMENT ON COLUMN olap.fact_delivery_wave_run.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_delivery_wave_run.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_delivery_wave_run.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_delivery_wave_run.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2303,6 +2863,7 @@ COMMENT ON COLUMN olap.fact_reservation.payment_provider IS 'Payment provider of
 COMMENT ON COLUMN olap.fact_reservation.payment_key IS 'Transaction key returned by the payment provider; empty if none';
 COMMENT ON COLUMN olap.fact_reservation.payment_status IS 'Not required, ready, approved, cancelled, refunded';
 COMMENT ON COLUMN olap.fact_reservation.till_order_no IS 'Order number at the store till for this visit, when matched; empty for the prepaid buffet';
+COMMENT ON COLUMN olap.fact_reservation.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_reservation.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_reservation.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_reservation.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2340,6 +2901,8 @@ COMMENT ON COLUMN olap.fact_seed_purchase_order.lead_time_days IS 'Days from ord
 COMMENT ON COLUMN olap.fact_seed_purchase_order.unit_price_local IS 'Agreed price; empty until a supplier quote exists [unit: local currency per kg]';
 COMMENT ON COLUMN olap.fact_seed_purchase_order.currency_code IS 'Currency of the price; empty until a supplier quote exists';
 COMMENT ON COLUMN olap.fact_seed_purchase_order.amount_usd IS 'Order amount; empty until a supplier quote exists [unit: USD]';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_seed_purchase_order.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_seed_purchase_order.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_seed_purchase_order.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_seed_purchase_order.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2368,6 +2931,8 @@ COMMENT ON COLUMN olap.fact_labor_cost.amount_local IS 'Total labour cost of the
 COMMENT ON COLUMN olap.fact_labor_cost.currency_code IS 'Currency';
 COMMENT ON COLUMN olap.fact_labor_cost.amount_usd IS 'Total labour cost in USD [unit: USD]';
 COMMENT ON COLUMN olap.fact_labor_cost.is_small_group IS 'Fewer than 5 people: shown only merged with another group, so that no salary can be worked out (limit is PLACEHOLDER)';
+COMMENT ON COLUMN olap.fact_labor_cost.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_labor_cost.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_labor_cost.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_labor_cost.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_labor_cost.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2387,6 +2952,8 @@ COMMENT ON COLUMN olap.fact_funding.amount_local IS 'Amount; a repayment is nega
 COMMENT ON COLUMN olap.fact_funding.currency_code IS 'Currency';
 COMMENT ON COLUMN olap.fact_funding.fx_rate_to_usd IS 'Exchange rate used [unit: rate]';
 COMMENT ON COLUMN olap.fact_funding.amount_usd IS 'Amount in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_funding.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_funding.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_funding.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_funding.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_funding.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2413,6 +2980,8 @@ COMMENT ON COLUMN olap.fact_fund_use.fx_rate_to_usd IS 'Exchange rate used [unit
 COMMENT ON COLUMN olap.fact_fund_use.amount_usd IS 'Amount in USD [unit: USD]';
 COMMENT ON COLUMN olap.fact_fund_use.vat_treatment IS 'Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line';
 COMMENT ON COLUMN olap.fact_fund_use.vat_amount_local IS 'Value added tax paid on top of the amount (input tax) [unit: local currency]';
+COMMENT ON COLUMN olap.fact_fund_use.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_fund_use.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
 COMMENT ON COLUMN olap.fact_fund_use.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_fund_use.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_fund_use.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2433,6 +3002,7 @@ COMMENT ON COLUMN olap.fact_asset_balance.book_value_local IS 'Cost minus accumu
 COMMENT ON COLUMN olap.fact_asset_balance.currency_code IS 'Currency';
 COMMENT ON COLUMN olap.fact_asset_balance.depreciation_usd IS 'Depreciation of the period in USD [unit: USD]';
 COMMENT ON COLUMN olap.fact_asset_balance.book_value_usd IS 'Book value in USD [unit: USD]';
+COMMENT ON COLUMN olap.fact_asset_balance.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_asset_balance.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_asset_balance.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_asset_balance.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
@@ -2458,8 +3028,275 @@ COMMENT ON COLUMN olap.fact_management_account.external_amount_local IS 'Amount 
 COMMENT ON COLUMN olap.fact_management_account.external_difference_local IS 'Statutory amount minus platform amount [unit: local currency]';
 COMMENT ON COLUMN olap.fact_management_account.reconciliation_status IS 'NOT_COMPARED, MATCHED, EXPLAINED (known difference, for example tax depreciation), OPEN';
 COMMENT ON COLUMN olap.fact_management_account.difference_reason IS 'Why the two amounts differ';
+COMMENT ON COLUMN olap.fact_management_account.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
 COMMENT ON COLUMN olap.fact_management_account.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
 COMMENT ON COLUMN olap.fact_management_account.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
 COMMENT ON COLUMN olap.fact_management_account.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.fact_management_account.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.fact_management_account.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_production_request IS 'FACT-048. Grain: One request of Saessak Holdings Korea to one farming corporation for one variety, needed date and version';
+COMMENT ON COLUMN olap.fact_production_request.production_request_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_production_request.date_key IS 'Date of the request';
+COMMENT ON COLUMN olap.fact_production_request.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_production_request.request_id IS 'Request identifier';
+COMMENT ON COLUMN olap.fact_production_request.request_version IS 'Version; earlier versions are kept';
+COMMENT ON COLUMN olap.fact_production_request.location_key IS 'Hub asked to produce';
+COMMENT ON COLUMN olap.fact_production_request.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_production_request.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_production_request.needed_date IS 'Date the produce is needed';
+COMMENT ON COLUMN olap.fact_production_request.requested_kg IS 'Weight needed. The request names no customer, order, price or forecast [unit: kg]';
+COMMENT ON COLUMN olap.fact_production_request.accepted_kg IS 'Weight the farming corporation expects to deliver from its plan, never more than requested; its answer to the request [unit: kg]';
+COMMENT ON COLUMN olap.fact_production_request.request_status IS 'OPEN, ACCEPTED, PARTLY, DECLINED, REPLACED';
+COMMENT ON COLUMN olap.fact_production_request.answered_ts IS 'Time of the answer';
+COMMENT ON COLUMN olap.fact_production_request.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_production_request.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
+COMMENT ON COLUMN olap.fact_production_request.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_production_request.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_production_request.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_production_request.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_production_request.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_production_supply IS 'FACT-049. Grain: One product LOT handed over by a farming corporation to the logistics center';
+COMMENT ON COLUMN olap.fact_production_supply.production_supply_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_production_supply.date_key IS 'Date of the handover';
+COMMENT ON COLUMN olap.fact_production_supply.supply_id IS 'Handover identifier';
+COMMENT ON COLUMN olap.fact_production_supply.request_id IS 'Production request it answers (FACT-048)';
+COMMENT ON COLUMN olap.fact_production_supply.location_key IS 'Hub that grew it';
+COMMENT ON COLUMN olap.fact_production_supply.variety_key IS 'Variety';
+COMMENT ON COLUMN olap.fact_production_supply.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_production_supply.product_lot_key IS 'Product LOT';
+COMMENT ON COLUMN olap.fact_production_supply.grade_key IS 'Quality grade: the lowest grade of the production LOTs in it';
+COMMENT ON COLUMN olap.fact_production_supply.planned_kg IS 'Weight planned at sowing for the LOTs in it [unit: kg]';
+COMMENT ON COLUMN olap.fact_production_supply.harvested_kg IS 'Weight harvested [unit: kg]';
+COMMENT ON COLUMN olap.fact_production_supply.packed_kg IS 'Weight packed [unit: kg]';
+COMMENT ON COLUMN olap.fact_production_supply.rejected_kg IS 'Harvested minus packed [unit: kg]';
+COMMENT ON COLUMN olap.fact_production_supply.boxes_handed_over IS 'Boxes the farming corporation scanned out [unit: box]';
+COMMENT ON COLUMN olap.fact_production_supply.handover_ts IS 'Time handed over';
+COMMENT ON COLUMN olap.fact_production_supply.boxes_accepted IS 'Boxes the logistics center scanned in; Saessak Holdings Korea answers for this count [unit: box]';
+COMMENT ON COLUMN olap.fact_production_supply.accepted_ts IS 'Time accepted';
+COMMENT ON COLUMN olap.fact_production_supply.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_production_supply.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
+COMMENT ON COLUMN olap.fact_production_supply.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_production_supply.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_production_supply.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_production_supply.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_production_supply.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_box_content IS 'FACT-050. Grain: One harvest unit in one box';
+COMMENT ON COLUMN olap.fact_box_content.box_content_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_box_content.date_key IS 'Packing date';
+COMMENT ON COLUMN olap.fact_box_content.packed_ts IS 'Time packed';
+COMMENT ON COLUMN olap.fact_box_content.location_key IS 'Hub that packed it';
+COMMENT ON COLUMN olap.fact_box_content.box_id IS 'Box number on the label: product LOT and serial number';
+COMMENT ON COLUMN olap.fact_box_content.harvest_unit_id IS 'Harvest unit in the box (FACT-009)';
+COMMENT ON COLUMN olap.fact_box_content.position_key IS 'Shaft it came from';
+COMMENT ON COLUMN olap.fact_box_content.lot_key IS 'Production LOT';
+COMMENT ON COLUMN olap.fact_box_content.product_lot_key IS 'Product LOT';
+COMMENT ON COLUMN olap.fact_box_content.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_box_content.weight_kg IS 'Weight of this harvest unit in the box [unit: kg]';
+COMMENT ON COLUMN olap.fact_box_content.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_box_content.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_box_content.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_box_content.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_box_content.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_box_content.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_box_scan IS 'FACT-051. Grain: One scan of one box at one step';
+COMMENT ON COLUMN olap.fact_box_scan.box_scan_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_box_scan.date_key IS 'Date of the scan';
+COMMENT ON COLUMN olap.fact_box_scan.scan_id IS 'Scan number made on the device; a repeat is ignored';
+COMMENT ON COLUMN olap.fact_box_scan.box_id IS 'Box number on the label';
+COMMENT ON COLUMN olap.fact_box_scan.scan_step IS 'PACK, CENTER_IN, LOAD, HANDOVER, RECEIVE, OPEN, LEFTOVER or RETURN. PACK is the scan of the farming corporation, CENTER_IN that of the logistics center';
+COMMENT ON COLUMN olap.fact_box_scan.scan_ts IS 'Time on the device';
+COMMENT ON COLUMN olap.fact_box_scan.received_ts IS 'Time at the platform';
+COMMENT ON COLUMN olap.fact_box_scan.location_key IS 'Hub whose center or store made the scan';
+COMMENT ON COLUMN olap.fact_box_scan.product_lot_key IS 'Product LOT';
+COMMENT ON COLUMN olap.fact_box_scan.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_box_scan.lot_key IS 'Main production LOT';
+COMMENT ON COLUMN olap.fact_box_scan.trip_id IS 'Trip (FACT-058)';
+COMMENT ON COLUMN olap.fact_box_scan.shipment_id IS 'Stop (FACT-012); empty for an extra box';
+COMMENT ON COLUMN olap.fact_box_scan.order_id IS 'Order (FACT-013)';
+COMMENT ON COLUMN olap.fact_box_scan.order_line_no IS 'Line of that order';
+COMMENT ON COLUMN olap.fact_box_scan.transfer_id IS 'Transfer between hubs (FACT-019)';
+COMMENT ON COLUMN olap.fact_box_scan.warehouse_key IS 'Warehouse of the scan';
+COMMENT ON COLUMN olap.fact_box_scan.site_key IS 'Site of the scan';
+COMMENT ON COLUMN olap.fact_box_scan.store_key IS 'Store of the scan';
+COMMENT ON COLUMN olap.fact_box_scan.vehicle_key IS 'Vehicle';
+COMMENT ON COLUMN olap.fact_box_scan.wave_key IS 'Delivery wave';
+COMMENT ON COLUMN olap.fact_box_scan.employee_key IS 'Who scanned (role-limited)';
+COMMENT ON COLUMN olap.fact_box_scan.device_id IS 'Device';
+COMMENT ON COLUMN olap.fact_box_scan.input_method IS 'SCANNER, CAMERA or MANUAL';
+COMMENT ON COLUMN olap.fact_box_scan.condition_code IS 'OK, DAMAGED, WARM or WRONG_ITEM';
+COMMENT ON COLUMN olap.fact_box_scan.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_box_scan.holder_party_key IS 'Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads';
+COMMENT ON COLUMN olap.fact_box_scan.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
+COMMENT ON COLUMN olap.fact_box_scan.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_box_scan.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_box_scan.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_box_scan.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_box_scan.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_delivery_case IS 'FACT-052. Grain: One difference between two counts, from opening to closing';
+COMMENT ON COLUMN olap.fact_delivery_case.delivery_case_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_delivery_case.date_key IS 'Date opened';
+COMMENT ON COLUMN olap.fact_delivery_case.case_id IS 'Case number';
+COMMENT ON COLUMN olap.fact_delivery_case.from_location_key IS 'Hub that sent';
+COMMENT ON COLUMN olap.fact_delivery_case.to_location_key IS 'Hub that receives; the same for a store delivery';
+COMMENT ON COLUMN olap.fact_delivery_case.shipment_id IS 'Stop (FACT-012)';
+COMMENT ON COLUMN olap.fact_delivery_case.order_id IS 'Order (FACT-013)';
+COMMENT ON COLUMN olap.fact_delivery_case.order_line_no IS 'Line of that order';
+COMMENT ON COLUMN olap.fact_delivery_case.box_id IS 'The box; empty when it was never loaded';
+COMMENT ON COLUMN olap.fact_delivery_case.product_lot_key IS 'Product LOT, when known';
+COMMENT ON COLUMN olap.fact_delivery_case.gap_step IS 'PRODUCTION, PACKING, CENTER_IN, LOADING, TRANSIT, HANDOVER, CONDITION or EXTRA';
+COMMENT ON COLUMN olap.fact_delivery_case.quantity_boxes IS 'Boxes missing, extra or refused [unit: box]';
+COMMENT ON COLUMN olap.fact_delivery_case.opened_ts IS 'Time opened';
+COMMENT ON COLUMN olap.fact_delivery_case.due_ts IS 'Time it has to be closed';
+COMMENT ON COLUMN olap.fact_delivery_case.closed_ts IS 'Time closed';
+COMMENT ON COLUMN olap.fact_delivery_case.case_status IS 'OPEN, CHECKING, LEAD or CLOSED';
+COMMENT ON COLUMN olap.fact_delivery_case.cause_code IS 'Cause found (document 16)';
+COMMENT ON COLUMN olap.fact_delivery_case.linked_case_id IS 'Missing box matched with an extra one elsewhere';
+COMMENT ON COLUMN olap.fact_delivery_case.closed_by_key IS 'Who closed it';
+COMMENT ON COLUMN olap.fact_delivery_case.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_delivery_case.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
+COMMENT ON COLUMN olap.fact_delivery_case.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_delivery_case.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_delivery_case.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_delivery_case.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_delivery_case.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_delivery_receipt IS 'FACT-053. Grain: One signature or confirmation of one shipment at its stop; it ends the delivery';
+COMMENT ON COLUMN olap.fact_delivery_receipt.delivery_receipt_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_delivery_receipt.date_key IS 'Date signed';
+COMMENT ON COLUMN olap.fact_delivery_receipt.receipt_id IS 'Receipt identifier';
+COMMENT ON COLUMN olap.fact_delivery_receipt.shipment_id IS 'Shipment received (FACT-012)';
+COMMENT ON COLUMN olap.fact_delivery_receipt.trip_id IS 'Trip (FACT-058)';
+COMMENT ON COLUMN olap.fact_delivery_receipt.location_key IS 'Hub that delivered';
+COMMENT ON COLUMN olap.fact_delivery_receipt.signed_ts IS 'Time signed';
+COMMENT ON COLUMN olap.fact_delivery_receipt.signer_party_key IS 'Party that signed';
+COMMENT ON COLUMN olap.fact_delivery_receipt.signer_role IS 'Role of the signer; the name stays on the delivery server';
+COMMENT ON COLUMN olap.fact_delivery_receipt.sign_method IS 'SIGNATURE (customer), CONFIRM (own store, kitchen or bakery) or UNATTENDED (photo until someone confirms)';
+COMMENT ON COLUMN olap.fact_delivery_receipt.accepted_boxes IS 'Boxes signed for [unit: box]';
+COMMENT ON COLUMN olap.fact_delivery_receipt.refused_boxes IS 'Boxes refused [unit: box]';
+COMMENT ON COLUMN olap.fact_delivery_receipt.accepted_kg IS 'Weight signed for [unit: kg]';
+COMMENT ON COLUMN olap.fact_delivery_receipt.signature_ref IS 'Number of the signature file on the delivery server';
+COMMENT ON COLUMN olap.fact_delivery_receipt.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_delivery_receipt.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
+COMMENT ON COLUMN olap.fact_delivery_receipt.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_delivery_receipt.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_delivery_receipt.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_delivery_receipt.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_delivery_receipt.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_return IS 'FACT-054. Grain: One box or product LOT that comes back from a stop';
+COMMENT ON COLUMN olap.fact_return.return_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_return.date_key IS 'Date it came back';
+COMMENT ON COLUMN olap.fact_return.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_return.return_id IS 'Return identifier';
+COMMENT ON COLUMN olap.fact_return.location_key IS 'Hub that takes it back';
+COMMENT ON COLUMN olap.fact_return.receipt_id IS 'Receipt it belongs to (FACT-053)';
+COMMENT ON COLUMN olap.fact_return.trip_id IS 'Trip that brought it back (FACT-058)';
+COMMENT ON COLUMN olap.fact_return.box_id IS 'Box number';
+COMMENT ON COLUMN olap.fact_return.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_return.product_lot_key IS 'Product LOT; empty for loose leftovers of a store';
+COMMENT ON COLUMN olap.fact_return.return_reason IS 'REFUSED, UNDELIVERED, CUSTOMER, RECALL or LEFTOVER';
+COMMENT ON COLUMN olap.fact_return.return_result IS 'RESTOCK, FEED or WASTE. Produce that left the hands of a customer is never restocked';
+COMMENT ON COLUMN olap.fact_return.quantity_boxes IS 'Boxes [unit: box]';
+COMMENT ON COLUMN olap.fact_return.quantity_kg IS 'Weight [unit: kg]';
+COMMENT ON COLUMN olap.fact_return.sales_doc_id IS 'Sale it corrects (FACT-014)';
+COMMENT ON COLUMN olap.fact_return.settlement_id IS 'Settlement it corrects (FACT-020)';
+COMMENT ON COLUMN olap.fact_return.claim_id IS 'Quality claim made from it (FACT-055)';
+COMMENT ON COLUMN olap.fact_return.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_return.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
+COMMENT ON COLUMN olap.fact_return.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_return.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_return.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_return.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_return.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_quality_claim IS 'FACT-055. Grain: One product LOT, day and reason that customers refused or returned, reported to the farming corporation without naming a customer';
+COMMENT ON COLUMN olap.fact_quality_claim.quality_claim_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_quality_claim.date_key IS 'Date of the claim';
+COMMENT ON COLUMN olap.fact_quality_claim.claim_id IS 'Claim identifier';
+COMMENT ON COLUMN olap.fact_quality_claim.location_key IS 'Hub that grew it';
+COMMENT ON COLUMN olap.fact_quality_claim.product_key IS 'Product';
+COMMENT ON COLUMN olap.fact_quality_claim.product_lot_key IS 'Product LOT';
+COMMENT ON COLUMN olap.fact_quality_claim.claim_reason IS 'REFUSED, CUSTOMER or RECALL';
+COMMENT ON COLUMN olap.fact_quality_claim.defect_type_key IS 'Defect found';
+COMMENT ON COLUMN olap.fact_quality_claim.quantity_boxes IS 'Boxes [unit: box]';
+COMMENT ON COLUMN olap.fact_quality_claim.quantity_kg IS 'Weight [unit: kg]';
+COMMENT ON COLUMN olap.fact_quality_claim.claim_status IS 'OPEN, ACCEPTED, DISPUTED or CLOSED';
+COMMENT ON COLUMN olap.fact_quality_claim.answered_ts IS 'Time the farming corporation answered';
+COMMENT ON COLUMN olap.fact_quality_claim.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_quality_claim.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
+COMMENT ON COLUMN olap.fact_quality_claim.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_quality_claim.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_quality_claim.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_quality_claim.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_quality_claim.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_lot_step_count IS 'FACT-056. Grain: One production LOT at one of the 13 process steps';
+COMMENT ON COLUMN olap.fact_lot_step_count.lot_step_count_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_lot_step_count.date_key IS 'Date of the step';
+COMMENT ON COLUMN olap.fact_lot_step_count.event_ts IS 'Exact time of the record (UTC; shown in KST, Korea Standard Time)';
+COMMENT ON COLUMN olap.fact_lot_step_count.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_lot_step_count.module_key IS 'Module';
+COMMENT ON COLUMN olap.fact_lot_step_count.lot_key IS 'Production LOT';
+COMMENT ON COLUMN olap.fact_lot_step_count.process_key IS 'Process step';
+COMMENT ON COLUMN olap.fact_lot_step_count.crates_in IS 'Crates that entered the step [unit: crate]';
+COMMENT ON COLUMN olap.fact_lot_step_count.crates_out IS 'Crates that left the step [unit: crate]';
+COMMENT ON COLUMN olap.fact_lot_step_count.crates_rejected IS 'Crates taken out at the step [unit: crate]';
+COMMENT ON COLUMN olap.fact_lot_step_count.defect_type_key IS 'Cause of the rejected crates';
+COMMENT ON COLUMN olap.fact_lot_step_count.count_method IS 'SCAN, CAMERA or MANUAL';
+COMMENT ON COLUMN olap.fact_lot_step_count.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_lot_step_count.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_lot_step_count.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_lot_step_count.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_lot_step_count.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_lot_step_count.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_energy_production IS 'FACT-057. Grain: One energy source of one site in one hour';
+COMMENT ON COLUMN olap.fact_energy_production.energy_production_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_energy_production.date_key IS 'Date of the record';
+COMMENT ON COLUMN olap.fact_energy_production.period_start_ts IS 'Start of the hour';
+COMMENT ON COLUMN olap.fact_energy_production.location_key IS 'Hub';
+COMMENT ON COLUMN olap.fact_energy_production.site_key IS 'Site of the source';
+COMMENT ON COLUMN olap.fact_energy_production.energy_type_key IS 'Source, for example on-site solar or biomass';
+COMMENT ON COLUMN olap.fact_energy_production.equipment_key IS 'Generator or panel field';
+COMMENT ON COLUMN olap.fact_energy_production.produced_kwh IS 'Energy made [unit: kWh]';
+COMMENT ON COLUMN olap.fact_energy_production.used_on_site_kwh IS 'Energy used by the farming corporation itself [unit: kWh]';
+COMMENT ON COLUMN olap.fact_energy_production.sent_out_kwh IS 'Energy that left the site; zero while energy is for own use only [unit: kWh]';
+COMMENT ON COLUMN olap.fact_energy_production.by_product_input_kg IS 'By-products used as fuel or feedstock (FACT-037, purpose ENERGY_INPUT) [unit: kg]';
+COMMENT ON COLUMN olap.fact_energy_production.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_energy_production.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_energy_production.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_energy_production.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_energy_production.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_energy_production.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.fact_delivery_trip IS 'FACT-058. Grain: One trip: one vehicle, one driver and its stops, from departure to return';
+COMMENT ON COLUMN olap.fact_delivery_trip.delivery_trip_sk IS 'Surrogate key of the fact row';
+COMMENT ON COLUMN olap.fact_delivery_trip.date_key IS 'Dispatch date';
+COMMENT ON COLUMN olap.fact_delivery_trip.trip_id IS 'Trip identifier';
+COMMENT ON COLUMN olap.fact_delivery_trip.trip_type IS 'DELIVERY or TRANSFER';
+COMMENT ON COLUMN olap.fact_delivery_trip.location_key IS 'Hub that sends the vehicle';
+COMMENT ON COLUMN olap.fact_delivery_trip.warehouse_key IS 'Warehouse it leaves from';
+COMMENT ON COLUMN olap.fact_delivery_trip.to_location_key IS 'Receiving hub of a transfer';
+COMMENT ON COLUMN olap.fact_delivery_trip.wave_key IS 'Delivery wave';
+COMMENT ON COLUMN olap.fact_delivery_trip.vehicle_key IS 'Vehicle';
+COMMENT ON COLUMN olap.fact_delivery_trip.employee_key IS 'Driver (role-limited)';
+COMMENT ON COLUMN olap.fact_delivery_trip.stop_count IS 'Stops [unit: stop]';
+COMMENT ON COLUMN olap.fact_delivery_trip.load_kg IS 'Weight loaded [unit: kg]';
+COMMENT ON COLUMN olap.fact_delivery_trip.depart_ts IS 'Departure';
+COMMENT ON COLUMN olap.fact_delivery_trip.last_stop_ts IS 'Last stop signed';
+COMMENT ON COLUMN olap.fact_delivery_trip.return_ts IS 'Vehicle back';
+COMMENT ON COLUMN olap.fact_delivery_trip.distance_km IS 'Distance driven [unit: km]';
+COMMENT ON COLUMN olap.fact_delivery_trip.carriers_out IS 'Cages and other reusable carriers sent out [unit: carrier]';
+COMMENT ON COLUMN olap.fact_delivery_trip.carriers_back IS 'Reusable carriers that came back [unit: carrier]';
+COMMENT ON COLUMN olap.fact_delivery_trip.owner_party_key IS 'Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty';
+COMMENT ON COLUMN olap.fact_delivery_trip.counter_party_key IS 'Other side: customer, supplier, receiving site or other company';
+COMMENT ON COLUMN olap.fact_delivery_trip.dq_flag_code IS 'Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)';
+COMMENT ON COLUMN olap.fact_delivery_trip.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.fact_delivery_trip.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.fact_delivery_trip.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.fact_delivery_trip.loaded_at IS 'Load time into the warehouse (UTC)';

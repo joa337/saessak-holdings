@@ -3,7 +3,7 @@ import pandas as pd
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
-OUT='/mnt/project-files/data/Saessak_Synthetic_Generation_Rules_20261220.xlsx'
+OUT='design/dictionary/Saessak_Synthetic_Generation_Rules_20261220.xlsx'
 F=Font(name='Arial',size=10); H=Font(name='Arial',size=10,bold=True,color='FFFFFF'); FILL=PatternFill('solid',fgColor='1F4E78')
 thin=Side(style='thin',color='BFBFBF'); B=Border(top=thin,bottom=thin,left=thin,right=thin)
 wb=Workbook(); wb.remove(wb.active)
@@ -16,14 +16,14 @@ def sheet(name,head,rows,widths):
     for i,w in enumerate(widths,1): ws.column_dimensions[get_column_letter(i)].width=w
     ws.freeze_panes='B2'; ws.auto_filter.ref=ws.dimensions; return ws
 
-_dd=pd.read_excel('/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx','Dimension Dictionary')
-_fd=pd.read_excel('/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx','Fact Dictionary')
+_dd=pd.read_excel('design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx','Dimension Dictionary')
+_fd=pd.read_excel('design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx','Fact Dictionary')
 ND=_dd['Table ID'].nunique(); NF=_fd['Table ID'].nunique()
 rd=wb.create_sheet('README')
-for t,b in [('Saessak Synthetic Data Generation Rules v0.1 (2026-12-20, updated 2026-12-21)',True),
- (f'Scope: {ND} dimensions and {NF} facts, the same as the field dictionary. FACT-023 to FACT-028 and the control segment (DIM-016) were added on 2026-12-21, then FACT-029 to FACT-040 (Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, logistics center tasks and delivery waves) the same day. FACT-041 (store and buffet reservations) was added on 2026-12-30 and is not generated. FACT-042 (seed purchase orders) was added on 2026-12-31. FACT-043 to FACT-047 (labour cost, funding, fund use, asset balances, management accounts) were added on 2027-01-01; FACT-044, FACT-045 and FACT-047 are not generated.',False),
+for t,b in [('Saessak Synthetic Data Generation Rules v0.1 (2026-12-20, updated 2027-01-02)',True),
+ (f'Scope: {ND} dimensions and {NF} facts, the same as the field dictionary. FACT-023 to FACT-028 and the control segment (DIM-016) were added on 2026-12-21, then FACT-029 to FACT-040 (Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, logistics center tasks and delivery waves) the same day. FACT-041 (store and buffet reservations) was added on 2026-12-30 and is not generated. FACT-042 (seed purchase orders) was added on 2026-12-31. FACT-048 to FACT-058, DIM-124 and DIM-614 (requests and supply between the two companies, product LOT, boxes, signatures, returns, trips, step counts, energy, parties) were added on 2027-01-02. FACT-043 to FACT-047 (labour cost, funding, fund use, asset balances, management accounts) were added on 2027-01-01; FACT-044, FACT-045 and FACT-047 are not generated.',False),
  ('Purpose: define how every synthetic row is produced before the generator for step 3 is built, so the simulation tests the Saessak operating architecture rather than random numbers.',False),
- ('Inputs: field dictionary v0.8 (Saessak_OLAP_Field_Dictionary_20261220.xlsx) and synthetic master data run MD-SYN-20261220-01 (Saessak_Synthetic_Master_Data_20261220.xlsx). Rules refer to tables and fields by their dictionary IDs.',False),
+ ('Inputs: field dictionary v0.9 (Saessak_OLAP_Field_Dictionary_20261220.xlsx) and synthetic master data run MD-SYN-20261220-01 (Saessak_Synthetic_Master_Data_20261220.xlsx). Rules refer to tables and fields by their dictionary IDs.',False),
  ('Physical chain: Hub > Facility > Module > Shaft > Harvest Unit. A harvest unit is the 8, 3, 2 or 1 crates of one shaft that descend and are harvested together at one harvest step. It is an event grain (FACT-002, FACT-009), not a fixed position.',False),
  ('Loop the simulation follows: physical structure > operating data > OLAP analysis > AI learning and inference > physical control > new operating data.',False),
  ('Sheets: Pipeline (order of generation), Operating Rules (8-3-2-1 against crop needs and shaft capacity), Capacity (what each module can deliver), Allocation Rules, Parameters (every number the generator uses, with its basis), Fact Rules (what creates each fact row and how each measure is computed), Scenarios (parameter changes), Validation (checks for step 4), Volumes (row counts to expect).',False),
@@ -188,6 +188,17 @@ FR=[ # fact, trigger, rows, key rule, measure rules, causal rule ref
  ('FACT-045','A budget, contract or payment','0 (not generated)','fund_use_id = FUS-date-serial','Table kept empty: amounts are not public','C-19'),
  ('FACT-046','Month end per asset','2 per hub and month (building, equipment)','-','depreciation = cost / useful life (P-45) x days / 365; book value = cost - accumulated depreciation; land has no cost in the public data','C-19'),
  ('FACT-047','Monthly close','0 (not generated)','close_version rises with each correction','amount = sum of the source facts named in DIM-613, per entity and business_division; divisions add up to the entity','C-19'),
+ ('FACT-048','Plan run each day at 04:30, before the sowing plan','One per hub, variety and day','request_id = REQ-date-hub-variety','requested = demand planned for the harvest day (rule or MDL-ALLOC); accepted = smaller of the request and the planned crates x expected yield','C-20'),
+ ('FACT-049','A product LOT leaves the shipping warehouse for the logistics center','One per product LOT','supply_id = SUP-product LOT','planned = crates sown x standard yield; harvested and packed from FACT-009 and FACT-010; handed over = accepted = packed','C-20'),
+ ('FACT-050','A box is packed','About 1.6 per box; only with --boxes','box_id = product LOT-serial','boxes filled in harvest order, 5 kg each','C-21'),
+ ('FACT-051','A box is scanned','About 4 per box; only with --boxes','scan_id = SCN-serial','PACK 05:00, CENTER_IN 05:40, LOAD 06:00 (transfers 20:00), HANDOVER 09:00','C-21'),
+ ('FACT-052','Two counts differ','0 (not generated)','case_id','Table kept empty: the simulator makes no differences','C-21'),
+ ('FACT-053','A shipment arrives','One per shipment line','receipt_id = RCV-shipment','accepted = loaded; SIGNATURE for customers, CONFIRM for own stores, kitchens and bakeries','C-21'),
+ ('FACT-054','Leftover produce comes back from a store','One per store, product and day with leftovers','return_id = RTN-hub-date-serial','weight = returned_feed_qty of FACT-034','C-21'),
+ ('FACT-055','A customer refuses or returns boxes','0 (not generated)','claim_id','Table kept empty: the simulator makes no refusals','C-20'),
+ ('FACT-056','A LOT passes a process step','10 per LOT (steps 4 to 13)','-','crates in = crates sown; rejected at harvest = crates with defects; no loss at other steps','C-06'),
+ ('FACT-057','Hourly meter of an energy source','0 (not generated)','-','Table kept empty: no energy plant is planned yet','C-16'),
+ ('FACT-058','A vehicle leaves the logistics center','Vehicles of each wave, one per pair of hubs and day for transfers','trip_id = TRP-hub-date-wave-serial','shipments filled into vehicles of 800 kg; vehicle_key only for the planned fleet of DIM-404; return time and distance stay empty','C-21'),
 ]
 sheet('Fact Rules',['Fact','What creates a row','Rows','Key rule','Measure rules','Causal rule (dictionary Causal Model)'],FR,[10,36,36,36,80,22])
 
@@ -216,6 +227,10 @@ sheet('Validation',['Check ID','Check','Rule','Applies to'],[
  ('V-11','Keys resolve','Every foreign key value exists in its dimension; runs on every simulation run','All facts'),
  ('V-12','Sales within stock','Sales quantity never exceeds available stock at the time of sale','FACT-014, FACT-011'),
  ('V-13','Money consistent','amount_usd = amount_local / exchange rate (P-25) within 0.01; labour entries in FACT-015 add up to FACT-043; consigned sales in FACT-014 and FACT-033 = CONS lines in FACT-020; commission = rate','FACT-014, FACT-015, FACT-020, FACT-033, FACT-043'),
+ ('V-15','One owner on every row','owner_party_key is filled on every fact row; where a row names a company, it is the company of the owner or the holder','All facts, DIM-614'),
+ ('V-16','Product LOT closed','Receipts - issues - write-offs = stock on hand per product LOT and warehouse; boxes handed over = boxes accepted = boxes packed; a consigned sale belongs to the maker of its product LOT','FACT-011, FACT-014, FACT-049, DIM-124'),
+ ('V-17','Request and signature','Every plan line answers a request; every shipment is signed for; every shipment of a wave is on a trip','FACT-001, FACT-048, FACT-012, FACT-053, FACT-058'),
+ ('V-18','Box trace','Every box holds 5 kg of known harvest units, is delivered once at most, and the scans of a shipment equal its boxes. SKIPPED unless run_sim.py --boxes is given','FACT-009, FACT-050, FACT-051, FACT-012'),
  ('V-14','Reproducible','Same seed and inputs give identical row counts and totals. Needs two extra runs, so it is SKIPPED unless run_sim.py --check-repro is given','SUP-006'),
 ],[9,28,80,32])
 

@@ -2,6 +2,13 @@
 
 Main changes to the public material of Saessak Holdings, newest first. Dates are Korea Standard Time. Every single change is in the Git history. All operating data is SYNTHETIC; no hub is in operation yet.
 
+## 2027-01-02
+
+* **Field dictionary v0.9:** an owner on every row, the holder and the counterparty where there is one; party (DIM-614), product LOT (DIM-124); production request and supply, box content and scans, delivery case, receipt, return, quality claim, LOT step count, energy production, delivery trip (FACT-048 to FACT-058). 88 dimensions, 58 facts, 2,696 fields, 825 foreign keys. 34 columns that could not hold the simulated data are corrected.
+* **SQL:** indexes for each way in, eight facts split by month, and extracts for each party (`080_extracts.sql`).
+* **Simulator:** product LOT from packing to sale, requests, trips, signatures, returns, and every box with `--boxes`. Checks V-15 to V-18 added. Harvest, sales and finance do not change; fertilizer sales have one line per batch.
+* **Storage, index and extraction (19):** from proposal to built structure. Sensor values reach the warehouse as hourly values; the volume stated in 05 is corrected.
+
 ## 2027-01-01
 
 * **Homepage:** every page has a content ID shared by English and Korean, and shows its version, date, basis (design, plan, simulated, fact) and source. All records are in `content.json`.
