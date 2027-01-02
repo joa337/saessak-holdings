@@ -950,7 +950,7 @@ class Sim:
                             T['FACT-014'].add(date_key=dk, event_ts=self.ts(to, 9), sales_doc_id=f'INV-{dk}-{sales_doc:06d}', line_no=1,
                                               legal_entity_key=k['DIM-606']['ENT-KR'], sale_basis='OWN' if c['internal'] else 'CONSIGNMENT',
                                               consignor_entity_key=None if c['internal'] else self.owner_key(plid),
-                                              customer_key=c['key'], store_key=c['store'], product_key=vd['prod'],
+                                              customer_key=c['key'], store_key=c['store'], product_key=vd['prod'], lot_key=self.plid_lot.get(plid),
                                               sales_channel_key=c['channel'], location_key=hk, quantity=int(b), unit_price_local=round(ic_local * P.CUSTOMER_PRICE_MARKUP, 0),
                                               currency_code='KRW', sales_amount_local=amt, fx_rate_to_usd=1 / P.FX_KRW_PER_USD,
                                               sales_amount_usd=round(amt / P.FX_KRW_PER_USD, 2), returned_qty=0, order_id=oid, order_line_no=1)
