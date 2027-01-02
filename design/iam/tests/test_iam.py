@@ -107,6 +107,8 @@ def db():
         load(d, path)
         party_sql = os.path.join(ROOT, 'design', 'sql', 'proposed', '045_party.sql')
         d.file(party_sql if os.path.exists(party_sql) else os.path.join(HERE, 'party_fixture.sql'))
+        if d.run("SELECT count(*) FROM information_schema.columns WHERE table_name = 'fact_inventory' AND column_name = 'holder_party_key'") == '0':
+            d.file(os.path.join(HERE, 'consignment_fixture.sql'))
         d.file(os.path.join(SQLDIR, '060_iam.sql'))
         d.file(os.path.join(SQLDIR, '061_iam_policy_data.sql'))
         party = dict(PARTY)
@@ -122,11 +124,11 @@ def db():
             d.who[code] = (pid, pa)
             sql.append(f"INSERT INTO iam.principal (principal_id, kind, directory_id, employee_key) VALUES ('{pid}', 'PERSON', 'test-{code}', {i});"
                        f"INSERT INTO iam.assignment (principal_id, role_code, party_key, requested_by, approved_by, reason) SELECT '{pid}', '{code}', party_key, 'BOOT', 'BOOT', 'test' FROM olap.dim_party WHERE party_id = '{pa}';")
-        for pid, kind, server, pa in [('J-AI', 'JOB', 'ai', 'ENT-KR'), ('M-CMD', 'MACHINE', 'command', 'ENT-APC-GJ'), ('M-CMD-LC', 'MACHINE', 'command', 'ENT-KR'), ('M-EDGE-GJ', 'MACHINE', 'ingest', 'ENT-APC-GJ'), ('J-ORDER', 'JOB', 'order_payment', 'ENT-KR')]:
+        for pid, kind, server, pa in [('J-AI', 'JOB', 'ai', 'ENT-KR'), ('J-AI-GJ', 'JOB', 'ai', 'ENT-APC-GJ'), ('J-AI-PJ', 'JOB', 'ai', 'ENT-APC-PJ'), ('M-CMD', 'MACHINE', 'command', 'ENT-APC-GJ'), ('M-CMD-LC', 'MACHINE', 'command', 'ENT-KR'), ('M-EDGE-GJ', 'MACHINE', 'ingest', 'ENT-APC-GJ'), ('J-ORDER', 'JOB', 'order_payment', 'ENT-KR')]:
             sql.append(f"INSERT INTO iam.principal (principal_id, kind, directory_id, home_server) VALUES ('{pid}', '{kind}', 'test-{pid}', '{server}');"
                        f"INSERT INTO iam.assignment (principal_id, party_key, requested_by, approved_by, reason) SELECT '{pid}', party_key, 'BOOT', 'BOOT', 'test' FROM olap.dim_party WHERE party_id = '{pa}';")
         d.run('\n'.join(sql))
-        d.tables = [x.split('|') for x in d.run("SELECT n.nspname, c.relname, EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = c.oid AND attname = 'counter_party_key')::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN iam.area_table a ON a.table_name = c.relname WHERE n.nspname IN ('olap','meta') AND c.relkind IN ('r','p') AND NOT c.relispartition ORDER BY 2").split('\n')]
+        d.tables = [x.split('|') for x in d.run("SELECT n.nspname, c.relname, EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = c.oid AND attname = 'counter_party_key')::int + 2 * EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = c.oid AND attname = 'holder_party_key')::int FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN iam.area_table a ON a.table_name = c.relname WHERE n.nspname IN ('olap','meta') AND c.relkind IN ('r','p') AND NOT c.relispartition ORDER BY 2").split('\n')]
         yield d
     finally:
         d.stop()
@@ -163,7 +165,7 @@ def expected(db, t, schema, counter, party, rights_ok, own_company):
     rule = RULE[t]
     country = party == 'ENT-KR'
     w = {'shared': 'true', 'company': f'legal_entity_key IN (SELECT legal_entity_key FROM olap.dim_party WHERE party_key IN {mine})', 'country': str(country).lower(), 'customer': 'true' if country else f'customer_key IN (SELECT customer_key FROM olap.dim_party WHERE party_key IN {mine})',
-         'party': f'owner_party_key IN {mine}' + (f' OR counter_party_key IN {mine}' if counter == '1' and t not in POL['owner_only'] else '')}[rule]
+         'party': f'owner_party_key IN {mine}' + (f' OR counter_party_key IN {mine}' if int(counter) & 1 and t not in POL['owner_only'] else '') + (f' OR holder_party_key IN {mine}' if int(counter) & 2 else '')}[rule]
     if t == 'fact_inter_hub_transfer' and party.startswith('ENT-APC-'):
         w += ''.join(f" OR {e}_location_key IN (SELECT location_key FROM olap.dim_location WHERE hub_id LIKE '{party[-2:]}-%')" for e in ('from', 'to'))
     return f"(SELECT count(*) FROM {schema}.{t} WHERE {w})"
@@ -171,6 +173,8 @@ def expected(db, t, schema, counter, party, rights_ok, own_company):
 
 def compare(db, principal, party, server, rights, own_company=False):
     """Rows seen on every table of the warehouse against the expected number."""
+    if party.startswith('ENT-APC'):
+        rights = {a: r for a, r in rights.items() if not POL['areas'][a].get('korea_only')}
     want = db.run('SELECT ' + ', '.join(expected(db, t, s, c, party, 'R' in rights.get(AREA[t], ''), own_company) for s, t, c in db.tables)).split('|')
     can = set(db.run(f"SELECT relname FROM pg_class c JOIN iam.area_table ON table_name = relname WHERE has_table_privilege('{login(server)}', c.oid, 'SELECT') OR has_any_column_privilege('{login(server)}', c.oid, 'SELECT')").split('\n'))
     got = ask(db, principal, server, 'SELECT ' + ', '.join(f'(SELECT count(*) FROM {s}.{t})' if t in can else '0' for s, t, _ in db.tables)).split('|')
@@ -210,13 +214,13 @@ def test_each_role_on_each_server_sees_exactly_its_rows(db, role):
         compare(db, pid, party, server, both, POL['roles'][role]['scope'] in ('KOREA', 'COMPANY'))
 
 
-@pytest.mark.parametrize('pid,server,party', [('J-AI', 'ai', 'ENT-KR'), ('M-CMD', 'command', 'ENT-APC-GJ'), ('M-CMD-LC', 'command', 'ENT-KR'), ('J-ORDER', 'order_payment', 'ENT-KR')])
+@pytest.mark.parametrize('pid,server,party', [('J-AI', 'ai', 'ENT-KR'), ('J-AI-GJ', 'ai', 'ENT-APC-GJ'), ('M-CMD', 'command', 'ENT-APC-GJ'), ('M-CMD-LC', 'command', 'ENT-KR'), ('J-ORDER', 'order_payment', 'ENT-KR')])
 def test_jobs_and_machines_see_only_their_servers_part(db, pid, server, party):
     if server == 'command':
         db.run("UPDATE olap.fact_ai_decision SET approval_status = 'Pending'")
         assert ask(db, pid, server, 'SELECT count(*) FROM olap.fact_ai_decision') == '0'     # nothing approved, nothing to see
         db.run("UPDATE olap.fact_ai_decision SET approval_status = 'Approved'")
-    compare(db, pid, party, server, POL['servers'][server]['service'], not POL['servers'][server].get('jobs_cross_companies'))
+    compare(db, pid, party, server, POL['servers'][server]['service'], True)
 
 
 def test_same_question_to_the_ai_different_answers(db):
@@ -304,16 +308,17 @@ def test_doors_that_stay_shut(db):
 
 def test_decisions_propose_approve_command(db):
     T = {c: k for k, c in (x.split('|') for x in db.run('SELECT decision_type_key, decision_type_code FROM olap.dim_decision_type').split('\n'))}
-    own = {k: db.run(f"SELECT party_key FROM olap.dim_party WHERE party_id = '{v}'") for k, v in {'gj': 'ENT-APC-GJ', 'pj': 'ENT-APC-PJ', 'kitchen': db.party['kitchen']}.items()}
+    own = {k: db.run(f"SELECT party_key FROM olap.dim_party WHERE party_id = '{v}'") for k, v in {'kr': 'ENT-KR', 'gj': 'ENT-APC-GJ', 'pj': 'ENT-APC-PJ', 'kitchen': db.party['kitchen']}.items()}
     put = lambda i, typ, o, st='Pending', by='NULL': f"INSERT INTO olap.fact_ai_decision (ai_decision_sk, decision_id, decision_type_key, owner_party_key, approval_status, approved_by_key) VALUES ({i}, 'T{i}', {T[typ]}, {own[o]}, '{st}', {by})"
-    ask(db, 'J-AI', 'ai', put(900001, 'ENV', 'gj'))
-    ask(db, 'J-AI', 'ai', put(900002, 'ENV', 'pj'))
-    ask(db, 'J-AI', 'ai', put(900003, 'ALLOC', 'gj'))
+    ask(db, 'J-AI-GJ', 'ai', put(900001, 'ENV', 'gj'))
+    ask(db, 'J-AI-PJ', 'ai', put(900002, 'ENV', 'pj'))
+    ask(db, 'J-AI', 'ai', put(900003, 'ALLOC', 'kr'))
     hub, hubkey = db.who['hub_manager'][0], db.who['hub_manager'][0][2:].lstrip('0')
     lead, leadkey = db.who['logistics_lead'][0], db.who['logistics_lead'][0][2:].lstrip('0')
     own['lc'] = db.run(f"SELECT party_key FROM olap.dim_party WHERE party_id = '{db.party['logistics']}'")
     rls = lambda r: r[0] != 0 and ('row-level security' in r[2] or 'permission denied' in r[2])
-    assert rls(ask(db, 'J-AI', 'ai', put(900004, 'ENV', 'gj', 'Approved', '1'), ok=False))                         # the AI cannot approve
+    assert rls(ask(db, 'J-AI', 'ai', put(900008, 'ENV', 'gj'), ok=False)) and rls(ask(db, 'J-AI-GJ', 'ai', put(900009, 'ALLOC', 'kr'), ok=False))   # two AI jobs, one per company
+    assert rls(ask(db, 'J-AI-GJ', 'ai', put(900004, 'ENV', 'gj', 'Approved', '1'), ok=False))                         # the AI cannot approve
     assert rls(ask(db, hub, 'ai', put(900005, 'ENV', 'pj'), ok=False))                                             # nor propose through the AI for another hub
     assert rls(ask(db, hub, 'ai', put(900006, 'ALLOC', 'gj'), ok=False))                                           # nor a kind that is not theirs
     ask(db, hub, 'ai', put(900007, 'ENV', 'gj'))
@@ -355,6 +360,36 @@ def test_writing_stays_inside_the_party(db):
     assert 'needs a reason' in ask(db, q, 'production_shipping', upd, strong=True, ok=False)[2]
     ask(db, q, 'production_shipping', upd, strong=True, reason='scale fault')
     assert db.run("SELECT field_name, new_value, changed_by, reason FROM meta.audit_log WHERE table_name = 'fact_quality_inspection'") == f'dq_flag_code|OUTLIER|{q}|scale fault'
+
+
+def test_consignment_owner_reads_holder_writes(db):
+    k = lambda p: db.run(f"SELECT party_key FROM olap.dim_party WHERE party_id = '{p}'")
+    kr, gj, lc = k('ENT-KR'), k('ENT-APC-GJ'), k(db.party['logistics'])
+    hub, lead, sales = (db.who[x][0] for x in ('hub_manager', 'logistics_lead', 'sales_manager'))
+    held = db.run(f'SELECT count(*) FROM olap.fact_inventory WHERE owner_party_key = {gj} AND holder_party_key = {lc}')
+    q = f'SELECT count(*) FROM olap.fact_inventory WHERE holder_party_key = {lc}'
+    assert held != '0' and ask(db, hub, 'production_shipping', q) == held and ask(db, lead, 'logistics_center', q) == held     # both see the same stock
+    put = lambda i, o, h: f'INSERT INTO olap.fact_inventory (inventory_sk, date_key, owner_party_key, holder_party_key) VALUES ({i}, 20270101, {o}, {h})'
+    ask(db, lead, 'logistics_center', put(970000001, gj, lc))                                                       # Korea writes what it holds
+    assert 'row-level security' in ask(db, hub, 'production_shipping', put(970000002, gj, lc), ok=False)[2]         # the owner does not
+    ask(db, hub, 'production_shipping', put(970000003, gj, 'NULL'))                                                 # before handover it does
+    upd = lambda what: f'UPDATE olap.fact_inventory SET {what} WHERE inventory_sk = 970000001'
+    assert 'whose record' in ask(db, lead, 'logistics_center', upd(f'owner_party_key = {kr}'), strong=True, reason='x', ok=False)[2]     # Korea cannot turn held stock into its own
+    ask(db, lead, 'logistics_center', upd('quantity_boxes = 5'), strong=True, reason='recount')
+    assert db.run('SELECT quantity_boxes::int FROM olap.fact_inventory WHERE inventory_sk = 970000001') == '5'
+    db.run('DELETE FROM olap.fact_inventory WHERE inventory_sk IN (970000001, 970000003)')
+    # Korea sells it; the farming corporation sees what is asked of it, not orders, customers, sales or deliveries, and neither does its AI
+    sold = f'SELECT count(*) FROM olap.fact_sales WHERE owner_party_key = {gj}'
+    assert ask(db, sales, 'order_payment', sold) == db.run(sold) != '0'
+    for who in (hub, 'J-AI-GJ'):
+        for t in ('fact_sales', 'fact_order', 'fact_logistics', 'dim_customer', 'dim_price', 'fact_pos_sales', 'fact_kitchen_batch'):
+            assert ask(db, who, 'ai', f'SELECT count(*) FROM olap.{t}') == '0', (who, t)
+        assert ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_production_request') == '1'
+    # Korea's AI and sales staff see orders and the volume made, not how it was grown
+    for who in ('J-AI', sales):
+        assert ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_production_supply') != '0' != ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_order')
+        for t in ('fact_harvest', 'fact_environment', 'fact_growth_observation'):
+            assert ask(db, who, 'ai', f'SELECT count(*) FROM olap.{t}') == '0', (who, t)
 
 
 def test_giving_rights(db):

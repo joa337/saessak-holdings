@@ -1,7 +1,7 @@
 -- PROPOSED, not part of the run order yet (docs/architecture/20-identity-and-access.md).
 -- Saessak identity and access management (IAM): the rules the permission server carries out and the second check in the warehouse.
 -- Design: docs/architecture/20-identity-and-access.md. Roles and rights: design/iam/policy/iam_policy.json, loaded by 061_iam_policy_data.sql.
--- Needs: 000 to 050 and the party register of document 19 (olap.dim_party, olap.party_tree, owner_party_key and counter_party_key on every fact).
+-- Needs: 000 to 050 and the party register of document 19 (olap.dim_party, olap.party_tree, owner_party_key and counter_party_key on every fact, holder_party_key on goods kept for another party).
 -- Order: 060, then 061, which ends with SELECT iam.apply_policies(). Call that again after any new table or partition.
 --
 -- How it works
@@ -15,7 +15,8 @@ REVOKE ALL ON SCHEMA iam FROM PUBLIC;
 
 -- 1. Policy: changed only by a reviewed new version of 061, never on the running system ------------------------------
 CREATE TABLE IF NOT EXISTS iam.setting (name VARCHAR(40) PRIMARY KEY, value VARCHAR(200) NOT NULL);
-CREATE TABLE IF NOT EXISTS iam.area (area_code VARCHAR(20) PRIMARY KEY, area_name VARCHAR(60) NOT NULL);
+CREATE TABLE IF NOT EXISTS iam.area (area_code VARCHAR(20) PRIMARY KEY, area_name VARCHAR(60) NOT NULL,
+    korea_only BOOLEAN NOT NULL DEFAULT FALSE);                          -- customers, orders, deliveries, kitchens, stores: never opened for a farming corporation
 CREATE TABLE IF NOT EXISTS iam.area_table (
     table_name NAME PRIMARY KEY,
     area_code  VARCHAR(20) NOT NULL REFERENCES iam.area,
@@ -40,8 +41,7 @@ CREATE TABLE IF NOT EXISTS iam.role_decision (
 CREATE TABLE IF NOT EXISTS iam.role_conflict (role_a VARCHAR(40), role_b VARCHAR(40), reason VARCHAR(200) NOT NULL, PRIMARY KEY (role_a, role_b)); -- role_b '*' = any other role
 CREATE TABLE IF NOT EXISTS iam.server (server_code VARCHAR(30) PRIMARY KEY, server_name VARCHAR(60) NOT NULL, db_login NAME NOT NULL UNIQUE,
     audience VARCHAR(8) NOT NULL DEFAULT 'STAFF' CHECK (audience IN ('STAFF','OUTSIDE','ANY')),
-    company_kind VARCHAR(8) CHECK (company_kind IN ('KOREA','APC')),     -- the company the server belongs to; NULL = shared platform
-    jobs_cross_companies BOOLEAN NOT NULL DEFAULT FALSE);                -- only the scheduled predictions read across the companies
+    company_kind VARCHAR(8) CHECK (company_kind IN ('KOREA','APC')));    -- the company the server belongs to; NULL = shared platform
     -- customers never use a staff door, staff never the outside door
 CREATE TABLE IF NOT EXISTS iam.hidden_column (server_code VARCHAR(30) REFERENCES iam.server, table_name NAME, column_name NAME, PRIMARY KEY (server_code, table_name, column_name));
 CREATE TABLE IF NOT EXISTS iam.server_right (
@@ -167,9 +167,9 @@ BEGIN
       RETURNING session_id INTO v_id;
     -- People: the role AND the server must both allow it. Correcting and approving also need a fresh strong sign-in.
     INSERT INTO iam.session_grant (session_id, area_code, right_code, party_key, with_subsidiaries, role_code)
-      -- Only country roles and jobs reach into the farming corporations, and nobody writes in the books of another company
+      -- Only country roles reach into the farming corporations; machines and jobs, the AI included, stay in one company, and nobody writes in the books of another company
       SELECT DISTINCT v_id, sr.area_code, sr.right_code, a.party_key,
-             CASE WHEN a.role_code IS NULL THEN v_s.jobs_cross_companies ELSE ro.scope_kind IN ('GROUP','COUNTRY') END AND (sr.right_code = 'R' OR sr.area_code NOT IN (SELECT unnest(string_to_array(value, ',')) FROM iam.setting WHERE name = 'own_company_writes')),
+             coalesce(ro.scope_kind IN ('GROUP','COUNTRY'), FALSE) AND (sr.right_code = 'R' OR sr.area_code NOT IN (SELECT unnest(string_to_array(value, ',')) FROM iam.setting WHERE name = 'own_company_writes')),
              coalesce(a.role_code, '-')
       FROM iam.assignment a
       JOIN olap.dim_party pa ON pa.party_key = a.party_key
@@ -182,6 +182,7 @@ BEGIN
         AND (v_p.kind <> 'PERSON' OR EXISTS (SELECT 1 FROM iam.server_door d WHERE d.server_code = p_server AND d.role_code = a.role_code))
         AND (v_p.kind <> 'PERSON' OR v_s.audience = 'ANY' OR (v_s.audience = 'OUTSIDE') = (ro.scope_kind = 'CUSTOMER'))
         -- A server of one company opens only for that company's people and machines, its customers, and the country-wide oversight roles
+        AND (co.party_type = 'APC' AND (SELECT korea_only FROM iam.area WHERE area_code = sr.area_code)) IS NOT TRUE
         AND (v_s.company_kind IS NULL OR co.party_type = v_s.company_kind OR ro.scope_kind = 'COUNTRY' OR pa.party_type = 'CUSTOMER')
         AND (v_p.kind <> 'PERSON' OR p_strong OR sr.right_code NOT IN (SELECT unnest(string_to_array(value, ',')) FROM iam.setting WHERE name = 'strong_rights'));
     GET DIAGNOSTICS v_n = ROW_COUNT;
@@ -256,6 +257,7 @@ DECLARE v_who TEXT; v_reason TEXT := nullif(current_setting('saessak.reason', tr
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM iam.server WHERE db_login = session_user) THEN RETURN NULL; END IF;  -- migrations by the schema owner
   IF v_reason IS NULL THEN RAISE EXCEPTION 'A correction or approval needs a reason'; END IF;
+  IF (o ->> 'owner_party_key') IS DISTINCT FROM (n ->> 'owner_party_key') OR (o ->> 'holder_party_key') IS DISTINCT FROM (n ->> 'holder_party_key') THEN RAISE EXCEPTION 'A correction cannot change whose record it is'; END IF;
   SELECT principal_id INTO v_who FROM iam.session WHERE session_id = iam.current_session();
   INSERT INTO meta.audit_log (audit_id, table_name, record_key, field_name, old_value, new_value, changed_by, changed_ts, reason)
     SELECT nextval('iam.audit_id_seq'), TG_TABLE_NAME, (o ->> TG_ARGV[0])::bigint, e.key, left(o ->> e.key, 400), left(e.value, 400), v_who, clock_timestamp(), left(v_reason, 200)
@@ -265,7 +267,7 @@ END $$;
 
 -- 7. Put the rules on the tables. Default: closed ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION iam.apply_policies() RETURNS TABLE (left_closed TEXT) LANGUAGE plpgsql SET search_path = pg_catalog, iam, olap, meta AS $fn$
-DECLARE t RECORD; p RECORD; s RECORD; q TEXT; v_read TEXT; v_row TEXT; v_key NAME; v_has_owner BOOLEAN; priv TEXT;
+DECLARE t RECORD; p RECORD; s RECORD; q TEXT; v_read TEXT; v_row TEXT; v_key NAME; v_has_owner BOOLEAN; v_holder BOOLEAN; priv TEXT;
 BEGIN
   -- The logins of the servers
   FOR s IN SELECT db_login FROM iam.server LOOP
@@ -294,13 +296,16 @@ BEGIN
     v_has_owner := EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = t.oid AND attname = 'owner_party_key' AND NOT attisdropped);
     IF t.row_rule = 'party' AND NOT v_has_owner THEN left_closed := t.nspname || '.' || t.relname || ': no owner_party_key'; RETURN NEXT; CONTINUE; END IF;
 
+    -- Goods on consignment: the owner (farming corporation) reads, the holder (Korea) reads and writes. No holder: the owner does both
+    v_holder := EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = t.oid AND attname = 'holder_party_key' AND NOT attisdropped);
     v_row := CASE t.row_rule
       WHEN 'shared'   THEN format('(SELECT iam.allowed(%L, ''%%1$s''))', t.area_code)
       WHEN 'country'  THEN format('(SELECT iam.allowed_country(%L, ''%%1$s''))', t.area_code)
       WHEN 'company'  THEN format('legal_entity_key = ANY ((SELECT iam.companies(%L, ''%%1$s''))::bigint[])', t.area_code)
       WHEN 'customer' THEN format('((SELECT iam.allowed_country(%1$L, ''%%1$s'')) OR customer_key = ANY ((SELECT iam.customers(%1$L, ''%%1$s''))::bigint[]))', t.area_code)
-      ELSE format('owner_party_key = ANY ((SELECT iam.parties(%L, ''%%1$s''))::bigint[])', t.area_code) END;
+      ELSE format('%s = ANY ((SELECT iam.parties(%L, ''%%1$s''))::bigint[])', CASE WHEN v_holder THEN 'coalesce(holder_party_key, owner_party_key)' ELSE 'owner_party_key' END, t.area_code) END;
     v_read := format(v_row, 'R');
+    IF t.row_rule = 'party' AND v_holder THEN v_read := v_read || format(' OR owner_party_key = ANY ((SELECT iam.parties(%L, ''R''))::bigint[])', t.area_code); END IF;
     IF t.row_rule = 'party' AND t.counterparty_reads AND EXISTS (SELECT 1 FROM pg_attribute WHERE attrelid = t.oid AND attname = 'counter_party_key' AND NOT attisdropped) THEN
       v_read := v_read || format(' OR counter_party_key = ANY ((SELECT iam.parties(%L, ''R''))::bigint[])', t.area_code);
     END IF;
@@ -339,7 +344,7 @@ BEGIN
   -- A transfer between hubs moves stock of the logistics centers; the farming corporation at either end still sees it
   IF to_regclass('olap.fact_inter_hub_transfer') IS NOT NULL THEN
     CREATE POLICY iam_read_hub_end ON olap.fact_inter_hub_transfer FOR SELECT
-      USING (from_location_key = ANY ((SELECT iam.hub_locations('logistics','R'))::bigint[]) OR to_location_key = ANY ((SELECT iam.hub_locations('logistics','R'))::bigint[]));
+      USING (from_location_key = ANY ((SELECT iam.hub_locations('stock','R'))::bigint[]) OR to_location_key = ANY ((SELECT iam.hub_locations('stock','R'))::bigint[]));
   END IF;
 
   -- AI decisions: propose only as Pending (or already rejected by a rule), approve only a pending one, in one's own name

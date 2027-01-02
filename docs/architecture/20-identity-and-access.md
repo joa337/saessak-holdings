@@ -1,14 +1,14 @@
 # 20. Identity and access management (IAM)
 
-**Status:** proposal for review, version 0.2, 2027-01-02. No hub is in operation yet, no product or cloud service is chosen, and the SQL run order is unchanged: the files of this design are in [`design/sql/proposed/`](../../design/sql/proposed/).
+**Status:** proposal for review, version 0.3, 2027-01-02. No hub is in operation yet, no product or cloud service is chosen, and the SQL run order is unchanged: the files of this design are in [`design/sql/proposed/`](../../design/sql/proposed/).
 
-**Set by the founder (2027-01-02):** servers stand where each party writes to the OLAP warehouse and takes from it. Carrying out permissions needs a server of its own. The AI answers within the rights of the person who is connected. AI for outside users and AI for staff are two uses. There are two operating companies: Saessak Holdings Korea, which is both the Korean holding company and the operator of logistics, sales, stores, food processing and restaurants, and the farming corporation, which grows, turns by-products into resources, makes fertilizer and produces farm-linked energy. No separate company for sales, logistics or processing. Each keeps its own books. Everything else here is a proposal.
+**Set by the founder (2027-01-02):** servers stand where each party writes to the OLAP warehouse and takes from it. Carrying out permissions needs a server of its own. The AI answers within the rights of the person who is connected. AI for outside users and AI for staff are two uses. There are two operating companies: Saessak Holdings Korea, which is both the Korean holding company and the operator of logistics, sales, stores, food processing and restaurants, and the farming corporation, which grows, turns by-products into resources, makes fertilizer and produces farm-linked energy. No separate company for sales, logistics or processing. Each keeps its own books. Korea sells the produce **on consignment**, and the farming corporation concentrates on production and does not deal with the outside. Everything else here is a proposal.
 
 This document decides who may enter, through which server, and what they may do there. Document [19](https://github.com/joa337/saessak-holdings/pull/16) (proposed) decides how the data is stored and gives every record an owner. Document [08](08-access-control.md) stays in force until this one is approved; the differences are listed at the end.
 
 ## The rule in one line
 
-> A person or machine can do something only if **their role** allows it, **the server they came through** allows it, and **the record belongs to their own party** or to a deal they are part of. Anything not allowed is closed.
+> A person or machine can do something only if **their role** allows it, **the server they came through** allows it, and **the record belongs to their own party**, is held by it, or is a deal they are part of. Anything not allowed is closed.
 
 ```mermaid
 flowchart LR
@@ -40,8 +40,28 @@ Four rules keep the companies apart:
 
 1. **A server of one company does not open for the other company's staff.** Finance of the farming corporation and finance of Saessak Holdings Korea are two servers with two sets of books.
 2. **Nobody writes in the books of the other company**, not even the executive of the parent. Each company's own executive approves its own monthly close, and one person cannot keep the books of both.
-3. **A deal between the two is one record.** The seller owns it, the buyer is its counterparty, and both read the same line.
-4. **Only group management reads across both:** the country executive, the production and quality directors, and the auditor. The scheduled AI forecasts also read both.
+3. **A deal between the two is one record.** Whoever makes the record owns it, the other is its counterparty, and both read the same line. Korea makes the settlement.
+4. **Only group management reads across both:** the country executive, the production and quality directors, and the auditor. No AI job does: each company has its own.
+
+### Consignment: owner and holder
+
+Produce stays the farming corporation's until it is sold, while Korea stores, delivers and sells it. A record of such goods therefore names two parties.
+
+| Party on the record | Reads | Writes and corrects |
+|---|---|---|
+| Owner (farming corporation) | Yes, where its roles reach: stock and settlement | Only before handover, while nobody else holds the goods |
+| Holder (Korea: logistics center or sales) | Yes | Yes. It cannot change whose goods they are |
+| Counterparty (customer, store) | Yes | No |
+
+**What passes between the two companies is three things, and nothing else:**
+
+| From | To | What | Record |
+|---|---|---|---|
+| Korea | Farming corporation | Volume needed, per variety and day | `fact_production_request` (new, for document 19) |
+| Farming corporation | Korea | Volume planned and made, with quality grade | `fact_production_supply` (new, for document 19) |
+| Korea | Farming corporation | Settlement: sold, in stock, discarded, commission | `fact_intercompany_transaction` |
+
+Orders, customers, prices, deliveries, returns, kitchens and stores are **closed to every account of the farming corporation**, whatever its role, and it has no role that deals with outside parties. Customers, suppliers of Korea and outside AI connect through Korea only. Seeing its own stock at Korea is the one addition to the three.
 
 **Saessak Holdings Korea wears two hats, so its rights are split in two.** *Group management* reads both companies, appoints people and approves the Korean monthly close, but enters no order, price, stock or delivery. *Business operation* works only in Korea's own records and cannot open the farming corporation's servers. One person may hold a role of each kind; each right in a session carries the role that gave it.
 
@@ -55,13 +75,13 @@ In the SQL the farming corporation has the code `APC` (agricultural production c
 | Permission server | Saessak Holdings (UK) | Saessak Holdings Korea | Country executive | Accounts, roles and the access log of everyone | The rights are common; each company asks for and approves the rights of its own people |
 | Food processing and restaurants | Saessak Holdings Korea | Saessak Holdings Korea | Kitchen lead | Korea: ingredient orders, receipts, kitchen, bakery and food processing batches | Nothing |
 | Production and shipping | Farming corporation of the hub | Saessak Holdings Korea, as a service under contract | Hub manager | Farming corporation: sowing, growth, harvest, quality, shipping, poultry, by-products, fertilizer, farm-linked energy | Korea: production and quality directors, the executive and the auditor only; sales and finance staff cannot sign in |
-| Logistics center (WMS) | Saessak Holdings Korea | Saessak Holdings Korea | Logistics lead | Korea: stock, picking, loading, waves | Farming corporation: cannot sign in; sees transfers from and to its hub in its own server |
+| Logistics center (WMS) | Saessak Holdings Korea | Saessak Holdings Korea | Logistics lead | Korea: picking, loading, waves. Produce in stock stays the farming corporation's; Korea holds it and keeps its records | Farming corporation: cannot sign in; reads its own stock in its own server |
 | Delivery (TMS, VMS) | Saessak Holdings Korea | Saessak Holdings Korea | Logistics lead | Korea: vehicles, trips, handover, signature, returns | Nothing |
 | Finance, Saessak Holdings Korea | Saessak Holdings Korea | Saessak Holdings Korea | Country executive | Korea: its own books, pay, invoices, bank | Nothing. A deal between the two companies is one record that both read |
 | Finance, farming corporation | Farming corporation, one set of books each | Each farming corporation | Farming corporation executive | Farming corporation: its own books, pay, invoices, bank | Korea: the executive and the auditor read totals; Korea finance staff cannot sign in and cannot write |
 | Web and API | Saessak Holdings (UK) | Saessak Holdings Korea | Country executive | Published copies only | The same as everyone outside |
-| Orders and payments | Saessak Holdings Korea | Saessak Holdings Korea | Sales manager | Korea: orders, customers, addresses, payments, store sales | Nothing |
-| AI, staff door | Saessak Holdings (UK) | Saessak Holdings Korea | Country executive | Models, and the questions of each user kept apart | Each user gets answers from the records of their own company and role |
+| Orders and payments | Saessak Holdings Korea | Saessak Holdings Korea | Sales manager | Korea: orders, customers, addresses, payments, store sales, and sales on consignment for the farming corporation | Nothing. The farming corporation gets the volume asked for and the settlement, not orders, customers or prices |
+| AI, staff door | Saessak Holdings (UK) | Saessak Holdings Korea | Country executive | Models, and the questions of each user kept apart | Each user gets answers from the records of their own company and role; each company has its own forecasting job |
 | AI, outside door | Saessak Holdings (UK) | Saessak Holdings Korea | Country executive | Nothing of its own | Customers see only their own orders and deliveries |
 | Command | Shared platform; every approval and result belongs to the owner of the equipment | Saessak Holdings Korea | Hub manager for growing equipment, logistics lead for warehouse robots | Owner of the equipment: commands sent and their results | One machine identity per company, so a command for one company never uses the approval of another |
 | Data collection | Shared platform; every record belongs to the company where the device stands | Saessak Holdings Korea | Hub manager; logistics lead; store lead | Owner of the device | Nothing; a device can only write for its own company |
@@ -170,7 +190,9 @@ Nobody gives a right to themselves. One person asks, the role named in "Given by
 | Poultry, by-products and fertilizer | R | R | R | R A C | R | - | - |
 | Purchasing | R | R | R | R | R | - | - |
 | Kitchen and bakery | R | R | R | - | R | - | - |
-| Logistics | R | R | R | R | R | R | - |
+| Stock and transfers | R | R | R | R | R | R | - |
+| Exchange between the two companies | R | R | R | R | R | R | - |
+| Delivery and warehouse work | R | R | R | R | R | R | - |
 | Orders and sales | R | R | R | R | - | R A C | - |
 | Store sales and stock | R | R | R | - | - | R | - |
 | Customers, contracts, prices | R | R | R | - | - | R A C | - |
@@ -194,7 +216,9 @@ Nobody gives a right to themselves. One person asks, the role named in "Given by
 | Poultry, by-products and fertilizer | R | R A | R A | R | - | - | - | - | - | - | - |
 | Purchasing | R | R A | - | - | R A C | R A | - | - | - | - | - |
 | Kitchen and bakery | - | - | - | - | R A C | R A | - | - | - | - | - |
-| Logistics | R | R A | R A | - | R | - | R A C | R A | R | R | R |
+| Stock and transfers | R | R A | R A | - | R | - | R A C | R A | - | - | - |
+| Exchange between the two companies | R | R A | R | - | - | - | R | - | - | - | - |
+| Delivery and warehouse work | - | - | - | - | R | - | R A C | R A | R | R | R |
 | Orders and sales | - | - | - | - | - | - | - | - | - | - | R |
 | Store sales and stock | - | - | - | - | - | - | - | - | R A C | R A | - |
 | Customers, contracts, prices | - | - | - | - | - | - | - | - | - | - | R |
@@ -208,27 +232,29 @@ Nobody gives a right to themselves. One person asks, the role named in "Given by
 The areas cover every table of the warehouse. A table that is in no area is closed.
 
 <!-- policy:areas -->
-| Area | Holds | Tables | Row rule |
-|---|---|---|---|
-| Catalogue | Crops, varieties, products, menu, calendar, grades | 14 | shared |
-| Internal reference | Hubs, sites, stores, positions, equipment, LOT list, code lists | 63 | shared |
-| Growing and quality standards | Recipes, set points and their limits, sanitation methods, quality standards | 7 | shared |
-| Plan and harvest | Production plan, harvest, packing, hub capacity, energy and water use | 5 | party |
-| Growing records | Sowing, descent, growth, floor-5 movements | 3 | party |
-| Environment and equipment | Sensor readings, control actions, equipment state | 3 | party |
-| Quality and hygiene | Inspections, sanitation, hygiene tests, zone movements | 4 | party |
-| Poultry, by-products and fertilizer | Flocks, eggs, residues, fertilizer | 4 | party |
-| Purchasing | Purchase orders, receipts, material and ingredient stock | 5 | party |
-| Kitchen and bakery | Batches and the ingredients used | 2 | party |
-| Logistics | Warehouse stock, tasks, waves, deliveries, transfers between hubs | 6 | party |
-| Orders and sales | Orders, sales, reservations, demand | 4 | party |
-| Store sales and stock | Store sales per menu item, store stock | 2 | party |
-| Customers, contracts, prices | Customer codes, supply agreements; prices only for company-wide roles | 3 | customer |
-| Cost and labour totals | Cost, transfers between companies, labour cost by group | 3 | party |
-| Funding, assets, monthly close | Funding, use of funds, assets, management accounts | 6 | party |
-| AI predictions and decisions | Predictions, proposals and their approval | 2 | party |
-| Staff codes | Staff codes, job and team; no names or pay | 1 | country |
-| Change and event logs | Who changed what; LOT links across hubs | 3 | country |
+| Area | Holds | Tables | Row rule | Farming corporation |
+|---|---|---|---|---|
+| Catalogue | Crops, varieties, products, menu, calendar, grades | 14 | shared | by role |
+| Internal reference | Hubs, sites, stores, positions, equipment, LOT list, code lists | 63 | shared | by role |
+| Growing and quality standards | Recipes, set points and their limits, sanitation methods, quality standards | 7 | shared | by role |
+| Plan and harvest | Production plan, harvest, packing, hub capacity, energy and water use | 5 | party | by role |
+| Growing records | Sowing, descent, growth, floor-5 movements | 3 | party | by role |
+| Environment and equipment | Sensor readings, control actions, equipment state | 3 | party | by role |
+| Quality and hygiene | Inspections, sanitation, hygiene tests, zone movements | 4 | party | by role |
+| Poultry, by-products and fertilizer | Flocks, eggs, residues, fertilizer | 4 | party | by role |
+| Purchasing | Purchase orders, receipts, material and ingredient stock | 5 | party | by role |
+| Kitchen and bakery | Batches and the ingredients used | 2 | party | closed |
+| Stock and transfers | Warehouse stock and movements, transfers between hubs | 3 | party | by role |
+| Exchange between the two companies | Volume Korea asks for and volume the farming corporation makes, per variety and day, with quality grade. No customer, no price. The settlement is in cost | 2 | party | by role |
+| Delivery and warehouse work | Deliveries, warehouse tasks, waves | 3 | party | closed |
+| Orders and sales | Orders, sales, reservations, demand | 4 | party | closed |
+| Store sales and stock | Store sales per menu item, store stock | 2 | party | closed |
+| Customers, contracts, prices | Customer codes, supply agreements; prices only for company-wide roles | 3 | customer | closed |
+| Cost and labour totals | Cost, transfers between companies, labour cost by group | 3 | party | by role |
+| Funding, assets, monthly close | Funding, use of funds, assets, management accounts | 6 | party | by role |
+| AI predictions and decisions | Predictions, proposals and their approval | 2 | party | by role |
+| Staff codes | Staff codes, job and team; no names or pay | 1 | country | by role |
+| Change and event logs | Who changed what; LOT links across hubs | 3 | country | by role |
 <!-- /policy:areas -->
 
 Row rules: *shared*: everyone with the right reads all rows. *party*: only rows the party owns or is counterparty to. *company*: rows of the company. *customer*: a customer reads only its own row. *country*: company-wide roles of Saessak Holdings Korea only.
@@ -241,7 +267,7 @@ A right counts only where the server also has it. The auditor may read cost, but
 | Area | Food processing and restaurants | Production and shipping | Logistics center (WMS) | Delivery (TMS, VMS) | Finance, Saessak Holdings Korea | Finance, farming corporation | Orders and payments | AI, staff door | AI, outside door |
 |---|---|---|---|---|---|---|---|---|---|
 | Catalogue | R | R | R | R | R | R | R | R | R |
-| Internal reference | R | R | R | R | R A C | R A C | R | R | - |
+| Internal reference | R | R | R | R | R A C | R | R | R | - |
 | Growing and quality standards | - | R A C | - | - | R | R | - | R | - |
 | Plan and harvest | R | R A C | - | - | R | R | R | R | - |
 | Growing records | - | R A C | - | - | R | R | - | R | - |
@@ -249,16 +275,18 @@ A right counts only where the server also has it. The auditor may read cost, but
 | Quality and hygiene | - | R A C | - | - | R | R | - | R | - |
 | Poultry, by-products and fertilizer | - | R A C | - | - | R | R | - | R | - |
 | Purchasing | R A C | R A | - | - | R | R | - | R | - |
-| Kitchen and bakery | R A C | - | - | - | R | R | - | R | - |
-| Logistics | R | R A | R A C | R A C | R | R | R | R | R |
-| Orders and sales | - | - | - | - | R | R | R A C | R | R |
-| Store sales and stock | - | - | - | - | R | R | R A C | R | - |
-| Customers, contracts, prices | - | - | - | - | R A C | R A C | R A C | R | R |
+| Kitchen and bakery | R A C | - | - | - | R | - | - | R | - |
+| Stock and transfers | R | R A | R A C | R | R | R | R | R | - |
+| Exchange between the two companies | - | R A | R | - | R | R | R | R | - |
+| Delivery and warehouse work | R | - | R A C | R A C | R | - | R | R | R |
+| Orders and sales | - | - | - | - | R | - | R A C | R | R |
+| Store sales and stock | - | - | - | - | R | - | R A C | R | - |
+| Customers, contracts, prices | - | - | - | - | R A C | - | R A C | R | R |
 | Cost and labour totals | - | - | - | - | R A C | R A C | - | R | - |
 | Funding, assets, monthly close | - | - | - | - | R A C V | R A C V | - | R | - |
 | AI predictions and decisions | R V | R V | R V | R V | R | R | R | R P | - |
-| Staff codes | - | - | - | - | R A C | R A C | - | - | - |
-| Change and event logs | - | - | - | - | R | R | - | - | - |
+| Staff codes | - | - | - | - | R A C | - | - | - | - |
+| Change and event logs | - | - | - | - | R | - | - | - | - |
 <!-- /policy:servers -->
 
 Work done without a person, such as a nightly load, runs under the server's own identity with its own, smaller list:
@@ -268,31 +296,32 @@ Work done without a person, such as a nightly load, runs under the server's own 
 |---|---|---|---|
 | Permission server | - | - | - |
 | Food processing and restaurants | Catalogue, Internal reference, Purchasing, Kitchen and bakery, AI predictions and decisions | Purchasing, Kitchen and bakery | - |
-| Production and shipping | Catalogue, Internal reference, Growing and quality standards, Plan and harvest, Growing records, Environment and equipment, Quality and hygiene, Poultry, by-products and fertilizer, Purchasing, Logistics, AI predictions and decisions | Plan and harvest, Growing records, Quality and hygiene, Poultry, by-products and fertilizer, Purchasing, Logistics | - |
-| Logistics center (WMS) | Catalogue, Internal reference, Logistics, Orders and sales, Store sales and stock, AI predictions and decisions | Logistics | - |
-| Delivery (TMS, VMS) | Catalogue, Internal reference, Logistics | Logistics | - |
-| Finance, Saessak Holdings Korea | Catalogue, Internal reference, Plan and harvest, Poultry, by-products and fertilizer, Purchasing, Kitchen and bakery, Logistics, Orders and sales, Store sales and stock, Customers, contracts, prices, Cost and labour totals, Funding, assets, monthly close | Cost and labour totals, Funding, assets, monthly close | - |
-| Finance, farming corporation | Catalogue, Internal reference, Plan and harvest, Poultry, by-products and fertilizer, Purchasing, Kitchen and bakery, Logistics, Orders and sales, Store sales and stock, Customers, contracts, prices, Cost and labour totals, Funding, assets, monthly close | Cost and labour totals, Funding, assets, monthly close | - |
+| Production and shipping | Catalogue, Internal reference, Growing and quality standards, Plan and harvest, Growing records, Environment and equipment, Quality and hygiene, Poultry, by-products and fertilizer, Purchasing, AI predictions and decisions, Stock and transfers, Exchange between the two companies | Plan and harvest, Growing records, Quality and hygiene, Poultry, by-products and fertilizer, Purchasing, Stock and transfers, Exchange between the two companies | - |
+| Logistics center (WMS) | Catalogue, Internal reference, Delivery and warehouse work, Orders and sales, Store sales and stock, AI predictions and decisions, Stock and transfers, Exchange between the two companies | Delivery and warehouse work, Stock and transfers | - |
+| Delivery (TMS, VMS) | Catalogue, Internal reference, Delivery and warehouse work, Stock and transfers | Delivery and warehouse work | - |
+| Finance, Saessak Holdings Korea | Catalogue, Internal reference, Plan and harvest, Poultry, by-products and fertilizer, Purchasing, Kitchen and bakery, Delivery and warehouse work, Orders and sales, Store sales and stock, Customers, contracts, prices, Cost and labour totals, Funding, assets, monthly close, Stock and transfers, Exchange between the two companies | Cost and labour totals, Funding, assets, monthly close | - |
+| Finance, farming corporation | Catalogue, Internal reference, Plan and harvest, Poultry, by-products and fertilizer, Purchasing, Cost and labour totals, Funding, assets, monthly close, Stock and transfers, Exchange between the two companies | Cost and labour totals, Funding, assets, monthly close | - |
 | Web and API | - | - | - |
-| Orders and payments | Catalogue, Internal reference, Logistics, Orders and sales, Store sales and stock, Customers, contracts, prices | Orders and sales, Store sales and stock | - |
-| AI, staff door | Catalogue, Internal reference, Growing and quality standards, Plan and harvest, Growing records, Environment and equipment, Quality and hygiene, Poultry, by-products and fertilizer, Purchasing, Kitchen and bakery, Logistics, Orders and sales, Store sales and stock, Customers, contracts, prices, AI predictions and decisions | AI predictions and decisions | AI predictions and decisions |
+| Orders and payments | Catalogue, Internal reference, Delivery and warehouse work, Orders and sales, Store sales and stock, Customers, contracts, prices, Stock and transfers, Exchange between the two companies | Orders and sales, Store sales and stock, Exchange between the two companies | - |
+| AI, staff door | Catalogue, Internal reference, Growing and quality standards, Plan and harvest, Growing records, Environment and equipment, Quality and hygiene, Poultry, by-products and fertilizer, Purchasing, Kitchen and bakery, Delivery and warehouse work, Orders and sales, Store sales and stock, Customers, contracts, prices, AI predictions and decisions, Stock and transfers, Exchange between the two companies | AI predictions and decisions | AI predictions and decisions |
 | AI, outside door | - | - | - |
 | Command | Catalogue, Internal reference, Growing and quality standards, AI predictions and decisions | Growing records, Environment and equipment | - |
-| Data collection | Catalogue, Internal reference | Plan and harvest, Growing records, Environment and equipment, Quality and hygiene, Poultry, by-products and fertilizer, Logistics, Store sales and stock | - |
+| Data collection | Catalogue, Internal reference | Plan and harvest, Growing records, Environment and equipment, Quality and hygiene, Poultry, by-products and fertilizer, Delivery and warehouse work, Store sales and stock, Stock and transfers | - |
 <!-- /policy:services -->
 
-## 7. AI: three uses, three identities
+## 7. AI: who asks decides, and each company has its own job
 
 | Use | Identity | Reads | May do |
 |---|---|---|---|
 | Staff ask the staff AI | The person's own token | What that person could read anyway, for their company and place | Answer; propose kinds of decisions the role may propose |
 | Customers and visitors ask the outside AI | Customer: own token. Visitor: none | Customer: own orders and deliveries. Visitor: published data | Answer |
-| Forecasts every day | The job's own identity, no user | Operating records of both companies; no cost, funding or staff codes | Write forecasts and proposals |
+| Farm AI, every day | One job per farming corporation, no user | Its own growing, environment, quality and stock records, and the volume asked for. No orders, customers, prices or deliveries | Write forecasts and proposals for its own hub |
+| Korea AI, every day | One job of Saessak Holdings Korea, no user | Orders, sales, stores, kitchens, deliveries, stock held, and the volume the farms report. No growing records | Write forecasts and proposals for Korea, including how much each hub should grow |
 
 * Every question is a new request with the user's token, so two people who ask the same thing get different answers.
 * Chat history and stored answers are kept per user and never reused for another.
 * A stored forecast has an owner like any other record. It is filtered again when someone reads it.
-* A model trained on both companies' data can reveal totals in its answers. Forecasts shown to a user are therefore read from the warehouse, not recalled from the model.
+* A model can reveal what it was trained on. Each company's models are trained on that company's records, and forecasts shown to a user are read from the warehouse, not recalled from the model.
 * Text in a question or a document cannot widen access: the rights are in the token, which the AI cannot change.
 
 ## 8. From sowing to signature: who records each step
@@ -304,14 +333,15 @@ Work done without a person, such as a nightly load, runs under the server's own 
 | Harvest: crates, kg | Production staff; scales | Production and shipping; data collection | Plan and harvest | LOT and shaft position |
 | Quality inspection, grade | Quality staff, not the person who harvested | Production and shipping | Quality and hygiene | LOT |
 | Packing into boxes | Production staff | Production and shipping | Plan and harvest | Harvest kg = packed kg + loss |
-| Out of the hub's shipping warehouse | Production staff | Production and shipping | Logistics, owner: farming corporation | Box numbers |
-| Sale from the farming corporation to Saessak Holdings Korea | Finance of the seller; the buyer reads the same record | Finance, farming corporation | Cost, both companies as parties | Boxes shipped = boxes received |
-| Into the logistics center (WMS) | Warehouse worker; scanner | Logistics center | Logistics, owner: Saessak Holdings Korea | Boxes shipped |
+| Out of the hub's shipping warehouse | Production staff | Production and shipping | Stock, owner: farming corporation | Box numbers |
+| Handover on consignment | Production staff ship; warehouse worker receives | Production and shipping; logistics center | Stock, owner: farming corporation, holder: Korea | Boxes shipped = boxes received + difference |
+| Into the logistics center (WMS) | Warehouse worker; scanner | Logistics center | Stock, holder: Saessak Holdings Korea | Boxes shipped |
 | Picking, loading | Warehouse worker; robots | Logistics center | Logistics | Order lines |
 | Vehicle, trip, temperature (VMS, TMS) | Logistics lead; driver; vehicle device | Delivery | Logistics | Boxes loaded |
 | Handover and customer's signature | Driver, on the phone; the customer signs on it | Delivery | Time and result to the warehouse; signature and name stay on the delivery server | Boxes handed over |
 | Returns and empties | Driver; warehouse worker on arrival | Delivery; logistics center | Logistics | Boxes out = accepted + returned |
 | Invoice | Finance of Saessak Holdings Korea | Finance, Saessak Holdings Korea | Orders and sales | Signed quantity |
+| Settlement with the farming corporation | Finance of Saessak Holdings Korea; finance of the farming corporation checks it | Finance, both companies read the same record | Cost, both companies as parties | Received = sold + in stock + discarded |
 
 Every step is added by a different hand from the one that checks it, and each has the LOT, box or order number that ties it to the step before. Recorded steps are not changed; a correction keeps the old value, the new value, the person and the reason.
 
@@ -371,6 +401,9 @@ The rules are written for PostgreSQL 16 in [`060_iam.sql`](../../design/sql/prop
 | Does the command server see a proposal before a person approves it? | No |
 | Can anyone delete, read a monthly partition directly, or change the rights table? | Refused |
 | Can someone give themselves a right, or a Gongju manager give one at Paju? | Refused |
+| Does the owner read goods on consignment and only the holder write them? Can Korea turn held stock into its own? | Yes. No |
+| Does a farming corporation account or its AI see orders, customers, prices, sales, deliveries, stores or kitchens? | No rows |
+| Does Korea's AI or sales staff see harvest, growth or environment records? | No rows; only the volume reported |
 | Can the country switch off the holding company's reading right through these rules? | No; it does not pass through them |
 
 Not tested: the sign-in itself, certificates, the network path, load with many users, and the tables that the simulator leaves empty.
@@ -381,9 +414,9 @@ Not tested: the sign-in itself, certificates, the network path, load with many u
 |---|---|
 | People log in to the database in group roles | Nobody does. Only servers connect, with a token per user |
 | 14 of 40 fact tables have row rules, and only for hub managers | Every table has one; closed by default |
-| The AI account reads everything | Three identities; staff questions run with the person's rights |
+| The AI account reads everything | Staff questions run with the person's rights; outside AI, farm AI and Korea AI are separate identities |
 | Country CEO and finance are one role | Executive and finance are separate, and finance is separate per company |
-| Sales manager reads plan and harvest of the farming corporations | Closed: another company's records. See open points |
+| Sales manager reads plan and harvest of the farming corporations | Closed. The sales team sees the volume reported, not how it was grown |
 | No role for warehouse, drivers, kitchen staff, farming corporation executive | Added |
 | Store staff: POS only | Also read arrivals at their own store |
 | Store POS server | Part of orders and payments, as in the new system map |
@@ -395,8 +428,10 @@ Not tested: the sign-in itself, certificates, the network path, load with many u
 |---|---|
 | Farm-linked energy | The farming corporation owns it. The data model holds energy used but not energy produced; to be added with the rest of its records in document 19 |
 | Korea as holding and operating company | Purposes in the articles of incorporation, limits on a farming corporation, permits and separation of accounts. For legal review |
-| Supply outlook for the sales team | The sales division needs to know what will be harvested. Share one record per variety and day (planned kg, no cost), with Saessak Holdings Korea as counterparty. In return the farming corporation gets order totals without customers or prices. Needs a table in document 19 |
-| Contracts between the two companies | Service contract for running servers, and terms for sharing data and for the forecasts that use both companies' data. For legal review |
+| Volume request and supply records | The two new records above need a place in document 19, and so do boxes refused for quality, with the reason, that the farming corporation should see. Proposed: the sales team sees the volume only |
+| Settlement record | The simulated data still books these deals as sales by the farming corporation, which makes it the owner. Under consignment Korea's finance team writes the settlement, so documents 18 and 19 should make Korea the owner and the farming corporation the counterparty |
+| Goods from several hubs in one record | Daily stock, outgoing stock and sales rows have no LOT yet, so produce moved between hubs is booked to the hub where the warehouse stands. Needs a product LOT in document 19 |
+| Contracts between the two companies | Service contract for running servers, a consignment contract, and terms for the three exchanges. For legal review |
 | Does the country executive read a farming corporation's books? | Proposed yes, totals only, as the parent company. The other shareholders may need to agree |
 | One HR officer for both companies | Staff codes are not split by company yet |
 | Customer's signature, returned boxes | No field in the data model for proof of delivery. To be added with document [16](16-delivery-and-store-receiving.md) |
