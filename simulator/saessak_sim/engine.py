@@ -15,6 +15,7 @@ from collections import defaultdict, deque
 import numpy as np
 import pandas as pd
 
+from . import finance as F
 from . import params as P
 from .scenarios import SCENARIOS, active, resolve
 from .ai import DemandForecaster, LotModel, confidence_band
@@ -108,6 +109,8 @@ class Sim:
         self.seed_lots = {}     # (hub, var, yyyymm) -> row
         self.substrates = {}
         self.lineage = []
+        self.settle = defaultdict(lambda: np.zeros(3))   # (producer hub code, type, product) -> boxes, kg, amount of the day
+        self.ic_no = 0
         self._setup()
         self.hy = Hygiene(self, seed)    # seed, substrate and hygiene records on their own random stream
         self.ds = Downstream(self, seed)  # stores, kitchen, purchasing, logistics center, poultry, fertilizer on their own stream
@@ -221,7 +224,7 @@ class Sim:
                 continue   # Seoul delivery-only customers: not simulated in this version
             self.customers[sa_inv[int(c.service_area_key)]].append(dict(
                 key=int(c.iloc[0]), id=c.customer_id, type=c.customer_type, line=int(c.delivery_line_key),
-                store=store_key.get(c.customer_name), channel=self.k['DIM-406'][ch[c.customer_type]]))
+                store=store_key.get(c.customer_name), internal=str(c.is_internal) == 'True', channel=self.k['DIM-406'][ch[c.customer_type]]))
         self.agreement = {int(r.customer_key): int(r.iloc[0]) for _, r in M['DIM-413'].iterrows() if r.agreement_stage == 'DIRECT'}
         self.plid_lot = {}
         # demand base (P-18): 85% of network capacity per profile, split by population, equal by variety
@@ -286,6 +289,45 @@ class Sim:
 
     def ts(self, t, hh=0, mm=0):
         return f'{self.date(t).isoformat()}T{hh:02d}:{mm:02d}:00Z'
+
+    # ------------------------------------------------------------------ consignment: who owns a box, and what is settled
+    @staticmethod
+    def owner(plid):
+        """Hub code of the production company that packed the box (PL-date-hub-serial)."""
+        return plid.split('-')[2]
+
+    def owner_key(self, plid):
+        return self.k['DIM-606'][f'ENT-APC-{self.owner(plid)}']
+
+    def by_owner(self, lots):
+        out = defaultdict(int)
+        for x in lots:
+            if x[1]:
+                out[self.owner(x[0])] += x[1]
+        return dict(sorted(out.items()))
+
+    def add_ic(self, T, to, typ, producer, prod, boxes, kg, amount, seller, buyer, from_site, to_site, price_key=None, rate=None):
+        d = self.date(to)
+        due = (d.replace(day=1) + dt.timedelta(days=32)).replace(day=P.SETTLEMENT_DAY)
+        amount = round(amount, 0)
+        self.ic_no += 1
+        T['FACT-020'].add(date_key=self.dkey(to), invoice_id=f'ICI-{self.dkey(to)}-{self.ic_no:06d}', line_no=1, transaction_type_key=self.k['DIM-610'][typ],
+                          seller_entity_key=self.k['DIM-606'][seller], buyer_entity_key=self.k['DIM-606'][buyer],
+                          from_site_key=self.k['DIM-607'][f'SITE-{from_site}'], to_site_key=self.k['DIM-607'][f'SITE-{to_site}'],
+                          product_key=prod, price_key=price_key, quantity_boxes=int(boxes) or None, quantity_kg=round(float(kg), 1),
+                          unit_price_local=None, currency_code='KRW', amount_local=amount, amount_usd=round(amount / P.FX_KRW_PER_USD, 2),
+                          settlement_id=f'STL-{d:%Y%m}-{producer}', commission_rate_pct=rate,
+                          tax_document_type={'CONS': 'STATEMENT', 'COMM': 'TAX_INVOICE', 'RETURN': 'NONE'}.get(typ, 'INVOICE'),
+                          settlement_due_date=None if typ == 'RETURN' else due.isoformat())
+
+    def flush_settlement(self, T, to):
+        """One line per producer, type and product and day; the commission on consigned sales is its own line."""
+        for (own, typ, prod), (b, kg, amt) in sorted(self.settle.items()):
+            farm = f'ENT-APC-{own}'; ship, lc = f'{own}01-SHIP', f'{own}01-LC'
+            self.add_ic(T, to, typ, own, prod, b, kg, amt, farm, 'ENT-KR', ship, lc, rate=100 * P.COMMISSION_RATE if typ == 'CONS' else None)
+            if typ == 'CONS':
+                self.add_ic(T, to, 'COMM', own, prod, b, kg, round(amt, 0) * P.COMMISSION_RATE, 'ENT-KR', farm, lc, ship, rate=100 * P.COMMISSION_RATE)
+        self.settle.clear()
 
     def sc_on(self, t):
         return active(self.sc, t)
@@ -520,7 +562,7 @@ class Sim:
         T = self.T
         k = self.k
         kSTAGE = k['DIM-009']; kPAR = k['DIM-201']
-        sales_doc = 0; order_no = 0; ship_no = 0; inv_no = 0; trf_no = 0
+        sales_doc = 0; order_no = 0; ship_no = 0; trf_no = 0
         demand_week = defaultdict(lambda: [0.0, 0.0])
         cost_month = defaultdict(float)
         self._exec = {}
@@ -667,7 +709,6 @@ class Sim:
                                           module_key=m['key'], resource_type_key=k['DIM-304'][res], energy_type_key=k['DIM-306'][en] if en else None,
                                           cost_category_key=k['DIM-307']['ENE-ELEC' if res == 'ELEC' else 'ENE-WATER'], quantity=round(q, 3), unit=u,
                                           metering_method='METERED')
-                        cost_month[(h, 'ENE-ELEC' if res == 'ELEC' else 'ENE-WATER', self.date(to).strftime('%Y%m'))] += kwh * P.ELEC_USD_PER_KWH if res == 'ELEC' else q * 1.0
 
             # ---------------- harvest (FACT-009, FACT-008, FACT-003, FACT-002 HARV) ----------------
             harvest_kg = defaultdict(float); waste_kg = defaultdict(float); lot_out = defaultdict(list); harvested = []; lot_kout = defaultdict(list)
@@ -812,7 +853,6 @@ class Sim:
                                           control_device_key=k['DIM-205'][f"CD-{m['id']}-{seg}-SG-{g + 1:02d}-{dev}"], control_mode_key=k['DIM-203']['AUTO'],
                                           alarm_key=k['DIM-206']['TEMP-HIGH' if kind == 'HVAC' else 'LIGHT-FAIL'], command_value=100.0,
                                           execution_status='Failed', executed_value=0.0, response_time_s=None)
-                        cost_month[(m['hub'], 'OVH-MAINT', self.date(to).strftime('%Y%m'))] += 500
 
             # ---------------- packing, intercompany sale, receipt at logistics center ----------------
             for (h, v), kg in harvest_kg.items():
@@ -834,27 +874,24 @@ class Sim:
                                       processing_op_key=k['DIM-401']['PACK'], packaging_key=k['DIM-402']['PKG-5KG'], product_key=vd['prod'],
                                       input_lot_key=None, output_product_lot_id=plid, input_weight_kg=round(kg, 3), output_weight_kg=round(boxes * 5.0, 3),
                                       waste_kg=round(waste + rem, 3), boxes_packed=boxes, processing_yield_pct=round(100 * boxes * 5 / kg, 2) if kg else None)
-                    pr_local, pr_key = self.price[(vd['prod'], 'Intercompany')]
-                    inv_no += 1
-                    T['FACT-020'].add(date_key=dk, invoice_id=f'ICI-{dk}-{inv_no:05d}', line_no=1, transaction_type_key=k['DIM-610']['PROD'],
-                                      seller_entity_key=k['DIM-606'][f'ENT-APC-{h[:2]}'], buyer_entity_key=k['DIM-606']['ENT-KR'],
-                                      from_site_key=k['DIM-607'][f"SITE-{h.replace('-', '')}-SHIP"], to_site_key=k['DIM-607'][f"SITE-{h.replace('-', '')}-LC"],
-                                      product_key=vd['prod'], price_key=pr_key, quantity_boxes=boxes, quantity_kg=boxes * 5.0,
-                                      unit_price_local=pr_local, currency_code='KRW', amount_local=pr_local * boxes,
-                                      amount_usd=round(pr_local * boxes / P.FX_KRW_PER_USD, 2))
-                    T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 7), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
+                    T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 7), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606'][f'ENT-APC-{h[:2]}'],
                                       product_key=vd['prod'], product_lot_id=plid, movement_type='RECEIPT', quantity_boxes=boxes, quantity_kg=boxes * 5.0,
                                       storage_days=0, storage_temp_c=round(float(rng.normal(3, 0.5)), 2), lot_key=self.plid_lot[plid],
                                       storage_location_key=k['DIM-414'][f'WH-{h[:2]}-LC-STORE-SPROUT'])
-                    unit_cost = P.SS_CASH_COST_USD_PER_CRATE if vd['profile'] == 'MICRO' else P.CS_CASH_COST_USD_PER_CRATE
                     crates = sum(l['crates'] for mi_, mm in enumerate(self.modules) if mm['hub'] == h for l in sown.get((mi_, t - mm['cycle']), []) if l['var'] == v)
-                    cost_month[(h, 'LAB-DIR', self.date(to).strftime('%Y%m'))] += crates * unit_cost
+                    ym = self.date(to).strftime('%Y%m')
+                    cost_month[(h, 'MAT-PACK', ym)] += boxes * F.PACKAGING_USD_PER_BOX
+                    if vd['profile'] == 'MICRO':
+                        cost_month[(h, 'MAT-SEED', ym)] += kg * F.SS_SEED_USD_PER_KG
+                        cost_month[(h, 'MAT-SUB', ym)] += crates * F.SS_MEDIUM_USD_PER_CRATE
+                    else:
+                        cost_month[(h, 'MAT-MIX', ym)] += crates * F.CS_MATERIALS_USD_PER_CRATE
             # transfers arriving this morning
             for (h, v, b, plid, ht, src) in transfers_in.pop(t, []):
                 stock[(h, v)].append([ht, b, plid])
                 self.ds.on_receipt(h, self.var[v]['prod'], plid, b, self.plid_lot.get(plid))
                 if write:
-                    T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 7), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
+                    T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 7), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=self.owner_key(plid),
                                       product_key=self.var[v]['prod'], product_lot_id=plid, movement_type='RECEIPT', quantity_boxes=b, quantity_kg=b * 5.0,
                                       storage_days=t - ht, lot_key=self.plid_lot.get(plid), storage_location_key=k['DIM-414'][f'WH-{h[:2]}-LC-STORE-SPROUT'])
 
@@ -911,34 +948,40 @@ class Sim:
                             sales_doc += 1
                             amt = round(ic_local * P.CUSTOMER_PRICE_MARKUP * b, 0)
                             T['FACT-014'].add(date_key=dk, event_ts=self.ts(to, 9), sales_doc_id=f'INV-{dk}-{sales_doc:06d}', line_no=1,
-                                              legal_entity_key=k['DIM-606']['ENT-KR'], customer_key=c['key'], store_key=c['store'], product_key=vd['prod'],
+                                              legal_entity_key=k['DIM-606']['ENT-KR'], sale_basis='OWN' if c['internal'] else 'CONSIGNMENT',
+                                              consignor_entity_key=None if c['internal'] else self.owner_key(plid),
+                                              customer_key=c['key'], store_key=c['store'], product_key=vd['prod'], lot_key=self.plid_lot.get(plid),
                                               sales_channel_key=c['channel'], location_key=hk, quantity=int(b), unit_price_local=round(ic_local * P.CUSTOMER_PRICE_MARKUP, 0),
                                               currency_code='KRW', sales_amount_local=amt, fx_rate_to_usd=1 / P.FX_KRW_PER_USD,
                                               sales_amount_usd=round(amt / P.FX_KRW_PER_USD, 2), returned_qty=0, order_id=oid, order_line_no=1)
+                            if c['internal']:   # own stores, kitchen, bakery: Korea buys the boxes when they leave the logistics center
+                                self.settle[(self.owner(plid), 'PROD', vd['prod'])] += np.array([b, b * 5.0, ic_local * b])
+                            else:
+                                self.settle[(self.owner(plid), 'CONS', vd['prod'])] += np.array([b, b * 5.0, amt])
                             cost_month[(h, 'LOG-FRT', self.date(to).strftime('%Y%m'))] += b * P.DELIVERY_COST_USD_PER_BOX
-                        if got:
-                            T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 6), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
-                                              product_key=vd['prod'], movement_type='ISSUE', quantity_boxes=int(got), quantity_kg=got * 5.0,
+                        for own, n in self.by_owner(lots_used).items():
+                            T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 6), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606'][f'ENT-APC-{own}'],
+                                              product_key=vd['prod'], movement_type='ISSUE', quantity_boxes=int(n), quantity_kg=n * 5.0,
                                               storage_location_key=k['DIM-414'][f'WH-{h[:2]}-LC-PICK-01'])
 
-            # ---------------- expiry -> feed-use sale (FACT-020 FEED) ----------------
+            # ---------------- expiry: unsold boxes still belong to the producer (FACT-020 RETURN, or FEED to another hub's poultry farm) ----------------
             for (h, v), q in stock.items():
-                exp = 0
+                expired = []
                 while q and t - q[0][0] >= P.SHELF_LIFE_DAYS:
-                    exp += q[0][1]; q.popleft()
+                    expired.append((q[0][2], q[0][1], q[0][0])); q.popleft()
+                exp = sum(x[1] for x in expired)
                 if exp:
                     self.ds.on_feed(h, exp * 5.0)
                 if exp and write:
                     vd = self.var[v]
                     fl, fkey = self.price[(vd['prod'], 'Feed-use')]
-                    inv_no += 1
-                    T['FACT-020'].add(date_key=dk, invoice_id=f'ICI-{dk}-{inv_no:05d}', line_no=1, transaction_type_key=k['DIM-610']['FEED'],
-                                      seller_entity_key=k['DIM-606']['ENT-KR'], buyer_entity_key=k['DIM-606'][f'ENT-APC-{h[:2]}'],
-                                      from_site_key=k['DIM-607'][f"SITE-{h.replace('-', '')}-LC"], to_site_key=k['DIM-607'][f"SITE-{h.replace('-', '')}-SHIP"],
-                                      product_key=vd['prod'], price_key=fkey, quantity_boxes=int(exp), quantity_kg=exp * 5.0, unit_price_local=fl,
-                                      currency_code='KRW', amount_local=fl * exp, amount_usd=round(fl * exp / P.FX_KRW_PER_USD, 2))
-                    T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 22), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
-                                      product_key=vd['prod'], movement_type='ADJUST', quantity_boxes=int(exp), quantity_kg=exp * 5.0, storage_days=P.SHELF_LIFE_DAYS)
+                    for own, n in self.by_owner(expired).items():
+                        same = own == h[:2]
+                        self.add_ic(T, to, 'RETURN' if same else 'FEED', own, vd['prod'], n, n * 5.0, 0.0 if same else fl * n,
+                                    seller='ENT-KR' if same else f'ENT-APC-{own}', buyer=f'ENT-APC-{h[:2]}', from_site=f'{h[:2]}01-LC', to_site=f'{h[:2]}01-PF',
+                                    price_key=None if same else fkey)
+                        T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 22), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606'][f'ENT-APC-{own}'],
+                                          product_key=vd['prod'], movement_type='ADJUST', quantity_boxes=int(n), quantity_kg=n * 5.0, storage_days=P.SHELF_LIFE_DAYS)
 
             # ---------------- inter-hub transfers for tomorrow (AL-07, FACT-019) ----------------
             for v, vd in self.var.items():
@@ -971,7 +1014,7 @@ class Sim:
                         give = min(give, avail)
                         if give <= 0:
                             continue
-                        moved = 0
+                        moved = 0; sent = []
                         ev_l = self.ev_on('Logistics disruption', to, hub=d_) or self.ev_on('Logistics disruption', to, hub=h) if self.events else None
                         lag = 2 if ev_l else 1
                         if self.ai:   # ship the oldest boxes that still have enough shelf life
@@ -981,6 +1024,7 @@ class Sim:
                                 if x[0] < min_ht or x[1] == 0:
                                     continue
                                 take = min(give - moved, x[1]); x[1] -= take; moved += take
+                                sent.append((x[2], take, x[0]))
                                 transfers_in[t + lag].append((h, v, take, x[2], x[0], d_))
                             while q and q[0][1] == 0:
                                 q.popleft()
@@ -991,6 +1035,7 @@ class Sim:
                             while moved < give and q:
                                 take = min(give - moved, q[-1][1])  # ship the freshest boxes
                                 q[-1][1] -= take; moved += take
+                                sent.append((q[-1][2], take, q[-1][0]))
                                 transfers_in[t + lag].append((h, v, take, q[-1][2], q[-1][0], d_))
                                 if q[-1][1] == 0:
                                     q.pop()
@@ -1005,8 +1050,9 @@ class Sim:
                                               dispatch_ts=self.ts(to, 20), receipt_ts=self.ts(to + lag, 5),
                                               transfer_cost_usd=round(moved * P.TRANSFER_COST_USD_PER_BOX, 2),
                                               **({'decision_id': f'DEC-TRF-{dk}-{trf_no:05d}'} if self.ai else {}))
-                            T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 20), warehouse_key=k['DIM-403'][f'WH-{d_[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
-                                              product_key=vd['prod'], movement_type='ISSUE', quantity_boxes=int(moved), quantity_kg=moved * 5.0)
+                            for own, n in self.by_owner(sent).items():
+                                T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 20), warehouse_key=k['DIM-403'][f'WH-{d_[:2]}-LC'], legal_entity_key=k['DIM-606'][f'ENT-APC-{own}'],
+                                                  product_key=vd['prod'], movement_type='ISSUE', quantity_boxes=int(n), quantity_kg=n * 5.0)
                             cost_month[(d_, 'LOG-FRT', self.date(to).strftime('%Y%m'))] += moved * P.TRANSFER_COST_USD_PER_BOX
                             if self.ai:
                                 f1, r1 = fc1[h]
@@ -1025,10 +1071,12 @@ class Sim:
             # ---------------- end-of-day stock snapshot ----------------
             if write:
                 for (h, v), q in stock.items():
-                    b = int(sum(x[1] for x in q))
-                    T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 23, 59), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606']['ENT-KR'],
-                                      product_key=self.var[v]['prod'], movement_type='SNAPSHOT', quantity_boxes=b, quantity_kg=b * 5.0,
-                                      storage_days=int(np.mean([t - x[0] for x in q])) if q else None, storage_temp_c=round(float(rng.normal(3, 0.5)), 2))
+                    temp = round(float(rng.normal(3, 0.5)), 2)
+                    for own, n in (self.by_owner([(x[2], x[1], x[0]) for x in q]) or {h[:2]: 0}).items():
+                        ages = [t - x[0] for x in q if self.owner(x[2]) == own]
+                        T['FACT-011'].add(date_key=dk, event_ts=self.ts(to, 23, 59), warehouse_key=k['DIM-403'][f'WH-{h[:2]}-LC'], legal_entity_key=k['DIM-606'][f'ENT-APC-{own}'],
+                                          product_key=self.var[v]['prod'], movement_type='SNAPSHOT', quantity_boxes=int(n), quantity_kg=n * 5.0,
+                                          storage_days=int(np.mean(ages)) if ages else None, storage_temp_c=temp)
                 # weekly regional materials on Mondays (FACT-021)
                 if self.date(to).weekday() == 0:
                     rm = self.M['DIM-609']
@@ -1050,6 +1098,8 @@ class Sim:
             self.hy.end_of_day(t, to, write, harvested, hub_mods)
             # ---------------- Korea downstream and resource loop (FACT-029 to FACT-040) ----------------
             self.ds.end_of_day(t, to, write, harvested)
+            if write:
+                self.flush_settlement(T, to)
             if t % 15 == 0:
                 log(f'  day {to:4d} ({self.date(to)})')
         self.hy.finish(self.N - 1)
@@ -1061,16 +1111,69 @@ class Sim:
                 continue
             T['FACT-016'].add(date_key=int(d0.strftime('%Y%m%d')), market_key=k['DIM-408'][f'MKT-{sa_id}'], product_key=self.var[v]['prod'],
                               actual_demand_qty=round(dem, 1), lost_sales_qty=round(lost, 1), unit='kg', data_source='Orders')
-        n = 0
-        for (h, cat, ym), usd in sorted(cost_month.items()):
-            y, mth = int(ym[:4]), int(ym[4:])
-            last = (dt.date(y + (mth == 12), mth % 12 + 1, 1) - dt.timedelta(days=1))
-            last = min(last, self.date(self.N - 1))
-            if last < self.start:
-                continue
-            n += 1
-            ent = 'ENT-KR' if cat == 'LOG-FRT' else f'ENT-APC-{h[:2]}'
-            T['FACT-015'].add(date_key=int(last.strftime('%Y%m%d')), cost_entry_id=f'CST-{ym}-{n:05d}', legal_entity_key=k['DIM-606'][ent],
-                              location_key=k['DIM-002'][h], cost_category_key=k['DIM-307'][cat], amount_local=round(usd * P.FX_KRW_PER_USD, 0),
-                              currency_code='KRW', amount_usd=round(usd, 2), allocation_basis='Direct' if cat != 'LAB-DIR' else 'by crate')
+        self._monthly_cost(cost_month)
         return self
+
+    def _monthly_cost(self, cost_month):
+        """FACT-015 cost, FACT-043 labour by cost group and FACT-046 asset balances, month by month.
+
+        Yearly amounts are the lines of finance.py, spread by day, so the cost facts and the profit by entity use one basis.
+        """
+        T, k = self.T, self.k
+        ndays = defaultdict(int)
+        for d in range(self.N):
+            ndays[self.date(d).strftime('%Y%m')] += 1
+        units = {(h, t): sum(1 for m in self.modules if m['hub'] == h and m['cls'].startswith(t)) for h in self.hubs for t in ('SS', 'CS')}
+        st = self.M['DIM-608'].merge(self.M['DIM-602'][['service_area_key', 'service_area_id']], on='service_area_key')
+        stores = st.groupby([st.service_area_id.str[3:5] + '-01', 'store_type']).size().to_dict()
+        layer = dict(zip(self.M['DIM-308'].labor_group_code, self.M['DIM-308'].cost_layer.str[2:]))
+        last = {ym: int(max(self.date(d) for d in range(self.N) if self.date(d).strftime('%Y%m') == ym).strftime('%Y%m%d')) for ym in ndays}
+        n = 0
+
+        def cost(h, cat, ym, usd, basis, group=None, ent=None):
+            nonlocal n
+            n += 1
+            acc = f'PL-LAB-{F.ACCOUNT_OF_LAYER[layer[group]]}' if group else F.ACCOUNT_OF_CATEGORY[cat]
+            local = round(usd * P.FX_KRW_PER_USD, 0)
+            T['FACT-015'].add(date_key=last[ym], cost_entry_id=f'CST-{ym}-{n:05d}', legal_entity_key=k['DIM-606'][ent or f'ENT-APC-{h[:2]}'],
+                              location_key=k['DIM-002'][h] if h else None, cost_category_key=k['DIM-307'][cat],
+                              labor_cost_group_key=k['DIM-308'][group] if group else None, account_key=k['DIM-613'][acc],
+                              amount_local=local, currency_code='KRW', amount_usd=round(usd, 2), allocation_basis=basis)
+
+        for ym, nd in sorted(ndays.items()):
+            yr = nd / 365.0
+            for h in self.hubs:
+                for line, cat in F.SS_LINE_CATEGORY.items():
+                    usd = F.SS_FIXED_USD[line] * units[h, 'SS'] + (F.CS_FIXED_USD[line] * units[h, 'CS'] if line in F.CS_FIXED_USD else 0)
+                    cost(h, cat, ym, usd * yr, 'Plan, by day')
+            for g, (people, drv, per_head, cat, team) in F.LABOR_GROUPS.items():
+                korea = layer[g] in ('SALES_DELIVERY', 'KITCHEN_STORE')
+                for h in ([None] if drv == 'COUNTRY' else self.hubs):
+                    u = {'COUNTRY': 1, 'HUB': 1}.get(drv) or (units[h, drv] if drv in ('SS', 'CS') else stores.get((h, drv), 0))
+                    if not u:
+                        continue
+                    fte = people * u; usd = fte * per_head * yr
+                    ent = 'ENT-KR' if korea else f'ENT-APC-{h[:2]}'
+                    T['FACT-043'].add(date_key=last[ym], labor_cost_id=f'LBC-{ym}-{h[:2] if h else "KR"}-{g}', legal_entity_key=k['DIM-606'][ent],
+                                      location_key=k['DIM-002'][h] if h else None, org_unit_key=k['DIM-011'][f'ORG-{h[:2] if h else "KR"}-{team}'],
+                                      labor_cost_group_key=k['DIM-308'][g], cost_category_key=k['DIM-307'][cat], amount_basis='PLAN', headcount_fte=float(fte),
+                                      amount_local=round(usd * P.FX_KRW_PER_USD, 0), currency_code='KRW', amount_usd=round(usd, 2),
+                                      is_small_group=fte < F.SMALL_GROUP)
+                    cost(h, cat, ym, usd, 'Plan, by day', g, ent)
+            # asset balances: production building and equipment of each hub, in service from the start of the run or 1 January of the opening year
+            order = F.build_order()
+            end = dt.date(last[ym] // 10000, last[ym] // 100 % 100, last[ym] % 100)
+            for h in self.hubs:
+                total, bld = F.capex_split(units[h, 'SS'], units[h, 'CS'], F.learning_factor(order.index(h) + 1 if h in order else 1))
+                began = dt.date(F.OPENING_YEAR[h], 1, 1) if self.staged and h in F.OPENING_YEAR else self.start
+                used = max((end - began).days + 1, 0) / 365.0
+                for code, val, life in (('BLDG', bld, F.BUILDING_LIFE_YEARS), ('EQUIP', total - bld, F.EQUIPMENT_LIFE_YEARS)):
+                    acc = val * min(used / life, 1); dep = acc - val * min(max(used - yr, 0) / life, 1)
+                    fx = P.FX_KRW_PER_USD
+                    T['FACT-046'].add(date_key=last[ym], asset_key=k['DIM-612'][f'AST-{h.replace("-", "")}-{code}'], legal_entity_key=k['DIM-606'][f'ENT-APC-{h[:2]}'],
+                                      location_key=k['DIM-002'][h], acquisition_cost_local=round(val * fx, 0), additions_local=0.0,
+                                      depreciation_local=round(dep * fx, 0), accumulated_depreciation_local=round(acc * fx, 0),
+                                      book_value_local=round((val - acc) * fx, 0), currency_code='KRW', depreciation_usd=round(dep, 2), book_value_usd=round(val - acc, 2))
+        for (h, cat, ym), usd in sorted(cost_month.items()):
+            if ym in ndays:
+                cost(h, cat, ym, usd, 'By box' if cat in ('LOG-FRT', 'MAT-PACK') else 'By kg' if cat == 'MAT-SEED' else 'By crate', ent='ENT-KR' if cat == 'LOG-FRT' else None)

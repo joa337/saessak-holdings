@@ -1003,6 +1003,29 @@ CREATE TABLE IF NOT EXISTS olap.dim_cost_category (
     CONSTRAINT pk_dim_cost_category PRIMARY KEY (cost_category_key)
 );
 
+-- DIM-308 Dim_Labor_Cost_Group: One row per labour cost group (who works, for which entity, and which product cost carries it) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_labor_cost_group (
+    labor_cost_group_key BIGINT NOT NULL,
+    labor_group_code VARCHAR(10) NOT NULL,
+    labor_group_name VARCHAR(60),
+    employer_type VARCHAR(20),
+    org_level VARCHAR(12),
+    business_division VARCHAR(16),
+    cost_layer VARCHAR(20),
+    cost_object VARCHAR(20),
+    allocation_driver VARCHAR(40),
+    headcount_driver VARCHAR(40),
+    group_basis VARCHAR(120),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_labor_cost_group PRIMARY KEY (labor_cost_group_key)
+);
+
 -- DIM-401 Dim_Processing_Operation: One row per processing operation version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_processing_operation (
     processing_operation_key BIGINT NOT NULL,
@@ -1573,6 +1596,71 @@ CREATE TABLE IF NOT EXISTS olap.dim_transaction_type (
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
     CONSTRAINT pk_dim_transaction_type PRIMARY KEY (transaction_type_key)
+);
+
+-- DIM-611 Dim_Funding_Stage: One row per funding stage version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_funding_stage (
+    funding_stage_key BIGINT NOT NULL,
+    funding_stage_code VARCHAR(12) NOT NULL,
+    funding_stage_name VARCHAR(40),
+    sequence_no INTEGER,
+    stage_status VARCHAR(12),
+    purpose VARCHAR(200),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_funding_stage PRIMARY KEY (funding_stage_key)
+);
+
+-- DIM-612 Dim_Asset: One row per asset in the asset register (land, building, equipment, vehicle, intangible) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_asset (
+    asset_key BIGINT NOT NULL,
+    asset_id VARCHAR(24) NOT NULL,
+    asset_name VARCHAR(80),
+    asset_class VARCHAR(20),
+    legal_entity_key BIGINT,
+    location_key BIGINT,
+    site_key BIGINT,
+    facility_key BIGINT,
+    equipment_key BIGINT,
+    in_service_date DATE,
+    useful_life_years INTEGER,
+    depreciation_method VARCHAR(20),
+    life_basis VARCHAR(120),
+    asset_status VARCHAR(12),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_asset PRIMARY KEY (asset_key)
+);
+
+-- DIM-613 Dim_Account: One row per management account (group chart of accounts) version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_account (
+    account_key BIGINT NOT NULL,
+    account_code VARCHAR(12) NOT NULL,
+    account_name VARCHAR(60),
+    statement VARCHAR(12),
+    account_group VARCHAR(30),
+    sign INTEGER,
+    source_tables VARCHAR(80),
+    eliminated_in_group BOOLEAN,
+    external_account_code VARCHAR(20),
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_account PRIMARY KEY (account_key)
 );
 
 COMMENT ON TABLE olap.dim_time IS 'DIM-001. Grain: One row per calendar date';
@@ -2422,6 +2510,26 @@ COMMENT ON COLUMN olap.dim_cost_category.simulation_run_id IS 'Simulation run th
 COMMENT ON COLUMN olap.dim_cost_category.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.dim_cost_category.loaded_at IS 'Load time into the warehouse (UTC)';
 
+COMMENT ON TABLE olap.dim_labor_cost_group IS 'DIM-308. Grain: One row per labour cost group (who works, for which entity, and which product cost carries it) version (history kept)';
+COMMENT ON COLUMN olap.dim_labor_cost_group.labor_cost_group_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_labor_cost_group.labor_group_code IS 'Labour cost group code';
+COMMENT ON COLUMN olap.dim_labor_cost_group.labor_group_name IS 'Labour cost group name';
+COMMENT ON COLUMN olap.dim_labor_cost_group.employer_type IS 'PRODUCTION_COMPANY, KOREA or HOLDING: the entity that pays these people';
+COMMENT ON COLUMN olap.dim_labor_cost_group.org_level IS 'HUB (one hub), MULTI_HUB (several hubs), COUNTRY, GROUP';
+COMMENT ON COLUMN olap.dim_labor_cost_group.business_division IS 'Division of the employer the people work for. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED';
+COMMENT ON COLUMN olap.dim_labor_cost_group.cost_layer IS '1 HUB_CREW, 2 HUB_SHARED, 3 PRODUCTION_MGMT, 4 SALES_DELIVERY, 5 KITCHEN_STORE, 6 FARM_BYPRODUCT, 7 HOLDING';
+COMMENT ON COLUMN olap.dim_labor_cost_group.cost_object IS 'What the cost is charged to: MICROGREENS, LEAFY, ALL_CROPS, EGGS, FERTILIZER, SALES, STORE, GROUP';
+COMMENT ON COLUMN olap.dim_labor_cost_group.allocation_driver IS 'How a shared cost is split: direct, crates harvested, kg sold, hubs managed';
+COMMENT ON COLUMN olap.dim_labor_cost_group.headcount_driver IS 'What the plan headcount is counted per: SS set, CS module, hub, store type, country';
+COMMENT ON COLUMN olap.dim_labor_cost_group.group_basis IS 'Source of the grouping, or NOT SET when the headcount is not decided';
+COMMENT ON COLUMN olap.dim_labor_cost_group.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_labor_cost_group.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_labor_cost_group.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_labor_cost_group.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_labor_cost_group.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_labor_cost_group.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_labor_cost_group.loaded_at IS 'Load time into the warehouse (UTC)';
+
 COMMENT ON TABLE olap.dim_processing_operation IS 'DIM-401. Grain: One row per processing operation version (history kept)';
 COMMENT ON COLUMN olap.dim_processing_operation.processing_operation_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_processing_operation.processing_op_code IS 'Processing operation code';
@@ -2892,7 +3000,7 @@ COMMENT ON COLUMN olap.dim_regional_material.loaded_at IS 'Load time into the wa
 COMMENT ON TABLE olap.dim_transaction_type IS 'DIM-610. Grain: One row per intercompany transaction type version (history kept)';
 COMMENT ON COLUMN olap.dim_transaction_type.transaction_type_key IS 'Surrogate key used by every fact';
 COMMENT ON COLUMN olap.dim_transaction_type.transaction_type_code IS 'Transaction type code';
-COMMENT ON COLUMN olap.dim_transaction_type.transaction_type_name IS 'Produce sale, feed-use sale, material transfer, service charge';
+COMMENT ON COLUMN olap.dim_transaction_type.transaction_type_name IS 'Consigned sale, commission, produce or eggs bought for own use, unsold goods returned, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea)';
 COMMENT ON COLUMN olap.dim_transaction_type.valid_from IS 'Version valid from';
 COMMENT ON COLUMN olap.dim_transaction_type.valid_to IS 'Version valid to (9999-12-31 if current)';
 COMMENT ON COLUMN olap.dim_transaction_type.is_current IS 'Current version flag';
@@ -2900,3 +3008,59 @@ COMMENT ON COLUMN olap.dim_transaction_type.data_class IS 'REAL (pilot or operat
 COMMENT ON COLUMN olap.dim_transaction_type.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.dim_transaction_type.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.dim_transaction_type.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_funding_stage IS 'DIM-611. Grain: One row per funding stage version (history kept)';
+COMMENT ON COLUMN olap.dim_funding_stage.funding_stage_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_funding_stage.funding_stage_code IS 'Funding stage code';
+COMMENT ON COLUMN olap.dim_funding_stage.funding_stage_name IS 'Funding stage name';
+COMMENT ON COLUMN olap.dim_funding_stage.sequence_no IS 'Order of the stages';
+COMMENT ON COLUMN olap.dim_funding_stage.stage_status IS 'Planned, open, closed, spent';
+COMMENT ON COLUMN olap.dim_funding_stage.purpose IS 'What the stage pays for; kept in the internal system, empty in public files';
+COMMENT ON COLUMN olap.dim_funding_stage.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_funding_stage.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_funding_stage.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_funding_stage.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_funding_stage.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_funding_stage.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_funding_stage.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_asset IS 'DIM-612. Grain: One row per asset in the asset register (land, building, equipment, vehicle, intangible) version (history kept)';
+COMMENT ON COLUMN olap.dim_asset.asset_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_asset.asset_id IS 'Asset identifier';
+COMMENT ON COLUMN olap.dim_asset.asset_name IS 'Asset name';
+COMMENT ON COLUMN olap.dim_asset.asset_class IS 'LAND, BUILDING, EQUIPMENT, VEHICLE, INTANGIBLE, CONSTRUCTION (not in service yet)';
+COMMENT ON COLUMN olap.dim_asset.legal_entity_key IS 'Entity that owns the asset';
+COMMENT ON COLUMN olap.dim_asset.location_key IS 'Hub the asset serves';
+COMMENT ON COLUMN olap.dim_asset.site_key IS 'Site (parcel) the asset stands on';
+COMMENT ON COLUMN olap.dim_asset.facility_key IS 'Facility, if it belongs to one';
+COMMENT ON COLUMN olap.dim_asset.equipment_key IS 'Equipment record, when the asset is one machine';
+COMMENT ON COLUMN olap.dim_asset.in_service_date IS 'Date depreciation starts; empty while under construction';
+COMMENT ON COLUMN olap.dim_asset.useful_life_years IS 'Useful life; empty for land [unit: year]';
+COMMENT ON COLUMN olap.dim_asset.depreciation_method IS 'Straight-line, or None for land';
+COMMENT ON COLUMN olap.dim_asset.life_basis IS 'Source of the useful life, or PLACEHOLDER';
+COMMENT ON COLUMN olap.dim_asset.asset_status IS 'Planned, construction, in service, disposed';
+COMMENT ON COLUMN olap.dim_asset.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_asset.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_asset.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_asset.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_asset.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_asset.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_asset.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_account IS 'DIM-613. Grain: One row per management account (group chart of accounts) version (history kept)';
+COMMENT ON COLUMN olap.dim_account.account_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_account.account_code IS 'Management account code, the same in every entity and country';
+COMMENT ON COLUMN olap.dim_account.account_name IS 'Account name';
+COMMENT ON COLUMN olap.dim_account.statement IS 'PROFIT_LOSS, BALANCE or CASH_FLOW';
+COMMENT ON COLUMN olap.dim_account.account_group IS 'Line of the management report the account rolls up to';
+COMMENT ON COLUMN olap.dim_account.sign IS '1 adds to profit or assets, -1 subtracts';
+COMMENT ON COLUMN olap.dim_account.source_tables IS 'Facts the monthly close reads for this account';
+COMMENT ON COLUMN olap.dim_account.eliminated_in_group IS 'Sales between group entities, removed in the consolidated report';
+COMMENT ON COLUMN olap.dim_account.external_account_code IS 'Account number in the outside ledger of the tax accountant; empty until one is connected';
+COMMENT ON COLUMN olap.dim_account.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_account.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_account.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_account.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_account.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_account.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_account.loaded_at IS 'Load time into the warehouse (UTC)';

@@ -125,6 +125,31 @@ def support_tables(sim, created):
 
 
 VIEWS = {
+    'v_producer_settlement': '''
+        SELECT x.yyyymm, x.entity_id, ROUND(SUM(CASE WHEN x.typ = 'CONS' THEN x.amt ELSE 0 END), 0) AS consigned_sales_local,
+               ROUND(SUM(CASE WHEN x.typ IN ('PROD', 'EGG') THEN x.amt ELSE 0 END), 0) AS bought_by_korea_local,
+               ROUND(SUM(CASE WHEN x.typ = 'COMM' THEN x.amt ELSE 0 END), 0) AS commission_local,
+               ROUND(SUM(CASE WHEN x.typ NOT IN ('CONS', 'PROD', 'EGG', 'COMM') THEN x.amt ELSE 0 END), 0) AS other_local,
+               ROUND(SUM(x.amt), 0) AS payout_before_vat_local,
+               ROUND(SUM(CASE WHEN x.typ = 'RETURN' THEN x.kg ELSE 0 END), 1) AS unsold_kg
+        FROM (SELECT t.date_key / 100 AS yyyymm, e.entity_id, y.transaction_type_code AS typ, t.amount_local AS amt, t.quantity_kg AS kg
+              FROM Fact_Intercompany_Transaction t JOIN Dim_Legal_Entity e ON e.legal_entity_key = t.seller_entity_key
+              JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key WHERE e.entity_id LIKE 'ENT-APC-%'
+              UNION ALL
+              SELECT t.date_key / 100, e.entity_id, y.transaction_type_code, -t.amount_local, CASE WHEN y.transaction_type_code = 'RETURN' THEN t.quantity_kg ELSE 0 END
+              FROM Fact_Intercompany_Transaction t JOIN Dim_Legal_Entity e ON e.legal_entity_key = t.buyer_entity_key
+              JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key WHERE e.entity_id LIKE 'ENT-APC-%') x
+        GROUP BY 1, 2''',
+    'v_labor_cost_by_layer': '''
+        SELECT c.date_key / 100 AS yyyymm, COALESCE(l.hub_id, 'KR') AS hub_id, e.entity_id, g.cost_layer, g.cost_object,
+               SUM(c.headcount_fte) AS people, ROUND(SUM(c.amount_usd), 2) AS labor_usd,
+               ROUND(SUM(c.amount_usd) / h.kg, 4) AS usd_per_harvested_kg
+        FROM Fact_Labor_Cost c JOIN Dim_Labor_Cost_Group g ON g.labor_cost_group_key = c.labor_cost_group_key
+        JOIN Dim_Legal_Entity e ON e.legal_entity_key = c.legal_entity_key
+        LEFT JOIN Dim_Location l ON l.location_key = c.location_key
+        LEFT JOIN (SELECT date_key / 100 AS ym, location_key, SUM(net_weight_kg) AS kg FROM Fact_Harvest GROUP BY 1, 2) h
+               ON h.ym = c.date_key / 100 AND h.location_key = c.location_key
+        GROUP BY 1, 2, 3, 4, 5''',
     'v_lot_trace': """
         SELECT lot.lot_id, l.hub_id, v.variety_name, lot.sowing_date, sl.seed_lot_id, sl.supplier_lot_no, sl.thousand_seed_weight_g,
                stb.treatment_batch_id AS seed_treatment_batch, sm.method_code AS seed_method, mx.mix_id AS substrate_mix,

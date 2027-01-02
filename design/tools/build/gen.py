@@ -7,18 +7,18 @@ pk['recipe_key']='DIM-102'; pk['process_key']='DIM-101'; pk['parameter_key']='DI
 pk['grade_key']='DIM-302'; pk['inspector_key']='DIM-014'; pk['processing_op_key']='DIM-401'; pk['operating_profile_key']='DIM-110'
 pk['model_key']='DIM-501'; pk['run_key']='DIM-506'; pk['from_location_key']='DIM-002'; pk['to_location_key']='DIM-002'
 pk['seller_entity_key']='DIM-606'; pk['buyer_entity_key']='DIM-606'; pk['from_axis_key']='DIM-601'; pk['to_axis_key']='DIM-601'
-pk['from_warehouse_key']='DIM-403'; pk['to_site_key']='DIM-607'; pk['harvest_spec_key']='DIM-115'; pk['confidence_band_key']='DIM-505'; pk['lift_equipment_key']='DIM-015'; pk['method_key']='DIM-117'; pk['zone_key']='DIM-121'; pk['from_zone_key']='DIM-121'; pk['to_zone_key']='DIM-121'; pk['hazard_key']='DIM-303'; pk['mix_key']='DIM-119'; pk['requester_key']='DIM-014'; pk['approver_key']='DIM-014'
+pk['from_warehouse_key']='DIM-403'; pk['to_site_key']='DIM-607'; pk['harvest_spec_key']='DIM-115'; pk['confidence_band_key']='DIM-505'; pk['lift_equipment_key']='DIM-015'; pk['method_key']='DIM-117'; pk['zone_key']='DIM-121'; pk['from_zone_key']='DIM-121'; pk['to_zone_key']='DIM-121'; pk['hazard_key']='DIM-303'; pk['mix_key']='DIM-119'; pk['requester_key']='DIM-014'; pk['approver_key']='DIM-014'; pk['charged_entity_key']='DIM-606'; pk['receiving_entity_key']='DIM-606'; pk['paying_entity_key']='DIM-606'
 DN={t:g['Table Name'].iloc[0].replace('Dim_','').replace('_',' ') for t,g in d.groupby('Table ID',sort=False)}
 FN={t:g['Table Name'].iloc[0].replace('Fact_','').replace('_',' ') for t,g in f.groupby('Table ID',sort=False)}
 FL={t:sorted({r for r in g['Dimension'] if isinstance(r,str) and r.startswith('DIM-')}) for t,g in f.groupby('Table ID',sort=False)}
 GROUPS=[('0','Core','Time, place, crop, product, people'),('1','Production operations','Process, recipe, LOT inputs, 8·3·2·1 rules, sanitation, substrate mix, hygiene zones, poultry houses, flocks'),
- ('2','Environment, control','Parameters, setpoints, sensors, alarms'),('3','Quality and resources','Grades, defects, materials, energy, cost'),
+ ('2','Environment, control','Parameters, setpoints, sensors, alarms'),('3','Quality and resources','Grades, defects, materials, energy, cost, labour cost groups'),
  ('4','Distribution and sales','Processing, warehouse, transport, channels, price, menu, recipes, supply agreements, storage locations, delivery waves'),('5','AI','Models, predictions, decisions, runs'),
- ('6','Network and entities','Axis, service area, hub grade, legal entity, site, store')]
+ ('6','Network and entities','Axis, service area, hub grade, legal entity, site, store, funding stage, asset, account')]
 g_of=lambda t: t[4]
 dims=sorted(DN)
 STAGES=[('Plan and grow',['FACT-001','FACT-002','FACT-023','FACT-003','FACT-009']),('Environment and equipment',['FACT-004','FACT-005','FACT-007']),
- ('Quality and processing',['FACT-008','FACT-010']),('Resources and cost',['FACT-006','FACT-015']),
+ ('Quality and processing',['FACT-008','FACT-010']),('Resources and cost',['FACT-006','FACT-015','FACT-043']),('Funding, assets, accounts',['FACT-044','FACT-045','FACT-046','FACT-047']),
  ('Stock, delivery and sales',['FACT-011','FACT-012','FACT-013','FACT-014','FACT-016']),('AI',['FACT-017','FACT-018']),
  ('Network and group',['FACT-019','FACT-020','FACT-021','FACT-022']),
  ('Seed, substrate and hygiene',['FACT-042','FACT-024','FACT-025','FACT-026','FACT-027','FACT-028']),

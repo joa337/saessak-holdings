@@ -1,6 +1,6 @@
 # 08. Access roles and permissions
 
-**Status:** design for review, version 0.6, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.7, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
 
 ## Principles
 
@@ -17,7 +17,8 @@
 |---|---|---|---|---|
 | Holdings board | Saessak Holdings Ltd directors | Every country, every table, global lake | Group standards: variety catalogue, recipe releases, price guidelines, group decisions | Group decisions |
 | Global data team | Holdings analysts and platform engineers | Every country, every table | Global lake reference data, replication | |
-| Country executive | Country CEO and finance | Everything in the country, including cost and intercompany margin | Country master data (audited) | Price changes beyond a manager's limit |
+| Country executive | Country CEO and other executives | Everything in the country, including cost, intercompany margin, funding and the monthly close; pay of one person is hidden | Country master data (audited) | Price changes beyond a manager's limit; the monthly close |
+| Finance team | Finance staff ([18](18-finance-and-accounting.md), proposal) | Everything in the country; pay of one person for payroll staff only | Labour cost totals, funding, fund use, assets, new versions of the monthly close | |
 | Production director | Director responsible for production | All production-side data in the country, all hubs | Production plans, recipes in use, setpoints, production fact corrections (audited) | Production allocation, inter-hub transfers, environment adjustments |
 | Quality director | Director responsible for quality | All production and quality data in the country | Quality standards, quality fact corrections (audited) | Recipe adoption, quality holds |
 | Hub manager | Manager of one or more hubs | Production, environment, quality, harvest, capacity of their own hubs only; transfers touching their hubs | Operator decisions at the hub | Environment adjustments for their hub |
@@ -25,7 +26,7 @@
 | Sales manager | Sales business management | Orders, sales, stock, logistics, demand, prices; no environment, cost or intercompany data | Orders, customer master, store master | Price changes within the holdings guideline |
 | Team lead (system operator) | Lead of a team that runs an internal server ([11](11-operational-systems.md), proposal) | Their own server and their team's records in the warehouse | Team members and roles, the team's working settings, corrections to the team's own records (audited) | AI decisions for the team's area within limits |
 | Store staff | Store employees | POS only | Sales at the till | |
-| Auditor | Internal or external auditor | Everything, read only, plus the audit log | Nothing | |
+| Auditor | Internal or external auditor | Everything, read only, plus the audit log; pay of one person is hidden and opened only for a stated reason | Nothing | |
 | Platform administrator | Country platform engineers | Infrastructure, not business data by default | Infrastructure within the SCP guardrails | |
 
 ## Machine identities
@@ -45,18 +46,21 @@
 
 `R` read, `W` write, `R*` read filtered to own hubs, `-` none. Implemented in [`design/sql/050_roles_and_rls.sql`](../../design/sql/050_roles_and_rls.sql).
 
-| Data | Holdings | Country exec | Production / quality director | Hub manager | Sales manager | AI service | Ingest | Auditor |
-|---|---|---|---|---|---|---|---|---|
-| Dimensions (master data) | R | R | R, W for recipes, setpoints, quality standards | R | R | R, W for AI model and run | W | R |
-| Production plan, events, growth, harvest, quality | R | R | R W | R* | R (harvest, plan) | R | W | R |
-| Environment, control, equipment | R | R | R W | R* | - | R | W | R |
-| Inventory, logistics, orders, sales, demand | R | R | R | - | R | R | W | R |
-| Cost, intercompany transactions | R | R | - | - | - | R | W | R |
-| AI predictions and decisions | R | R | R | R* | R | R, W proposals only | | R |
-| Inter-hub transfers | R | R | R | R* (either end) | R | R | W | R |
-| Audit log | R | R | - | - | - | - | W (append) | R |
+| Data | Holdings | Country exec | Finance team | Production / quality director | Hub manager | Sales manager | AI service | Ingest | Auditor |
+|---|---|---|---|---|---|---|---|---|---|
+| Dimensions (master data) | R | R | R | R, W for recipes, setpoints, quality standards | R | R | R, W for AI model and run | W | R |
+| Production plan, events, growth, harvest, quality | R | R | R | R W | R* | R (harvest, plan) | R | W | R |
+| Environment, control, equipment | R | R | R | R W | R* | - | R | W | R |
+| Inventory, logistics, orders, sales, demand | R | R | R | R | - | R | R | W | R |
+| Cost, intercompany transactions | R | R | R | - | - | - | R | W | R |
+| Labour cost by group, asset balances | R | R | R W | - | - | - | R | W | R |
+| Funding, fund use | R | R | R W | - | - | - | - | W | R |
+| Monthly close | R | R | R, W new versions only | - | - | - | - | W | R |
+| AI predictions and decisions | R | R | R | R | R* | R | R, W proposals only | | R |
+| Inter-hub transfers | R | R | R | R | R* (either end) | R | R | W | R |
+| Audit log | R | R | - | - | - | - | - | W (append) | R |
 
-Corrections to facts are allowed only for the directors, and every change is written to `meta.audit_log` (who, when, old value, new value, reason). Nobody can update or delete the audit log.
+Corrections to facts are allowed only for the directors, and for the finance team in its own finance facts, and every change is written to `meta.audit_log` (who, when, old value, new value, reason). Nobody can update or delete the audit log.
 
 ## Where each rule is enforced
 

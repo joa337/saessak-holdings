@@ -327,7 +327,7 @@
    "prediction": "POS_DEMAND",
    "name": "Store menu demand",
    "area": "Store",
-   "target_field": "FACT-033-F10",
+   "target_field": "FACT-033-F11",
    "one_prediction_per": "store, menu item, day",
    "unit": "items",
    "reads": "Day of the week, days ahead, averages of the last 3, 7 and 14 days, the same weekday in recent weeks, trend and spread",

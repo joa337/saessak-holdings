@@ -3,10 +3,10 @@
  "site": "https://saessakholdings.com/context/",
  "title": "Saessak OLAP field dictionary",
  "counts": {
-  "dimension": 82,
-  "fact": 42,
+  "dimension": 86,
+  "fact": 47,
   "support": 6,
-  "fields": 2137
+  "fields": 2334
  },
  "reading_rules": [
   "Value Class: what kind of value the field holds. MEASURED (sensor or scale), OBSERVED (counted or judged by a person or camera), PLANNED, SETPOINT (target, only in DIM-202), SETPOINT_REF (key to a setpoint), COMMAND, CONTROL_RESULT, TRANSACTION (business document), DERIVED (computed), PREDICTION (only in FACT-017), DECISION (only in FACT-018), ID, CONTEXT, AUDIT.",
@@ -97,7 +97,7 @@
    "id": "C-13",
    "topic": "Money",
    "fields": "FACT-014, FACT-015, FACT-020",
-   "rule": "Price list x quantity; costs from resources, labour and logistics; intercompany prices from DIM-409; all converted to USD."
+   "rule": "Price list x quantity; costs from the yearly plan lines, materials per crate and kg, labour by cost group (FACT-043) and logistics. Consignment: the producer owns boxes until a customer buys them; each day customer sales of its goods (FACT-014, FACT-033) are credited to it and the commission charged in FACT-020; boxes for own stores and kitchens are bought at the own-use price in DIM-409. All converted to USD."
   },
   {
    "id": "C-14",
@@ -115,7 +115,7 @@
    "id": "C-16",
    "topic": "Resource loop",
    "fields": "FACT-009, FACT-037, FACT-035, FACT-036, FACT-038, FACT-011, FACT-014, FACT-020",
-   "rule": "Harvested SS crates release spent coco (FACT-037 bedding) -> poultry houses (FACT-035) -> eggs (FACT-036, FACT-020 intercompany) and manure with bedding at house turnover (FACT-037) + spent CS peat and perlite -> fertilizer batches (FACT-038) -> fertilizer stock and sales to farms (FACT-011, FACT-014). Leftover sprouts from stores and the logistics center go back as feed."
+   "rule": "Harvested SS crates release spent coco (FACT-037 bedding) -> poultry houses (FACT-035) -> eggs (FACT-036, FACT-020 settlement) and manure with bedding at house turnover (FACT-037) + spent CS peat and perlite -> fertilizer batches (FACT-038) -> fertilizer stock and sales to farms (FACT-011, FACT-014). Leftover sprouts from stores and the logistics center go back as feed."
   },
   {
    "id": "C-17",
@@ -128,6 +128,12 @@
    "topic": "Seed supply",
    "fields": "FACT-001, FACT-042, FACT-024, FACT-025, FACT-026, DIM-103, DIM-008",
    "rule": "Sowing plan x seed rate -> seed use ahead -> seed purchase order when stock and open orders fall to the reorder point (FACT-042, approved by the buyer) -> receipt and inspection with the order number (FACT-024) -> stock by seed lot (FACT-025) -> disinfection batch (FACT-026) -> sowing LOT (DIM-008), which draws the stock down."
+  },
+  {
+   "id": "C-19",
+   "topic": "Management accounting",
+   "fields": "FACT-043, FACT-015, FACT-046, FACT-044, FACT-045, FACT-047, DIM-308, DIM-611, DIM-612, DIM-613",
+   "rule": "Headcount by labour cost group -> labour cost (FACT-043) -> cost entries by account (FACT-015); asset cost and useful life -> depreciation and book value (FACT-046); funds received by stage (FACT-044) minus funds used (FACT-045) = funds left; all of them -> monthly close by entity, division and account (FACT-047)."
   }
  ],
  "tables": [
@@ -7743,6 +7749,180 @@
    ]
   },
   {
+   "id": "DIM-308",
+   "name": "Dim_Labor_Cost_Group",
+   "kind": "dimension",
+   "one_row_is": "One row per labour cost group (who works, for which entity, and which product cost carries it) version (history kept)",
+   "collected": "On change",
+   "fields": [
+    {
+     "id": "DIM-308-F01",
+     "name": "labor_cost_group_key",
+     "type": "BIGINT",
+     "meaning": "Surrogate key used by every fact",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-308-F02",
+     "name": "labor_group_code",
+     "type": "VARCHAR(10)",
+     "meaning": "Labour cost group code",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-308-F03",
+     "name": "labor_group_name",
+     "type": "VARCHAR(60)",
+     "meaning": "Labour cost group name",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-308-F04",
+     "name": "employer_type",
+     "type": "VARCHAR(20)",
+     "meaning": "PRODUCTION_COMPANY, KOREA or HOLDING: the entity that pays these people",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-308-F05",
+     "name": "org_level",
+     "type": "VARCHAR(12)",
+     "meaning": "HUB (one hub), MULTI_HUB (several hubs), COUNTRY, GROUP",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-308-F06",
+     "name": "business_division",
+     "type": "VARCHAR(16)",
+     "meaning": "Division of the employer the people work for. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-308-F07",
+     "name": "cost_layer",
+     "type": "VARCHAR(20)",
+     "meaning": "1 HUB_CREW, 2 HUB_SHARED, 3 PRODUCTION_MGMT, 4 SALES_DELIVERY, 5 KITCHEN_STORE, 6 FARM_BYPRODUCT, 7 HOLDING",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-308-F08",
+     "name": "cost_object",
+     "type": "VARCHAR(20)",
+     "meaning": "What the cost is charged to: MICROGREENS, LEAFY, ALL_CROPS, EGGS, FERTILIZER, SALES, STORE, GROUP",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-308-F09",
+     "name": "allocation_driver",
+     "type": "VARCHAR(40)",
+     "meaning": "How a shared cost is split: direct, crates harvested, kg sold, hubs managed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-308-F10",
+     "name": "headcount_driver",
+     "type": "VARCHAR(40)",
+     "meaning": "What the plan headcount is counted per: SS set, CS module, hub, store type, country",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-308-F11",
+     "name": "group_basis",
+     "type": "VARCHAR(120)",
+     "meaning": "Source of the grouping, or NOT SET when the headcount is not decided",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-308-F12",
+     "name": "valid_from",
+     "type": "DATE",
+     "meaning": "Version valid from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-308-F13",
+     "name": "valid_to",
+     "type": "DATE",
+     "meaning": "Version valid to (9999-12-31 if current)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-308-F14",
+     "name": "is_current",
+     "type": "BOOLEAN",
+     "meaning": "Current version flag",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-308-F15",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-308-F16",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "DIM-308-F17",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-308-F18",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
    "id": "DIM-401",
    "name": "Dim_Processing_Operation",
    "kind": "dimension",
@@ -11899,7 +12079,7 @@
      "id": "DIM-610-F03",
      "name": "transaction_type_name",
      "type": "VARCHAR(40)",
-     "meaning": "Produce sale, feed-use sale, material transfer, service charge",
+     "meaning": "Consigned sale, commission, produce or eggs bought for own use, unsold goods returned, feed-use sale, material transfer, service charge (production management by Saessak Holdings Korea)",
      "key": "ATTR",
      "value_class": "CONTEXT",
      "ai_role": "CONTEXT"
@@ -11963,6 +12143,508 @@
     },
     {
      "id": "DIM-610-F10",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "DIM-611",
+   "name": "Dim_Funding_Stage",
+   "kind": "dimension",
+   "one_row_is": "One row per funding stage version (history kept)",
+   "collected": "On change",
+   "fields": [
+    {
+     "id": "DIM-611-F01",
+     "name": "funding_stage_key",
+     "type": "BIGINT",
+     "meaning": "Surrogate key used by every fact",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-611-F02",
+     "name": "funding_stage_code",
+     "type": "VARCHAR(12)",
+     "meaning": "Funding stage code",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-611-F03",
+     "name": "funding_stage_name",
+     "type": "VARCHAR(40)",
+     "meaning": "Funding stage name",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-611-F04",
+     "name": "sequence_no",
+     "type": "INTEGER",
+     "meaning": "Order of the stages",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-611-F05",
+     "name": "stage_status",
+     "type": "VARCHAR(12)",
+     "meaning": "Planned, open, closed, spent",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-611-F06",
+     "name": "purpose",
+     "type": "VARCHAR(200)",
+     "meaning": "What the stage pays for; kept in the internal system, empty in public files",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-611-F07",
+     "name": "valid_from",
+     "type": "DATE",
+     "meaning": "Version valid from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-611-F08",
+     "name": "valid_to",
+     "type": "DATE",
+     "meaning": "Version valid to (9999-12-31 if current)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-611-F09",
+     "name": "is_current",
+     "type": "BOOLEAN",
+     "meaning": "Current version flag",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-611-F10",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-611-F11",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "DIM-611-F12",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-611-F13",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "DIM-612",
+   "name": "Dim_Asset",
+   "kind": "dimension",
+   "one_row_is": "One row per asset in the asset register (land, building, equipment, vehicle, intangible) version (history kept)",
+   "collected": "On change",
+   "fields": [
+    {
+     "id": "DIM-612-F01",
+     "name": "asset_key",
+     "type": "BIGINT",
+     "meaning": "Surrogate key used by every fact",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-612-F02",
+     "name": "asset_id",
+     "type": "VARCHAR(24)",
+     "meaning": "Asset identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-612-F03",
+     "name": "asset_name",
+     "type": "VARCHAR(80)",
+     "meaning": "Asset name",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-612-F04",
+     "name": "asset_class",
+     "type": "VARCHAR(20)",
+     "meaning": "LAND, BUILDING, EQUIPMENT, VEHICLE, INTANGIBLE, CONSTRUCTION (not in service yet)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-612-F05",
+     "name": "legal_entity_key",
+     "type": "BIGINT",
+     "meaning": "Entity that owns the asset",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "DIM-612-F06",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub the asset serves",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "DIM-612-F07",
+     "name": "site_key",
+     "type": "BIGINT",
+     "meaning": "Site (parcel) the asset stands on",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-607"
+     ]
+    },
+    {
+     "id": "DIM-612-F08",
+     "name": "facility_key",
+     "type": "BIGINT",
+     "meaning": "Facility, if it belongs to one",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-003"
+     ]
+    },
+    {
+     "id": "DIM-612-F09",
+     "name": "equipment_key",
+     "type": "BIGINT",
+     "meaning": "Equipment record, when the asset is one machine",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-015"
+     ]
+    },
+    {
+     "id": "DIM-612-F10",
+     "name": "in_service_date",
+     "type": "DATE",
+     "meaning": "Date depreciation starts; empty while under construction",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-612-F11",
+     "name": "useful_life_years",
+     "type": "INTEGER",
+     "unit": "year",
+     "meaning": "Useful life; empty for land",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-612-F12",
+     "name": "depreciation_method",
+     "type": "VARCHAR(20)",
+     "meaning": "Straight-line, or None for land",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-612-F13",
+     "name": "life_basis",
+     "type": "VARCHAR(120)",
+     "meaning": "Source of the useful life, or PLACEHOLDER",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-612-F14",
+     "name": "asset_status",
+     "type": "VARCHAR(12)",
+     "meaning": "Planned, construction, in service, disposed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-612-F15",
+     "name": "valid_from",
+     "type": "DATE",
+     "meaning": "Version valid from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-612-F16",
+     "name": "valid_to",
+     "type": "DATE",
+     "meaning": "Version valid to (9999-12-31 if current)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-612-F17",
+     "name": "is_current",
+     "type": "BOOLEAN",
+     "meaning": "Current version flag",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-612-F18",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-612-F19",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "DIM-612-F20",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-612-F21",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "DIM-613",
+   "name": "Dim_Account",
+   "kind": "dimension",
+   "one_row_is": "One row per management account (group chart of accounts) version (history kept)",
+   "collected": "On change",
+   "fields": [
+    {
+     "id": "DIM-613-F01",
+     "name": "account_key",
+     "type": "BIGINT",
+     "meaning": "Surrogate key used by every fact",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-613-F02",
+     "name": "account_code",
+     "type": "VARCHAR(12)",
+     "meaning": "Management account code, the same in every entity and country",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-613-F03",
+     "name": "account_name",
+     "type": "VARCHAR(60)",
+     "meaning": "Account name",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-613-F04",
+     "name": "statement",
+     "type": "VARCHAR(12)",
+     "meaning": "PROFIT_LOSS, BALANCE or CASH_FLOW",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-613-F05",
+     "name": "account_group",
+     "type": "VARCHAR(30)",
+     "meaning": "Line of the management report the account rolls up to",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-613-F06",
+     "name": "sign",
+     "type": "INTEGER",
+     "meaning": "1 adds to profit or assets, -1 subtracts",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-613-F07",
+     "name": "source_tables",
+     "type": "VARCHAR(80)",
+     "meaning": "Facts the monthly close reads for this account",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-613-F08",
+     "name": "eliminated_in_group",
+     "type": "BOOLEAN",
+     "meaning": "Sales between group entities, removed in the consolidated report",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-613-F09",
+     "name": "external_account_code",
+     "type": "VARCHAR(20)",
+     "meaning": "Account number in the outside ledger of the tax accountant; empty until one is connected",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-613-F10",
+     "name": "valid_from",
+     "type": "DATE",
+     "meaning": "Version valid from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-613-F11",
+     "name": "valid_to",
+     "type": "DATE",
+     "meaning": "Version valid to (9999-12-31 if current)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-613-F12",
+     "name": "is_current",
+     "type": "BOOLEAN",
+     "meaning": "Current version flag",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-613-F13",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-613-F14",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "DIM-613-F15",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-613-F16",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -14338,7 +15020,7 @@
      "id": "FACT-011-F05",
      "name": "legal_entity_key",
      "type": "BIGINT",
-     "meaning": "Owner of the stock",
+     "meaning": "Owner of the stock: the production company until the goods are sold or taken into use by Saessak Holdings Korea",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -15132,7 +15814,7 @@
      "id": "FACT-014-F06",
      "name": "legal_entity_key",
      "type": "BIGINT",
-     "meaning": "Selling entity",
+     "meaning": "Entity that sells and invoices: always Saessak Holdings Korea",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -15142,6 +15824,27 @@
     },
     {
      "id": "FACT-014-F07",
+     "name": "sale_basis",
+     "type": "VARCHAR(12)",
+     "meaning": "CONSIGNMENT (goods of a producer, sold on commission) or OWN (goods of the seller, including supply to its own stores and kitchens)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-014-F08",
+     "name": "consignor_entity_key",
+     "type": "BIGINT",
+     "meaning": "Production company that owned the goods until this sale; empty for own goods",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-014-F09",
      "name": "customer_key",
      "type": "BIGINT",
      "meaning": "Customer",
@@ -15153,7 +15856,7 @@
      ]
     },
     {
-     "id": "FACT-014-F08",
+     "id": "FACT-014-F10",
      "name": "store_key",
      "type": "BIGINT",
      "meaning": "Store, if store sale",
@@ -15165,7 +15868,7 @@
      ]
     },
     {
-     "id": "FACT-014-F09",
+     "id": "FACT-014-F11",
      "name": "product_key",
      "type": "BIGINT",
      "meaning": "Product",
@@ -15177,7 +15880,7 @@
      ]
     },
     {
-     "id": "FACT-014-F10",
+     "id": "FACT-014-F12",
      "name": "sales_channel_key",
      "type": "BIGINT",
      "meaning": "Sales channel",
@@ -15189,7 +15892,7 @@
      ]
     },
     {
-     "id": "FACT-014-F11",
+     "id": "FACT-014-F13",
      "name": "location_key",
      "type": "BIGINT",
      "meaning": "Hub that delivered the order; the LOT shows the hub that grew it",
@@ -15201,7 +15904,7 @@
      ]
     },
     {
-     "id": "FACT-014-F12",
+     "id": "FACT-014-F14",
      "name": "lot_key",
      "type": "BIGINT",
      "meaning": "Production LOT (traced through the box barcode)",
@@ -15213,7 +15916,7 @@
      ]
     },
     {
-     "id": "FACT-014-F13",
+     "id": "FACT-014-F15",
      "name": "price_key",
      "type": "BIGINT",
      "meaning": "Price list entry used",
@@ -15225,7 +15928,7 @@
      ]
     },
     {
-     "id": "FACT-014-F14",
+     "id": "FACT-014-F16",
      "name": "quantity",
      "type": "DECIMAL(12,3)",
      "unit": "by unit",
@@ -15235,7 +15938,7 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-014-F15",
+     "id": "FACT-014-F17",
      "name": "unit_price_local",
      "type": "DECIMAL(14,2)",
      "unit": "local currency",
@@ -15245,7 +15948,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F16",
+     "id": "FACT-014-F18",
      "name": "currency_code",
      "type": "CHAR(3)",
      "meaning": "Currency",
@@ -15254,7 +15957,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-014-F17",
+     "id": "FACT-014-F19",
      "name": "sales_amount_local",
      "type": "DECIMAL(16,2)",
      "unit": "local currency",
@@ -15264,7 +15967,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F18",
+     "id": "FACT-014-F20",
      "name": "fx_rate_to_usd",
      "type": "DECIMAL(14,6)",
      "unit": "rate",
@@ -15274,7 +15977,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F19",
+     "id": "FACT-014-F21",
      "name": "sales_amount_usd",
      "type": "DECIMAL(16,2)",
      "unit": "USD",
@@ -15284,7 +15987,26 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-014-F20",
+     "id": "FACT-014-F22",
+     "name": "vat_treatment",
+     "type": "VARCHAR(10)",
+     "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-014-F23",
+     "name": "vat_amount_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Value added tax charged on top of the net sales amount",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-014-F24",
      "name": "returned_qty",
      "type": "DECIMAL(12,3)",
      "unit": "by unit",
@@ -15294,7 +16016,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F21",
+     "id": "FACT-014-F25",
      "name": "order_id",
      "type": "VARCHAR(25)",
      "meaning": "Order the sales line bills (FACT-013); empty for store menu sales and fertilizer",
@@ -15303,7 +16025,7 @@
      "ai_role": "KEY"
     },
     {
-     "id": "FACT-014-F22",
+     "id": "FACT-014-F26",
      "name": "order_line_no",
      "type": "INTEGER",
      "meaning": "Line of that order",
@@ -15312,7 +16034,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F23",
+     "id": "FACT-014-F27",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -15324,7 +16046,7 @@
      ]
     },
     {
-     "id": "FACT-014-F24",
+     "id": "FACT-014-F28",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -15333,7 +16055,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F25",
+     "id": "FACT-014-F29",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -15345,7 +16067,7 @@
      ]
     },
     {
-     "id": "FACT-014-F26",
+     "id": "FACT-014-F30",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -15354,7 +16076,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F27",
+     "id": "FACT-014-F31",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -15463,6 +16185,30 @@
     },
     {
      "id": "FACT-015-F09",
+     "name": "labor_cost_group_key",
+     "type": "BIGINT",
+     "meaning": "Labour cost group (labour entries only)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-308"
+     ]
+    },
+    {
+     "id": "FACT-015-F10",
+     "name": "account_key",
+     "type": "BIGINT",
+     "meaning": "Management account",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-613"
+     ]
+    },
+    {
+     "id": "FACT-015-F11",
      "name": "amount_local",
      "type": "DECIMAL(16,2)",
      "unit": "local currency",
@@ -15472,7 +16218,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-015-F10",
+     "id": "FACT-015-F12",
      "name": "currency_code",
      "type": "CHAR(3)",
      "meaning": "Currency",
@@ -15481,7 +16227,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-015-F11",
+     "id": "FACT-015-F13",
      "name": "amount_usd",
      "type": "DECIMAL(16,2)",
      "unit": "USD",
@@ -15491,7 +16237,26 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-015-F12",
+     "id": "FACT-015-F14",
+     "name": "vat_treatment",
+     "type": "VARCHAR(10)",
+     "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-015-F15",
+     "name": "vat_amount_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Value added tax paid on top of the cost amount (input tax)",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-015-F16",
      "name": "allocation_basis",
      "type": "VARCHAR(30)",
      "meaning": "Direct, by crate, by kWh, by labour hour",
@@ -15500,7 +16265,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-015-F13",
+     "id": "FACT-015-F17",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -15512,7 +16277,7 @@
      ]
     },
     {
-     "id": "FACT-015-F14",
+     "id": "FACT-015-F18",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -15521,7 +16286,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-015-F15",
+     "id": "FACT-015-F19",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -15533,7 +16298,7 @@
      ]
     },
     {
-     "id": "FACT-015-F16",
+     "id": "FACT-015-F20",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -15542,7 +16307,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-015-F17",
+     "id": "FACT-015-F21",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -16502,8 +17267,8 @@
    "id": "FACT-020",
    "name": "Fact_Intercompany_Transaction",
    "kind": "fact",
-   "one_row_is": "One invoice line between two legal entities",
-   "collected": "Per invoice",
+   "one_row_is": "One line of the account between two group companies: consigned sales, commission, goods bought for own use, unsold goods returned",
+   "collected": "Daily per company, type and product; paid once a month",
    "fields": [
     {
      "id": "FACT-020-F01",
@@ -16518,7 +17283,7 @@
      "id": "FACT-020-F02",
      "name": "date_key",
      "type": "INTEGER",
-     "meaning": "Invoice date",
+     "meaning": "Date of the sale, purchase or return",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -16530,7 +17295,7 @@
      "id": "FACT-020-F03",
      "name": "invoice_id",
      "type": "VARCHAR(30)",
-     "meaning": "Invoice identifier",
+     "meaning": "Line document identifier",
      "key": "NK",
      "value_class": "ID",
      "ai_role": "KEY"
@@ -16548,7 +17313,7 @@
      "id": "FACT-020-F05",
      "name": "transaction_type_key",
      "type": "BIGINT",
-     "meaning": "Produce sale or feed-use sale",
+     "meaning": "What the line is: consigned sale, commission, own-use purchase, return and so on",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -16560,7 +17325,7 @@
      "id": "FACT-020-F06",
      "name": "seller_entity_key",
      "type": "BIGINT",
-     "meaning": "Seller",
+     "meaning": "Seller; for a consigned sale the production company that owned the goods",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -16572,7 +17337,7 @@
      "id": "FACT-020-F07",
      "name": "buyer_entity_key",
      "type": "BIGINT",
-     "meaning": "Buyer",
+     "meaning": "Buyer; for a consigned sale Saessak Holdings Korea, which collected the money and passes it on",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -16632,7 +17397,7 @@
      "id": "FACT-020-F12",
      "name": "price_key",
      "type": "BIGINT",
-     "meaning": "Price entry",
+     "meaning": "Price entry; empty when the line adds up several customer prices",
      "key": "FK",
      "value_class": "ID",
      "ai_role": "CONTEXT",
@@ -16701,6 +17466,80 @@
     },
     {
      "id": "FACT-020-F19",
+     "name": "vat_treatment",
+     "type": "VARCHAR(10)",
+     "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F20",
+     "name": "vat_amount_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Value added tax charged on top of the line amount",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-020-F21",
+     "name": "settlement_id",
+     "type": "VARCHAR(20)",
+     "meaning": "Monthly statement of the production company that shows the line; one payment per statement",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F22",
+     "name": "contract_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Consignment contract that sets the rate, who bears spoilage and the payment day; the contract itself is on the finance server",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-020-F23",
+     "name": "commission_rate_pct",
+     "type": "DECIMAL(6,3)",
+     "unit": "%",
+     "meaning": "Commission rate agreed for the line (consigned sales and commission lines)",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-020-F24",
+     "name": "tax_document_type",
+     "type": "VARCHAR(12)",
+     "meaning": "STATEMENT (the customer invoice is the tax document), INVOICE (exempt goods), TAX_INVOICE (commission), NONE; the approval number is on the finance server",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F25",
+     "name": "settlement_due_date",
+     "type": "DATE",
+     "meaning": "Day the month is paid out",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F26",
+     "name": "paid_date",
+     "type": "DATE",
+     "meaning": "Day it was paid; empty until then",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-020-F27",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -16712,7 +17551,7 @@
      ]
     },
     {
-     "id": "FACT-020-F20",
+     "id": "FACT-020-F28",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -16721,7 +17560,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-020-F21",
+     "id": "FACT-020-F29",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -16733,7 +17572,7 @@
      ]
     },
     {
-     "id": "FACT-020-F22",
+     "id": "FACT-020-F30",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -16742,7 +17581,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-020-F23",
+     "id": "FACT-020-F31",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -19000,6 +19839,25 @@
     },
     {
      "id": "FACT-029-F19",
+     "name": "vat_treatment",
+     "type": "VARCHAR(10)",
+     "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-029-F20",
+     "name": "vat_amount_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Value added tax paid on top of the amount (input tax)",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-029-F21",
      "name": "receipt_temp_c",
      "type": "DECIMAL(5,1)",
      "unit": "degC",
@@ -19009,7 +19867,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-029-F20",
+     "id": "FACT-029-F22",
      "name": "inspection_result",
      "type": "VARCHAR(10)",
      "meaning": "ACCEPTED, REJECTED, PARTIAL",
@@ -19018,7 +19876,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-029-F21",
+     "id": "FACT-029-F23",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -19030,7 +19888,7 @@
      ]
     },
     {
-     "id": "FACT-029-F22",
+     "id": "FACT-029-F24",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -19039,7 +19897,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-029-F23",
+     "id": "FACT-029-F25",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -19051,7 +19909,7 @@
      ]
     },
     {
-     "id": "FACT-029-F24",
+     "id": "FACT-029-F26",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -19060,7 +19918,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-029-F25",
+     "id": "FACT-029-F27",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -19738,6 +20596,15 @@
     },
     {
      "id": "FACT-033-F06",
+     "name": "sale_basis",
+     "type": "VARCHAR(12)",
+     "meaning": "CONSIGNMENT (sold unprocessed for a producer, for example egg packs) or OWN (meals, bread, bought goods)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-033-F07",
      "name": "day_part",
      "type": "VARCHAR(10)",
      "meaning": "BREAKFAST, LUNCH, AFTERNOON, DINNER",
@@ -19746,7 +20613,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-033-F07",
+     "id": "FACT-033-F08",
      "name": "order_channel",
      "type": "VARCHAR(12)",
      "meaning": "DINE_IN, TAKEOUT, DELIVERY, RESERVATION (prepaid buffet), OTHER",
@@ -19755,7 +20622,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-033-F08",
+     "id": "FACT-033-F09",
      "name": "payment_type",
      "type": "VARCHAR(12)",
      "meaning": "CARD, MOBILE, CASH, PREPAID, TRANSFER, STAFF_CARD (deferred staff meal settlement), OTHER",
@@ -19764,7 +20631,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-033-F09",
+     "id": "FACT-033-F10",
      "name": "receipts",
      "type": "INTEGER",
      "unit": "receipt",
@@ -19774,7 +20641,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F10",
+     "id": "FACT-033-F11",
      "name": "items_sold",
      "type": "INTEGER",
      "unit": "unit",
@@ -19784,7 +20651,7 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-033-F11",
+     "id": "FACT-033-F12",
      "name": "gross_amount_local",
      "type": "DECIMAL(14,0)",
      "unit": "KRW",
@@ -19794,7 +20661,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F12",
+     "id": "FACT-033-F13",
      "name": "discount_local",
      "type": "DECIMAL(14,0)",
      "unit": "KRW",
@@ -19804,7 +20671,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F13",
+     "id": "FACT-033-F14",
      "name": "net_amount_local",
      "type": "DECIMAL(14,0)",
      "unit": "KRW",
@@ -19814,7 +20681,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F14",
+     "id": "FACT-033-F15",
      "name": "net_amount_usd",
      "type": "DECIMAL(14,2)",
      "unit": "USD",
@@ -19824,7 +20691,26 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-033-F15",
+     "id": "FACT-033-F16",
+     "name": "vat_treatment",
+     "type": "VARCHAR(10)",
+     "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-033-F17",
+     "name": "vat_amount_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Value added tax contained in the net amount (menu prices include it)",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-033-F18",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -19836,7 +20722,7 @@
      ]
     },
     {
-     "id": "FACT-033-F16",
+     "id": "FACT-033-F19",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -19845,7 +20731,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-033-F17",
+     "id": "FACT-033-F20",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -19857,7 +20743,7 @@
      ]
     },
     {
-     "id": "FACT-033-F18",
+     "id": "FACT-033-F21",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -19866,7 +20752,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-033-F19",
+     "id": "FACT-033-F22",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -22122,6 +23008,1163 @@
     },
     {
      "id": "FACT-042-F35",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-043",
+   "name": "Fact_Labor_Cost",
+   "kind": "fact",
+   "one_row_is": "One month of one labour cost group in one organization unit; never one person",
+   "collected": "Monthly close",
+   "fields": [
+    {
+     "id": "FACT-043-F01",
+     "name": "labor_cost_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-043-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Last day of the period",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-043-F03",
+     "name": "labor_cost_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Labour cost line identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-043-F04",
+     "name": "legal_entity_key",
+     "type": "BIGINT",
+     "meaning": "Employer",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-043-F05",
+     "name": "charged_entity_key",
+     "type": "BIGINT",
+     "meaning": "Entity that bears the cost in the end, when the employer charges it on (service charge, FACT-020)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-043-F06",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub; empty for country and group staff",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-043-F07",
+     "name": "org_unit_key",
+     "type": "BIGINT",
+     "meaning": "Organization unit",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-011"
+     ]
+    },
+    {
+     "id": "FACT-043-F08",
+     "name": "labor_cost_group_key",
+     "type": "BIGINT",
+     "meaning": "Labour cost group",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-308"
+     ]
+    },
+    {
+     "id": "FACT-043-F09",
+     "name": "cost_category_key",
+     "type": "BIGINT",
+     "meaning": "Cost category the line is posted to",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-307"
+     ]
+    },
+    {
+     "id": "FACT-043-F10",
+     "name": "amount_basis",
+     "type": "VARCHAR(10)",
+     "meaning": "PLAN (staffing plan) or PAYROLL (total sent by the finance server)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-043-F11",
+     "name": "headcount_fte",
+     "type": "DECIMAL(8,2)",
+     "unit": "person",
+     "meaning": "People in full-time equivalents",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-043-F12",
+     "name": "paid_hours",
+     "type": "DECIMAL(10,1)",
+     "unit": "hour",
+     "meaning": "Hours paid, when the time system reports them",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-043-F13",
+     "name": "base_pay_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Salaries and wages of the group; empty for a plan total",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-043-F14",
+     "name": "bonus_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Holiday and performance bonuses; empty for a plan total",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-043-F15",
+     "name": "holiday_work_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Public holiday and overtime allowances; empty for a plan total",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-043-F16",
+     "name": "social_insurance_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Employer share of social insurance; empty for a plan total",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-043-F17",
+     "name": "severance_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Severance provision; empty for a plan total",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-043-F18",
+     "name": "amount_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Total labour cost of the group",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-043-F19",
+     "name": "currency_code",
+     "type": "CHAR(3)",
+     "meaning": "Currency",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-043-F20",
+     "name": "amount_usd",
+     "type": "DECIMAL(16,2)",
+     "unit": "USD",
+     "meaning": "Total labour cost in USD",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "LABEL"
+    },
+    {
+     "id": "FACT-043-F21",
+     "name": "is_small_group",
+     "type": "BOOLEAN",
+     "meaning": "Fewer than 5 people: shown only merged with another group, so that no salary can be worked out (limit is PLACEHOLDER)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-043-F22",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(10)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-043-F23",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-043-F24",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-043-F25",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-043-F26",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-044",
+   "name": "Fact_Funding",
+   "kind": "fact",
+   "one_row_is": "One movement of funds into the group or between its entities, by funding stage; totals only, no investor is named",
+   "collected": "Per movement",
+   "fields": [
+    {
+     "id": "FACT-044-F01",
+     "name": "funding_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-044-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Value date",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-044-F03",
+     "name": "funding_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Funding movement identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-044-F04",
+     "name": "funding_stage_key",
+     "type": "BIGINT",
+     "meaning": "Funding stage",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-611"
+     ]
+    },
+    {
+     "id": "FACT-044-F05",
+     "name": "receiving_entity_key",
+     "type": "BIGINT",
+     "meaning": "Entity that receives the money",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-044-F06",
+     "name": "paying_entity_key",
+     "type": "BIGINT",
+     "meaning": "Group entity that pays; empty when the money comes from outside the group",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-044-F07",
+     "name": "funding_type",
+     "type": "VARCHAR(15)",
+     "meaning": "EQUITY, GROUP_EQUITY, GROUP_LOAN, BANK_LOAN, REPAYMENT",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-044-F08",
+     "name": "entry_type",
+     "type": "VARCHAR(10)",
+     "meaning": "PLANNED, COMMITTED, RECEIVED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-044-F09",
+     "name": "amount_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Amount; a repayment is negative",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-044-F10",
+     "name": "currency_code",
+     "type": "CHAR(3)",
+     "meaning": "Currency",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-044-F11",
+     "name": "fx_rate_to_usd",
+     "type": "DECIMAL(14,6)",
+     "unit": "rate",
+     "meaning": "Exchange rate used",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-044-F12",
+     "name": "amount_usd",
+     "type": "DECIMAL(18,2)",
+     "unit": "USD",
+     "meaning": "Amount in USD",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-044-F13",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(10)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-044-F14",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-044-F15",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-044-F16",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-044-F17",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-045",
+   "name": "Fact_Fund_Use",
+   "kind": "fact",
+   "one_row_is": "One budget, commitment or payment line of a funding stage",
+   "collected": "Per contract or payment; budget on every new version",
+   "fields": [
+    {
+     "id": "FACT-045-F01",
+     "name": "fund_use_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-045-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Budget, contract or payment date",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-045-F03",
+     "name": "fund_use_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Fund use identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-045-F04",
+     "name": "funding_stage_key",
+     "type": "BIGINT",
+     "meaning": "Funding stage that pays",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-611"
+     ]
+    },
+    {
+     "id": "FACT-045-F05",
+     "name": "legal_entity_key",
+     "type": "BIGINT",
+     "meaning": "Entity that spends",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-045-F06",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-045-F07",
+     "name": "site_key",
+     "type": "BIGINT",
+     "meaning": "Site",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-607"
+     ]
+    },
+    {
+     "id": "FACT-045-F08",
+     "name": "asset_key",
+     "type": "BIGINT",
+     "meaning": "Asset the spending builds or buys; empty for running costs",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-612"
+     ]
+    },
+    {
+     "id": "FACT-045-F09",
+     "name": "supplier_key",
+     "type": "BIGINT",
+     "meaning": "Supplier or contractor",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-012"
+     ]
+    },
+    {
+     "id": "FACT-045-F10",
+     "name": "account_key",
+     "type": "BIGINT",
+     "meaning": "Management account",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-613"
+     ]
+    },
+    {
+     "id": "FACT-045-F11",
+     "name": "entry_type",
+     "type": "VARCHAR(10)",
+     "meaning": "BUDGET, COMMITTED (contract signed), PAID",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-045-F12",
+     "name": "use_type",
+     "type": "VARCHAR(15)",
+     "meaning": "LAND, DESIGN, PERMIT, CONSTRUCTION, EQUIPMENT, PILOT, OPERATION",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-045-F13",
+     "name": "budget_version",
+     "type": "VARCHAR(10)",
+     "meaning": "Budget version; earlier versions are kept",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-045-F14",
+     "name": "amount_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Amount without value added tax",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-045-F15",
+     "name": "currency_code",
+     "type": "CHAR(3)",
+     "meaning": "Currency",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-045-F16",
+     "name": "fx_rate_to_usd",
+     "type": "DECIMAL(14,6)",
+     "unit": "rate",
+     "meaning": "Exchange rate used",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-045-F17",
+     "name": "amount_usd",
+     "type": "DECIMAL(18,2)",
+     "unit": "USD",
+     "meaning": "Amount in USD",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-045-F18",
+     "name": "vat_treatment",
+     "type": "VARCHAR(10)",
+     "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-045-F19",
+     "name": "vat_amount_local",
+     "type": "DECIMAL(16,2)",
+     "unit": "local currency",
+     "meaning": "Value added tax paid on top of the amount (input tax)",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-045-F20",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(10)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-045-F21",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-045-F22",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-045-F23",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-045-F24",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-046",
+   "name": "Fact_Asset_Balance",
+   "kind": "fact",
+   "one_row_is": "One asset at one month end",
+   "collected": "Monthly close",
+   "fields": [
+    {
+     "id": "FACT-046-F01",
+     "name": "asset_balance_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-046-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Last day of the period",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-046-F03",
+     "name": "asset_key",
+     "type": "BIGINT",
+     "meaning": "Asset",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-612"
+     ]
+    },
+    {
+     "id": "FACT-046-F04",
+     "name": "legal_entity_key",
+     "type": "BIGINT",
+     "meaning": "Owner",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-046-F05",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-046-F06",
+     "name": "acquisition_cost_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Cost of the asset at the period end",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-046-F07",
+     "name": "additions_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Cost added in the period",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-046-F08",
+     "name": "depreciation_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Depreciation of the period",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-046-F09",
+     "name": "accumulated_depreciation_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Depreciation since the start of service",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-046-F10",
+     "name": "book_value_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Cost minus accumulated depreciation",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-046-F11",
+     "name": "currency_code",
+     "type": "CHAR(3)",
+     "meaning": "Currency",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-046-F12",
+     "name": "depreciation_usd",
+     "type": "DECIMAL(18,2)",
+     "unit": "USD",
+     "meaning": "Depreciation of the period in USD",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-046-F13",
+     "name": "book_value_usd",
+     "type": "DECIMAL(18,2)",
+     "unit": "USD",
+     "meaning": "Book value in USD",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-046-F14",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(10)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-046-F15",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-046-F16",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-046-F17",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-046-F18",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-047",
+   "name": "Fact_Management_Account",
+   "kind": "fact",
+   "one_row_is": "One management account of one entity, division (and hub) in one month, as closed on the platform",
+   "collected": "Monthly close; a new version when a closed month is corrected",
+   "fields": [
+    {
+     "id": "FACT-047-F01",
+     "name": "management_account_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-047-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Last day of the period",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-047-F03",
+     "name": "legal_entity_key",
+     "type": "BIGINT",
+     "meaning": "Entity",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "FACT-047-F04",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub; empty for country and group amounts",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-047-F05",
+     "name": "account_key",
+     "type": "BIGINT",
+     "meaning": "Management account",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-613"
+     ]
+    },
+    {
+     "id": "FACT-047-F06",
+     "name": "business_division",
+     "type": "VARCHAR(16)",
+     "meaning": "Division within the entity: one set of books per entity, results by division. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-047-F07",
+     "name": "close_version",
+     "type": "INTEGER",
+     "meaning": "Version of the monthly close; earlier versions are kept",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-047-F08",
+     "name": "close_status",
+     "type": "VARCHAR(10)",
+     "meaning": "OPEN, CLOSED, CORRECTED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-047-F09",
+     "name": "closed_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time the month was closed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-047-F10",
+     "name": "amount_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Amount of the month, added up from the source facts of the account",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-047-F11",
+     "name": "balance_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Balance at the month end (balance sheet accounts only)",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-047-F12",
+     "name": "budget_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Budget of the month",
+     "key": "MEASURE",
+     "value_class": "PLANNED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-047-F13",
+     "name": "currency_code",
+     "type": "CHAR(3)",
+     "meaning": "Currency",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-047-F14",
+     "name": "amount_usd",
+     "type": "DECIMAL(18,2)",
+     "unit": "USD",
+     "meaning": "Amount of the month in USD",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-047-F15",
+     "name": "external_amount_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Amount of the same account in the statutory books; empty until the tax accountant returns them",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-047-F16",
+     "name": "external_difference_local",
+     "type": "DECIMAL(18,2)",
+     "unit": "local currency",
+     "meaning": "Statutory amount minus platform amount",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-047-F17",
+     "name": "reconciliation_status",
+     "type": "VARCHAR(15)",
+     "meaning": "NOT_COMPARED, MATCHED, EXPLAINED (known difference, for example tax depreciation), OPEN",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-047-F18",
+     "name": "difference_reason",
+     "type": "VARCHAR(120)",
+     "meaning": "Why the two amounts differ",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-047-F19",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(10)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-047-F20",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-047-F21",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-047-F22",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-047-F23",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",

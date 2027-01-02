@@ -26,10 +26,13 @@ def hub_kpis(con):
     sales = _q(con, "SELECT location_key, SUM(quantity) * 5.0 sold_kg, SUM(sales_amount_usd) sales_usd FROM Fact_Sales s WHERE s.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1")
     feed = _q(con, """SELECT substr(s.site_id, 6, 2) hub2, SUM(t.quantity_kg) expired_to_feed_kg FROM Fact_Intercompany_Transaction t
                      JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
-                     JOIN Dim_Site s ON s.site_key = t.from_site_key WHERE y.transaction_type_code = 'FEED' GROUP BY 1""")
+                     JOIN Dim_Site s ON s.site_key = t.from_site_key WHERE y.transaction_type_code IN ('FEED', 'RETURN') AND t.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1""")
     tin = _q(con, 'SELECT to_location_key location_key, SUM(shipped_boxes) * 5.0 transfer_in_kg FROM Fact_Inter_Hub_Transfer GROUP BY 1')
     tout = _q(con, 'SELECT from_location_key location_key, SUM(shipped_boxes) * 5.0 transfer_out_kg, SUM(transfer_cost_usd) transfer_cost_usd FROM Fact_Inter_Hub_Transfer GROUP BY 1')
-    cost = _q(con, 'SELECT location_key, SUM(amount_usd) cost_usd FROM Fact_Cost GROUP BY 1')
+    # hub production cost only: store, kitchen, sales and farm labour (layers 4 to 7) is left out
+    cost = _q(con, """SELECT c.location_key, SUM(c.amount_usd) cost_usd FROM Fact_Cost c
+                      LEFT JOIN Dim_Labor_Cost_Group g ON g.labor_cost_group_key = c.labor_cost_group_key
+                      WHERE g.cost_layer IS NULL OR substr(g.cost_layer, 1, 1) IN ('1', '2', '3') GROUP BY 1""")
     df = hubs.copy()
     df['hub2'] = df.hub_id.str[:2]
     for x in (harv, pack, sales, tin, tout, cost):
@@ -59,7 +62,7 @@ def daily(con):
     st = _q(con, f"SELECT date_key, SUM(quantity_kg) closing_stock_kg FROM Fact_Inventory s WHERE movement_type = 'SNAPSHOT' AND {SPROUT} GROUP BY 1")
     t = _q(con, 'SELECT date_key, SUM(shipped_boxes) * 5.0 transfer_kg FROM Fact_Inter_Hub_Transfer GROUP BY 1')
     f = _q(con, """SELECT t.date_key, SUM(t.quantity_kg) expired_to_feed_kg FROM Fact_Intercompany_Transaction t
-                  JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key WHERE y.transaction_type_code = 'FEED' GROUP BY 1""")
+                  JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key WHERE y.transaction_type_code IN ('FEED', 'RETURN') AND t.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') GROUP BY 1""")
     df = h
     for x in (o, s, st, t, f):
         df = df.merge(x, on='date_key', how='outer')
@@ -169,6 +172,7 @@ def write_report(db_path, xlsx_path, run_info, checks, focus_hubs=None):
             hub_daily(con, focus_hubs).round(2).to_excel(xw, sheet_name='Scenario Hubs Daily', index=False)
         transfers(con).to_excel(xw, sheet_name='Transfers', index=False)
         quality(con).to_excel(xw, sheet_name='Quality', index=False)
+        _q(con, 'SELECT * FROM v_labor_cost_by_layer ORDER BY 1, 2, 3, 4, 5').to_excel(xw, sheet_name='Labour by Layer', index=False)
         recipes(con).to_excel(xw, sheet_name='Recipe Comparison', index=False)
         checks.to_excel(xw, sheet_name='Validation', index=False)
         days = int(str(run_info.get('Period', '(0 days)')).split('(')[-1].split()[0])
@@ -189,7 +193,7 @@ def write_report(db_path, xlsx_path, run_info, checks, focus_hubs=None):
         counts(con).to_excel(xw, sheet_name='Table Rows', index=False)
         notes = pd.DataFrame([
             ('All rows are SYNTHETIC. Parameters marked PLACEHOLDER in saessak_sim/params.py have no project basis yet and need pilot data.',),
-            (f'Money: 1 USD = {P.FX_KRW_PER_USD} KRW. Sales use the wholesale price = intercompany price / 0.85 (Gongju P&L 2026-11-17).',),
+            (f'Money: 1 USD = {P.FX_KRW_PER_USD} KRW. Sales use the wholesale price. The producer owns the goods until they are sold; Saessak Holdings Korea keeps a commission of 15% (PLACEHOLDER, from the 85% in the Gongju P&L 2026-11-17).',),
             ('Cost covers production cash cost per crate (SS $4.35 from the unit cost analysis, CS PLACEHOLDER), electricity, water, maintenance and freight.',),
             ('Demand is set at 85% of network capacity and split by service area population (rule P-18), so it is not a market forecast.',),
             ('Seoul delivery-only customers are not simulated in this version.',)], columns=['Note'])
@@ -212,7 +216,7 @@ def window_kpis(db_path, hubs, d0, d1):
         transfer_in_kg=one(f'SELECT SUM(shipped_boxes) * 5.0 FROM Fact_Inter_Hub_Transfer t JOIN Dim_Location l ON l.location_key = t.to_location_key WHERE date_key BETWEEN {d0} AND {d1} {hf}'),
         expired_to_feed_kg=one(f"""SELECT SUM(t.quantity_kg) FROM Fact_Intercompany_Transaction t JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key
                                 JOIN Dim_Site st ON st.site_key = t.from_site_key JOIN Dim_Location l ON l.location_key = st.location_key
-                                WHERE y.transaction_type_code = 'FEED' AND date_key BETWEEN {d0} AND {d1} {hf}"""))
+                                WHERE y.transaction_type_code IN ('FEED', 'RETURN') AND t.product_key IN (SELECT product_key FROM Dim_Product WHERE product_id LIKE '%-5KG') AND date_key BETWEEN {d0} AND {d1} {hf}"""))
     con.close()
     r['lost_sales_kg'] = r['ordered_kg'] - r['sold_kg']
     r['fill_rate_pct'] = 100 * r['sold_kg'] / r['ordered_kg'] if r['ordered_kg'] else None

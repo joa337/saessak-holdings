@@ -385,7 +385,7 @@ components:
         targetPriceUsdPerKg: {type: number}
         transferPriceUsdPerKg:
           type: number
-          description: Price from the production corporation to the sales business (FACT-020)
+          description: Price at which Saessak Holdings Korea buys produce for its own stores and kitchens (FACT-020); other produce is sold on commission
         validFrom: {type: string, format: date}
         validTo: {type: string, format: date}
         approvedBy: {type: string}
