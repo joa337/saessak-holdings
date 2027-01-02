@@ -151,7 +151,20 @@ def run_checks(db_path, repro=None):
     for t, loc, usd in (('Fact_Sales', 'sales_amount_local', 'sales_amount_usd'), ('Fact_Cost', 'amount_local', 'amount_usd'),
                         ('Fact_Intercompany_Transaction', 'amount_local', 'amount_usd')):
         bad += con.execute(f'SELECT COUNT(*) FROM {t} WHERE ABS({loc} / {fx} - {usd}) > 0.01 + 0.5 / {fx}').fetchone()[0]
-    add('V-13', 'Money consistent', bad, f'amount_usd = amount_local / {fx} KRW per USD within rounding, in Sales, Cost and Intercompany; {bad} off')
+    r = con.execute('''SELECT (SELECT COALESCE(SUM(amount_usd), 0) FROM Fact_Labor_Cost),
+                       (SELECT COALESCE(SUM(amount_usd), 0) FROM Fact_Cost WHERE labor_cost_group_key IS NOT NULL)''').fetchone()
+    bad += abs(r[0] - r[1]) > 0.01
+    # consignment: what customers paid for consigned goods = what is credited to the producers; commission = its rate
+    r = con.execute('''SELECT (SELECT COALESCE(SUM(sales_amount_local), 0) FROM Fact_Sales WHERE sale_basis = 'CONSIGNMENT')
+                       + (SELECT COALESCE(SUM(net_amount_local), 0) FROM Fact_POS_Sales WHERE sale_basis = 'CONSIGNMENT'),
+                       (SELECT COALESCE(SUM(t.amount_local), 0) FROM Fact_Intercompany_Transaction t JOIN Dim_Transaction_Type y
+                        ON y.transaction_type_key = t.transaction_type_key WHERE y.transaction_type_code = 'CONS')''').fetchone()
+    bad += abs(r[0] - r[1]) > 0.5
+    r = con.execute('''SELECT SUM(CASE WHEN y.transaction_type_code = 'COMM' THEN t.amount_local ELSE 0 END),
+                       SUM(CASE WHEN y.transaction_type_code = 'CONS' THEN t.amount_local * t.commission_rate_pct / 100.0 ELSE 0 END), COUNT(*)
+                       FROM Fact_Intercompany_Transaction t JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key''').fetchone()
+    bad += r[2] > 0 and abs(r[0] - r[1]) > r[2]   # each line is rounded to 1 KRW
+    add('V-13', 'Money consistent', bad, f'amount_usd = amount_local / {fx} KRW per USD within rounding, in Sales, Cost and Intercompany; labour entries in Cost = Labor_Cost; consigned sales = amounts credited to producers, commission = its rate; {bad} off')
 
     # V-14 reproducible
     if repro is None:

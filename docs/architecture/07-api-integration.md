@@ -1,6 +1,6 @@
 # 07. API integration
 
-**Status:** design for review, version 0.5, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.6, last updated 2027-01-01 (first version 2026-12-20). No hub is in operation yet.
 
 Every system exchanges data with the platform through the National and Global APIs. A third, the Sales Intake API, is the public door for homepage orders and Toss events. The first two are system-to-system interfaces: a hub's site store, a POS, an AI job or the holding company calls them with machine credentials. No conversational AI is involved, so there is no per-token cost.
 
@@ -20,6 +20,7 @@ flowchart LR
   P["Order, finance and store POS servers<br/>(sales.write, sales.read)"] -->|"PUT /sales/pos-days/{store}/{date}<br/>POST /sales/transactions<br/>POST /orders<br/>GET /stock/available"| N
   AI["AI pipeline<br/>(ai.train, ai.run)"] -->|"POST /ai/training-views/.../snapshots<br/>POST /ai/models, /ai/runs<br/>POST /ai/predictions, /ai/decisions"| N
   PEOPLE["Directors, managers<br/>(decision.approve)"] -->|"GET /ai/decisions<br/>POST /ai/decisions/{id}/approval"| N
+  FIN["Finance server<br/>(finance.write, finance.read)"] -->|"POST /finance/records/{factTable}<br/>POST /finance/closes/{entity}/{month}<br/>POST /finance/filing-packs"| N
   N["National Platform API"]
   UK["Holdings (UK)<br/>(global.read)"] -->|"any GET"| N
   N -->|"GET /standards/*"| GAPI["Global Platform API"]
@@ -57,6 +58,17 @@ Because predictions, decisions and execution results are separate facts, the pla
 An outside AI service (for example a weather-based demand model from a partner) would connect with a client and a scope of its own that stores predictions only (scope to be added when the first one is planned). It gets neither `ai.run`, which can propose decisions, nor `decision.approve`. A client that can propose never holds the scope that approves.
 
 The public MCP (Model Context Protocol) server is not a client of this API. It reads the published context files and holds no key. What is open, what needs a sign-in and what stays closed is set out in [15](15-mcp-and-control-boundary.md).
+
+## Finance calls
+
+The finance server sends totals, never the pay or registration number of a person ([18](18-finance-and-accounting.md), proposal).
+
+| Step | Endpoint | Writes |
+|---|---|---|
+| Send labour totals, funding, payments, asset balances | `POST /finance/records/{factTable}` | FACT-043 to FACT-046 |
+| Close a month | `POST /finance/closes/{entityId}/{month}` | FACT-047, a new close version, status OPEN |
+| Approve the close | `POST /finance/closes/{entityId}/{month}/approval` | Status CLOSED; the person who made the version cannot approve it |
+| Make a filing pack | `POST /finance/filing-packs` | Totals of one filing, entity and period; the finance server adds the details and compares them |
 
 ## Push channel to hubs
 

@@ -1260,6 +1260,34 @@ PARTITIONED BY (country_code)
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_cost_category/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
+-- DIM-308 Dim_Labor_Cost_Group
+CREATE TABLE IF NOT EXISTS saessak_global.dim_labor_cost_group (
+    labor_cost_group_key bigint,
+    labor_group_code string,
+    labor_group_name string,
+    employer_type string,
+    org_level string,
+    business_division string,
+    cost_layer string,
+    cost_object string,
+    allocation_driver string,
+    headcount_driver string,
+    group_basis string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_labor_cost_group/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
 -- DIM-401 Dim_Processing_Operation
 CREATE TABLE IF NOT EXISTS saessak_global.dim_processing_operation (
     processing_operation_key bigint,
@@ -1987,6 +2015,86 @@ PARTITIONED BY (country_code)
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_transaction_type/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
+-- DIM-611 Dim_Funding_Stage
+CREATE TABLE IF NOT EXISTS saessak_global.dim_funding_stage (
+    funding_stage_key bigint,
+    funding_stage_code string,
+    funding_stage_name string,
+    sequence_no int,
+    stage_status string,
+    purpose string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_funding_stage/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- DIM-612 Dim_Asset
+CREATE TABLE IF NOT EXISTS saessak_global.dim_asset (
+    asset_key bigint,
+    asset_id string,
+    asset_name string,
+    asset_class string,
+    legal_entity_key bigint,
+    location_key bigint,
+    site_key bigint,
+    facility_key bigint,
+    equipment_key bigint,
+    in_service_date date,
+    useful_life_years int,
+    depreciation_method string,
+    life_basis string,
+    asset_status string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_asset/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- DIM-613 Dim_Account
+CREATE TABLE IF NOT EXISTS saessak_global.dim_account (
+    account_key bigint,
+    account_code string,
+    account_name string,
+    statement string,
+    account_group string,
+    sign int,
+    source_tables string,
+    eliminated_in_group boolean,
+    external_account_code string,
+    valid_from date,
+    valid_to date,
+    is_current boolean,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code)
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/dim_account/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
 -- FACT-001 Fact_Production_Plan
 CREATE TABLE IF NOT EXISTS saessak_global.fact_production_plan (
     production_plan_sk bigint,
@@ -2406,6 +2514,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_sales (
     sales_doc_id string,
     line_no int,
     legal_entity_key bigint,
+    sale_basis string,
+    consignor_entity_key bigint,
     customer_key bigint,
     store_key bigint,
     product_key bigint,
@@ -2419,6 +2529,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_sales (
     sales_amount_local decimal(16,2),
     fx_rate_to_usd decimal(14,6),
     sales_amount_usd decimal(16,2),
+    vat_treatment string,
+    vat_amount_local decimal(16,2),
     returned_qty decimal(12,3),
     order_id string,
     order_line_no int,
@@ -2445,9 +2557,13 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_cost (
     module_key bigint,
     lot_key bigint,
     cost_category_key bigint,
+    labor_cost_group_key bigint,
+    account_key bigint,
     amount_local decimal(16,2),
     currency_code string,
     amount_usd decimal(16,2),
+    vat_treatment string,
+    vat_amount_local decimal(16,2),
     allocation_basis string,
     dq_flag_code string,
     data_class string,
@@ -2607,6 +2723,14 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_intercompany_transaction (
     currency_code string,
     amount_local decimal(16,2),
     amount_usd decimal(16,2),
+    vat_treatment string,
+    vat_amount_local decimal(16,2),
+    settlement_id string,
+    contract_id string,
+    commission_rate_pct decimal(6,3),
+    tax_document_type string,
+    settlement_due_date date,
+    paid_date date,
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -2718,6 +2842,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_material_receipt (
     material_receipt_sk bigint,
     date_key int,
     receipt_id string,
+    seed_order_id string,
     item_type string,
     location_key bigint,
     seed_lot_key bigint,
@@ -2908,6 +3033,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_purchase_receipt (
     currency_code string,
     amount_local decimal(14,2),
     amount_usd decimal(14,2),
+    vat_treatment string,
+    vat_amount_local decimal(16,2),
     receipt_temp_c decimal(5,1),
     inspection_result string,
     dq_flag_code string,
@@ -3015,6 +3142,7 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_pos_sales (
     store_key bigint,
     menu_item_key bigint,
     legal_entity_key bigint,
+    sale_basis string,
     day_part string,
     order_channel string,
     payment_type string,
@@ -3024,6 +3152,8 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_pos_sales (
     discount_local decimal(14,0),
     net_amount_local decimal(14,0),
     net_amount_usd decimal(14,2),
+    vat_treatment string,
+    vat_amount_local decimal(16,2),
     dq_flag_code string,
     data_class string,
     simulation_run_id string,
@@ -3254,6 +3384,247 @@ CREATE TABLE IF NOT EXISTS saessak_global.fact_delivery_wave_run (
 )
 PARTITIONED BY (country_code, truncate(100, date_key))
 LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_delivery_wave_run/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-041 Fact_Reservation
+CREATE TABLE IF NOT EXISTS saessak_global.fact_reservation (
+    reservation_sk bigint,
+    date_key int,
+    reservation_id string,
+    line_no int,
+    store_key bigint,
+    menu_item_key bigint,
+    legal_entity_key bigint,
+    reservation_type string,
+    booking_channel string,
+    seat_type string,
+    visit_ts timestamp,
+    booked_ts timestamp,
+    cancelled_ts timestamp,
+    arrived_ts timestamp,
+    reservation_status string,
+    covers_booked int,
+    covers_arrived int,
+    prepaid_amount_local decimal(14,0),
+    refund_amount_local decimal(14,0),
+    payment_provider string,
+    payment_key string,
+    payment_status string,
+    till_order_no string,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_reservation/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-042 Fact_Seed_Purchase_Order
+CREATE TABLE IF NOT EXISTS saessak_global.fact_seed_purchase_order (
+    seed_purchase_order_sk bigint,
+    date_key int,
+    seed_order_id string,
+    location_key bigint,
+    variety_key bigint,
+    supplier_key bigint,
+    seed_lot_key bigint,
+    requester_key bigint,
+    approver_key bigint,
+    decision_id bigint,
+    order_type string,
+    order_status string,
+    requested_ts timestamp,
+    approved_ts timestamp,
+    ordered_ts timestamp,
+    needed_date date,
+    due_date date,
+    received_ts timestamp,
+    forecast_use_kg decimal(12,3),
+    cover_days int,
+    on_hand_kg decimal(12,3),
+    on_order_kg decimal(12,3),
+    reorder_point_kg decimal(12,3),
+    proposed_qty_kg decimal(12,3),
+    ordered_qty_kg decimal(12,3),
+    received_qty_kg decimal(12,3),
+    lead_time_days int,
+    unit_price_local decimal(14,2),
+    currency_code string,
+    amount_usd decimal(12,2),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_seed_purchase_order/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-043 Fact_Labor_Cost
+CREATE TABLE IF NOT EXISTS saessak_global.fact_labor_cost (
+    labor_cost_sk bigint,
+    date_key int,
+    labor_cost_id string,
+    legal_entity_key bigint,
+    charged_entity_key bigint,
+    location_key bigint,
+    org_unit_key bigint,
+    labor_cost_group_key bigint,
+    cost_category_key bigint,
+    amount_basis string,
+    headcount_fte decimal(8,2),
+    paid_hours decimal(10,1),
+    base_pay_local decimal(16,2),
+    bonus_local decimal(16,2),
+    holiday_work_local decimal(16,2),
+    social_insurance_local decimal(16,2),
+    severance_local decimal(16,2),
+    amount_local decimal(16,2),
+    currency_code string,
+    amount_usd decimal(16,2),
+    is_small_group boolean,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_labor_cost/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-044 Fact_Funding
+CREATE TABLE IF NOT EXISTS saessak_global.fact_funding (
+    funding_sk bigint,
+    date_key int,
+    funding_id string,
+    funding_stage_key bigint,
+    receiving_entity_key bigint,
+    paying_entity_key bigint,
+    funding_type string,
+    entry_type string,
+    amount_local decimal(18,2),
+    currency_code string,
+    fx_rate_to_usd decimal(14,6),
+    amount_usd decimal(18,2),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_funding/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-045 Fact_Fund_Use
+CREATE TABLE IF NOT EXISTS saessak_global.fact_fund_use (
+    fund_use_sk bigint,
+    date_key int,
+    fund_use_id string,
+    funding_stage_key bigint,
+    legal_entity_key bigint,
+    location_key bigint,
+    site_key bigint,
+    asset_key bigint,
+    supplier_key bigint,
+    account_key bigint,
+    entry_type string,
+    use_type string,
+    budget_version string,
+    amount_local decimal(18,2),
+    currency_code string,
+    fx_rate_to_usd decimal(14,6),
+    amount_usd decimal(18,2),
+    vat_treatment string,
+    vat_amount_local decimal(16,2),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_fund_use/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-046 Fact_Asset_Balance
+CREATE TABLE IF NOT EXISTS saessak_global.fact_asset_balance (
+    asset_balance_sk bigint,
+    date_key int,
+    asset_key bigint,
+    legal_entity_key bigint,
+    location_key bigint,
+    acquisition_cost_local decimal(18,2),
+    additions_local decimal(18,2),
+    depreciation_local decimal(18,2),
+    accumulated_depreciation_local decimal(18,2),
+    book_value_local decimal(18,2),
+    currency_code string,
+    depreciation_usd decimal(18,2),
+    book_value_usd decimal(18,2),
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_asset_balance/'
+TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
+
+-- FACT-047 Fact_Management_Account
+CREATE TABLE IF NOT EXISTS saessak_global.fact_management_account (
+    management_account_sk bigint,
+    date_key int,
+    legal_entity_key bigint,
+    location_key bigint,
+    account_key bigint,
+    business_division string,
+    close_version int,
+    close_status string,
+    closed_ts timestamp,
+    amount_local decimal(18,2),
+    balance_local decimal(18,2),
+    budget_local decimal(18,2),
+    currency_code string,
+    amount_usd decimal(18,2),
+    external_amount_local decimal(18,2),
+    external_difference_local decimal(18,2),
+    reconciliation_status string,
+    difference_reason string,
+    dq_flag_code string,
+    data_class string,
+    simulation_run_id string,
+    source_system string,
+    loaded_at timestamp,
+    country_code string,
+    source_account_id string,
+    replicated_at timestamp
+)
+PARTITIONED BY (country_code, truncate(100, date_key))
+LOCATION 's3://saessak-global-lake-<GLOBAL_ACCOUNT_ID>/curated/fact_management_account/'
 TBLPROPERTIES ('table_type' = 'ICEBERG', 'format' = 'parquet');
 
 -- SUP-001 LOT_Lineage

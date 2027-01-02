@@ -1,6 +1,6 @@
 # Saessak 9-Hub Synthetic Operation Simulator
 
-Step 3 to step 5 of the development order: it creates synthetic production LOTs and daily operation for all 9 hubs, loads all 40 Fact tables into one OLAP (Online Analytical Processing) database together with the master data, runs the 14 validation checks, and writes a results summary. Every row it writes is marked `data_class = SYNTHETIC` and carries a `simulation_run_id`.
+Step 3 to step 5 of the development order: it creates synthetic production LOTs and daily operation for all 9 hubs, loads 43 of the 47 Fact tables (FACT-041 reservations, FACT-044 funding, FACT-045 fund use and FACT-047 management accounts stay empty until real data exists) into one OLAP (Online Analytical Processing) database together with the master data, runs the 14 validation checks, and writes a results summary. Every row it writes is marked `data_class = SYNTHETIC` and carries a `simulation_run_id`.
 
 ## 1. Run it
 
@@ -34,8 +34,8 @@ A run takes about 35 seconds per 90 days on a laptop-class processor.
 
 `results/<simulation run ID>/`
 
-* `saessak_olap.sqlite` — one database: 82 dimensions, 40 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 17 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`, and for seed, substrate and hygiene: `v_lot_trace` (quality back-trace of a LOT to seed lot, treatment batch, substrate mix and batch), `v_seed_lot_cross_check` (LOTs that share a seed lot), `v_sanitation_verification` (log reduction after each sanitation method), `v_zone_hygiene_timeline` (results by zone, floor and date, to follow spread) and `v_back_calculated_use` (seed g and substrate L per crate back-calculated from receipts and stock), and for purchasing, kitchen, stores, logistics and the resource loop: `v_store_menu_sales`, `v_pos_sprout_demand` (sprout use implied by store till sales), `v_bread_trace` (bread batch back to sprout LOT and flour lot), `v_egg_flow` (flock to store), `v_resource_loop` (spent substrate, manure and fertilizer), `v_lc_wave_performance` (logistics center delivery waves), `v_order_fulfilment` (each order line with its responsible hub, delivery wave, shipped boxes, dispatch and arrival times and sales lines) and `v_ai_decision_layer` (AI decisions by executor layer and safety boundary)). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
-* `summary.xlsx` — Summary, Hub KPIs (key performance indicators), Network Daily, Scenario Hubs Daily, Transfers, Quality, Recipe Comparison, Validation, Table Rows, Notes.
+* `saessak_olap.sqlite` — one database: 86 dimensions, 47 fact tables, support tables (LOT lineage, data quality flags, scenarios, simulation runs) and 19 analysis views (`v_hub_daily_kpi`, `v_sales_by_hub_product`, `v_transfers`, `v_lot_outcome`, and for seed, substrate and hygiene: `v_lot_trace` (quality back-trace of a LOT to seed lot, treatment batch, substrate mix and batch), `v_seed_lot_cross_check` (LOTs that share a seed lot), `v_sanitation_verification` (log reduction after each sanitation method), `v_zone_hygiene_timeline` (results by zone, floor and date, to follow spread) and `v_back_calculated_use` (seed g and substrate L per crate back-calculated from receipts and stock), and for purchasing, kitchen, stores, logistics and the resource loop: `v_store_menu_sales`, `v_pos_sprout_demand` (sprout use implied by store till sales), `v_bread_trace` (bread batch back to sprout LOT and flour lot), `v_egg_flow` (flock to store), `v_resource_loop` (spent substrate, manure and fertilizer), `v_lc_wave_performance` (logistics center delivery waves), `v_order_fulfilment` (each order line with its responsible hub, delivery wave, shipped boxes, dispatch and arrival times and sales lines) `v_ai_decision_layer` (AI decisions by executor layer and safety boundary) `v_producer_settlement` (monthly statement of each production company: consigned sales, commission, payout) and `v_labor_cost_by_layer` (people and labour cost by month, hub, entity and layer, from the hub crew to stores)). Open it with DB Browser for SQLite, DBeaver, Python or any business intelligence tool.
+* `summary.xlsx` — Summary, Hub KPIs (key performance indicators), Network Daily, Scenario Hubs Daily, Transfers, Quality, Labour by Layer, Recipe Comparison, Validation, Table Rows, Notes.
 
 With more than one scenario: `results/scenario_comparison_<start>_<days>d_S<seed>.xlsx` puts the network totals and the scenario hubs inside the scenario window next to the baseline for the same period and seed.
 
@@ -49,10 +49,11 @@ With more than one scenario: `results/scenario_comparison_<start>_<days>d_S<seed
 6. **Orders, deliveries and sales** to the service area's customers; stock leaves first-in first-out; unmet orders are lost sales.
 7. **Expiry**: boxes older than the 7-day shelf life go back as feed-use sales.
 8. **Inter-hub transfers** for the next day: complement hub first, then the same axis, then any hub; the freshest boxes are sent.
-9. **Weekly** regional material transfers across axes; **weekly** demand and lost sales; **monthly** cost.
+9. **Weekly** regional material transfers across axes; **weekly** demand and lost sales; **monthly** cost, labour cost by group and asset balances (FACT-015, FACT-043, FACT-046), on the plan lines of `finance.py`.
 
 10. **Floor-5 input**: sown frames go up by lift, are stacked in bundles and placed by AMRs (autonomous mobile robots), 5 rows at a time; each module has 11 AMRs (5 working, 5 charging in rotation, 1 spare). A group is LATE only if it is not placed before the next day's descent (24 h).
-11. **Downstream** (`downstream.py`, separate random stream, finance unchanged): store till (POS, point of sale) sales, store stock, central kitchen and bread factory batches, ingredient purchasing, poultry flocks and eggs, fertilizer plant, and logistics center tasks and delivery waves.
+11. **Seed supply** (`hygiene.py`, separate random stream, finance unchanged): seed is ordered ahead from the sowing plan (FACT-042), received against the order number (FACT-024) and drawn down by sowing (FACT-025). One seed lot serves one hub, variety and month, so the first order covers that month and a follow-up order is raised when stock and open orders fall to the reorder point. Lead time 14 days, urgent orders 1 day, 7 safety days and 5% margin are PLACEHOLDER; the simulation approves every order at once and leaves decision, people and price empty.
+12. **Downstream** (`downstream.py`, separate random stream, finance unchanged): store till (POS, point of sale) sales, store stock, central kitchen and bread factory batches, ingredient purchasing, poultry flocks and eggs, fertilizer plant, and logistics center tasks and delivery waves.
 
 AI prediction and AI decision tables (Fact 17 and 18) are filled only with `--ai on`.
 
@@ -73,13 +74,13 @@ Planning never sees a scenario in advance, so shortages and surpluses appear as 
 
 ## 5. Validation checks
 
-V-01 harvest unit size, V-02 shaft capacity, V-03 module class match, V-04 module and LOT kept separate, V-05 mass balance, V-06 stock balance, V-07 LOT lineage closed, V-08 value classes not mixed, V-09 physical limits, V-10 synthetic flag, V-11 keys resolve, V-12 sales within stock, V-13 money consistent, V-14 reproducible. The checks run on the database, so the same checks can run on real data loaded into the same tables.
+V-01 harvest unit size, V-02 shaft capacity, V-03 module class match, V-04 module and LOT kept separate, V-05 mass balance, V-06 stock balance, V-07 LOT lineage closed, V-08 value classes not mixed, V-09 physical limits, V-10 synthetic flag, V-11 keys resolve, V-12 sales within stock, V-13 money consistent (labour in FACT-015 equals FACT-043), V-14 reproducible. The checks run on the database, so the same checks can run on real data loaded into the same tables.
 
-V-11 checks every foreign key of every fact (569 in the dictionary) against its dimension and runs on every run. V-14 needs two extra runs, so it is SKIPPED unless `--check-repro` is given; then a 14-day copy is run twice with the same seed and the row counts and totals are compared. Last check (2026-12-21, 8 days, AI on): V-01 to V-13 PASS; with `--check-repro`, V-14 PASS.
+V-11 checks every foreign key of every fact (633 with the dimension keys in the dictionary) against its dimension and runs on every run. V-14 needs two extra runs, so it is SKIPPED unless `--check-repro` is given; then a 14-day copy is run twice with the same seed and the row counts and totals are compared. Last check (2027-01-01, 45 days of 2028, all hubs, AI and random events on, with `--check-repro`): V-01 to V-14 PASS.
 
 ## 6. Parameters and limits
 
-* All numbers are in `saessak_sim/params.py`. Project values: SS 8 crates per shaft per day, 1.3 kg per crate (to verify in the pilot), SS cash cost $4.35 per crate, supply price 7,500 KRW per kg, 1 USD = 1,350 KRW. Every other value is marked PLACEHOLDER and must be replaced by pilot measurements (germination, yield response to temperature and light, defects, failure rates, demand variation, CS costs, customer price markup).
+* All numbers are in `saessak_sim/params.py`. Project values: SS 8 crates per shaft per day, 1.3 kg per crate (to verify in the pilot), production cost lines and headcount of the staffing plan (`finance.py`), supply price 7,500 KRW per kg, 1 USD = 1,350 KRW. Every other value is marked PLACEHOLDER and must be replaced by pilot measurements (germination, yield response to temperature and light, defects, failure rates, demand variation, CS costs, customer price markup).
 * Demand is 85% of network capacity split by service area population (rule P-18). It is not a market forecast.
 * Environment is written as daily averages per shaft group and growth stage (not hourly).
 * Seoul delivery-only customers are not simulated in this version.
@@ -92,7 +93,7 @@ run_sim.py            command line entry point
 run_sim.bat           Windows double-click launcher (baseline)
 export_web.py         writes results to data/runs for the results page
 requirements.txt
-master/               82 master dimension files (CSV; LOT, seed lot, substrate, treatment batch, flock and model run are filled by each run)
+master/               86 master dimension files (CSV; LOT, seed lot, substrate, treatment batch, flock and model run are filled by each run)
 saessak_sim/
   engine.py           simulation
   hygiene.py          seed, substrate and hygiene (separate random stream)

@@ -15,7 +15,9 @@ Replace the placeholders before use: `<ORG_ID>`, `<GLOBAL_DATA_ACCOUNT_ID>`, `<C
 | `roles/` | `edge-hub-iot-policy.json` | AWS IoT Core policy on the certificate of each site store | A site store can publish and subscribe only under its own hub's MQTT topics |
 | `roles/` | `edge-hub-ingest.permissions.json` | IoT credentials-provider role alias | Site store uploads of large batches go only to its own prefix |
 | `permission-sets/` | `holdings-board.json` | IAM Identity Center permission set, global data account | UK board and global data team: query the global lake, assume the reader role in any country, publish standards |
-| `permission-sets/` | `country-executive.json` | Permission set, country account | Country CEO and finance: all country dashboards, queries and costs |
+| `permission-sets/` | `country-executive.json` | Permission set, country account | Country CEO and other executives: all country dashboards, queries and costs |
+| `permission-sets/` | `finance-team.json` | Permission set, country account | Finance team: country dashboards and queries, finance server files including filing packs |
+| `permission-sets/` | `auditor.json` | Permission set, country account | Auditor: reads country data, filing packs and logs; cannot change anything |
 | `permission-sets/` | `hub-manager.json` | Permission set, country account | Hub manager: dashboards and files of their own hub only (attribute-based on the `hub_id` tag) |
 | `resource-policies/` | `country-core-kms-key-policy.json` | Customer managed key tagged `saessak:data-tier = country-core` | The holding company can always decrypt country data |
 | `resource-policies/` | `global-lake-bucket-policy.json` | Global lake bucket (UK) | Each country writes only into its own landing prefix and cannot read the global lake |

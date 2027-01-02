@@ -7,7 +7,6 @@ no project basis yet and must be replaced with pilot measurements.
 
 # ---- project values ----
 FX_KRW_PER_USD = 1350            # P-25 project SS unit cost analysis
-SS_CASH_COST_USD_PER_CRATE = 4.35  # P-24 project SS unit cost analysis
 
 # ---- yield (P-05, P-06, P-07) ----
 BASE_YIELD_KG_PER_CRATE = {        # MICRO from project (1.3 kg, to verify in pilot)
@@ -54,13 +53,13 @@ PRODUCTS_PER_CUSTOMER = 5          # PLACEHOLDER
 # ---- money ----
 INTERCOMPANY_KRW_PER_KG = {'MICRO': 7500, 'SMALL_SALAD': 10000, 'LEAFY': 8000, 'LARGE': 6500}  # MICRO project, others PLACEHOLDER
 FEED_KRW_PER_KG = 300                     # P-26 PLACEHOLDER
-CUSTOMER_PRICE_MARKUP = 1 / 0.85              # wholesale price; Korea buys at about 85% of wholesale (Gongju P&L 2026-11-17)
-CS_CASH_COST_USD_PER_CRATE = 3.0          # PLACEHOLDER
+CUSTOMER_PRICE_MARKUP = 1 / 0.85              # wholesale price; the producer keeps about 85% of wholesale (Gongju P&L 2026-11-17)
+COMMISSION_RATE = 0.15                        # Korea's commission on consigned sales, PLACEHOLDER: the other 15% of the same P&L
+SETTLEMENT_DAY = 10                           # day of the next month on which a month is paid out, PLACEHOLDER
 DELIVERY_COST_USD_PER_BOX = 0.30          # PLACEHOLDER
 TRANSFER_COST_USD_PER_BOX = 0.80          # PLACEHOLDER
 ELEC_KWH_PER_ACTIVE_SHAFT_DAY = 6.0       # PLACEHOLDER
 WATER_L_PER_CRATE = 2.0                   # PLACEHOLDER
-ELEC_USD_PER_KWH = 0.10                   # PLACEHOLDER
 REGIONAL_MATERIAL_KG_PER_WEEK = 500       # PLACEHOLDER
 
 # ---- structure ----
@@ -109,7 +108,10 @@ AMR_CYCLE_MIN = 8.0            # PLACEHOLDER: travel, placement and return per g
 # ---- seed, substrate and hygiene (FACT-024 to FACT-028; all PLACEHOLDER unless noted) ----
 SEED_LOT_RATE_BIAS_SD = 0.03        # lot-to-lot difference of the true seed use per crate against standard
 SEED_TSW_LOT_SD = 0.05              # lot thousand-seed weight against variety standard
-SEED_RECEIPT_DAYS = 30              # a seed lot is received for about one month of sowing
+SEED_LEAD_DAYS = 14                 # days from seed order to delivery (PLACEHOLDER until supplier quotes exist)
+SEED_EXPEDITE_DAYS = 1              # delivery of an urgent seed order (PLACEHOLDER)
+SEED_SAFETY_DAYS = 7                # reorder point = planned use over the lead time plus these days (PLACEHOLDER)
+SEED_ORDER_MARGIN = 0.05            # ordered above the planned use (PLACEHOLDER)
 SEED_PACK_KG = 1.0
 SUBSTRATE_RECEIPT_DAYS = 30
 SUBSTRATE_PACK_L = 1000.0

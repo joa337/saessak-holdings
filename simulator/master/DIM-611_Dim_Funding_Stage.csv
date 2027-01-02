@@ -1,0 +1,5 @@
+funding_stage_key,funding_stage_code,funding_stage_name,sequence_no,stage_status,purpose,valid_from,valid_to,is_current,data_class,simulation_run_id,source_system,loaded_at
+1,PRE-SEED,Pre-seed,1,Planned,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+2,SEED,Seed,2,Planned,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+3,SERIES-A,Series A,3,Planned,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+4,SERIES-B,Series B,4,Planned,,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z

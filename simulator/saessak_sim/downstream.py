@@ -233,8 +233,10 @@ class Downstream:
                             gross = q * mi['price']
                             T['FACT-033'].add(date_key=dk, store_key=s['key'], menu_item_key=mi['key'], legal_entity_key=k['DIM-606']['ENT-KR'],
                                               day_part=dp, order_channel=chan, payment_type=pt, receipts=q, items_sold=q,
-                                              gross_amount_local=gross, discount_local=0, net_amount_local=gross,
+                                              sale_basis='CONSIGNMENT' if mid == 'MN-EGG-RETAIL' else 'OWN', gross_amount_local=gross, discount_local=0, net_amount_local=gross,
                                               net_amount_usd=round(gross / P.FX_KRW_PER_USD, 2))
+                            if mid == 'MN-EGG-RETAIL':   # sold unprocessed, for the poultry farm
+                                sim.settle[(hc, 'CONS', self.egg)] += np.array([0, q * 10 * P.EGG_KG, gross])
                 self.retail_packs[s['key']] = 0
             self.pos_hist[(h, 'covers')].append(covers_hub)
             if sim.ai and len(self.pos_hist[(h, 'covers')]) >= 7:
@@ -406,14 +408,9 @@ class Downstream:
                 T['FACT-036'].add(date_key=dk, egg_lot_id=f'EG-{hc}-{dk}', site_key=pf, location_key=hk, product_key=self.egg, eggs_graded=eggs,
                                   eggs_grade_a=to_kr, eggs_rejected=rej, eggs_to_korea=to_kr, shell_code='1',
                                   range_label='Housed (avian influenza special period)' if housed else None)
-                pr_local, pr_key = sim.price[(self.egg, 'Intercompany')]
-                self.n['ICE'] += 1
-                T['FACT-020'].add(date_key=dk, invoice_id=f"ICE-{hc}-{dk}-{self.n['ICE']:04d}", line_no=1, transaction_type_key=k['DIM-610']['EGG'],
-                                  seller_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], buyer_entity_key=k['DIM-606']['ENT-KR'], from_site_key=pf, to_site_key=lc,
-                                  product_key=self.egg, price_key=pr_key, quantity_kg=round(to_kr * P.EGG_KG, 1), unit_price_local=pr_local,
-                                  currency_code='KRW', amount_local=pr_local * to_kr, amount_usd=round(pr_local * to_kr / P.FX_KRW_PER_USD, 2))
+                pr_local, _ = sim.price[(self.egg, 'Intercompany')]
                 wl = k['DIM-403'][f'WH-{hc}-LC']
-                T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 14), warehouse_key=wl, legal_entity_key=k['DIM-606']['ENT-KR'], product_key=self.egg,
+                T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 14), warehouse_key=wl, legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], product_key=self.egg,
                                   product_lot_id=f'EG-{hc}-{dk}', movement_type='RECEIPT', quantity_kg=round(to_kr * P.EGG_KG, 1),
                                   storage_location_key=k['DIM-414'][f'WH-{hc}-LC-STORE-EGG'])
                 self.lc_egg[h] += to_kr
@@ -421,17 +418,21 @@ class Downstream:
                 # eggs used tomorrow by stores and the bakery; what is left over becomes 10-packs at stores
                 left = self.lc_egg[h] - egg_use
                 issue = min(self.lc_egg[h], egg_use)
+                if issue:   # eggs cooked by stores and bakery are bought when they leave the logistics center
+                    sim.settle[(hc, 'EGG', self.egg)] += np.array([0, issue * P.EGG_KG, pr_local * issue])
                 packs_total = 0
                 for s in self.stores[h]:
                     p = int(min(P.EGG_RETAIL_MAX_PACKS_PER_STORE, max(0.0, left) // 10 // max(1, len(self.stores[h]))))
                     self.retail_packs[s['key']] = p; packs_total += p
                 issue += packs_total * 10
                 other = max(0.0, self.lc_egg[h] - issue)
+                if other > 0:
+                    sim.add_ic(T, to, 'RETURN', hc, self.egg, 0, other * P.EGG_KG, 0.0, 'ENT-KR', f'ENT-APC-{hc}', f'{hc}01-LC', f'{hc}01-PF')
                 for mv, q in (('ISSUE', issue), ('ADJUST', other)):
                     if q > 0:
-                        T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 20), warehouse_key=wl, legal_entity_key=k['DIM-606']['ENT-KR'], product_key=self.egg,
+                        T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 20), warehouse_key=wl, legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], product_key=self.egg,
                                           movement_type=mv, quantity_kg=round(q * P.EGG_KG, 1), storage_location_key=k['DIM-414'][f'WH-{hc}-LC-STORE-EGG'])
-                T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 23), warehouse_key=wl, legal_entity_key=k['DIM-606']['ENT-KR'], product_key=self.egg,
+                T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 23), warehouse_key=wl, legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], product_key=self.egg,
                                   movement_type='SNAPSHOT', quantity_kg=0.0, storage_location_key=k['DIM-414'][f'WH-{hc}-LC-STORE-EGG'])
                 self.lc_egg[h] = 0.0
                 if sim.ai:
@@ -485,9 +486,10 @@ class Downstream:
                 cus = self.farm_cus[h[:2]]
                 self.n['FINV'] += 1
                 T['FACT-014'].add(date_key=dk, event_ts=sim.ts(to, 11), sales_doc_id=f"FINV-{hc}-{dk}-{self.n['FINV']:03d}", line_no=1,
-                                  legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], customer_key=cus, product_key=self.fert, sales_channel_key=k['DIM-406']['FARM'],
+                                  legal_entity_key=k['DIM-606']['ENT-KR'], sale_basis='CONSIGNMENT', consignor_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], customer_key=cus, product_key=self.fert, sales_channel_key=k['DIM-406']['FARM'],
                                   location_key=hk, price_key=pr_key, quantity=bags, unit_price_local=pr_local, currency_code='KRW', sales_amount_local=amt,
                                   fx_rate_to_usd=1 / P.FX_KRW_PER_USD, sales_amount_usd=round(amt / P.FX_KRW_PER_USD, 2), returned_qty=0)
+                sim.settle[(hc, 'CONS', self.fert)] += np.array([bags, bags * 20.0, amt])
                 T['FACT-012'].add(date_key=dk, shipment_id=f"FSHP-{hc}-{dk}-{self.n['FINV']:03d}", line_no=1, from_warehouse_key=k['DIM-403'][f'WH-{hc}-FERT'],
                                   customer_key=cus, distribution_channel_key=k['DIM-405']['DIRECT'], product_key=self.fert, dispatch_ts=sim.ts(to, 9),
                                   arrival_ts=sim.ts(to, 11), boxes=bags, weight_kg=bags * 20.0, transit_min=120)

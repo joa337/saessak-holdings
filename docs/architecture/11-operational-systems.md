@@ -1,6 +1,6 @@
 # 11. Operational systems: public site and internal team servers
 
-**Status:** proposal (2026-12-29, updated 2026-12-30; the Toss links are detailed in [14](14-toss-integration.md)). The founder decided four points: the public website is separate from the internal servers; each internal server is run by the lead of its team; web-based information, internal access and the flow between servers form one structure; and there is no server at the hubs: the national platform decides for every region, on a private network. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
+**Status:** proposal (2026-12-29, updated 2027-01-01; the Toss links are detailed in [14](14-toss-integration.md)). The founder decided four points: the public website is separate from the internal servers; each internal server is run by the lead of its team; web-based information, internal access and the flow between servers form one structure; and there is no server at the hubs: the national platform decides for every region, on a private network. Which teams get their own server, and the exact rights of each lead, are proposals in this document and are not yet decided.
 
 This document breaks down the "Sales systems" box of [01](01-overview.md) and sits beside the site stores of the hubs. The OLAP warehouse ([04](04-olap-data-model.md)) is not an operating system. Teams work in the servers below, and the warehouse keeps the record of what they did.
 
@@ -85,12 +85,12 @@ Hubs, logistics centers and the internal team servers all reach the national dat
 
 | Server | Operator | Holds | Does not hold |
 | --- | --- | --- | --- |
-| Order and customer | Sales team lead | Orders, order status, customers, delivery addresses and phone numbers, payment approvals | Stock, routes |
+| Order and customer | Sales team lead | Orders, order status, store and buffet reservations, customers, delivery addresses and phone numbers, payment approvals | Stock, routes |
 | Logistics center | Logistics center lead | Delivery waves, pick lists, stage and load tasks, logistics center stock, robot task queue | Buyer names, addresses, phone numbers |
 | Delivery | Delivery team lead | Vehicles, drivers, routes, stops of the day, proof of delivery | Payments; addresses beyond the day's stops |
-| Finance | Finance lead | Invoices, payment settlement, cost entries, intercompany invoices | Delivery addresses |
-| Purchasing and kitchen | Kitchen lead | Ingredient orders, receipts, recipes, kitchen and bakery batches | Customer data |
-| Store POS | Store operations lead | Till sales, store stock | Customer data |
+| Finance | Finance lead | Invoices, payment settlement, cost entries, intercompany invoices, payroll, funding, assets, monthly close and filing packs ([18](18-finance-and-accounting.md)) | Delivery addresses |
+| Purchasing and kitchen | Kitchen lead | Ingredient orders, seed purchase orders (approved by the buyer), receipts, recipes, kitchen and bakery batches | Customer data |
+| Store POS | Store operations lead | Till sales, store stock, today's reservation list (guest name for the day only) | Other customer data |
 | Production and shipping (one service for all hubs, on the national platform) | Hub managers, own hub only | Production, shipping warehouse stock, transfer requests, results sent by each site store | Customer data |
 | Staff portal and internal gateway | Platform administrator | Sign-in, roles, team screens, access log | Business data (it stays on the team servers) |
 | Public pages and public API | Platform administrator | Homepage, order form, open data pages | Stored data of any kind |
@@ -106,6 +106,11 @@ Buyer names, addresses and phone numbers live only on the order server. The deli
 | --- | --- | --- | --- |
 | Public API | Order and customer | New order, payment approval from the payment provider | At once |
 | Public API | Store POS | Store sale and refund events from Toss Place, signature checked; the store POS server then fetches the order from Toss | At once |
+| Order and customer | Store POS | The day's reservations for that store: time, guests, menu item, guest name; and, after the visit, prepaid buffet covers for the store day | Each morning and at every change |
+| Order and customer | Purchasing and kitchen | Reserved guests per menu item and day, without names | Daily, and at every large change |
+| National data platform | Purchasing and kitchen | Seed order proposal per hub and variety (FACT-042), for the buyer to approve | When stock and open orders reach the reorder point |
+| Purchasing and kitchen | Production and shipping | Approved seed orders with number, quantity and due date, so the hub can receive against them | When the order is placed |
+| Production and shipping | Purchasing and kitchen | Seed received against the order: lot, quantity, inspection result | On receipt |
 | Store POS | National data platform | The day's sales per menu item, without receipts or customer details | About every 15 minutes and at day close |
 | Internal gateway | Each team server | Signed-in staff member, team and role; only that team's screens open | At sign-in and on each request |
 | Order and customer | Logistics center | Confirmed order lines by product and wave, without address | At the wave's order cut-off |
@@ -196,7 +201,8 @@ Korean law sets minimum periods for e-commerce records (Enforcement Decree of th
 | Record | Kept on | How long | Then |
 | --- | --- | --- | --- |
 | Address and phone for the day's stops | Delivery server | Until the stop is confirmed delivered, plus a short window for failed deliveries (PLACEHOLDER days) | Deleted |
-| Contract, cancellation, payment and supply records of an order | Order server, separate store after delivery | 5 years | Deleted |
+| Guest name and phone of a reservation paid at the till (premium store) | Order server | Until the visit, plus 30 days (PLACEHOLDER) | Deleted |
+| Contract, cancellation, payment and supply records of an order or a prepaid reservation | Order server, separate store after delivery | 5 years | Deleted |
 | Customer complaints and disputes | Order server, separate store | 3 years | Deleted |
 | Display and advertising records | Public pages archive | 6 months | Deleted |
 | Order facts without buyer identity | National data platform (OLAP) | Permanent; no name, address or phone is stored there | Kept |
@@ -211,7 +217,7 @@ The team servers are separate services, each with its own database on the nation
 | Point | Proposed |
 | --- | --- |
 | Which teams get a server | The seven in the table above; confirm with the sales, logistics and finance leads when they are hired |
-| Build or buy | Buy standard software for warehouse management, delivery routing and accounting where it can export by order number; build only the public API, the staff portal and gateway, and the links |
+| Build or buy | Buy standard software for warehouse management and delivery routing where it can export by order number; management accounts run on the platform ([18](18-finance-and-accounting.md)); build only the public API, the staff portal and gateway, and the links |
 | Order intake before the order server exists | Homepage shows the form only; no orders are taken until the public API and order server run |
 | Store POS link | Toss POS chosen; its server API covers orders, payments and menu. To confirm with Toss: that a company may connect its own stores, the review and the fees ([14](14-toss-integration.md)) |
 | Payments outside Korea | Toss Payments accepts foreign cards, PayPal and Alipay+ for a Korean business (USD and JPY settlement need a separate contract). Whether Toss POS and Toss Payments run for a local company abroad is not confirmed; the public API and store POS server talk to the provider through one payment adapter, so a local provider can be added in a country where Toss does not operate |

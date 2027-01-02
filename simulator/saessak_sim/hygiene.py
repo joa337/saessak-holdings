@@ -1,9 +1,12 @@
-"""Seed, substrate and hygiene records (FACT-024 to FACT-028, DIM-118).
+"""Seed, substrate and hygiene records (FACT-024 to FACT-028, FACT-042, DIM-118).
 
 Generated with a separate random stream so harvest, sales and finance stay the same.
 Use per crate is not written as a measurement: the stock lines (FACT-025) carry
 opening, receipts, adjustments and the counted closing stock, and use per crate is
 back-calculated from them, as it would be in operation.
+Seed is ordered ahead (FACT-042) from the sowing plan and received against the order
+number. One seed lot serves one hub, variety and month, so an order never covers more
+than the rest of that month.
 """
 import datetime as dt
 import math
@@ -58,6 +61,9 @@ class Hygiene:
         self.sub_attr = {}                   # substrate key -> extra attributes
         self.day_use = defaultdict(lambda: [0, 0.0, 0.0])   # (item_type, key) -> [crates, true use, standard use]
         self.stock = {}                      # (item_type, key) -> dict(qty, hub, ...)
+        self.seed_orders = []                # FACT-042 rows in the making
+        self.first_receipt = {}              # seed lot key -> date of its first receipt
+        self.n_spo = defaultdict(int)
         self.current = {}                    # (hub, item group) -> key in use
         self.incidents = []                  # (facility key, zone code, start t, end t, size)
         self.pipe_load = defaultdict(lambda: 1.0)
@@ -210,19 +216,24 @@ class Hygiene:
                 if latest.get(st['group'], key) != key:     # a newer lot is in use: close the leftover
                     if write:
                         self._stock_row(T, dk, it, key, st, opening, 0.0, 0.0, opening, 0, None, None)
+                    for o in st.get('orders', []):
+                        o['status'] = 'CANCELLED'       # the lot it belonged to is closed
                     del self.stock[(it, key)]
                 continue
             crates, true_use, std_use = u
-            pack = P.SEED_PACK_KG if it == 'SEED' else P.SUBSTRATE_PACK_L
-            days = P.SEED_RECEIPT_DAYS if it == 'SEED' else P.SUBSTRATE_RECEIPT_DAYS
             rec = 0.0
-            if opening < true_use:
-                rec = math.ceil(true_use * (days if opening == 0 else 14) * 1.1 / pack) * pack
+            if it == 'SEED':
+                rec = self._seed_supply(T, dk, to, key, st, opening, true_use, std_use, write)
+            elif opening < true_use:
+                pack = P.SUBSTRATE_PACK_L
+                rec = math.ceil(true_use * (P.SUBSTRATE_RECEIPT_DAYS if opening == 0 else 14) * 1.1 / pack) * pack
                 if write:
                     self._receipt(T, dk, it, key, st, rec)
             closing_true = opening + rec - true_use
             closing = max(0.0, closing_true + r.normal(0, P.STOCK_COUNT_ERROR * max(closing_true, true_use)))
             st['qty'] = closing
+            if it == 'SEED':
+                self._seed_reorder(to, key, st, closing)
             if write:
                 self._stock_row(T, dk, it, key, st, opening, rec, closing, 0.0, crates, std_use, true_use)
         if not write:
@@ -376,14 +387,95 @@ class Hygiene:
                                   method_key=k['DIM-117']['WS-POULTRY'], location_key=k['DIM-002'][h], facility_key=facs[h],
                                   zone_key=self.zone_key[f'{h}-F01-Z-WASTE'], quantity=round(vol, 1), unit='L', result_code='DONE')
 
+    # ------------------------------------------------------------ seed orders (FACT-042)
+    def _seed_plan(self, st, a, b):
+        """Planned seed use in kg for sowing days a to b (inclusive), at the use per crate seen so far."""
+        rate = self.sim.var[st['var']]['seed_rate']
+        ratio = st['used'] / st['std'] if st.get('std') else 1.0
+        return sum(self.sim.planned_crates(st['hub'], st['var'], x) for x in range(a, b + 1)) * rate / 1000 * ratio
+
+    def _month_end(self, to):
+        d = self.sim.date(to)
+        return to + ((d.replace(day=28) + dt.timedelta(days=4)).replace(day=1) - d).days - 1
+
+    def _seed_order(self, st, key, to, need, end, lead, on_hand, floor=0.0):
+        """Raise one order on day `to` for sowing days need to end; delivered `lead` days later."""
+        plan = self._seed_plan(st, need, end)
+        on_order = sum(o['qty'] for o in st['orders'])
+        prop = max(plan * (1 + P.SEED_ORDER_MARGIN) - on_hand - on_order, floor)
+        qty = max(1, math.ceil(prop / P.SEED_PACK_KG)) * P.SEED_PACK_KG
+        rq = self.sim.dkey(to); self.n_spo[rq] += 1
+        o = dict(id=f"SPO-{rq}-{st['hub'][:2]}-{self.n_spo[rq]:04d}", to=to, need=need, due=to + lead, lead=lead, key=key, st=st, plan=plan,
+                 days=end - need + 1, on_hand=on_hand, on_order=on_order, qty=qty, status='ORDERED', got=None,
+                 rop=self._seed_plan(st, need, min(end, need + P.SEED_LEAD_DAYS + P.SEED_SAFETY_DAYS - 1)))
+        self.seed_orders.append(o); st['orders'].append(o)
+        return o
+
+    def _seed_supply(self, T, dk, to, key, st, opening, true_use, std_use, write):
+        """Receive what is due today; returns the kg received."""
+        end = self._month_end(to)
+        if 'orders' not in st:                          # first sowing from this lot: it was ordered ahead
+            st['orders'] = []; st['used'] = st['std'] = 0.0
+            surprise = st['sl']['id'].endswith('W') or key in self.first_receipt     # lot change nobody planned for
+            lead = P.SEED_EXPEDITE_DAYS if surprise else P.SEED_LEAD_DAYS
+            self._seed_order(st, key, to - lead, to, end, lead, 0.0, floor=true_use)
+        rec = 0.0
+        due = [o for o in st['orders'] if o['due'] <= to]
+        if opening + sum(o['qty'] for o in due) < true_use:      # count error or heavy use: same-day delivery
+            short = true_use - opening - sum(o['qty'] for o in due)
+            due.append(self._seed_order(st, key, to, to, end, 0, opening, floor=short))
+        for o in due:
+            st['orders'].remove(o)
+            o['status'] = 'RECEIVED'; o['got'] = to; rec += o['qty']
+            self.first_receipt.setdefault(key, self.sim.date(to).isoformat())
+            if write:
+                self._receipt(T, dk, 'SEED', key, st, o['qty'], order=o['id'])
+        st['used'] += true_use; st['std'] += std_use
+        return rec
+
+    def _seed_reorder(self, to, key, st, closing):
+        """Daily check after closing: order when stock and open orders fall to the reorder point."""
+        end = self._month_end(to)
+        if to >= end:
+            return
+        point = self._seed_plan(st, to + 1, min(end, to + P.SEED_LEAD_DAYS + P.SEED_SAFETY_DAYS))
+        if closing + sum(o['qty'] for o in st['orders']) >= point:
+            return
+        wait = to + P.SEED_LEAD_DAYS <= end and closing >= self._seed_plan(st, to + 1, to + P.SEED_LEAD_DAYS - 1)
+        self._seed_order(st, key, to, to + 1, end, P.SEED_LEAD_DAYS if wait else P.SEED_EXPEDITE_DAYS, closing)
+
+    def finish(self, last):
+        """After the last day: order seed for the coming month where it is already due, then write FACT-042."""
+        nxt = self._month_end(last) + 1
+        if nxt - P.SEED_LEAD_DAYS <= last:
+            for h, v in sorted({(st['hub'], st['var']) for (it, _), st in self.stock.items() if it == 'SEED'}):
+                if self.sim.planned_crates(h, v, nxt):
+                    st = dict(hub=h, var=v, orders=[], supplier=self.seed_sup[int(self.rng.integers(len(self.seed_sup)))])
+                    self._seed_order(st, None, nxt - P.SEED_LEAD_DAYS, nxt, self._month_end(nxt), P.SEED_LEAD_DAYS, 0.0)
+        sim = self.sim; k = self.k
+        for o in sorted(self.seed_orders, key=lambda x: x['id']):
+            if (o['got'] is not None and o['got'] < 0) or (o['status'] == 'CANCELLED' and o['to'] < 0):
+                continue                                # closed before the period that is written
+            st = o['st']; hr = 9 if o['lead'] else 0       # after the daily check, or first thing for a same-day delivery
+            sim.T['FACT-042'].add(
+                date_key=sim.dkey(o['to']), seed_order_id=o['id'], location_key=k['DIM-002'][st['hub']], variety_key=sim.var[st['var']]['key'],
+                supplier_key=self.lot_attr[o['key']]['supplier'] if o['key'] else st['supplier'],
+                seed_lot_key=o['key'] if o['got'] is not None else None, order_type='STOCK' if o['lead'] >= P.SEED_LEAD_DAYS else 'EXPEDITE',
+                order_status=o['status'], requested_ts=sim.ts(o['to'], hr, 0), approved_ts=sim.ts(o['to'], hr, 30), ordered_ts=sim.ts(o['to'], hr + 1),
+                needed_date=sim.date(o['need']).isoformat(), due_date=sim.date(o['due']).isoformat(),
+                received_ts=sim.ts(o['got'], 3) if o['got'] is not None else None, forecast_use_kg=round(o['plan'], 3), cover_days=o['days'],
+                on_hand_kg=round(o['on_hand'], 3), on_order_kg=round(o['on_order'], 3), reorder_point_kg=round(o['rop'], 3),
+                proposed_qty_kg=round(o['qty'], 3), ordered_qty_kg=round(o['qty'], 3), received_qty_kg=round(o['qty'], 3) if o['got'] is not None else 0.0,
+                lead_time_days=o['lead'])
+
     # ------------------------------------------------------------ rows
-    def _receipt(self, T, dk, it, key, st, qty):
+    def _receipt(self, T, dk, it, key, st, qty, order=None):
         k = self.k; h = st['hub']; r = self.rng
         self.n_rcv[dk] += 1
         rid = f'RCV-{dk}-{h[:2]}-{self.n_rcv[dk]:04d}'
         if it == 'SEED':
             la = self.lot_attr[key]
-            T['FACT-024'].add(date_key=dk, receipt_id=rid, item_type='SEED', location_key=k['DIM-002'][h], seed_lot_key=key,
+            T['FACT-024'].add(date_key=dk, receipt_id=rid, seed_order_id=order, item_type='SEED', location_key=k['DIM-002'][h], seed_lot_key=key,
                               variety_key=self.sim.var[st['var']]['key'], supplier_key=la['supplier'], received_qty=round(qty, 3), unit='kg',
                               germination_test_pct=st['sl']['rate'], thousand_seed_weight_g=round(la['tsw'] * (1 + r.normal(0, 0.01)), 2),
                               purity_pct=round(min(100.0, r.normal(99.3, 0.3)), 2), amount_usd=None, result_code='ACCEPT')

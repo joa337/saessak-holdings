@@ -10,3 +10,7 @@ cost_category_key,cost_category_code,cost_category_name,cost_group,is_direct,val
 9,OVH-MAINT,Maintenance,Overhead,False,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 10,OVH-DEP,Depreciation,Overhead,False,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
 11,OVH-ADM,Administration,Overhead,False,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+12,LAB-SGA,"Sales, logistics, kitchen and store labour",Labour,False,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+13,MAT-SAN,Sanitation and test consumables,Materials,False,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+14,MAT-MIX,"Leafy-green materials, not split yet",Materials,True,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
+15,OVH-EQUIP,Forklift and equipment rental,Overhead,False,2027-01-01,9999-12-31,True,SYNTHETIC,MD-SYN-20261220-01,SYNTH-GEN,2026-12-20T04:30:00Z
