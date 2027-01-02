@@ -34,6 +34,7 @@ Architecture of the data platform that links production to sales across every Sa
 | 14 | [Toss integration](14-toss-integration.md) | Store sales through Toss Place and homepage direct supply orders through Toss Payments: flows, codes, checks, microgreens use from real sales, what needs Toss to confirm (proposal) |
 | 15 | [MCP and control boundary](15-mcp-and-control-boundary.md) | What outside AI may read, what will need a sign-in, what stays closed; the seven security rules and where each is enforced |
 | 16 | [Delivery and store receiving](16-delivery-and-store-receiving.md) | WMS, TMS and store system and what passes between them, box barcode scans from the logistics center to the store, four counts, cases for missing boxes, temperature history of each box, what a confirmed receipt updates (proposal) |
+| 20 | [Identity and access management](20-identity-and-access.md) | Who may enter, through which server of which company, and what they may do there: 22 roles, owners of the servers, permission server, consignment rules, separate identities for outside, farm and Korea AI (proposal) |
 
 ## Implementation files
 

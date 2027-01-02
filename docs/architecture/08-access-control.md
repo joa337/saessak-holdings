@@ -1,6 +1,6 @@
 # 08. Access roles and permissions
 
-**Status:** design for review, version 0.6, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet.
+**Status:** design for review, version 0.6, last updated 2026-12-30 (first version 2026-12-20). No hub is in operation yet. A replacement is proposed in [20](20-identity-and-access.md); this document stays in force until that one is approved.
 
 ## Principles
 

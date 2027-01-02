@@ -22,3 +22,5 @@ Replace the placeholders before use: `<ORG_ID>`, `<GLOBAL_DATA_ACCOUNT_ID>`, `<C
 | `cloudformation/` | `holdings-access-stackset.yaml` | Service-managed StackSet from the management account to the Countries OU | Creates `SaessakGlobalDataReader` and `SaessakGlobalExport` automatically in every new country account |
 
 Database-level roles and row-level security for the same people are in [`design/sql/050_roles_and_rls.sql`](../sql/050_roles_and_rls.sql).
+
+Proposed platform access design ([document 20](../../docs/architecture/20-identity-and-access.md)): `policy/iam_policy.json` is the one source of roles, servers and rights, `policy/build_policy.py` makes the SQL and the document tables from it, and `tests/` checks the rules in PostgreSQL 16 (`python -m pytest design/iam/tests -q`).
