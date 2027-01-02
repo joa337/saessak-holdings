@@ -3,10 +3,10 @@
  "site": "https://saessakholdings.com/context/",
  "title": "Saessak OLAP field dictionary",
  "counts": {
-  "dimension": 86,
-  "fact": 47,
-  "support": 6,
-  "fields": 2334
+  "dimension": 88,
+  "fact": 58,
+  "support": 7,
+  "fields": 2696
  },
  "reading_rules": [
   "Value Class: what kind of value the field holds. MEASURED (sensor or scale), OBSERVED (counted or judged by a person or camera), PLANNED, SETPOINT (target, only in DIM-202), SETPOINT_REF (key to a setpoint), COMMAND, CONTROL_RESULT, TRANSACTION (business document), DERIVED (computed), PREDICTION (only in FACT-017), DECISION (only in FACT-018), ID, CONTEXT, AUDIT.",
@@ -18,7 +18,7 @@
   "6. Money is stored in local currency with currency code and exchange rate, and reported in USD.",
   "7. Times are stored in UTC and shown in KST (Korea Standard Time). date_key links every fact to DIM-001.",
   "8. Employees are pseudonymised; no names are stored.",
-  "9. All hub codes, IDs and examples are proposals for review. Example values are illustrative and contain no measured data."
+  "9. Every fact row names its owner (owner_party_key, never empty). Goods sold on consignment belong to the farming corporation that made them until they are sold; whoever holds them is in holder_party_key, and the other side of a movement or trade in counter_party_key."
  ],
  "cause_and_effect": [
   {
@@ -134,6 +134,18 @@
    "topic": "Management accounting",
    "fields": "FACT-043, FACT-015, FACT-046, FACT-044, FACT-045, FACT-047, DIM-308, DIM-611, DIM-612, DIM-613",
    "rule": "Headcount by labour cost group -> labour cost (FACT-043) -> cost entries by account (FACT-015); asset cost and useful life -> depreciation and book value (FACT-046); funds received by stage (FACT-044) minus funds used (FACT-045) = funds left; all of them -> monthly close by entity, division and account (FACT-047)."
+  },
+  {
+   "id": "C-20",
+   "topic": "Exchange between the two companies",
+   "fields": "FACT-048, FACT-001, FACT-049, FACT-011, FACT-014, FACT-020, FACT-055",
+   "rule": "Demand forecast and stock of Saessak Holdings Korea -> production request by variety and day (FACT-048) -> plan of the farming corporation (FACT-001) -> product LOT handed over (FACT-049, DIM-124) -> stock held by Korea and owned by the farming corporation (FACT-011) -> sale by product LOT (FACT-014) -> settlement (FACT-020); refused and returned boxes go back as quality claims (FACT-055)."
+  },
+  {
+   "id": "C-21",
+   "topic": "Box from shaft to signature",
+   "fields": "FACT-009, FACT-050, FACT-051, FACT-012, FACT-058, FACT-053, FACT-054, FACT-052",
+   "rule": "Harvest unit -> box (FACT-050) -> scans at packing, logistics center, loading and handover (FACT-051) -> shipment on a trip (FACT-012, FACT-058) -> signature (FACT-053); what comes back is a return (FACT-054), and two counts that differ open a case (FACT-052)."
   }
  ],
  "tables": [
@@ -2662,7 +2674,7 @@
     {
      "id": "DIM-015-F02",
      "name": "equipment_id",
-     "type": "VARCHAR(20)",
+     "type": "VARCHAR(50)",
      "meaning": "Equipment identifier",
      "key": "NK",
      "value_class": "ID",
@@ -2834,7 +2846,7 @@
     {
      "id": "DIM-101-F03",
      "name": "process_name",
-     "type": "VARCHAR(40)",
+     "type": "VARCHAR(60)",
      "meaning": "Seed receipt, seed disinfection, seed soaking, seed input, sowing, frame fixing, inter-floor lift, bundle stacking, AMR transfer, placement, germination, descent, harvest",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -2936,7 +2948,7 @@
     {
      "id": "DIM-102-F02",
      "name": "recipe_id",
-     "type": "VARCHAR(15)",
+     "type": "VARCHAR(25)",
      "meaning": "Recipe identifier",
      "key": "NK",
      "value_class": "ID",
@@ -3933,7 +3945,7 @@
     {
      "id": "DIM-111-F05",
      "name": "density_class",
-     "type": "VARCHAR(12)",
+     "type": "VARCHAR(20)",
      "meaning": "High density to per-plant space",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -4198,7 +4210,7 @@
     {
      "id": "DIM-113-F08",
      "name": "irrigated_blocks",
-     "type": "VARCHAR(40)",
+     "type": "VARCHAR(80)",
      "meaning": "Irrigated tier blocks",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -4908,7 +4920,7 @@
     {
      "id": "DIM-117-F13",
      "name": "method_basis",
-     "type": "VARCHAR(120)",
+     "type": "VARCHAR(200)",
      "meaning": "Source of the standard values or PLACEHOLDER",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -5210,7 +5222,7 @@
     {
      "id": "DIM-119-F10",
      "name": "mix_basis",
-     "type": "VARCHAR(120)",
+     "type": "VARCHAR(200)",
      "meaning": "Source of the values or PLACEHOLDER",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -5669,7 +5681,7 @@
     {
      "id": "DIM-122-F11",
      "name": "house_basis",
-     "type": "VARCHAR(120)",
+     "type": "VARCHAR(200)",
      "meaning": "Source of the values or PLACEHOLDER",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -5762,7 +5774,7 @@
     {
      "id": "DIM-123-F02",
      "name": "flock_id",
-     "type": "VARCHAR(20)",
+     "type": "VARCHAR(30)",
      "meaning": "Flock identifier",
      "key": "NK",
      "value_class": "ID",
@@ -5867,6 +5879,196 @@
     },
     {
      "id": "DIM-123-F13",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "DIM-124",
+   "name": "Dim_Product_LOT",
+   "kind": "dimension",
+   "one_row_is": "One row per product LOT: what one packing run, egg day or fertilizer batch made",
+   "collected": "On every packing run; release status on change",
+   "fields": [
+    {
+     "id": "DIM-124-F01",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Surrogate key used by every fact",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-124-F02",
+     "name": "product_lot_id",
+     "type": "VARCHAR(25)",
+     "meaning": "Product LOT identifier; the box number is this identifier and a serial number",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-124-F03",
+     "name": "lot_type",
+     "type": "VARCHAR(12)",
+     "meaning": "PRODUCE, EGG or FERTILIZER",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-124-F04",
+     "name": "product_key",
+     "type": "BIGINT",
+     "meaning": "Product",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-010"
+     ]
+    },
+    {
+     "id": "DIM-124-F05",
+     "name": "variety_key",
+     "type": "BIGINT",
+     "meaning": "Variety, for produce",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-007"
+     ]
+    },
+    {
+     "id": "DIM-124-F06",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that made it; it stays the same when boxes move to another hub",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "DIM-124-F07",
+     "name": "producer_party_key",
+     "type": "BIGINT",
+     "meaning": "Farming corporation that made it and owns it until it is sold or bought by Saessak Holdings Korea",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "DIM-124-F08",
+     "name": "packed_date",
+     "type": "DATE",
+     "meaning": "Date packed or graded",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-124-F09",
+     "name": "use_by_date",
+     "type": "DATE",
+     "meaning": "Packed date plus the shelf life of the product; empty where the product has none",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-124-F10",
+     "name": "quantity_packed",
+     "type": "INTEGER",
+     "meaning": "Units made: 5 kg boxes, eggs or 20 kg bags",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-124-F11",
+     "name": "net_weight_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Net weight made",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-124-F12",
+     "name": "release_status",
+     "type": "VARCHAR(10)",
+     "meaning": "HELD until the inspection result is in, then RELEASED or REJECTED; only RELEASED may be loaded",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-124-F13",
+     "name": "release_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time the status was set (UTC)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "DIM-124-F14",
+     "name": "released_by_key",
+     "type": "BIGINT",
+     "meaning": "Who set the status",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "DIM-014"
+     ]
+    },
+    {
+     "id": "DIM-124-F15",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-124-F16",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "DIM-124-F17",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-124-F18",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -6024,7 +6226,7 @@
     {
      "id": "DIM-202-F02",
      "name": "setpoint_id",
-     "type": "VARCHAR(20)",
+     "type": "VARCHAR(40)",
      "meaning": "Setpoint identifier",
      "key": "NK",
      "value_class": "ID",
@@ -6285,7 +6487,7 @@
     {
      "id": "DIM-204-F02",
      "name": "sensor_id",
-     "type": "VARCHAR(20)",
+     "type": "VARCHAR(50)",
      "meaning": "Sensor identifier",
      "key": "NK",
      "value_class": "ID",
@@ -6463,7 +6665,7 @@
     {
      "id": "DIM-205-F02",
      "name": "control_device_id",
-     "type": "VARCHAR(20)",
+     "type": "VARCHAR(50)",
      "meaning": "Control device identifier",
      "key": "NK",
      "value_class": "ID",
@@ -7143,7 +7345,7 @@
     {
      "id": "DIM-303-F06",
      "name": "hazard_group",
-     "type": "VARCHAR(12)",
+     "type": "VARCHAR(24)",
      "meaning": "Produce defect, indicator organism, pathogen, airborne, pest, physical",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -7656,7 +7858,7 @@
     {
      "id": "DIM-307-F03",
      "name": "cost_category_name",
-     "type": "VARCHAR(40)",
+     "type": "VARCHAR(60)",
      "meaning": "Cost category name",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -7776,7 +7978,7 @@
     {
      "id": "DIM-308-F03",
      "name": "labor_group_name",
-     "type": "VARCHAR(60)",
+     "type": "VARCHAR(100)",
      "meaning": "Labour cost group name",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -7950,7 +8152,7 @@
     {
      "id": "DIM-401-F03",
      "name": "processing_op_name",
-     "type": "VARCHAR(30)",
+     "type": "VARCHAR(50)",
      "meaning": "Sorting, washing, packing, processing",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -8186,7 +8388,7 @@
     {
      "id": "DIM-403-F02",
      "name": "warehouse_id",
-     "type": "VARCHAR(12)",
+     "type": "VARCHAR(20)",
      "meaning": "Warehouse identifier",
      "key": "NK",
      "value_class": "ID",
@@ -8368,7 +8570,7 @@
     {
      "id": "DIM-404-F03",
      "name": "vehicle_type",
-     "type": "VARCHAR(20)",
+     "type": "VARCHAR(40)",
      "meaning": "Truck size and type",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -8510,7 +8712,7 @@
     {
      "id": "DIM-405-F03",
      "name": "distribution_channel_name",
-     "type": "VARCHAR(30)",
+     "type": "VARCHAR(80)",
      "meaning": "Direct delivery, via logistics center, other",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -8940,7 +9142,7 @@
     {
      "id": "DIM-409-F02",
      "name": "price_id",
-     "type": "VARCHAR(20)",
+     "type": "VARCHAR(40)",
      "meaning": "Price identifier",
      "key": "NK",
      "value_class": "ID",
@@ -9261,7 +9463,7 @@
     {
      "id": "DIM-411-F03",
      "name": "output_type",
-     "type": "VARCHAR(12)",
+     "type": "VARCHAR(20)",
      "meaning": "MENU_ITEM (made in the store) or KITCHEN_PRODUCT (made in the central kitchen or bakery)",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -9733,7 +9935,7 @@
     {
      "id": "DIM-414-F02",
      "name": "storage_location_id",
-     "type": "VARCHAR(24)",
+     "type": "VARCHAR(40)",
      "meaning": "Storage location identifier = warehouse + zone + slot",
      "key": "NK",
      "value_class": "ID",
@@ -9935,7 +10137,7 @@
     {
      "id": "DIM-415-F06",
      "name": "customer_scope",
-     "type": "VARCHAR(30)",
+     "type": "VARCHAR(60)",
      "meaning": "Own stores, direct supply (canteens, restaurants), kitchen and bakery, farms",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -11500,7 +11702,7 @@
     {
      "id": "DIM-606-F02",
      "name": "entity_id",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(20)",
      "meaning": "Entity identifier",
      "key": "NK",
      "value_class": "ID",
@@ -11518,7 +11720,7 @@
     {
      "id": "DIM-606-F04",
      "name": "entity_type",
-     "type": "VARCHAR(30)",
+     "type": "VARCHAR(60)",
      "meaning": "Holding company, operating company, agricultural production corporation",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -11536,7 +11738,7 @@
     {
      "id": "DIM-606-F06",
      "name": "parent_entity_id",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(20)",
      "meaning": "Parent entity",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -11689,6 +11891,15 @@
     },
     {
      "id": "DIM-607-F06",
+     "name": "business_division",
+     "type": "VARCHAR(16)",
+     "meaning": "Division that runs the site, same names as DIM-308 and FACT-047. Farming corporation: CROPS, LIVESTOCK, FERTILIZER. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-607-F07",
      "name": "parcel_id",
      "type": "VARCHAR(30)",
      "meaning": "Land parcel reference",
@@ -11697,7 +11908,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-607-F07",
+     "id": "DIM-607-F08",
      "name": "site_area_m2",
      "type": "DECIMAL(10,1)",
      "unit": "m2",
@@ -11707,7 +11918,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "DIM-607-F08",
+     "id": "DIM-607-F09",
      "name": "valid_from",
      "type": "DATE",
      "meaning": "Version valid from",
@@ -11716,7 +11927,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-607-F09",
+     "id": "DIM-607-F10",
      "name": "valid_to",
      "type": "DATE",
      "meaning": "Version valid to (9999-12-31 if current)",
@@ -11725,7 +11936,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-607-F10",
+     "id": "DIM-607-F11",
      "name": "is_current",
      "type": "BOOLEAN",
      "meaning": "Current version flag",
@@ -11734,7 +11945,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-607-F11",
+     "id": "DIM-607-F12",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -11743,7 +11954,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-607-F12",
+     "id": "DIM-607-F13",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -11755,7 +11966,7 @@
      ]
     },
     {
-     "id": "DIM-607-F13",
+     "id": "DIM-607-F14",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -11764,7 +11975,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-607-F14",
+     "id": "DIM-607-F15",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -12655,6 +12866,180 @@
    ]
   },
   {
+   "id": "DIM-614",
+   "name": "Dim_Party",
+   "kind": "dimension",
+   "one_row_is": "One row per party: whoever owns, holds or receives a record version (history kept)",
+   "collected": "On change",
+   "fields": [
+    {
+     "id": "DIM-614-F01",
+     "name": "party_key",
+     "type": "BIGINT",
+     "meaning": "Surrogate key used by every fact",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-614-F02",
+     "name": "party_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Party identifier: the entity, store, site, customer or supplier identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "DIM-614-F03",
+     "name": "party_type",
+     "type": "VARCHAR(12)",
+     "meaning": "HOLDINGS, KOREA, APC (farming corporation), SITE, STORE, CUSTOMER, SUPPLIER",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-614-F04",
+     "name": "parent_party_key",
+     "type": "BIGINT",
+     "meaning": "Company that runs the site or store, or owns the company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "DIM-614-F05",
+     "name": "legal_entity_key",
+     "type": "BIGINT",
+     "meaning": "Filled when the party is a company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-606"
+     ]
+    },
+    {
+     "id": "DIM-614-F06",
+     "name": "site_key",
+     "type": "BIGINT",
+     "meaning": "Filled when the party is a site or a store",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-607"
+     ]
+    },
+    {
+     "id": "DIM-614-F07",
+     "name": "store_key",
+     "type": "BIGINT",
+     "meaning": "Filled when the party is a store",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-608"
+     ]
+    },
+    {
+     "id": "DIM-614-F08",
+     "name": "customer_key",
+     "type": "BIGINT",
+     "meaning": "Filled when the party is a customer, also for our own stores, kitchens and bakeries",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-013"
+     ]
+    },
+    {
+     "id": "DIM-614-F09",
+     "name": "supplier_key",
+     "type": "BIGINT",
+     "meaning": "Filled when the party is a supplier",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-012"
+     ]
+    },
+    {
+     "id": "DIM-614-F10",
+     "name": "valid_from",
+     "type": "DATE",
+     "meaning": "Version valid from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-614-F11",
+     "name": "valid_to",
+     "type": "DATE",
+     "meaning": "Version valid to (9999-12-31 if current)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-614-F12",
+     "name": "is_current",
+     "type": "BOOLEAN",
+     "meaning": "Current version flag",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-614-F13",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-614-F14",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "DIM-614-F15",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "DIM-614-F16",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
    "id": "FACT-001",
    "name": "Fact_Production_Plan",
    "kind": "fact",
@@ -12808,7 +13193,7 @@
     {
      "id": "FACT-001-F14",
      "name": "source_decision_id",
-     "type": "BIGINT",
+     "type": "VARCHAR(40)",
      "meaning": "AI decision the plan came from, if any",
      "key": "FK",
      "value_class": "ID",
@@ -12819,8 +13204,29 @@
     },
     {
      "id": "FACT-001-F15",
+     "name": "request_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Production request the plan answers (FACT-048)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-001-F16",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-001-F17",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -12830,7 +13236,7 @@
      ]
     },
     {
-     "id": "FACT-001-F16",
+     "id": "FACT-001-F18",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -12839,7 +13245,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-001-F17",
+     "id": "FACT-001-F19",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -12851,7 +13257,7 @@
      ]
     },
     {
-     "id": "FACT-001-F18",
+     "id": "FACT-001-F20",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -12860,7 +13266,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-001-F19",
+     "id": "FACT-001-F21",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -13076,8 +13482,20 @@
     },
     {
      "id": "FACT-002-F19",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-002-F20",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -13087,7 +13505,7 @@
      ]
     },
     {
-     "id": "FACT-002-F20",
+     "id": "FACT-002-F21",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -13096,7 +13514,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-002-F21",
+     "id": "FACT-002-F22",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -13108,7 +13526,7 @@
      ]
     },
     {
-     "id": "FACT-002-F22",
+     "id": "FACT-002-F23",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -13117,7 +13535,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-002-F23",
+     "id": "FACT-002-F24",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -13306,8 +13724,20 @@
     },
     {
      "id": "FACT-003-F17",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-003-F18",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -13317,7 +13747,7 @@
      ]
     },
     {
-     "id": "FACT-003-F18",
+     "id": "FACT-003-F19",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -13326,7 +13756,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-003-F19",
+     "id": "FACT-003-F20",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -13338,7 +13768,7 @@
      ]
     },
     {
-     "id": "FACT-003-F20",
+     "id": "FACT-003-F21",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -13347,7 +13777,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-003-F21",
+     "id": "FACT-003-F22",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -13506,8 +13936,20 @@
     },
     {
      "id": "FACT-004-F14",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-004-F15",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -13517,7 +13959,7 @@
      ]
     },
     {
-     "id": "FACT-004-F15",
+     "id": "FACT-004-F16",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -13526,7 +13968,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-004-F16",
+     "id": "FACT-004-F17",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -13538,7 +13980,7 @@
      ]
     },
     {
-     "id": "FACT-004-F17",
+     "id": "FACT-004-F18",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -13547,7 +13989,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-004-F18",
+     "id": "FACT-004-F19",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -13693,7 +14135,7 @@
     {
      "id": "FACT-005-F12",
      "name": "decision_id",
-     "type": "BIGINT",
+     "type": "VARCHAR(40)",
      "meaning": "AI decision behind the command, if any",
      "key": "FK",
      "value_class": "ID",
@@ -13743,8 +14185,20 @@
     },
     {
      "id": "FACT-005-F17",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-005-F18",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -13754,7 +14208,7 @@
      ]
     },
     {
-     "id": "FACT-005-F18",
+     "id": "FACT-005-F19",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -13763,7 +14217,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-005-F19",
+     "id": "FACT-005-F20",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -13775,7 +14229,7 @@
      ]
     },
     {
-     "id": "FACT-005-F20",
+     "id": "FACT-005-F21",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -13784,7 +14238,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-005-F21",
+     "id": "FACT-005-F22",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -13966,8 +14420,32 @@
     },
     {
      "id": "FACT-006-F16",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-006-F17",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-006-F18",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -13977,7 +14455,7 @@
      ]
     },
     {
-     "id": "FACT-006-F17",
+     "id": "FACT-006-F19",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -13986,7 +14464,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-006-F18",
+     "id": "FACT-006-F20",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -13998,7 +14476,7 @@
      ]
     },
     {
-     "id": "FACT-006-F19",
+     "id": "FACT-006-F21",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -14007,7 +14485,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-006-F20",
+     "id": "FACT-006-F22",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -14173,8 +14651,20 @@
     },
     {
      "id": "FACT-007-F15",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-007-F16",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -14184,7 +14674,7 @@
      ]
     },
     {
-     "id": "FACT-007-F16",
+     "id": "FACT-007-F17",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -14193,7 +14683,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-007-F17",
+     "id": "FACT-007-F18",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -14205,7 +14695,7 @@
      ]
     },
     {
-     "id": "FACT-007-F18",
+     "id": "FACT-007-F19",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -14214,7 +14704,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-007-F19",
+     "id": "FACT-007-F20",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -14408,8 +14898,20 @@
     },
     {
      "id": "FACT-008-F17",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-008-F18",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -14419,7 +14921,7 @@
      ]
     },
     {
-     "id": "FACT-008-F18",
+     "id": "FACT-008-F19",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -14428,7 +14930,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-008-F19",
+     "id": "FACT-008-F20",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -14440,7 +14942,7 @@
      ]
     },
     {
-     "id": "FACT-008-F20",
+     "id": "FACT-008-F21",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -14449,7 +14951,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-008-F21",
+     "id": "FACT-008-F22",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -14698,8 +15200,20 @@
     },
     {
      "id": "FACT-009-F22",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-009-F23",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -14709,7 +15223,7 @@
      ]
     },
     {
-     "id": "FACT-009-F23",
+     "id": "FACT-009-F24",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -14718,7 +15232,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-009-F24",
+     "id": "FACT-009-F25",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -14730,7 +15244,7 @@
      ]
     },
     {
-     "id": "FACT-009-F25",
+     "id": "FACT-009-F26",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -14739,7 +15253,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-009-F26",
+     "id": "FACT-009-F27",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -14916,8 +15430,20 @@
     },
     {
      "id": "FACT-010-F16",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-010-F17",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -14927,7 +15453,7 @@
      ]
     },
     {
-     "id": "FACT-010-F17",
+     "id": "FACT-010-F18",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -14936,7 +15462,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-010-F18",
+     "id": "FACT-010-F19",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -14948,7 +15474,7 @@
      ]
     },
     {
-     "id": "FACT-010-F19",
+     "id": "FACT-010-F20",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -14957,7 +15483,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-010-F20",
+     "id": "FACT-010-F21",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -15063,6 +15589,18 @@
     },
     {
      "id": "FACT-011-F09",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT moved or on hand; on every row of produce, eggs and fertilizer",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-011-F10",
      "name": "movement_type",
      "type": "VARCHAR(10)",
      "meaning": "RECEIPT, ISSUE, ADJUST or SNAPSHOT",
@@ -15071,7 +15609,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-011-F10",
+     "id": "FACT-011-F11",
      "name": "quantity_boxes",
      "type": "INTEGER",
      "unit": "box",
@@ -15081,7 +15619,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-011-F11",
+     "id": "FACT-011-F12",
      "name": "quantity_kg",
      "type": "DECIMAL(12,3)",
      "unit": "kg",
@@ -15091,7 +15629,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-011-F12",
+     "id": "FACT-011-F13",
      "name": "storage_days",
      "type": "INTEGER",
      "unit": "day",
@@ -15101,7 +15639,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-011-F13",
+     "id": "FACT-011-F14",
      "name": "storage_temp_c",
      "type": "DECIMAL(5,2)",
      "unit": "degC",
@@ -15111,7 +15649,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-011-F14",
+     "id": "FACT-011-F15",
      "name": "storage_location_key",
      "type": "BIGINT",
      "meaning": "Zone or slot in the warehouse",
@@ -15123,9 +15661,33 @@
      ]
     },
     {
-     "id": "FACT-011-F15",
+     "id": "FACT-011-F16",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-011-F17",
+     "name": "holder_party_key",
+     "type": "BIGINT",
+     "meaning": "Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-011-F18",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -15135,7 +15697,7 @@
      ]
     },
     {
-     "id": "FACT-011-F16",
+     "id": "FACT-011-F19",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -15144,7 +15706,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-011-F17",
+     "id": "FACT-011-F20",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -15156,7 +15718,7 @@
      ]
     },
     {
-     "id": "FACT-011-F18",
+     "id": "FACT-011-F21",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -15165,7 +15727,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-011-F19",
+     "id": "FACT-011-F22",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -15319,6 +15881,18 @@
     },
     {
      "id": "FACT-012-F13",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT delivered",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-012-F14",
      "name": "dispatch_ts",
      "type": "TIMESTAMP",
      "meaning": "Dispatch time",
@@ -15327,7 +15901,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-012-F14",
+     "id": "FACT-012-F15",
      "name": "arrival_ts",
      "type": "TIMESTAMP",
      "meaning": "Arrival time",
@@ -15336,7 +15910,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-012-F15",
+     "id": "FACT-012-F16",
      "name": "boxes",
      "type": "INTEGER",
      "unit": "box",
@@ -15346,7 +15920,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-012-F16",
+     "id": "FACT-012-F17",
      "name": "weight_kg",
      "type": "DECIMAL(12,3)",
      "unit": "kg",
@@ -15356,7 +15930,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-012-F17",
+     "id": "FACT-012-F18",
      "name": "transit_min",
      "type": "DECIMAL(8,1)",
      "unit": "min",
@@ -15366,7 +15940,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-012-F18",
+     "id": "FACT-012-F19",
      "name": "cargo_temp_avg_c",
      "type": "DECIMAL(5,2)",
      "unit": "degC",
@@ -15376,7 +15950,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-012-F19",
+     "id": "FACT-012-F20",
      "name": "cargo_temp_max_c",
      "type": "DECIMAL(5,2)",
      "unit": "degC",
@@ -15386,7 +15960,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-012-F20",
+     "id": "FACT-012-F21",
      "name": "freight_cost_usd",
      "type": "DECIMAL(14,2)",
      "unit": "USD",
@@ -15396,7 +15970,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-012-F21",
+     "id": "FACT-012-F22",
      "name": "wave_key",
      "type": "BIGINT",
      "meaning": "Delivery wave of the logistics center",
@@ -15408,7 +15982,7 @@
      ]
     },
     {
-     "id": "FACT-012-F22",
+     "id": "FACT-012-F23",
      "name": "order_id",
      "type": "VARCHAR(25)",
      "meaning": "Order the shipment line delivers (FACT-013); empty for transfers and internal supply",
@@ -15417,7 +15991,7 @@
      "ai_role": "KEY"
     },
     {
-     "id": "FACT-012-F23",
+     "id": "FACT-012-F24",
      "name": "order_line_no",
      "type": "INTEGER",
      "meaning": "Line of that order",
@@ -15426,9 +16000,73 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-012-F24",
+     "id": "FACT-012-F25",
+     "name": "trip_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Trip that carried the line (FACT-058)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-012-F26",
+     "name": "receipt_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Signature or confirmation at the stop (FACT-053); empty while the delivery is open",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-012-F27",
+     "name": "accepted_boxes",
+     "type": "INTEGER",
+     "unit": "box",
+     "meaning": "Boxes the receiver signed for",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-012-F28",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-012-F29",
+     "name": "holder_party_key",
+     "type": "BIGINT",
+     "meaning": "Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-012-F30",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-012-F31",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -15438,7 +16076,7 @@
      ]
     },
     {
-     "id": "FACT-012-F25",
+     "id": "FACT-012-F32",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -15447,7 +16085,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-012-F26",
+     "id": "FACT-012-F33",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -15459,7 +16097,7 @@
      ]
     },
     {
-     "id": "FACT-012-F27",
+     "id": "FACT-012-F34",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -15468,7 +16106,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-012-F28",
+     "id": "FACT-012-F35",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -15704,8 +16342,32 @@
     },
     {
      "id": "FACT-013-F22",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-013-F23",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-013-F24",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -15715,7 +16377,7 @@
      ]
     },
     {
-     "id": "FACT-013-F23",
+     "id": "FACT-013-F25",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -15724,7 +16386,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-013-F24",
+     "id": "FACT-013-F26",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -15736,7 +16398,7 @@
      ]
     },
     {
-     "id": "FACT-013-F25",
+     "id": "FACT-013-F27",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -15745,7 +16407,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-013-F26",
+     "id": "FACT-013-F28",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -15917,6 +16579,18 @@
     },
     {
      "id": "FACT-014-F15",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT sold; it names the farming corporation to be paid",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-014-F16",
      "name": "price_key",
      "type": "BIGINT",
      "meaning": "Price list entry used",
@@ -15928,7 +16602,7 @@
      ]
     },
     {
-     "id": "FACT-014-F16",
+     "id": "FACT-014-F17",
      "name": "quantity",
      "type": "DECIMAL(12,3)",
      "unit": "by unit",
@@ -15938,7 +16612,7 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-014-F17",
+     "id": "FACT-014-F18",
      "name": "unit_price_local",
      "type": "DECIMAL(14,2)",
      "unit": "local currency",
@@ -15948,7 +16622,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F18",
+     "id": "FACT-014-F19",
      "name": "currency_code",
      "type": "CHAR(3)",
      "meaning": "Currency",
@@ -15957,7 +16631,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-014-F19",
+     "id": "FACT-014-F20",
      "name": "sales_amount_local",
      "type": "DECIMAL(16,2)",
      "unit": "local currency",
@@ -15967,7 +16641,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F20",
+     "id": "FACT-014-F21",
      "name": "fx_rate_to_usd",
      "type": "DECIMAL(14,6)",
      "unit": "rate",
@@ -15977,7 +16651,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F21",
+     "id": "FACT-014-F22",
      "name": "sales_amount_usd",
      "type": "DECIMAL(16,2)",
      "unit": "USD",
@@ -15987,7 +16661,7 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-014-F22",
+     "id": "FACT-014-F23",
      "name": "vat_treatment",
      "type": "VARCHAR(10)",
      "meaning": "Value added tax: TAXABLE, ZERO_RATED, EXEMPT; empty until the tax accountant has classified the line",
@@ -15996,7 +16670,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-014-F23",
+     "id": "FACT-014-F24",
      "name": "vat_amount_local",
      "type": "DECIMAL(16,2)",
      "unit": "local currency",
@@ -16006,7 +16680,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F24",
+     "id": "FACT-014-F25",
      "name": "returned_qty",
      "type": "DECIMAL(12,3)",
      "unit": "by unit",
@@ -16016,7 +16690,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-014-F25",
+     "id": "FACT-014-F26",
      "name": "order_id",
      "type": "VARCHAR(25)",
      "meaning": "Order the sales line bills (FACT-013); empty for store menu sales and fertilizer",
@@ -16025,7 +16699,7 @@
      "ai_role": "KEY"
     },
     {
-     "id": "FACT-014-F26",
+     "id": "FACT-014-F27",
      "name": "order_line_no",
      "type": "INTEGER",
      "meaning": "Line of that order",
@@ -16034,9 +16708,54 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F27",
+     "id": "FACT-014-F28",
+     "name": "shipment_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Shipment that delivered the goods (FACT-012)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-014-F29",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-014-F30",
+     "name": "holder_party_key",
+     "type": "BIGINT",
+     "meaning": "Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-014-F31",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-014-F32",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -16046,7 +16765,7 @@
      ]
     },
     {
-     "id": "FACT-014-F28",
+     "id": "FACT-014-F33",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -16055,7 +16774,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F29",
+     "id": "FACT-014-F34",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -16067,7 +16786,7 @@
      ]
     },
     {
-     "id": "FACT-014-F30",
+     "id": "FACT-014-F35",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -16076,7 +16795,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-014-F31",
+     "id": "FACT-014-F36",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -16266,8 +16985,20 @@
     },
     {
      "id": "FACT-015-F17",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-015-F18",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -16277,7 +17008,7 @@
      ]
     },
     {
-     "id": "FACT-015-F18",
+     "id": "FACT-015-F19",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -16286,7 +17017,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-015-F19",
+     "id": "FACT-015-F20",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -16298,7 +17029,7 @@
      ]
     },
     {
-     "id": "FACT-015-F20",
+     "id": "FACT-015-F21",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -16307,7 +17038,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-015-F21",
+     "id": "FACT-015-F22",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -16433,8 +17164,32 @@
     },
     {
      "id": "FACT-016-F11",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-016-F12",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-016-F13",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -16444,7 +17199,7 @@
      ]
     },
     {
-     "id": "FACT-016-F12",
+     "id": "FACT-016-F14",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -16453,7 +17208,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-016-F13",
+     "id": "FACT-016-F15",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -16465,7 +17220,7 @@
      ]
     },
     {
-     "id": "FACT-016-F14",
+     "id": "FACT-016-F16",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -16474,7 +17229,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-016-F15",
+     "id": "FACT-016-F17",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -16683,8 +17438,20 @@
     },
     {
      "id": "FACT-017-F18",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-017-F19",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -16694,7 +17461,7 @@
      ]
     },
     {
-     "id": "FACT-017-F19",
+     "id": "FACT-017-F20",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -16703,7 +17470,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-017-F20",
+     "id": "FACT-017-F21",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -16715,7 +17482,7 @@
      ]
     },
     {
-     "id": "FACT-017-F21",
+     "id": "FACT-017-F22",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -16724,7 +17491,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-017-F22",
+     "id": "FACT-017-F23",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -16937,8 +17704,20 @@
     },
     {
      "id": "FACT-018-F19",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-018-F20",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -16948,7 +17727,7 @@
      ]
     },
     {
-     "id": "FACT-018-F20",
+     "id": "FACT-018-F21",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -16957,7 +17736,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-018-F21",
+     "id": "FACT-018-F22",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -16969,7 +17748,7 @@
      ]
     },
     {
-     "id": "FACT-018-F22",
+     "id": "FACT-018-F23",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -16978,7 +17757,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-018-F23",
+     "id": "FACT-018-F24",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -16992,7 +17771,7 @@
    "id": "FACT-019",
    "name": "Fact_Inter_Hub_Transfer",
    "kind": "fact",
-   "one_row_is": "One transfer line per variety between two hubs",
+   "one_row_is": "One transfer line per product LOT between two hubs",
    "collected": "Per transfer",
    "fields": [
     {
@@ -17111,6 +17890,18 @@
     },
     {
      "id": "FACT-019-F11",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT moved; one line per product LOT",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-019-F12",
      "name": "vehicle_key",
      "type": "BIGINT",
      "meaning": "Vehicle",
@@ -17122,18 +17913,36 @@
      ]
     },
     {
-     "id": "FACT-019-F12",
+     "id": "FACT-019-F13",
+     "name": "trip_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Trip that carried the line (FACT-058)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-019-F14",
+     "name": "line_no",
+     "type": "INTEGER",
+     "meaning": "Line of the transfer",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-019-F15",
      "name": "transfer_reason",
-     "type": "VARCHAR(12)",
+     "type": "VARCHAR(20)",
      "meaning": "Shortage, surplus, backup production",
      "key": "ATTR",
      "value_class": "CONTEXT",
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-019-F13",
+     "id": "FACT-019-F16",
      "name": "decision_id",
-     "type": "BIGINT",
+     "type": "VARCHAR(40)",
      "meaning": "AI decision behind the transfer, if any",
      "key": "FK",
      "value_class": "ID",
@@ -17143,7 +17952,7 @@
      ]
     },
     {
-     "id": "FACT-019-F14",
+     "id": "FACT-019-F17",
      "name": "planned_boxes",
      "type": "INTEGER",
      "unit": "box",
@@ -17153,7 +17962,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-019-F15",
+     "id": "FACT-019-F18",
      "name": "shipped_boxes",
      "type": "INTEGER",
      "unit": "box",
@@ -17163,7 +17972,7 @@
      "ai_role": "LABEL"
     },
     {
-     "id": "FACT-019-F16",
+     "id": "FACT-019-F19",
      "name": "received_boxes",
      "type": "INTEGER",
      "unit": "box",
@@ -17173,7 +17982,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-019-F17",
+     "id": "FACT-019-F20",
      "name": "shipped_kg",
      "type": "DECIMAL(12,3)",
      "unit": "kg",
@@ -17183,7 +17992,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-019-F18",
+     "id": "FACT-019-F21",
      "name": "dispatch_ts",
      "type": "TIMESTAMP",
      "meaning": "Dispatch time",
@@ -17192,7 +18001,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-019-F19",
+     "id": "FACT-019-F22",
      "name": "receipt_ts",
      "type": "TIMESTAMP",
      "meaning": "Receipt time",
@@ -17201,7 +18010,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-019-F20",
+     "id": "FACT-019-F23",
      "name": "transfer_cost_usd",
      "type": "DECIMAL(14,2)",
      "unit": "USD",
@@ -17211,9 +18020,45 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-019-F21",
+     "id": "FACT-019-F24",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-019-F25",
+     "name": "holder_party_key",
+     "type": "BIGINT",
+     "meaning": "Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-019-F26",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-019-F27",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -17223,7 +18068,7 @@
      ]
     },
     {
-     "id": "FACT-019-F22",
+     "id": "FACT-019-F28",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -17232,7 +18077,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-019-F23",
+     "id": "FACT-019-F29",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -17244,7 +18089,7 @@
      ]
     },
     {
-     "id": "FACT-019-F24",
+     "id": "FACT-019-F30",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -17253,7 +18098,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-019-F25",
+     "id": "FACT-019-F31",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -17540,8 +18385,32 @@
     },
     {
      "id": "FACT-020-F27",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-020-F28",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-020-F29",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -17551,7 +18420,7 @@
      ]
     },
     {
-     "id": "FACT-020-F28",
+     "id": "FACT-020-F30",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -17560,7 +18429,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-020-F29",
+     "id": "FACT-020-F31",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -17572,7 +18441,7 @@
      ]
     },
     {
-     "id": "FACT-020-F30",
+     "id": "FACT-020-F32",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -17581,7 +18450,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-020-F31",
+     "id": "FACT-020-F33",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -17753,8 +18622,32 @@
     },
     {
      "id": "FACT-021-F15",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-021-F16",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-021-F17",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -17764,7 +18657,7 @@
      ]
     },
     {
-     "id": "FACT-021-F16",
+     "id": "FACT-021-F18",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -17773,7 +18666,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-021-F17",
+     "id": "FACT-021-F19",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -17785,7 +18678,7 @@
      ]
     },
     {
-     "id": "FACT-021-F18",
+     "id": "FACT-021-F20",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -17794,7 +18687,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-021-F19",
+     "id": "FACT-021-F21",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -17954,8 +18847,20 @@
     },
     {
      "id": "FACT-022-F14",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-022-F15",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -17965,7 +18870,7 @@
      ]
     },
     {
-     "id": "FACT-022-F15",
+     "id": "FACT-022-F16",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -17974,7 +18879,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-022-F16",
+     "id": "FACT-022-F17",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -17986,7 +18891,7 @@
      ]
     },
     {
-     "id": "FACT-022-F17",
+     "id": "FACT-022-F18",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -17995,7 +18900,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-022-F18",
+     "id": "FACT-022-F19",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -18229,8 +19134,20 @@
     },
     {
      "id": "FACT-023-F22",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-023-F23",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -18240,7 +19157,7 @@
      ]
     },
     {
-     "id": "FACT-023-F23",
+     "id": "FACT-023-F24",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -18249,7 +19166,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-023-F24",
+     "id": "FACT-023-F25",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -18261,7 +19178,7 @@
      ]
     },
     {
-     "id": "FACT-023-F25",
+     "id": "FACT-023-F26",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -18270,7 +19187,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-023-F26",
+     "id": "FACT-023-F27",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -18519,8 +19436,32 @@
     },
     {
      "id": "FACT-024-F23",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-024-F24",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-024-F25",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -18530,7 +19471,7 @@
      ]
     },
     {
-     "id": "FACT-024-F24",
+     "id": "FACT-024-F26",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -18539,7 +19480,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-024-F25",
+     "id": "FACT-024-F27",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -18551,7 +19492,7 @@
      ]
     },
     {
-     "id": "FACT-024-F26",
+     "id": "FACT-024-F28",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -18560,7 +19501,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-024-F27",
+     "id": "FACT-024-F29",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -18778,8 +19719,20 @@
     },
     {
      "id": "FACT-025-F20",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-025-F21",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -18789,7 +19742,7 @@
      ]
     },
     {
-     "id": "FACT-025-F21",
+     "id": "FACT-025-F22",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -18798,7 +19751,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-025-F22",
+     "id": "FACT-025-F23",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -18810,7 +19763,7 @@
      ]
     },
     {
-     "id": "FACT-025-F23",
+     "id": "FACT-025-F24",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -18819,7 +19772,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-025-F24",
+     "id": "FACT-025-F25",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -19132,8 +20085,20 @@
     },
     {
      "id": "FACT-026-F29",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-026-F30",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -19143,7 +20108,7 @@
      ]
     },
     {
-     "id": "FACT-026-F30",
+     "id": "FACT-026-F31",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -19152,7 +20117,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-026-F31",
+     "id": "FACT-026-F32",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -19164,7 +20129,7 @@
      ]
     },
     {
-     "id": "FACT-026-F32",
+     "id": "FACT-026-F33",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -19173,7 +20138,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-026-F33",
+     "id": "FACT-026-F34",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -19415,8 +20380,20 @@
     },
     {
      "id": "FACT-027-F22",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-027-F23",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -19426,7 +20403,7 @@
      ]
     },
     {
-     "id": "FACT-027-F23",
+     "id": "FACT-027-F24",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -19435,7 +20412,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-027-F24",
+     "id": "FACT-027-F25",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -19447,7 +20424,7 @@
      ]
     },
     {
-     "id": "FACT-027-F25",
+     "id": "FACT-027-F26",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -19456,7 +20433,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-027-F26",
+     "id": "FACT-027-F27",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -19592,8 +20569,20 @@
     },
     {
      "id": "FACT-028-F12",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-028-F13",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -19603,7 +20592,7 @@
      ]
     },
     {
-     "id": "FACT-028-F13",
+     "id": "FACT-028-F14",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -19612,7 +20601,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-028-F14",
+     "id": "FACT-028-F15",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -19624,7 +20613,7 @@
      ]
     },
     {
-     "id": "FACT-028-F15",
+     "id": "FACT-028-F16",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -19633,7 +20622,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-028-F16",
+     "id": "FACT-028-F17",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -19877,8 +20866,32 @@
     },
     {
      "id": "FACT-029-F23",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-029-F24",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-029-F25",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -19888,7 +20901,7 @@
      ]
     },
     {
-     "id": "FACT-029-F24",
+     "id": "FACT-029-F26",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -19897,7 +20910,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-029-F25",
+     "id": "FACT-029-F27",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -19909,7 +20922,7 @@
      ]
     },
     {
-     "id": "FACT-029-F26",
+     "id": "FACT-029-F28",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -19918,7 +20931,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-029-F27",
+     "id": "FACT-029-F29",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -20063,8 +21076,20 @@
     },
     {
      "id": "FACT-030-F13",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-030-F14",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -20074,7 +21099,7 @@
      ]
     },
     {
-     "id": "FACT-030-F14",
+     "id": "FACT-030-F15",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -20083,7 +21108,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-030-F15",
+     "id": "FACT-030-F16",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -20095,7 +21120,7 @@
      ]
     },
     {
-     "id": "FACT-030-F16",
+     "id": "FACT-030-F17",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -20104,7 +21129,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-030-F17",
+     "id": "FACT-030-F18",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -20278,8 +21303,20 @@
     },
     {
      "id": "FACT-031-F16",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-031-F17",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -20289,7 +21326,7 @@
      ]
     },
     {
-     "id": "FACT-031-F17",
+     "id": "FACT-031-F18",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -20298,7 +21335,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-031-F18",
+     "id": "FACT-031-F19",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -20310,7 +21347,7 @@
      ]
     },
     {
-     "id": "FACT-031-F19",
+     "id": "FACT-031-F20",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -20319,7 +21356,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-031-F20",
+     "id": "FACT-031-F21",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -20479,8 +21516,20 @@
     },
     {
      "id": "FACT-032-F14",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-032-F15",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -20490,7 +21539,7 @@
      ]
     },
     {
-     "id": "FACT-032-F15",
+     "id": "FACT-032-F16",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -20499,7 +21548,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-032-F16",
+     "id": "FACT-032-F17",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -20511,7 +21560,7 @@
      ]
     },
     {
-     "id": "FACT-032-F17",
+     "id": "FACT-032-F18",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -20520,7 +21569,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-032-F18",
+     "id": "FACT-032-F19",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -20711,8 +21760,32 @@
     },
     {
      "id": "FACT-033-F18",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-033-F19",
+     "name": "holder_party_key",
+     "type": "BIGINT",
+     "meaning": "Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-033-F20",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -20722,7 +21795,7 @@
      ]
     },
     {
-     "id": "FACT-033-F19",
+     "id": "FACT-033-F21",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -20731,7 +21804,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-033-F20",
+     "id": "FACT-033-F22",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -20743,7 +21816,7 @@
      ]
     },
     {
-     "id": "FACT-033-F21",
+     "id": "FACT-033-F23",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -20752,7 +21825,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-033-F22",
+     "id": "FACT-033-F24",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -20907,8 +21980,20 @@
     },
     {
      "id": "FACT-034-F14",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-034-F15",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -20918,7 +22003,7 @@
      ]
     },
     {
-     "id": "FACT-034-F15",
+     "id": "FACT-034-F16",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -20927,7 +22012,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-034-F16",
+     "id": "FACT-034-F17",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -20939,7 +22024,7 @@
      ]
     },
     {
-     "id": "FACT-034-F17",
+     "id": "FACT-034-F18",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -20948,7 +22033,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-034-F18",
+     "id": "FACT-034-F19",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -21143,8 +22228,20 @@
     },
     {
      "id": "FACT-035-F18",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-035-F19",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -21154,7 +22251,7 @@
      ]
     },
     {
-     "id": "FACT-035-F19",
+     "id": "FACT-035-F20",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -21163,7 +22260,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-035-F20",
+     "id": "FACT-035-F21",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -21175,7 +22272,7 @@
      ]
     },
     {
-     "id": "FACT-035-F21",
+     "id": "FACT-035-F22",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -21184,7 +22281,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-035-F22",
+     "id": "FACT-035-F23",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -21319,7 +22416,7 @@
     {
      "id": "FACT-036-F12",
      "name": "range_label",
-     "type": "VARCHAR(30)",
+     "type": "VARCHAR(60)",
      "meaning": "Pack label in an avian influenza special period (housed, code 1 kept)",
      "key": "ATTR",
      "value_class": "CONTEXT",
@@ -21327,8 +22424,20 @@
     },
     {
      "id": "FACT-036-F13",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-036-F14",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -21338,7 +22447,7 @@
      ]
     },
     {
-     "id": "FACT-036-F14",
+     "id": "FACT-036-F15",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -21347,7 +22456,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-036-F15",
+     "id": "FACT-036-F16",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -21359,7 +22468,7 @@
      ]
     },
     {
-     "id": "FACT-036-F16",
+     "id": "FACT-036-F17",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -21368,7 +22477,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-036-F17",
+     "id": "FACT-036-F18",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -21473,7 +22582,7 @@
      "id": "FACT-037-F09",
      "name": "purpose",
      "type": "VARCHAR(16)",
-     "meaning": "BEDDING, FEED, FERTILIZER_INPUT",
+     "meaning": "BEDDING, FEED, FERTILIZER_INPUT, ENERGY_INPUT",
      "key": "ATTR",
      "value_class": "CONTEXT",
      "ai_role": "CONTEXT"
@@ -21524,8 +22633,44 @@
     },
     {
      "id": "FACT-037-F14",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-037-F15",
+     "name": "holder_party_key",
+     "type": "BIGINT",
+     "meaning": "Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-037-F16",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-037-F17",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -21535,7 +22680,7 @@
      ]
     },
     {
-     "id": "FACT-037-F15",
+     "id": "FACT-037-F18",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -21544,7 +22689,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-037-F16",
+     "id": "FACT-037-F19",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -21556,7 +22701,7 @@
      ]
     },
     {
-     "id": "FACT-037-F17",
+     "id": "FACT-037-F20",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -21565,7 +22710,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-037-F18",
+     "id": "FACT-037-F21",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -21738,8 +22883,20 @@
     },
     {
      "id": "FACT-038-F16",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-038-F17",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -21749,7 +22906,7 @@
      ]
     },
     {
-     "id": "FACT-038-F17",
+     "id": "FACT-038-F18",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -21758,7 +22915,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-038-F18",
+     "id": "FACT-038-F19",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -21770,7 +22927,7 @@
      ]
     },
     {
-     "id": "FACT-038-F19",
+     "id": "FACT-038-F20",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -21779,7 +22936,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-038-F20",
+     "id": "FACT-038-F21",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -21979,7 +23136,7 @@
     {
      "id": "FACT-039-F17",
      "name": "decision_id",
-     "type": "BIGINT",
+     "type": "VARCHAR(40)",
      "meaning": "AI decision that assigned the task, if any",
      "key": "FK",
      "value_class": "ID",
@@ -22074,8 +23231,32 @@
     },
     {
      "id": "FACT-039-F27",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-039-F28",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-039-F29",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -22085,7 +23266,7 @@
      ]
     },
     {
-     "id": "FACT-039-F28",
+     "id": "FACT-039-F30",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -22094,7 +23275,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-039-F29",
+     "id": "FACT-039-F31",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -22106,7 +23287,7 @@
      ]
     },
     {
-     "id": "FACT-039-F30",
+     "id": "FACT-039-F32",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -22115,7 +23296,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-039-F31",
+     "id": "FACT-039-F33",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -22318,8 +23499,20 @@
     },
     {
      "id": "FACT-040-F19",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-040-F20",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -22329,7 +23522,7 @@
      ]
     },
     {
-     "id": "FACT-040-F20",
+     "id": "FACT-040-F21",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -22338,7 +23531,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-040-F21",
+     "id": "FACT-040-F22",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -22350,7 +23543,7 @@
      ]
     },
     {
-     "id": "FACT-040-F22",
+     "id": "FACT-040-F23",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -22359,7 +23552,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-040-F23",
+     "id": "FACT-040-F24",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -22601,8 +23794,20 @@
     },
     {
      "id": "FACT-041-F24",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-041-F25",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -22612,7 +23817,7 @@
      ]
     },
     {
-     "id": "FACT-041-F25",
+     "id": "FACT-041-F26",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -22621,7 +23826,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-041-F26",
+     "id": "FACT-041-F27",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -22633,7 +23838,7 @@
      ]
     },
     {
-     "id": "FACT-041-F27",
+     "id": "FACT-041-F28",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -22642,7 +23847,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-041-F28",
+     "id": "FACT-041-F29",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -22764,7 +23969,7 @@
     {
      "id": "FACT-042-F10",
      "name": "decision_id",
-     "type": "BIGINT",
+     "type": "VARCHAR(40)",
      "meaning": "AI proposal behind the order (type PO_REORDER); empty when a rule or a person raised it",
      "key": "FK",
      "value_class": "ID",
@@ -22966,8 +24171,32 @@
     },
     {
      "id": "FACT-042-F31",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-042-F32",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-042-F33",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -22977,7 +24206,7 @@
      ]
     },
     {
-     "id": "FACT-042-F32",
+     "id": "FACT-042-F34",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -22986,7 +24215,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-042-F33",
+     "id": "FACT-042-F35",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -22998,7 +24227,7 @@
      ]
     },
     {
-     "id": "FACT-042-F34",
+     "id": "FACT-042-F36",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -23007,7 +24236,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-042-F35",
+     "id": "FACT-042-F37",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -23245,8 +24474,32 @@
     },
     {
      "id": "FACT-043-F22",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-043-F23",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-043-F24",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -23256,7 +24509,7 @@
      ]
     },
     {
-     "id": "FACT-043-F23",
+     "id": "FACT-043-F25",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -23265,7 +24518,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-043-F24",
+     "id": "FACT-043-F26",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -23277,7 +24530,7 @@
      ]
     },
     {
-     "id": "FACT-043-F25",
+     "id": "FACT-043-F27",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -23286,7 +24539,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-043-F26",
+     "id": "FACT-043-F28",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -23428,8 +24681,32 @@
     },
     {
      "id": "FACT-044-F13",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-044-F14",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-044-F15",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -23439,7 +24716,7 @@
      ]
     },
     {
-     "id": "FACT-044-F14",
+     "id": "FACT-044-F16",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -23448,7 +24725,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-044-F15",
+     "id": "FACT-044-F17",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -23460,7 +24737,7 @@
      ]
     },
     {
-     "id": "FACT-044-F16",
+     "id": "FACT-044-F18",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -23469,7 +24746,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-044-F17",
+     "id": "FACT-044-F19",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -23687,8 +24964,32 @@
     },
     {
      "id": "FACT-045-F20",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-045-F21",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-045-F22",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -23698,7 +24999,7 @@
      ]
     },
     {
-     "id": "FACT-045-F21",
+     "id": "FACT-045-F23",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -23707,7 +25008,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-045-F22",
+     "id": "FACT-045-F24",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -23719,7 +25020,7 @@
      ]
     },
     {
-     "id": "FACT-045-F23",
+     "id": "FACT-045-F25",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -23728,7 +25029,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-045-F24",
+     "id": "FACT-045-F26",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -23883,8 +25184,20 @@
     },
     {
      "id": "FACT-046-F14",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-046-F15",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -23894,7 +25207,7 @@
      ]
     },
     {
-     "id": "FACT-046-F15",
+     "id": "FACT-046-F16",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -23903,7 +25216,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-046-F16",
+     "id": "FACT-046-F17",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -23915,7 +25228,7 @@
      ]
     },
     {
-     "id": "FACT-046-F17",
+     "id": "FACT-046-F18",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -23924,7 +25237,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-046-F18",
+     "id": "FACT-046-F19",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -24123,8 +25436,20 @@
     },
     {
      "id": "FACT-047-F19",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-047-F20",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
      "key": "FK",
      "value_class": "ID",
@@ -24134,7 +25459,7 @@
      ]
     },
     {
-     "id": "FACT-047-F20",
+     "id": "FACT-047-F21",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -24143,7 +25468,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-047-F21",
+     "id": "FACT-047-F22",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -24155,7 +25480,7 @@
      ]
     },
     {
-     "id": "FACT-047-F22",
+     "id": "FACT-047-F23",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -24164,7 +25489,2643 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-047-F23",
+     "id": "FACT-047-F24",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-048",
+   "name": "Fact_Production_Request",
+   "kind": "fact",
+   "one_row_is": "One request of Saessak Holdings Korea to one farming corporation for one variety, needed date and version",
+   "collected": "Daily; a change is a new version",
+   "fields": [
+    {
+     "id": "FACT-048-F01",
+     "name": "production_request_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-048-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date of the request",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-048-F03",
+     "name": "event_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Exact time of the record (UTC; shown in KST, Korea Standard Time)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-048-F04",
+     "name": "request_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Request identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-048-F05",
+     "name": "request_version",
+     "type": "INTEGER",
+     "meaning": "Version; earlier versions are kept",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-048-F06",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub asked to produce",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-048-F07",
+     "name": "variety_key",
+     "type": "BIGINT",
+     "meaning": "Variety",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-007"
+     ]
+    },
+    {
+     "id": "FACT-048-F08",
+     "name": "product_key",
+     "type": "BIGINT",
+     "meaning": "Product",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-010"
+     ]
+    },
+    {
+     "id": "FACT-048-F09",
+     "name": "needed_date",
+     "type": "DATE",
+     "meaning": "Date the produce is needed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-048-F10",
+     "name": "requested_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight needed. The request names no customer, order, price or forecast",
+     "key": "MEASURE",
+     "value_class": "PLANNED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-048-F11",
+     "name": "accepted_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight the farming corporation expects to deliver from its plan, never more than requested; its answer to the request",
+     "key": "MEASURE",
+     "value_class": "PLANNED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-048-F12",
+     "name": "request_status",
+     "type": "VARCHAR(10)",
+     "meaning": "OPEN, ACCEPTED, PARTLY, DECLINED, REPLACED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-048-F13",
+     "name": "answered_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time of the answer",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-048-F14",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-048-F15",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-048-F16",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-048-F17",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-048-F18",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-048-F19",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-048-F20",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-049",
+   "name": "Fact_Production_Supply",
+   "kind": "fact",
+   "one_row_is": "One product LOT handed over by a farming corporation to the logistics center",
+   "collected": "Per handover",
+   "fields": [
+    {
+     "id": "FACT-049-F01",
+     "name": "production_supply_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-049-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date of the handover",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-049-F03",
+     "name": "supply_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Handover identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-049-F04",
+     "name": "request_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Production request it answers (FACT-048)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-049-F05",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that grew it",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-049-F06",
+     "name": "variety_key",
+     "type": "BIGINT",
+     "meaning": "Variety",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-007"
+     ]
+    },
+    {
+     "id": "FACT-049-F07",
+     "name": "product_key",
+     "type": "BIGINT",
+     "meaning": "Product",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-010"
+     ]
+    },
+    {
+     "id": "FACT-049-F08",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-049-F09",
+     "name": "grade_key",
+     "type": "BIGINT",
+     "meaning": "Quality grade: the lowest grade of the production LOTs in it",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "DIM-302"
+     ]
+    },
+    {
+     "id": "FACT-049-F10",
+     "name": "planned_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight planned at sowing for the LOTs in it",
+     "key": "MEASURE",
+     "value_class": "PLANNED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-049-F11",
+     "name": "harvested_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight harvested",
+     "key": "MEASURE",
+     "value_class": "MEASURED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-049-F12",
+     "name": "packed_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight packed",
+     "key": "MEASURE",
+     "value_class": "MEASURED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-049-F13",
+     "name": "rejected_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Harvested minus packed",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-049-F14",
+     "name": "boxes_handed_over",
+     "type": "INTEGER",
+     "unit": "box",
+     "meaning": "Boxes the farming corporation scanned out",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-049-F15",
+     "name": "handover_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time handed over",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-049-F16",
+     "name": "boxes_accepted",
+     "type": "INTEGER",
+     "unit": "box",
+     "meaning": "Boxes the logistics center scanned in; Saessak Holdings Korea answers for this count",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-049-F17",
+     "name": "accepted_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time accepted",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-049-F18",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-049-F19",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-049-F20",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-049-F21",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-049-F22",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-049-F23",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-049-F24",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-050",
+   "name": "Fact_Box_Content",
+   "kind": "fact",
+   "one_row_is": "One harvest unit in one box",
+   "collected": "Per box at packing",
+   "fields": [
+    {
+     "id": "FACT-050-F01",
+     "name": "box_content_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-050-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Packing date",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-050-F03",
+     "name": "packed_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time packed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-050-F04",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that packed it",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-050-F05",
+     "name": "box_id",
+     "type": "VARCHAR(25)",
+     "meaning": "Box number on the label: product LOT and serial number",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-050-F06",
+     "name": "harvest_unit_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Harvest unit in the box (FACT-009)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-050-F07",
+     "name": "position_key",
+     "type": "BIGINT",
+     "meaning": "Shaft it came from",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-005"
+     ]
+    },
+    {
+     "id": "FACT-050-F08",
+     "name": "lot_key",
+     "type": "BIGINT",
+     "meaning": "Production LOT",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-008"
+     ]
+    },
+    {
+     "id": "FACT-050-F09",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-050-F10",
+     "name": "product_key",
+     "type": "BIGINT",
+     "meaning": "Product",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-010"
+     ]
+    },
+    {
+     "id": "FACT-050-F11",
+     "name": "weight_kg",
+     "type": "DECIMAL(8,3)",
+     "unit": "kg",
+     "meaning": "Weight of this harvest unit in the box",
+     "key": "MEASURE",
+     "value_class": "DERIVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-050-F12",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-050-F13",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-050-F14",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-050-F15",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-050-F16",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-050-F17",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-051",
+   "name": "Fact_Box_Scan",
+   "kind": "fact",
+   "one_row_is": "One scan of one box at one step",
+   "collected": "Per scan",
+   "fields": [
+    {
+     "id": "FACT-051-F01",
+     "name": "box_scan_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-051-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date of the scan",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-051-F03",
+     "name": "scan_id",
+     "type": "VARCHAR(50)",
+     "meaning": "Scan number made on the device; a repeat is ignored",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-051-F04",
+     "name": "box_id",
+     "type": "VARCHAR(25)",
+     "meaning": "Box number on the label",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-051-F05",
+     "name": "scan_step",
+     "type": "VARCHAR(10)",
+     "meaning": "PACK, CENTER_IN, LOAD, HANDOVER, RECEIVE, OPEN, LEFTOVER or RETURN. PACK is the scan of the farming corporation, CENTER_IN that of the logistics center",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-051-F06",
+     "name": "scan_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time on the device",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-051-F07",
+     "name": "received_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time at the platform",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-051-F08",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub whose center or store made the scan",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-051-F09",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-051-F10",
+     "name": "product_key",
+     "type": "BIGINT",
+     "meaning": "Product",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-010"
+     ]
+    },
+    {
+     "id": "FACT-051-F11",
+     "name": "lot_key",
+     "type": "BIGINT",
+     "meaning": "Main production LOT",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-008"
+     ]
+    },
+    {
+     "id": "FACT-051-F12",
+     "name": "trip_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Trip (FACT-058)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-051-F13",
+     "name": "shipment_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Stop (FACT-012); empty for an extra box",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-051-F14",
+     "name": "order_id",
+     "type": "VARCHAR(25)",
+     "meaning": "Order (FACT-013)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-051-F15",
+     "name": "order_line_no",
+     "type": "INTEGER",
+     "meaning": "Line of that order",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-051-F16",
+     "name": "transfer_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Transfer between hubs (FACT-019)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-051-F17",
+     "name": "warehouse_key",
+     "type": "BIGINT",
+     "meaning": "Warehouse of the scan",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-403"
+     ]
+    },
+    {
+     "id": "FACT-051-F18",
+     "name": "site_key",
+     "type": "BIGINT",
+     "meaning": "Site of the scan",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-607"
+     ]
+    },
+    {
+     "id": "FACT-051-F19",
+     "name": "store_key",
+     "type": "BIGINT",
+     "meaning": "Store of the scan",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-608"
+     ]
+    },
+    {
+     "id": "FACT-051-F20",
+     "name": "vehicle_key",
+     "type": "BIGINT",
+     "meaning": "Vehicle",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-404"
+     ]
+    },
+    {
+     "id": "FACT-051-F21",
+     "name": "wave_key",
+     "type": "BIGINT",
+     "meaning": "Delivery wave",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-415"
+     ]
+    },
+    {
+     "id": "FACT-051-F22",
+     "name": "employee_key",
+     "type": "BIGINT",
+     "meaning": "Who scanned (role-limited)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "DIM-014"
+     ]
+    },
+    {
+     "id": "FACT-051-F23",
+     "name": "device_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Device",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-051-F24",
+     "name": "input_method",
+     "type": "VARCHAR(10)",
+     "meaning": "SCANNER, CAMERA or MANUAL",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-051-F25",
+     "name": "condition_code",
+     "type": "VARCHAR(12)",
+     "meaning": "OK, DAMAGED, WARM or WRONG_ITEM",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-051-F26",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-051-F27",
+     "name": "holder_party_key",
+     "type": "BIGINT",
+     "meaning": "Party that has the goods, or acts, for the owner; empty when that is the owner. The holder writes, the owner reads",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-051-F28",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-051-F29",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-051-F30",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-051-F31",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-051-F32",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-051-F33",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-052",
+   "name": "Fact_Delivery_Case",
+   "kind": "fact",
+   "one_row_is": "One difference between two counts, from opening to closing",
+   "collected": "Per difference",
+   "fields": [
+    {
+     "id": "FACT-052-F01",
+     "name": "delivery_case_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-052-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date opened",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-052-F03",
+     "name": "case_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Case number",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-052-F04",
+     "name": "from_location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that sent",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-052-F05",
+     "name": "to_location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that receives; the same for a store delivery",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-052-F06",
+     "name": "shipment_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Stop (FACT-012)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-052-F07",
+     "name": "order_id",
+     "type": "VARCHAR(25)",
+     "meaning": "Order (FACT-013)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-052-F08",
+     "name": "order_line_no",
+     "type": "INTEGER",
+     "meaning": "Line of that order",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-052-F09",
+     "name": "box_id",
+     "type": "VARCHAR(25)",
+     "meaning": "The box; empty when it was never loaded",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-052-F10",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT, when known",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-052-F11",
+     "name": "gap_step",
+     "type": "VARCHAR(12)",
+     "meaning": "PRODUCTION, PACKING, CENTER_IN, LOADING, TRANSIT, HANDOVER, CONDITION or EXTRA",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-052-F12",
+     "name": "quantity_boxes",
+     "type": "INTEGER",
+     "unit": "box",
+     "meaning": "Boxes missing, extra or refused",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-052-F13",
+     "name": "opened_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time opened",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-052-F14",
+     "name": "due_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time it has to be closed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-052-F15",
+     "name": "closed_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time closed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-052-F16",
+     "name": "case_status",
+     "type": "VARCHAR(10)",
+     "meaning": "OPEN, CHECKING, LEAD or CLOSED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-052-F17",
+     "name": "cause_code",
+     "type": "VARCHAR(20)",
+     "meaning": "Cause found (document 16)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-052-F18",
+     "name": "linked_case_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Missing box matched with an extra one elsewhere",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-052-F19",
+     "name": "closed_by_key",
+     "type": "BIGINT",
+     "meaning": "Who closed it",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "DIM-014"
+     ]
+    },
+    {
+     "id": "FACT-052-F20",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-052-F21",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-052-F22",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-052-F23",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-052-F24",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-052-F25",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-052-F26",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-053",
+   "name": "Fact_Delivery_Receipt",
+   "kind": "fact",
+   "one_row_is": "One signature or confirmation of one shipment at its stop; it ends the delivery",
+   "collected": "Per stop",
+   "fields": [
+    {
+     "id": "FACT-053-F01",
+     "name": "delivery_receipt_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-053-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date signed",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-053-F03",
+     "name": "receipt_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Receipt identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-053-F04",
+     "name": "shipment_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Shipment received (FACT-012)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-053-F05",
+     "name": "trip_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Trip (FACT-058)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-053-F06",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that delivered",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-053-F07",
+     "name": "signed_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time signed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-053-F08",
+     "name": "signer_party_key",
+     "type": "BIGINT",
+     "meaning": "Party that signed",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-053-F09",
+     "name": "signer_role",
+     "type": "VARCHAR(20)",
+     "meaning": "Role of the signer; the name stays on the delivery server",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-053-F10",
+     "name": "sign_method",
+     "type": "VARCHAR(12)",
+     "meaning": "SIGNATURE (customer), CONFIRM (own store, kitchen or bakery) or UNATTENDED (photo until someone confirms)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-053-F11",
+     "name": "accepted_boxes",
+     "type": "INTEGER",
+     "unit": "box",
+     "meaning": "Boxes signed for",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-053-F12",
+     "name": "refused_boxes",
+     "type": "INTEGER",
+     "unit": "box",
+     "meaning": "Boxes refused",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-053-F13",
+     "name": "accepted_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight signed for",
+     "key": "MEASURE",
+     "value_class": "TRANSACTION",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-053-F14",
+     "name": "signature_ref",
+     "type": "VARCHAR(40)",
+     "meaning": "Number of the signature file on the delivery server",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-053-F15",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-053-F16",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-053-F17",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-053-F18",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-053-F19",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-053-F20",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-053-F21",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-054",
+   "name": "Fact_Return",
+   "kind": "fact",
+   "one_row_is": "One box or product LOT that comes back from a stop",
+   "collected": "Per return",
+   "fields": [
+    {
+     "id": "FACT-054-F01",
+     "name": "return_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-054-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date it came back",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-054-F03",
+     "name": "event_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Exact time of the record (UTC; shown in KST, Korea Standard Time)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-054-F04",
+     "name": "return_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Return identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-054-F05",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that takes it back",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-054-F06",
+     "name": "receipt_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Receipt it belongs to (FACT-053)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-054-F07",
+     "name": "trip_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Trip that brought it back (FACT-058)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-054-F08",
+     "name": "box_id",
+     "type": "VARCHAR(25)",
+     "meaning": "Box number",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-054-F09",
+     "name": "product_key",
+     "type": "BIGINT",
+     "meaning": "Product",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-010"
+     ]
+    },
+    {
+     "id": "FACT-054-F10",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT; empty for loose leftovers of a store",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-054-F11",
+     "name": "return_reason",
+     "type": "VARCHAR(12)",
+     "meaning": "REFUSED, UNDELIVERED, CUSTOMER, RECALL or LEFTOVER",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-054-F12",
+     "name": "return_result",
+     "type": "VARCHAR(10)",
+     "meaning": "RESTOCK, FEED or WASTE. Produce that left the hands of a customer is never restocked",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-054-F13",
+     "name": "quantity_boxes",
+     "type": "INTEGER",
+     "unit": "box",
+     "meaning": "Boxes",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-054-F14",
+     "name": "quantity_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-054-F15",
+     "name": "sales_doc_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Sale it corrects (FACT-014)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-054-F16",
+     "name": "settlement_id",
+     "type": "VARCHAR(20)",
+     "meaning": "Settlement it corrects (FACT-020)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-054-F17",
+     "name": "claim_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Quality claim made from it (FACT-055)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-054-F18",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-054-F19",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-054-F20",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-054-F21",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-054-F22",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-054-F23",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-054-F24",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-055",
+   "name": "Fact_Quality_Claim",
+   "kind": "fact",
+   "one_row_is": "One product LOT, day and reason that customers refused or returned, reported to the farming corporation without naming a customer",
+   "collected": "Daily",
+   "fields": [
+    {
+     "id": "FACT-055-F01",
+     "name": "quality_claim_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-055-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date of the claim",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-055-F03",
+     "name": "claim_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Claim identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-055-F04",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that grew it",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-055-F05",
+     "name": "product_key",
+     "type": "BIGINT",
+     "meaning": "Product",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-010"
+     ]
+    },
+    {
+     "id": "FACT-055-F06",
+     "name": "product_lot_key",
+     "type": "BIGINT",
+     "meaning": "Product LOT",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "KEY",
+     "refers_to": [
+      "DIM-124"
+     ]
+    },
+    {
+     "id": "FACT-055-F07",
+     "name": "claim_reason",
+     "type": "VARCHAR(12)",
+     "meaning": "REFUSED, CUSTOMER or RECALL",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-055-F08",
+     "name": "defect_type_key",
+     "type": "BIGINT",
+     "meaning": "Defect found",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-303"
+     ]
+    },
+    {
+     "id": "FACT-055-F09",
+     "name": "quantity_boxes",
+     "type": "INTEGER",
+     "unit": "box",
+     "meaning": "Boxes",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-055-F10",
+     "name": "quantity_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-055-F11",
+     "name": "claim_status",
+     "type": "VARCHAR(10)",
+     "meaning": "OPEN, ACCEPTED, DISPUTED or CLOSED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-055-F12",
+     "name": "answered_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Time the farming corporation answered",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-055-F13",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-055-F14",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-055-F15",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-055-F16",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-055-F17",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-055-F18",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-055-F19",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-056",
+   "name": "Fact_LOT_Step_Count",
+   "kind": "fact",
+   "one_row_is": "One production LOT at one of the 13 process steps",
+   "collected": "Per LOT and step",
+   "fields": [
+    {
+     "id": "FACT-056-F01",
+     "name": "lot_step_count_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-056-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date of the step",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-056-F03",
+     "name": "event_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Exact time of the record (UTC; shown in KST, Korea Standard Time)",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-056-F04",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-056-F05",
+     "name": "module_key",
+     "type": "BIGINT",
+     "meaning": "Module",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-004"
+     ]
+    },
+    {
+     "id": "FACT-056-F06",
+     "name": "lot_key",
+     "type": "BIGINT",
+     "meaning": "Production LOT",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-008"
+     ]
+    },
+    {
+     "id": "FACT-056-F07",
+     "name": "process_key",
+     "type": "BIGINT",
+     "meaning": "Process step",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-101"
+     ]
+    },
+    {
+     "id": "FACT-056-F08",
+     "name": "crates_in",
+     "type": "INTEGER",
+     "unit": "crate",
+     "meaning": "Crates that entered the step",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-056-F09",
+     "name": "crates_out",
+     "type": "INTEGER",
+     "unit": "crate",
+     "meaning": "Crates that left the step",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-056-F10",
+     "name": "crates_rejected",
+     "type": "INTEGER",
+     "unit": "crate",
+     "meaning": "Crates taken out at the step",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-056-F11",
+     "name": "defect_type_key",
+     "type": "BIGINT",
+     "meaning": "Cause of the rejected crates",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-303"
+     ]
+    },
+    {
+     "id": "FACT-056-F12",
+     "name": "count_method",
+     "type": "VARCHAR(10)",
+     "meaning": "SCAN, CAMERA or MANUAL",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-056-F13",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-056-F14",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-056-F15",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-056-F16",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-056-F17",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-056-F18",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-057",
+   "name": "Fact_Energy_Production",
+   "kind": "fact",
+   "one_row_is": "One energy source of one site in one hour",
+   "collected": "Hourly meter",
+   "fields": [
+    {
+     "id": "FACT-057-F01",
+     "name": "energy_production_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-057-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Date of the record",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-057-F03",
+     "name": "period_start_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Start of the hour",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-057-F04",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-057-F05",
+     "name": "site_key",
+     "type": "BIGINT",
+     "meaning": "Site of the source",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-607"
+     ]
+    },
+    {
+     "id": "FACT-057-F06",
+     "name": "energy_type_key",
+     "type": "BIGINT",
+     "meaning": "Source, for example on-site solar or biomass",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-306"
+     ]
+    },
+    {
+     "id": "FACT-057-F07",
+     "name": "equipment_key",
+     "type": "BIGINT",
+     "meaning": "Generator or panel field",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-015"
+     ]
+    },
+    {
+     "id": "FACT-057-F08",
+     "name": "produced_kwh",
+     "type": "DECIMAL(14,3)",
+     "unit": "kWh",
+     "meaning": "Energy made",
+     "key": "MEASURE",
+     "value_class": "MEASURED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-057-F09",
+     "name": "used_on_site_kwh",
+     "type": "DECIMAL(14,3)",
+     "unit": "kWh",
+     "meaning": "Energy used by the farming corporation itself",
+     "key": "MEASURE",
+     "value_class": "MEASURED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-057-F10",
+     "name": "sent_out_kwh",
+     "type": "DECIMAL(14,3)",
+     "unit": "kWh",
+     "meaning": "Energy that left the site; zero while energy is for own use only",
+     "key": "MEASURE",
+     "value_class": "MEASURED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-057-F11",
+     "name": "by_product_input_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "By-products used as fuel or feedstock (FACT-037, purpose ENERGY_INPUT)",
+     "key": "MEASURE",
+     "value_class": "MEASURED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-057-F12",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-057-F13",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-057-F14",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-057-F15",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-057-F16",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-057-F17",
+     "name": "loaded_at",
+     "type": "TIMESTAMP",
+     "meaning": "Load time into the warehouse (UTC)",
+     "key": "ATTR",
+     "value_class": "AUDIT",
+     "ai_role": "NONE"
+    }
+   ]
+  },
+  {
+   "id": "FACT-058",
+   "name": "Fact_Delivery_Trip",
+   "kind": "fact",
+   "one_row_is": "One trip: one vehicle, one driver and its stops, from departure to return",
+   "collected": "Per trip",
+   "fields": [
+    {
+     "id": "FACT-058-F01",
+     "name": "delivery_trip_sk",
+     "type": "BIGINT",
+     "meaning": "Surrogate key of the fact row",
+     "key": "PK",
+     "value_class": "ID",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-058-F02",
+     "name": "date_key",
+     "type": "INTEGER",
+     "meaning": "Dispatch date",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-001"
+     ]
+    },
+    {
+     "id": "FACT-058-F03",
+     "name": "trip_id",
+     "type": "VARCHAR(40)",
+     "meaning": "Trip identifier",
+     "key": "NK",
+     "value_class": "ID",
+     "ai_role": "KEY"
+    },
+    {
+     "id": "FACT-058-F04",
+     "name": "trip_type",
+     "type": "VARCHAR(10)",
+     "meaning": "DELIVERY or TRANSFER",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-058-F05",
+     "name": "location_key",
+     "type": "BIGINT",
+     "meaning": "Hub that sends the vehicle",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-058-F06",
+     "name": "warehouse_key",
+     "type": "BIGINT",
+     "meaning": "Warehouse it leaves from",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-403"
+     ]
+    },
+    {
+     "id": "FACT-058-F07",
+     "name": "to_location_key",
+     "type": "BIGINT",
+     "meaning": "Receiving hub of a transfer",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-002"
+     ]
+    },
+    {
+     "id": "FACT-058-F08",
+     "name": "wave_key",
+     "type": "BIGINT",
+     "meaning": "Delivery wave",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-415"
+     ]
+    },
+    {
+     "id": "FACT-058-F09",
+     "name": "vehicle_key",
+     "type": "BIGINT",
+     "meaning": "Vehicle",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-404"
+     ]
+    },
+    {
+     "id": "FACT-058-F10",
+     "name": "employee_key",
+     "type": "BIGINT",
+     "meaning": "Driver (role-limited)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "DIM-014"
+     ]
+    },
+    {
+     "id": "FACT-058-F11",
+     "name": "stop_count",
+     "type": "INTEGER",
+     "unit": "stop",
+     "meaning": "Stops",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-058-F12",
+     "name": "load_kg",
+     "type": "DECIMAL(12,3)",
+     "unit": "kg",
+     "meaning": "Weight loaded",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-058-F13",
+     "name": "depart_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Departure",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-058-F14",
+     "name": "last_stop_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Last stop signed",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-058-F15",
+     "name": "return_ts",
+     "type": "TIMESTAMP",
+     "meaning": "Vehicle back",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-058-F16",
+     "name": "distance_km",
+     "type": "DECIMAL(10,1)",
+     "unit": "km",
+     "meaning": "Distance driven",
+     "key": "MEASURE",
+     "value_class": "MEASURED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-058-F17",
+     "name": "carriers_out",
+     "type": "INTEGER",
+     "unit": "carrier",
+     "meaning": "Cages and other reusable carriers sent out",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-058-F18",
+     "name": "carriers_back",
+     "type": "INTEGER",
+     "unit": "carrier",
+     "meaning": "Reusable carriers that came back",
+     "key": "MEASURE",
+     "value_class": "OBSERVED",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "FACT-058-F19",
+     "name": "owner_party_key",
+     "type": "BIGINT",
+     "meaning": "Party whose record it is. For goods on consignment the farming corporation that made them, until they are sold. Never empty",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-058-F20",
+     "name": "counter_party_key",
+     "type": "BIGINT",
+     "meaning": "Other side: customer, supplier, receiving site or other company",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "CONTEXT",
+     "refers_to": [
+      "DIM-614"
+     ]
+    },
+    {
+     "id": "FACT-058-F21",
+     "name": "dq_flag_code",
+     "type": "VARCHAR(16)",
+     "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "FEATURE",
+     "refers_to": [
+      "SUP-003"
+     ]
+    },
+    {
+     "id": "FACT-058-F22",
+     "name": "data_class",
+     "type": "VARCHAR(10)",
+     "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-058-F23",
+     "name": "simulation_run_id",
+     "type": "VARCHAR(30)",
+     "meaning": "Simulation run that generated the row; empty for real data",
+     "key": "FK",
+     "value_class": "ID",
+     "ai_role": "NONE",
+     "refers_to": [
+      "SUP-006"
+     ]
+    },
+    {
+     "id": "FACT-058-F24",
+     "name": "source_system",
+     "type": "VARCHAR(20)",
+     "meaning": "System the row came from",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "NONE"
+    },
+    {
+     "id": "FACT-058-F25",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -24322,7 +28283,7 @@
     {
      "id": "SUP-003-F01",
      "name": "dq_flag_code",
-     "type": "VARCHAR(10)",
+     "type": "VARCHAR(16)",
      "meaning": "OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED, LATE",
      "key": "NK"
     },
@@ -24505,14 +28466,14 @@
     {
      "id": "SUP-006-F06",
      "name": "generator_version",
-     "type": "VARCHAR(20)",
+     "type": "VARCHAR(60)",
      "meaning": "Generator code version",
      "key": "ATTR"
     },
     {
      "id": "SUP-006-F07",
      "name": "calibration_set",
-     "type": "VARCHAR(30)",
+     "type": "VARCHAR(80)",
      "meaning": "Coefficient set used (placeholder until pilot data exists)",
      "key": "ATTR"
     },
@@ -24521,6 +28482,36 @@
      "name": "created_ts",
      "type": "TIMESTAMP",
      "meaning": "Run time",
+     "key": "ATTR"
+    }
+   ]
+  },
+  {
+   "id": "SUP-007",
+   "name": "Party_Tree",
+   "kind": "support",
+   "one_row_is": "One pair of parties where the second is the first itself or stands below it",
+   "collected": null,
+   "fields": [
+    {
+     "id": "SUP-007-F01",
+     "name": "ancestor_key",
+     "type": "BIGINT",
+     "meaning": "Party above (DIM-614)",
+     "key": "PK"
+    },
+    {
+     "id": "SUP-007-F02",
+     "name": "descendant_key",
+     "type": "BIGINT",
+     "meaning": "The same party, or one below it (DIM-614)",
+     "key": "PK"
+    },
+    {
+     "id": "SUP-007-F03",
+     "name": "same_company",
+     "type": "BOOLEAN",
+     "meaning": "True while the path stays inside one company. Saessak Holdings Korea is a holding and an operating company: its daily work reads only pairs marked true, its holding role reads all",
      "key": "ATTR"
     }
    ]

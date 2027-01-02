@@ -35,16 +35,16 @@ Architecture of the data platform that links production to sales across every Sa
 | 15 | [MCP and control boundary](15-mcp-and-control-boundary.md) | What outside AI may read, what will need a sign-in, what stays closed; the seven security rules and where each is enforced |
 | 16 | [Delivery and store receiving](16-delivery-and-store-receiving.md) | WMS, TMS and store system and what passes between them, box barcode scans from the logistics center to the store, four counts, cases for missing boxes, temperature history of each box, what a confirmed receipt updates (proposal) |
 | 18 | [Finance and accounting](18-finance-and-accounting.md) | Labour cost from the hub crew to the sales company, funding and use of funds, assets, monthly close on the platform, filing packs for tax, payroll and audit, who can see what (proposal) |
-| 19 | [Storage, index and extraction](19-storage-index-extraction.md) | How one box is followed from the shaft to the accounts, one list of parties with an owner on every record, indexes and monthly parts, and what each party writes and extracts (proposal) |
+| 19 | [Storage, index and extraction](19-storage-index-extraction.md) | How one box is followed from the shaft to the accounts, one list of parties with an owner on every record, indexes and monthly parts, and what each party writes and extracts |
 
 ## Implementation files
 
 | Folder | Content |
 |---|---|
-| [`design/dictionary/`](../../design/dictionary/) | OLAP field dictionary v0.8 (source of truth for the schema: 86 dimensions, 47 facts, 6 support structures, 2,334 fields), synthetic data generation rules, synthetic master data workbook |
-| [`design/diagrams/`](../../design/diagrams/) | Dimension map: how the 86 dimensions and 47 facts connect ([HTML](../../design/diagrams/OLAP_Dimension_Map_20261221.html), [PDF](../../design/diagrams/OLAP_Dimension_Map_20261221.pdf)) |
+| [`design/dictionary/`](../../design/dictionary/) | OLAP field dictionary v0.9 (source of truth for the schema: 88 dimensions, 58 facts, 7 support structures, 2,696 fields), synthetic data generation rules, synthetic master data workbook |
+| [`design/diagrams/`](../../design/diagrams/) | Dimension map: how the 88 dimensions and 58 facts connect ([HTML](../../design/diagrams/OLAP_Dimension_Map_20261221.html), [PDF](../../design/diagrams/OLAP_Dimension_Map_20261221.pdf)) |
 | [`design/tools/build/`](../../design/tools/build/) | Scripts that build the dictionary, master data, rules workbook and diagram, and `cross_check.py`, which checks that dictionary, SQL, master data, simulator output and documents agree |
-| [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, site store database, global lake (Athena/Iceberg) tables and views |
+| [`design/sql/`](../../design/sql/) | PostgreSQL DDL generated from the dictionary, roles and row-level security, site store database, extracts for each party, global lake (Athena/Iceberg) tables and views |
 | [`ai/`](../../ai/) | Saessak AI v0.2: trained models (ONNX), 13 decision planners, safety gate, tests |
 | [`context/`](../../context/) | Public context files (JSON) for outside readers and AI, and a read-only MCP server |
 | [`design/api/`](../../design/api/) | OpenAPI 3.1 specs: National Platform API, Global Platform API, Sales Intake API |

@@ -1,4 +1,4 @@
-"""List dictionary columns that cannot hold the simulated data. Usage, from the repository root: python design/sql/proposed/check_column_types.py <run>/saessak_olap.sqlite"""
+"""List dictionary columns that cannot hold the simulated data. Usage, from the repository root: python design/sql/tools/check_column_types.py <run>/saessak_olap.sqlite"""
 import sqlite3,re,sys
 s=sqlite3.connect("file:"+sys.argv[1]+"?mode=ro",uri=True)
 names={r[0].lower():r[0] for r in s.execute("select name from sqlite_master where type='table'")}

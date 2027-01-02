@@ -311,7 +311,7 @@ class Sim:
         self.pl_key[plid] = key; self.pl_prod[plid] = prod; self.pl_producer[key] = farm
         self.product_lots.append(dict(product_lot_key=key, product_lot_id=plid, lot_type=kind, product_key=prod, variety_key=variety, location_key=self.k['DIM-002'][h],
                                       producer_party_key=farm, packed_date=self.date(to).isoformat(), use_by_date=self.date(to + life).isoformat() if life else None,
-                                      quantity_packed=int(n), net_weight_kg=round(float(kg), 3), release_status='RELEASED', release_ts=self.ts(to, *released)))
+                                      quantity_packed=int(n), net_weight_kg=round(float(kg), 3), release_status='RELEASED', release_ts=self.ts(to, *released), released_by_key=None))
         return key
 
     def request_id(self, to, h, v):
