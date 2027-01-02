@@ -1,6 +1,6 @@
 import pandas as pd, random, datetime as dt, json, os
 random.seed(20261220)
-DICT='/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx'
+DICT='design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx'
 dd=pd.read_excel(DICT,'Dimension Dictionary')
 COLS={t:list(g['Field Name']) for t,g in dd.groupby('Table ID',sort=False)}
 TNAME=dict(zip(dd['Table ID'],dd['Table Name']))
@@ -700,8 +700,32 @@ A('DIM-611','funding stages','Names and order only','Amounts, purpose and invest
 A('DIM-612','assets','Land, building and equipment of each production site; useful life 40 years (buildings) and 20 years (equipment)','Founder 2026-12-29 for buildings; equipment PLACEHOLDER. Logistics centers, stores, poultry farms and fertilizer plants follow when designed')
 A('DIM-613','management accounts','29 accounts, the same for every entity','Proposal, to confirm with the finance lead and the tax accountant')
 
+# ---------- parties (DIM-614) and the division of each site ----------
+DIVISION={'Production hub':'CROPS','Shipping warehouse':'CROPS','Poultry farm':'LIVESTOCK','Fertilizer plant':'FERTILIZER','Logistics center':'DISTRIBUTION','Store':'STORES',
+          'Central kitchen':'FOOD_PROCESSING','Bakery':'FOOD_PROCESSING','Office':'SHARED'}
+for r in T['DIM-607']: r['business_division']=DIVISION[r['site_type']]
+A('DIM-607','business_division','By site type','Same division names as DIM-308 and FACT-047')
+party_of={}
+for r in T['DIM-606']:
+    typ={'Holding company':'HOLDINGS','Agricultural production corporation':'APC'}.get(r['entity_type'],'KOREA')
+    party_of[r['entity_id']]=add('DIM-614',r['entity_id'],party_type=typ,parent_party_key=party_of.get(r['parent_entity_id']),legal_entity_key=r['legal_entity_key'])
+ent_id={r['legal_entity_key']:r['entity_id'] for r in T['DIM-606']}; hub_id={r['location_key']:r['hub_id'] for r in T['DIM-002']}
+store_at={r['site_key']:r for r in T['DIM-608']}; cus_by_name={r['customer_name']:r['customer_key'] for r in T['DIM-013']}
+used=set()
+for r in T['DIM-607']:                 # a store, its site and its "own store" customer row are one party
+    st=store_at.get(r['site_key']); hc=hub_id[r['location_key']][:2] if r['location_key'] else ''
+    name=f"Own store {st['store_id'][4:]}" if st else {'Bakery':f'Bakery {hc}','Central kitchen':f'Internal kitchen {hc}'}.get(r['site_type'])
+    cu=cus_by_name.get(name)
+    if cu: used.add(cu)
+    add('DIM-614',st['store_id'] if st else r['site_id'],party_type='STORE' if st else 'SITE',parent_party_key=party_of[ent_id[r['legal_entity_key']]],site_key=r['site_key'],
+        store_key=st['store_key'] if st else None,customer_key=cu)
+for r in T['DIM-013']:
+    if r['customer_key'] not in used: add('DIM-614',r['customer_id'],party_type='CUSTOMER',customer_key=r['customer_key'])
+for r in T['DIM-012']: add('DIM-614',r['supplier_id'],party_type='SUPPLIER',supplier_key=r['supplier_key'])
+A('DIM-614','parties','Built from entities, sites, stores, customers and suppliers; each is listed once','Document 19')
+
 # ---------- finish: tails and column order ----------
-SKIPPED={'DIM-123':'Created in step 3 (flocks placed and replaced during the run)','DIM-118':'Created in step 3 (one batch per seed or substrate treatment)','DIM-008':'Created in step 3 (one LOT per sowing)','DIM-103':'Created in step 3 (seed lots on receipt)','DIM-104':'Created in step 3 (substrate batches on receipt)','DIM-506':'Created by each model run (step 6)'}
+SKIPPED={'DIM-124':'Created in step 3 (one product LOT per packing run, egg day and fertilizer batch)','DIM-123':'Created in step 3 (flocks placed and replaced during the run)','DIM-118':'Created in step 3 (one batch per seed or substrate treatment)','DIM-008':'Created in step 3 (one LOT per sowing)','DIM-103':'Created in step 3 (seed lots on receipt)','DIM-104':'Created in step 3 (substrate batches on receipt)','DIM-506':'Created by each model run (step 6)'}
 out={}
 for tid,cols in COLS.items():
     rows=T.get(tid,[])
@@ -711,5 +735,6 @@ for tid,cols in COLS.items():
         extra=set(r)-set(cols)
         assert not extra,(tid,extra)
     out[tid]=pd.DataFrame(rows,columns=cols)
-import pickle; pickle.dump((out,ASSUME,SKIPPED,TNAME),open('/tmp/md/out.pkl','wb'))
+    if tid=='DIM-614': out[tid]=out[tid].astype({c:'Int64' for c in cols if c.endswith('_key')})
+import pickle; os.makedirs('/tmp/md',exist_ok=True); pickle.dump((out,ASSUME,SKIPPED,TNAME),open('/tmp/md/out.pkl','wb'))
 for tid,df in out.items(): print(tid,TNAME[tid],len(df))

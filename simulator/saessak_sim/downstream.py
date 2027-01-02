@@ -55,7 +55,7 @@ class Downstream:
         self.mat_id = dict(zip(mat.iloc[:, 0], mat.material_id))
         # stores of open hubs
         self.stores = defaultdict(list)    # hub -> list of store dicts
-        cus_of_store = {}
+        cus_of_store = self.cus_of_store = {}
         for sa_id, cl in sim.customers.items():
             for c in cl:
                 if c['store'] is not None:
@@ -93,6 +93,8 @@ class Downstream:
         self.next_turn = {}     # (hub, ring) -> day offset of next turnover
         # state
         self.ships = defaultdict(list)      # hub -> today's shipments [(customer, product, plid, boxes, ordered)]
+        self.ship_rows = defaultdict(list)  # hub -> today's shipment rows [(row number in FACT-012, wave code, stop)]
+        self.rng_lc = np.random.default_rng(seed + 9191)   # added logistics center work keeps its own stream, so earlier results stay the same
         self.receipts = defaultdict(list)   # hub -> today's LC receipts [(product, plid, boxes)]
         self.feed_kg = defaultdict(float)   # hub -> expired sprouts sold back as feed today
         self.last_lot = {}                  # (hub, product) -> production LOT key of the latest receipt
@@ -107,8 +109,11 @@ class Downstream:
         self.manure = defaultdict(float)    # house key -> kg of manure since placement
         self.fp_in = defaultdict(lambda: [0.0, 0.0, 0.0])   # hub -> [manure+bedding, coco, peat/perlite]
         self.fert_bags = defaultdict(int)
+        self.fert_lots = defaultdict(list)    # hub -> [(product LOT, bags)] on hand
+        self.shelf = {int(a): int(b) for a, b in zip(M['DIM-010'].product_key, M['DIM-010'].shelf_life_days) if pd.notna(b)}
         self.pos_hist = defaultdict(list)
         self.lines_hist = defaultdict(list)
+        self.trip_of = {}                     # (wave code, stop) -> trip of today
         self.retail_packs = defaultdict(int)  # store key -> 10-packs to sell today
         self.waves = M['DIM-415'].set_index('wave_id')
         for (h, ring), hs in sorted(self.houses.items()):
@@ -183,7 +188,7 @@ class Downstream:
     def end_of_day(self, t, to, write, harvested):
         sim = self.sim
         if not write:
-            self.ships.clear(); self.receipts.clear(); self.feed_kg.clear()
+            self.ships.clear(); self.ship_rows.clear(); self.receipts.clear(); self.feed_kg.clear()
             return
         T = sim.T; k = self.k; rng = self.rng
         dk = sim.dkey(to); d = sim.date(to); wd = d.weekday()
@@ -270,6 +275,10 @@ class Downstream:
                 var = float(rng.normal(0, 0.005 * max(book, 1.0))) if book > 0 else 0.0
                 close = max(0.0, book + var)
                 returned += ret
+                if ret > 0.0005:
+                    lcs = k['DIM-607'][f"SITE-{h.replace('-', '')}-LC"]
+                    T['FACT-054'].add(date_key=dk, event_ts=sim.ts(to, 15), return_id=self._id('RTN', h, dk), location_key=hk, product_key=item, return_reason='LEFTOVER',
+                                      return_result='FEED', quantity_kg=round(ret, 3), counter_party_key=sim.parties.store[s_key])
                 unit = 'kg'
                 if typ == 'P' and item in self.kbom:
                     unit = self.kbom[item]['unit']
@@ -409,9 +418,11 @@ class Downstream:
                                   eggs_grade_a=to_kr, eggs_rejected=rej, eggs_to_korea=to_kr, shell_code='1',
                                   range_label='Housed (avian influenza special period)' if housed else None)
                 pr_local, _ = sim.price[(self.egg, 'Intercompany')]
+                eid = f'EG-{hc}-{dk}'
+                elk = sim.add_product_lot(eid, 'EGG', h, self.egg, to, to_kr, to_kr * P.EGG_KG, life=self.shelf.get(self.egg), released=(13, 0))
                 wl = k['DIM-403'][f'WH-{hc}-LC']
                 T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 14), warehouse_key=wl, legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], product_key=self.egg,
-                                  product_lot_id=f'EG-{hc}-{dk}', movement_type='RECEIPT', quantity_kg=round(to_kr * P.EGG_KG, 1),
+                                  product_lot_id=eid, product_lot_key=elk, movement_type='RECEIPT', quantity_kg=round(to_kr * P.EGG_KG, 1),
                                   storage_location_key=k['DIM-414'][f'WH-{hc}-LC-STORE-EGG'])
                 self.lc_egg[h] += to_kr
                 self.receipts[h].append((self.egg, f'EG-{hc}-{dk}', to_kr / 360))   # 360 eggs per case
@@ -431,7 +442,7 @@ class Downstream:
                 for mv, q in (('ISSUE', issue), ('ADJUST', other)):
                     if q > 0:
                         T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 20), warehouse_key=wl, legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], product_key=self.egg,
-                                          movement_type=mv, quantity_kg=round(q * P.EGG_KG, 1), storage_location_key=k['DIM-414'][f'WH-{hc}-LC-STORE-EGG'])
+                                          product_lot_id=eid, product_lot_key=elk, movement_type=mv, quantity_kg=round(q * P.EGG_KG, 1), storage_location_key=k['DIM-414'][f'WH-{hc}-LC-STORE-EGG'])
                 T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 23), warehouse_key=wl, legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], product_key=self.egg,
                                   movement_type='SNAPSHOT', quantity_kg=0.0, storage_location_key=k['DIM-414'][f'WH-{hc}-LC-STORE-EGG'])
                 self.lc_egg[h] = 0.0
@@ -474,33 +485,36 @@ class Downstream:
                                   bags_20kg=bags, moisture_pct=round(float(rng.normal(30, 2)), 1), nitrogen_pct=round(float(rng.normal(1.5, 0.15)), 2),
                                   quality_result='PASS' if rng.random() > 0.02 else 'HOLD')
                 T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 17), warehouse_key=k['DIM-403'][f'WH-{hc}-FERT'], legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'],
-                                  product_key=self.fert, product_lot_id=fid, movement_type='RECEIPT', quantity_boxes=bags, quantity_kg=bags * 20.0)
-                self.fert_bags[h] += bags
+                                  product_key=self.fert, product_lot_id=fid, product_lot_key=sim.add_product_lot(fid, 'FERTILIZER', h, self.fert, to, bags, bags * 20.0, released=(17, 0)), movement_type='RECEIPT', quantity_boxes=bags, quantity_kg=bags * 20.0)
+                self.fert_bags[h] += bags; self.fert_lots[h].append((fid, bags))
                 if sim.ai:
                     self._decision(T, to, h, 'FERT_BATCH', 'MDL-FERT-v0.1', out, dict(inputs_kg=round(tot, 1), cap_kg=round(cap, 1)), fid, approval='Approved',
                                    target='OUTPUT')
             if wd == 0 and self.fert_bags[h] and h[:2] in self.farm_cus:
-                bags = self.fert_bags[h]; self.fert_bags[h] = 0
                 pr_local, pr_key = sim.price[(self.fert, 'Customer')]
-                amt = pr_local * bags
                 cus = self.farm_cus[h[:2]]
+                lots_ = self.fert_lots.pop(h); self.fert_bags[h] = 0
                 self.n['FINV'] += 1
-                T['FACT-014'].add(date_key=dk, event_ts=sim.ts(to, 11), sales_doc_id=f"FINV-{hc}-{dk}-{self.n['FINV']:03d}", line_no=1,
-                                  legal_entity_key=k['DIM-606']['ENT-KR'], sale_basis='CONSIGNMENT', consignor_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], customer_key=cus, product_key=self.fert, sales_channel_key=k['DIM-406']['FARM'],
-                                  location_key=hk, price_key=pr_key, quantity=bags, unit_price_local=pr_local, currency_code='KRW', sales_amount_local=amt,
-                                  fx_rate_to_usd=1 / P.FX_KRW_PER_USD, sales_amount_usd=round(amt / P.FX_KRW_PER_USD, 2), returned_qty=0)
-                sim.settle[(hc, 'CONS', self.fert)] += np.array([bags, bags * 20.0, amt])
-                T['FACT-012'].add(date_key=dk, shipment_id=f"FSHP-{hc}-{dk}-{self.n['FINV']:03d}", line_no=1, from_warehouse_key=k['DIM-403'][f'WH-{hc}-FERT'],
-                                  customer_key=cus, distribution_channel_key=k['DIM-405']['DIRECT'], product_key=self.fert, dispatch_ts=sim.ts(to, 9),
-                                  arrival_ts=sim.ts(to, 11), boxes=bags, weight_kg=bags * 20.0, transit_min=120)
-                T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 9), warehouse_key=k['DIM-403'][f'WH-{hc}-FERT'], legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'],
-                                  product_key=self.fert, movement_type='ISSUE', quantity_boxes=bags, quantity_kg=bags * 20.0)
+                for ln, (fid, bags) in enumerate(lots_, 1):       # one line per batch, so each batch can be traced and settled
+                    plk = sim.pl_key[fid]; amt = pr_local * bags; sid = f"FSHP-{hc}-{dk}-{self.n['FINV']:03d}-{ln:02d}"
+                    T['FACT-014'].add(date_key=dk, event_ts=sim.ts(to, 11), sales_doc_id=f"FINV-{hc}-{dk}-{self.n['FINV']:03d}", line_no=ln,
+                                      legal_entity_key=k['DIM-606']['ENT-KR'], sale_basis='CONSIGNMENT', consignor_entity_key=k['DIM-606'][f'ENT-APC-{hc}'], customer_key=cus,
+                                      product_key=self.fert, product_lot_key=plk, shipment_id=sid, sales_channel_key=k['DIM-406']['FARM'],
+                                      location_key=hk, price_key=pr_key, quantity=bags, unit_price_local=pr_local, currency_code='KRW', sales_amount_local=amt,
+                                      fx_rate_to_usd=1 / P.FX_KRW_PER_USD, sales_amount_usd=round(amt / P.FX_KRW_PER_USD, 2), returned_qty=0)
+                    sim.settle[(hc, 'CONS', self.fert)] += np.array([bags, bags * 20.0, amt])
+                    T['FACT-012'].add(date_key=dk, shipment_id=sid, line_no=1, from_warehouse_key=k['DIM-403'][f'WH-{hc}-FERT'],
+                                      customer_key=cus, distribution_channel_key=k['DIM-405']['DIRECT'], product_key=self.fert, product_lot_key=plk, dispatch_ts=sim.ts(to, 9),
+                                      arrival_ts=sim.ts(to, 11), boxes=bags, weight_kg=bags * 20.0, transit_min=120)
+                    T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 9), warehouse_key=k['DIM-403'][f'WH-{hc}-FERT'], legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'],
+                                      product_key=self.fert, product_lot_id=fid, product_lot_key=plk, movement_type='ISSUE', quantity_boxes=bags, quantity_kg=bags * 20.0)
 
-            T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 23), warehouse_key=k['DIM-403'][f'WH-{hc}-FERT'], legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'],
-                              product_key=self.fert, movement_type='SNAPSHOT', quantity_boxes=self.fert_bags[h], quantity_kg=self.fert_bags[h] * 20.0)
+            for fid, bags in self.fert_lots.get(h) or [(None, 0)]:
+                T['FACT-011'].add(date_key=dk, event_ts=sim.ts(to, 23), warehouse_key=k['DIM-403'][f'WH-{hc}-FERT'], legal_entity_key=k['DIM-606'][f'ENT-APC-{hc}'],
+                                  product_key=self.fert, product_lot_id=fid, product_lot_key=sim.pl_key.get(fid), movement_type='SNAPSHOT', quantity_boxes=bags, quantity_kg=bags * 20.0)
             # ---------- logistics center: tasks and waves (FACT-039, FACT-040, FACT-012) ----------
             self._logistics(T, t, to, h, fresh_lines, bread_lines, ing_lines)
-        self.ships.clear(); self.receipts.clear(); self.feed_kg.clear()
+        self.ships.clear(); self.ship_rows.clear(); self.receipts.clear(); self.feed_kg.clear()
 
     # ------------------------------------------------------------------ poultry turnover
     def _turnover(self, T, to, h, ring, hs):
@@ -542,7 +556,7 @@ class Downstream:
         org = k['DIM-011'].get(f'ORG-{hc}-LCOP')
         emp = sim.M['DIM-014']
         people = [int(x) for x in emp.loc[emp.org_unit_key == org].iloc[:, 0]] if org else []
-        person = lambda: people[int(rng.integers(len(people)))] if people else None
+        person = lambda g: people[int(g.integers(len(people)))] if people else None
         store_site = {s['key']: s['site'] for s in self.stores[h]}
 
         def handling_units(prod, mat, qty, unit):
@@ -555,7 +569,7 @@ class Downstream:
                 return qty / 20           # bread trays of 20 loaves
             return qty / 5                # 5 kg tubs and ingredient cases
 
-        def task(wh, typ, frm, to_loc, qty, unit, exe, start_min, prod=None, mat=None, lot=None, site=None, cus=None, wave=None, dec=None, temp=3.0, base_day=to):
+        def task(wh, typ, frm, to_loc, qty, unit, exe, start_min, prod=None, mat=None, lot=None, site=None, cus=None, wave=None, dec=None, temp=3.0, base_day=to, rng=rng):
             rate = P.LC_PICK_MIN_PER_UNIT['AMR' if exe == 'AMR' else 'PERSON']
             hu = handling_units(prod, mat, qty, unit)
             dur = max(0.5, hu * rate * (1 + rng.normal(0, 0.1))) if typ in ('PICK', 'PUTAWAY', 'RECEIVE') else max(1.0, (P.LC_STAGE_MIN_PER_STOP if typ == 'STAGE' else 15) + 0.01 * qty)
@@ -565,13 +579,13 @@ class Downstream:
             T['FACT-039'].add(date_key=int(s0.strftime('%Y%m%d')), task_id=self._id('LCT', h, dk), warehouse_key=k['DIM-403'][f'WH-{hc}-{wh}'],
                               from_location_key=frm, to_location_key=to_loc, wave_key=wave, task_type=typ, product_key=prod, material_key=mat, lot_key=lot,
                               to_site_key=site, customer_key=cus, executor_type=exe, equipment_key=amrs[int(rng.integers(len(amrs)))] if exe == 'AMR' and amrs else None,
-                              employee_key=person(), decision_id=dec, start_ts=s0.strftime('%Y-%m-%dT%H:%M:%SZ'), end_ts=e0.strftime('%Y-%m-%dT%H:%M:%SZ'),
+                              employee_key=person(rng), decision_id=dec, start_ts=s0.strftime('%Y-%m-%dT%H:%M:%SZ'), end_ts=e0.strftime('%Y-%m-%dT%H:%M:%SZ'),
                               quantity=round(qty, 3), unit=unit, duration_min=round(dur, 2), zone_temp_c=round(float(rng.normal(temp, 0.4)), 2),
                               result_code='BLOCKED' if blocked else 'OK')
             return dur
 
         # receipts from production (sprouts), the kitchen and the poultry farm, put away by AMR
-        tmin = 7 * 60
+        tmin = 5 * 60 + 40          # as the stock receipts of FACT-011
         for prod, plid, boxes in self.receipts[h]:
             lot = self.plid_lot.get(plid)
             zone = 'STORE-EGG' if prod == self.egg else 'STORE-SPROUT'
@@ -582,6 +596,9 @@ class Downstream:
         wv = lambda code: k['DIM-415'][f'WV-{hc}-{code}']
         hist = self.lines_hist[h]
         lines = [x for x in self.ships[h] if x[0] not in self.internal]
+        own_use = [x for x in self.ships[h] if x[0] in self.internal and x[3] > 0]      # boxes for our kitchen and bakery, on the same morning wave
+        one_stop = lambda sk: self.cus_of_store.get(sk[1], sk) if isinstance(sk, tuple) else sk    # a store's boxes and its kitchen goods are one stop
+        other = self.rng_lc
         for code, wh, items, start in (('FRESH-1', 'LC', 'fresh', 120), ('BREAD-1', 'LC-BREAD', 'bread', 300), ('FRESH-K', 'LC-ING', 'ing', 20 * 60)):
             wave = wv(code)
             dec_w = dec_a = None
@@ -597,7 +614,7 @@ class Downstream:
                 for cus, prod, plid, b, o in lines:
                     if b > 0:
                         by_prod[(prod, self.plid_lot.get(plid))] += b; stops[cus] += b * 5.0; shipped += b
-                planned = len({x[0] for x in lines}) + len({x[0] for x in fresh_lines})
+                planned = len({x[0] for x in self.ships[h]} | {one_stop(('S', x[0])) for x in fresh_lines})
                 cust_orders = defaultdict(lambda: [0, 0])
                 for cus, prod, plid, b, o in lines:
                     cust_orders[(cus, prod)][0] = o; cust_orders[(cus, prod)][1] += b
@@ -615,6 +632,13 @@ class Downstream:
                         pick_amr += 1; t_amr += dur
                     else:
                         pick_p += 1; t_p += dur
+                more = defaultdict(float)
+                for cus, prod, plid, b, o in own_use:
+                    more[(prod, self.plid_lot.get(plid))] += b
+                for (prod, lot), q in sorted(more.items(), key=lambda x: (x[0][0], x[0][1] or 0)):
+                    t_amr += task('LC', 'PICK', loc('LC', 'STORE-SPROUT'), loc('LC', 'PICK-01'), q, 'box', 'AMR', start + t_amr / max(1, len(amrs)), prod=prod, lot=lot, wave=wave,
+                                  dec=dec_a, rng=other)
+                    pick_amr += 1
             elif code == 'BREAD-1':
                 by_prod = defaultdict(float); stops = defaultdict(float)
                 for s_key, prod, q in bread_lines:
@@ -652,24 +676,54 @@ class Downstream:
                 site = store_site.get(sk[1]) if isinstance(sk, tuple) else None
                 stage_t += task(whs, 'STAGE', loc(whs, 'PICK-01'), loc(whs, 'STAGE-01') if whs != 'LC-ING' else loc(whs, 'DISPATCH-01'), stops[sk], 'kg',
                                 'PERSON', pick_end + stage_t / crew, site=site, cus=cus, wave=wave, temp=18.0 if code == 'BREAD-1' else 3.0)
+            extra = defaultdict(float)
+            for cus, prod, plid, b, o in (own_use if code == 'FRESH-1' else []):
+                extra[cus] += b * 5.0
+            for cus in sorted(extra):
+                stage_t += task(whs, 'STAGE', loc(whs, 'PICK-01'), loc(whs, 'STAGE-01'), extra[cus], 'kg', 'PERSON', pick_end + stage_t / crew, cus=cus, wave=wave, rng=other)
             ready = pick_end + stage_t / crew
-            weight = sum(stops.values())
+            base_veh = max(1, math.ceil(sum(stops.values()) / P.LC_VEHICLE_KG))
+            weight = sum(stops.values()) + sum(extra.values())
             veh = max(1, math.ceil(weight / P.LC_VEHICLE_KG))
             for i in range(veh):
                 task(whs, 'LOAD', loc(whs, 'STAGE-01') if whs != 'LC-ING' else loc(whs, 'DISPATCH-01'), loc(whs, 'DISPATCH-01'), weight / veh, 'kg', 'PERSON',
-                     ready, wave=wave, temp=18.0 if code == 'BREAD-1' else 3.0)
+                     ready, wave=wave, temp=18.0 if code == 'BREAD-1' else 3.0, rng=rng if i < base_veh else other)
             disp = max(disp_plan, ready + 15)
             late = disp - disp_plan
             arr = disp_plan + rng.uniform(30, arr_plan - disp_plan, size=len(stops)) + late
+            arr = np.concatenate([arr, disp_plan + other.uniform(30, arr_plan - disp_plan, size=len(extra)) + late])
+            arrive = defaultdict(float); load = defaultdict(float)
+            for sk, at, kg_ in zip(sorted(stops, key=str) + sorted(extra), arr, [stops[x] for x in sorted(stops, key=str)] + [extra[x] for x in sorted(extra)]):
+                arrive[one_stop(sk)] = max(arrive[one_stop(sk)], float(at)); load[one_stop(sk)] += kg_
             on_time = 100.0 * float(np.mean(arr <= arr_plan)) if len(stops) else None
             base = dt.datetime.combine(sim.date(to), dt.time())
             fmt = lambda mnt: (base + dt.timedelta(minutes=float(mnt))).strftime('%Y-%m-%dT%H:%M:%SZ')
             T['FACT-040'].add(date_key=dk, wave_key=wave, warehouse_key=k['DIM-403'][f'WH-{hc}-{wh}'], service_area_key=k['DIM-602'][sim.hub_sa[h]],
-                              planned_stops=planned if code == 'FRESH-1' else len(stops), actual_stops=len(stops), order_lines=sum(1 for _ in by_prod) if code != 'FRESH-1' else len(lines) + len(fresh_lines),
+                              planned_stops=planned if code == 'FRESH-1' else len(load), actual_stops=len(load), order_lines=sum(1 for _ in by_prod) if code != 'FRESH-1' else len(lines) + len(fresh_lines) + len(own_use),
                               short_lines=short, fill_rate_pct=round(100.0 * shipped / ordered, 1) if ordered else 100.0, vehicles_used=veh,
                               pick_tasks_amr=pick_amr, pick_tasks_person=pick_p, pick_end_ts=fmt(pick_end), dispatch_ts=fmt(disp),
                               last_arrival_ts=fmt(float(arr.max())) if len(stops) else None, on_time_pct=round(on_time, 1) if on_time is not None else None,
                               weight_kg=round(weight, 1))
+            # trips (FACT-058): stops in order, filled into the vehicles of the wave. Vehicles beyond the planned fleet (DIM-404) have no vehicle key.
+            full = weight / veh; done = 0.0; trips = {}
+            w12 = T['FACT-012'].data
+            for sk in sorted(load, key=str):
+                rows_ = [(r_, float(w12['weight_kg'][r_])) for r_, c_, k_ in self.ship_rows[h] if c_ == code and k_ == sk]
+                rest = max(0.0, load[sk] - sum(w_ for _, w_ in rows_))
+                used = set()
+                for r_, w_ in rows_ + ([(None, rest)] if rest > 0.05 or not rows_ else []):     # a stop too heavy for one vehicle is split by shipment
+                    no = min(veh - 1, int((done + w_ / 2) // full)) if full else 0; done += w_
+                    x = trips.setdefault(no, dict(stops=0, kg=0.0, last=0.0)); x['kg'] += w_; x['last'] = max(x['last'], arrive[sk])
+                    tid_ = f'TRP-{hc}-{dk}-{code}-{no + 1:02d}'
+                    if r_ is not None:
+                        w12['trip_id'][r_] = tid_
+                    self.trip_of[(code, sk)] = tid_
+                    if no not in used:
+                        used.add(no); x['stops'] += 1
+            for no, x in sorted(trips.items()):
+                T['FACT-058'].add(date_key=dk, trip_id=f'TRP-{hc}-{dk}-{code}-{no + 1:02d}', trip_type='DELIVERY', location_key=k['DIM-002'][h], warehouse_key=k['DIM-403'][f'WH-{hc}-{wh}'],
+                                  wave_key=wave, vehicle_key=k['DIM-404'].get(f'VH-{hc}-B{no + 1}' if code == 'BREAD-1' else f'VH-{hc}-{no + 1:02d}'), stop_count=x['stops'],
+                                  load_kg=round(x['kg'], 1), depart_ts=fmt(disp), last_stop_ts=fmt(x['last']))
             if sim.ai and code == 'FRESH-1':
                 self._decision(T, to, h, 'ROUTE', 'MDL-ROUTE-v0.1', veh, dict(stops=len(stops), weight_kg=round(weight, 1)), f'WV-{hc}-{code}-{dk}',
                                approval='Approved', target='LOSTSALES')
@@ -677,12 +731,17 @@ class Downstream:
         for lines_, wh, code, chan in ((fresh_lines, 'LC', 'FRESH-1', 'VIA-LC'), (bread_lines, 'LC-BREAD', 'BREAD-1', 'BREAD-DED')):
             for s_key, prod, q in lines_:
                 self.n['KSHP'] += 1
+                self.ship_rows[h].append((T['FACT-012'].n, code, one_stop(('S', s_key))))
                 unit_kg = 0.4 if prod in self.bread_prod else P.EGG_KG if prod == self.egg else 1.0
                 T['FACT-012'].add(date_key=dk, shipment_id=f"KSHP-{hc}-{dk}-{self.n['KSHP']:05d}", line_no=1, from_warehouse_key=k['DIM-403'][f'WH-{hc}-{wh}'],
                                   to_site_key=store_site.get(s_key), distribution_channel_key=k['DIM-405'][chan], product_key=prod,
                                   dispatch_ts=sim.ts(to, 6, 30 if code == 'BREAD-1' else 0), arrival_ts=sim.ts(to, 8 if code == 'BREAD-1' else 9, 30 if code == 'BREAD-1' else 0),
                                   weight_kg=round(q * unit_kg, 3), transit_min=120 if code == 'BREAD-1' else 180,
                                   cargo_temp_avg_c=None if code == 'BREAD-1' else round(float(rng.normal(3.5, 0.5)), 2), wave_key=wv(code))
+        for row, code, stop in self.ship_rows[h]:
+            if T['FACT-012'].data['trip_id'][row] is None:
+                T['FACT-012'].data['trip_id'][row] = self.trip_of.get((code, stop))
+        self.trip_of.clear()
 
     # ------------------------------------------------------------------ writer support
     def flock_rows(self):

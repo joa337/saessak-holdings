@@ -1,5 +1,5 @@
 import pandas as pd, re, json, glob, os, sys, sqlite3, collections
-D='/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx'
+D='design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx'
 dd=pd.read_excel(D,'Dimension Dictionary'); fd=pd.read_excel(D,'Fact Dictionary'); ix=pd.read_excel(D,'Index')
 sup=pd.read_excel(D,'Support Structures')
 issues=collections.defaultdict(list)
@@ -38,25 +38,25 @@ def sqlcols(files):
             cols=[l.strip().split()[0] for l in m.group(3).split('\n') if l.strip() and not l.strip().startswith(('CONSTRAINT','PRIMARY','--'))]
             o[m.group(2)]=cols
     return o
-S=sqlcols(sorted(glob.glob('/tmp/repo/design/sql/0[1-3]0_*.sql')))
+S=sqlcols(sorted(glob.glob('design/sql/0[1-3]0_*.sql')))
 exp={v[0].lower():v[1] for v in ALL.values()}
 for t,c in exp.items():
     if t not in S: issues['sql'].append(f'missing table {t}')
     elif S[t]!=c: issues['sql'].append(f'{t} columns differ: extra {set(S[t])-set(c)} missing {set(c)-set(S[t])}')
 for t in S:
     if t not in exp and not t.endswith(tuple(f'_{y}' for y in range(2000,2100))) and not re.search(r'_\d{6}$|_default$',t): issues['sql'].append(f'table not in dictionary: {t}')
-fk=open('/tmp/repo/design/sql/040_foreign_keys.sql').read()
+fk=open('design/sql/040_foreign_keys.sql').read()
 for m in re.finditer(r'REFERENCES olap\.(\w+)',fk):
     if m.group(1) not in exp: issues['sql'].append(f'FK references unknown {m.group(1)}')
 # 3 schema.json
-sj=json.load(open('/tmp/repo/simulator/saessak_sim/schema.json'))
+sj=json.load(open('simulator/saessak_sim/schema.json'))
 for k,v in list(sj['fact_columns'].items())+list(sj['dim_columns'].items()):
     if k not in ALL: issues['simulator schema.json'].append(f'{k} not in dictionary')
     elif v!=ALL[k][1]: issues['simulator schema.json'].append(f'{k} columns differ')
 for k in list(DIM)+list(FACT):
     if k not in sj['fact_columns'] and k not in sj['dim_columns']: issues['simulator schema.json'].append(f'{k} missing')
 # 4 master CSV + xlsx
-for src in ['/tmp/repo/simulator/master','/mnt/project-files/simulator/master']:
+for src in ['simulator/master']:
     seen=set()
     for f in sorted(glob.glob(src+'/*.csv')):
         b=os.path.basename(f)[:-4]; tid,name=b[:7],b[8:]
@@ -67,7 +67,7 @@ for src in ['/tmp/repo/simulator/master','/mnt/project-files/simulator/master']:
         if cols!=DIM[tid][1]: issues['master '+src].append(f'{tid} columns: extra {set(cols)-set(DIM[tid][1])} missing {set(DIM[tid][1])-set(cols)} order_same={sorted(cols)==sorted(DIM[tid][1])}')
     miss=set(DIM)-seen
     print(src,'csv',len(seen),'missing',sorted(miss))
-MX='/mnt/project-files/data/Saessak_Synthetic_Master_Data_20261220.xlsx'
+MX='design/dictionary/Saessak_Synthetic_Master_Data_20261220.xlsx'
 import openpyxl
 wb=openpyxl.load_workbook(MX,read_only=True)
 shs=[s for s in wb.sheetnames if re.match(r'DIM-\d{3}',s)]
@@ -115,16 +115,16 @@ def textcheck(label,text):
     return ids
 doc=open('/tmp/olapdoc_now.txt').read() if os.path.exists('/tmp/olapdoc_now.txt') else ''
 if doc: textcheck('OLAP Claude Doc',doc)
-for f in sorted(glob.glob('/tmp/repo/docs/architecture/*.md'))+glob.glob('/tmp/repo/design/**/*.md',recursive=True)+glob.glob('/tmp/repo/design/api/**/*.y*ml',recursive=True):
-    textcheck('PR '+f.replace('/tmp/repo/',''),open(f).read())
-for f in ['/mnt/project-files/data/diagrams/OLAP_Dimension_Map_20261221.html','/tmp/repo/simulator/README.md']:
+for f in sorted(glob.glob('docs/architecture/*.md'))+glob.glob('design/**/*.md',recursive=True)+glob.glob('design/api/**/*.y*ml',recursive=True):
+    textcheck('PR '+f.replace('',''),open(f).read())
+for f in ['design/diagrams/OLAP_Dimension_Map_20261221.html','simulator/README.md']:
     t=re.sub('<[^>]+>','\n',open(f).read()); ids=textcheck(os.path.basename(f),t)
     if 'Dimension_Map' in f:
         miss=sorted(set(DIM)|set(FACT)-ids)
         miss=sorted((set(DIM)|set(FACT))-ids)
         if miss: issues['diagram'].append(f'not shown: {miss}')
 # 7 generation rules
-R='/mnt/project-files/data/Saessak_Synthetic_Generation_Rules_20261220.xlsx'
+R='design/dictionary/Saessak_Synthetic_Generation_Rules_20261220.xlsx'
 wb=openpyxl.load_workbook(R,read_only=True)
 for s in wb.sheetnames:
     txt='\n'.join(' | '.join(str(c) for c in row if c is not None) for row in wb[s].iter_rows(values_only=True))
@@ -133,7 +133,7 @@ for s in wb.sheetnames:
         miss=sorted(set(FACT)-ids)
         if miss: issues['rules:Fact Rules'].append(f'facts without rule: {miss}')
 # simulator code references
-code='\n'.join(open(f).read() for f in glob.glob('/tmp/repo/simulator/saessak_sim/*.py'))
+code='\n'.join(open(f).read() for f in glob.glob('simulator/saessak_sim/*.py'))
 used=set(re.findall(r"'((?:DIM|FACT)-\d{3})'",code))
 bad=sorted(u for u in used if u not in ALL)
 if bad: issues['simulator code'].append(f'ids not in dictionary: {bad}')

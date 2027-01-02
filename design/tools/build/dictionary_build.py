@@ -1,4 +1,4 @@
-import sys; sys.path.insert(0,'/mnt/project-files/data/scripts')
+import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from dictionary_defs import D, F
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
@@ -58,6 +58,18 @@ DRV = {
  ('FACT-044','amount_local'):'Not generated: funding amounts are not public',
  ('FACT-045','amount_local'):'Not generated: budgets and payments are not public',
  ('FACT-046','depreciation_local'):'Straight line: cost / useful life x days / 365; buildings 40 years, equipment 20 years (PLACEHOLDER)',
+ ('FACT-048','requested_kg'):'Demand forecast + buffer - projected stock at the needed date (the allocation rule or AI decision of FACT-018)',
+ ('FACT-048','accepted_kg'):'Smaller of the request and the planned crates x expected yield',
+ ('FACT-049','boxes_handed_over'):'Boxes packed; the simulator loses none',
+ ('FACT-050','weight_kg'):'Boxes are filled in harvest order (assumption to confirm with the machine supplier): overlap of the harvest unit and the 5 kg box',
+ ('FACT-051','scan_step'):'One scan per box at packing, logistics center in, loading and handover; written only when the run is started with --boxes',
+ ('FACT-052','quantity_boxes'):'Not generated: the simulator makes no counting differences',
+ ('FACT-053','accepted_boxes'):'Equal to the boxes loaded; the simulator makes no refusals',
+ ('FACT-054','quantity_kg'):'Leftover produce of our stores sent to the poultry farm (FACT-034 returned_feed_qty)',
+ ('FACT-055','quantity_boxes'):'Not generated: the simulator makes no refusals',
+ ('FACT-056','crates_out'):'Crates of the LOT; the simulator loses none between steps',
+ ('FACT-057','produced_kwh'):'Not generated: no energy plant is planned yet',
+ ('FACT-058','stop_count'):'Stops of the wave filled into vehicles up to the vehicle load',
  ('FACT-047','amount_local'):'Not generated yet; the monthly close adds up the source facts named in DIM-613',
 }
 ws_font = Font(name='Arial', size=10)
@@ -124,7 +136,7 @@ frows = []
 for f in F:
     tid, table = f['id'], f['table']
     fl = [(f"{table[5:].lower()}_sk",'BIGINT','','PK','','ID','Surrogate key of the fact row','NONE','')] + f['fields'] + \
-         [('dq_flag_code','VARCHAR(10)','','FK','SUP-003','ID','Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)','FEATURE','OK')] + tail_common(tid, table)
+         [('dq_flag_code','VARCHAR(16)','','FK','SUP-003','ID','Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)','FEATURE','OK')] + tail_common(tid, table)
     for i,(n,t,u,role,ref,vc,desc,ai,ex) in enumerate(fl,1):
         dimcol = ref if role=='FK' else '-'
         gen = GEN.get(vc,'RULE')
@@ -141,14 +153,14 @@ wb.remove(wb.active)
 rd = wb.create_sheet('README')
 readme = [
  ('Saessak Holdings OLAP Field Dictionary','title'),
- ('Version 0.8, 2027-01-01 (adds management accounting: DIM-308 labour cost groups, DIM-611 funding stages, DIM-612 assets, DIM-613 management accounts, FACT-043 labour cost, FACT-044 funding, FACT-045 fund use, FACT-046 asset balances, FACT-047 management accounts, and value added tax fields; version 0.7 added FACT-042 seed purchase orders and the order number on the seed receipt, FACT-024; version 0.6 added FACT-041 store and buffet reservations; version 0.5 added homepage orders, payment fields and one order number; version 0.4 added DIM-122, DIM-123, DIM-410 to DIM-415 and FACT-029 to FACT-040 for Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, the Korea logistics center and its delivery waves, plus the AI and Physical AI layer of each decision type (DIM-504); version 0.3 added DIM-016, DIM-117 to DIM-121 and FACT-023 to FACT-028 for floor-5 input, seed, substrate and hygiene; version 0.2 added DIM-116 operating rules and harvest units). Step 1 of the development plan: field-level Dimension and Fact dictionaries for the national OLAP (Online Analytical Processing) architecture, designed to drive synthetic data generation and later real pilot data.',''),
+ ('Version 0.9, 2027-01-02 (one list of parties, DIM-614 and SUP-007, and an owner on every fact; product LOT, DIM-124, on stock, shipments, transfers and sales; FACT-048 to FACT-058: production request and supply between the two companies, box content and scans, delivery case, receipt and trip, returns, quality claims, count per process step, energy production; 30 columns made wide enough and decision numbers stored as text; version 0.8 added management accounting: DIM-308 labour cost groups, DIM-611 funding stages, DIM-612 assets, DIM-613 management accounts, FACT-043 labour cost, FACT-044 funding, FACT-045 fund use, FACT-046 asset balances, FACT-047 management accounts, and value added tax fields; version 0.7 added FACT-042 seed purchase orders and the order number on the seed receipt, FACT-024; version 0.6 added FACT-041 store and buffet reservations; version 0.5 added homepage orders, payment fields and one order number; version 0.4 added DIM-122, DIM-123, DIM-410 to DIM-415 and FACT-029 to FACT-040 for Korea purchasing, central kitchen and bakery, store POS, direct supply, poultry, fertilizer, the Korea logistics center and its delivery waves, plus the AI and Physical AI layer of each decision type (DIM-504); version 0.3 added DIM-016, DIM-117 to DIM-121 and FACT-023 to FACT-028 for floor-5 input, seed, substrate and hygiene; version 0.2 added DIM-116 operating rules and harvest units). Step 1 of the development plan: field-level Dimension and Fact dictionaries for the national OLAP (Online Analytical Processing) architecture, designed to drive synthetic data generation and later real pilot data.',''),
  ('Architecture document: https://claude.ai/artifact/PSeU6Yt3CMr1q4ric8xDGQ',''),
  ('Sheets','h'),
  ('Index: every table with grain, collection frequency and field count.',''),
  (f'Dimension Dictionary: {len(D)} dimensions, one row per field.',''),
  (f'Fact Dictionary: {len(F)} facts, one row per field.',''),
  ('Reference Values: fixed code lists (harvest configuration 8 / 3 / 2 / 1, size class, operating profile, module type, axis, hub grade).',''),
- ('Support Structures: LOT lineage, audit log, data quality, event log, scenario and simulation run.',''),
+ ('Support Structures: LOT lineage, audit log, data quality, event log, scenario, simulation run and party tree.',''),
  ('Causal Model: how generated values depend on each other (rule-based, probabilistic, scenario).',''),
  ('Scenarios: abnormal situations the simulation must cover and the fields they change.',''),
  ('AI Training Views: how fields become features and labels for the first AI models.',''),
@@ -167,7 +179,8 @@ readme = [
  ('6. Money is stored in local currency with currency code and exchange rate, and reported in USD.',''),
  ('7. Times are stored in UTC and shown in KST (Korea Standard Time). date_key links every fact to DIM-001.',''),
  ('8. Employees are pseudonymised; no names are stored.',''),
- ('9. All hub codes, IDs and examples are proposals for review. Example values are illustrative and contain no measured data.',''),
+ ('9. Every fact row names its owner (owner_party_key, never empty). Goods sold on consignment belong to the farming corporation that made them until they are sold; whoever holds them is in holder_party_key, and the other side of a movement or trade in counter_party_key.',''),
+ ('10. All hub codes, IDs and examples are proposals for review. Example values are illustrative and contain no measured data.',''),
  ('Note on synthetic data','h'),
  ('Synthetic data can test the architecture and the AI pipeline. It cannot prove the biological response of the crops; the coefficients in the Causal Model sheet are placeholders to calibrate with pilot measurements.',''),
 ]
@@ -200,7 +213,7 @@ SUP = [
    ('field_name','VARCHAR(40)','','ATTR','Field changed'),('old_value','VARCHAR(400)','','ATTR','Value before'),('new_value','VARCHAR(400)','','ATTR','Value after'),
    ('changed_by','VARCHAR(12)','','ATTR','Pseudonymised user or system'),('changed_ts','TIMESTAMP','','ATTR','Time of change'),('reason','VARCHAR(200)','','ATTR','Reason')]),
  ('SUP-003','Data_Quality_Flag','One quality flag code',[
-   ('dq_flag_code','VARCHAR(10)','','NK','OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED, LATE'),('description','VARCHAR(200)','','ATTR','Meaning'),
+   ('dq_flag_code','VARCHAR(16)','','NK','OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED, LATE'),('description','VARCHAR(200)','','ATTR','Meaning'),
    ('exclude_from_training','BOOLEAN','','ATTR','Rows with this flag are left out of training sets')]),
  ('SUP-004','Event_Log','One operational event of any kind',[
    ('event_log_id','BIGINT','','PK','Event identifier'),('entity_type','VARCHAR(20)','','ATTR','LOT, module, equipment, order, transfer'),
@@ -214,8 +227,11 @@ SUP = [
  ('SUP-006','Simulation_Run','One synthetic data generation run',[
    ('simulation_run_id','VARCHAR(30)','','NK','Run identifier written on every synthetic row'),('scenario_id','VARCHAR(12)','','FK','Scenario applied'),
    ('random_seed','BIGINT','','ATTR','Seed, so the run can be repeated exactly'),('sim_start_date','DATE','','ATTR','First simulated day'),
-   ('sim_end_date','DATE','','ATTR','Last simulated day'),('generator_version','VARCHAR(20)','','ATTR','Generator code version'),
-   ('calibration_set','VARCHAR(30)','','ATTR','Coefficient set used (placeholder until pilot data exists)'),('created_ts','TIMESTAMP','','ATTR','Run time')]),
+   ('sim_end_date','DATE','','ATTR','Last simulated day'),('generator_version','VARCHAR(60)','','ATTR','Generator code version'),
+   ('calibration_set','VARCHAR(80)','','ATTR','Coefficient set used (placeholder until pilot data exists)'),('created_ts','TIMESTAMP','','ATTR','Run time')]),
+ ('SUP-007','Party_Tree','One pair of parties where the second is the first itself or stands below it',[
+   ('ancestor_key','BIGINT','','PK','Party above (DIM-614)'),('descendant_key','BIGINT','','PK','The same party, or one below it (DIM-614)'),
+   ('same_company','BOOLEAN','','ATTR','True while the path stays inside one company. Saessak Holdings Korea is a holding and an operating company: its daily work reads only pairs marked true, its holding role reads all')]),
 ]
 srows = []
 for sid, name, grain, fields in SUP:
@@ -243,6 +259,8 @@ CAUS = [
  ('C-17','Reservations','FACT-041, FACT-033, DIM-410, DIM-411, DIM-412, FACT-034','NOT GENERATED','Covers booked x expected show share x recipe -> store need for that day; a prepaid buffet visit is written to FACT-033 once, on the visit day (order channel RESERVATION).','Design only: the simulator leaves FACT-041 empty until real reservations exist. Show share is PLACEHOLDER.'),
  ('C-18','Seed supply','FACT-001, FACT-042, FACT-024, FACT-025, FACT-026, DIM-103, DIM-008','RULE','Sowing plan x seed rate -> seed use ahead -> seed purchase order when stock and open orders fall to the reorder point (FACT-042, approved by the buyer) -> receipt and inspection with the order number (FACT-024) -> stock by seed lot (FACT-025) -> disinfection batch (FACT-026) -> sowing LOT (DIM-008), which draws the stock down.','Purchasing answers for supply, the seeding team for use, inventory for quantity and lot. Lead time, safety days and margin are PLACEHOLDER; prices stay empty until quotes exist.'),
  ('C-19','Management accounting','FACT-043, FACT-015, FACT-046, FACT-044, FACT-045, FACT-047, DIM-308, DIM-611, DIM-612, DIM-613','RULE','Headcount by labour cost group -> labour cost (FACT-043) -> cost entries by account (FACT-015); asset cost and useful life -> depreciation and book value (FACT-046); funds received by stage (FACT-044) minus funds used (FACT-045) = funds left; all of them -> monthly close by entity, division and account (FACT-047).','FACT-044, FACT-045 and FACT-047 stay empty in the simulation. Cost layers and divisions in DIM-308 are a proposal.'),
+ ('C-20','Exchange between the two companies','FACT-048, FACT-001, FACT-049, FACT-011, FACT-014, FACT-020, FACT-055','RULE','Demand forecast and stock of Saessak Holdings Korea -> production request by variety and day (FACT-048) -> plan of the farming corporation (FACT-001) -> product LOT handed over (FACT-049, DIM-124) -> stock held by Korea and owned by the farming corporation (FACT-011) -> sale by product LOT (FACT-014) -> settlement (FACT-020); refused and returned boxes go back as quality claims (FACT-055).','Three things only pass between the companies: request, supply with quality, settlement.'),
+ ('C-21','Box from shaft to signature','FACT-009, FACT-050, FACT-051, FACT-012, FACT-058, FACT-053, FACT-054, FACT-052','RULE','Harvest unit -> box (FACT-050) -> scans at packing, logistics center, loading and handover (FACT-051) -> shipment on a trip (FACT-012, FACT-058) -> signature (FACT-053); what comes back is a return (FACT-054), and two counts that differ open a case (FACT-052).','Packing in harvest order is an assumption. Refusals and differences are not simulated.'),
 ]
 sheet('Causal Model', ['Rule ID','Topic','Fields generated','Data type of generation','Rule (cause to effect)','Notes'], [list(r) for r in CAUS], [8,22,34,20,70,44])
 
@@ -290,5 +308,5 @@ REF = [
 ]
 sheet('Reference Values', ['Table ID','Field Name','Value','Meaning'], [list(r) for r in REF], [10,28,14,90])
 
-out = '/mnt/project-files/data/Saessak_OLAP_Field_Dictionary_20261220.xlsx'
+out = 'design/dictionary/Saessak_OLAP_Field_Dictionary_20261220.xlsx'
 wb.save(out); print(out, len(drows), len(frows))

@@ -32,7 +32,7 @@ CREATE TABLE IF NOT EXISTS meta.audit_log (
 
 -- SUP-003 Data_Quality_Flag: One quality flag code
 CREATE TABLE IF NOT EXISTS meta.data_quality_flag (
-    dq_flag_code VARCHAR(10) NOT NULL,
+    dq_flag_code VARCHAR(16) NOT NULL,
     description VARCHAR(200),
     exclude_from_training BOOLEAN,
     CONSTRAINT pk_data_quality_flag PRIMARY KEY (dq_flag_code)
@@ -69,10 +69,18 @@ CREATE TABLE IF NOT EXISTS meta.simulation_run (
     random_seed BIGINT,
     sim_start_date DATE,
     sim_end_date DATE,
-    generator_version VARCHAR(20),
-    calibration_set VARCHAR(30),
+    generator_version VARCHAR(60),
+    calibration_set VARCHAR(80),
     created_ts TIMESTAMPTZ,
     CONSTRAINT pk_simulation_run PRIMARY KEY (simulation_run_id)
+);
+
+-- SUP-007 Party_Tree: One pair of parties where the second is the first itself or stands below it
+CREATE TABLE IF NOT EXISTS olap.party_tree (
+    ancestor_key BIGINT NOT NULL,
+    descendant_key BIGINT NOT NULL,
+    same_company BOOLEAN,
+    CONSTRAINT pk_party_tree PRIMARY KEY (ancestor_key, descendant_key)
 );
 
 COMMENT ON TABLE meta.lot_lineage IS 'SUP-001. Grain: One link between a parent and a child LOT';
@@ -128,3 +136,8 @@ COMMENT ON COLUMN meta.simulation_run.sim_end_date IS 'Last simulated day';
 COMMENT ON COLUMN meta.simulation_run.generator_version IS 'Generator code version';
 COMMENT ON COLUMN meta.simulation_run.calibration_set IS 'Coefficient set used (placeholder until pilot data exists)';
 COMMENT ON COLUMN meta.simulation_run.created_ts IS 'Run time';
+
+COMMENT ON TABLE olap.party_tree IS 'SUP-007. Grain: One pair of parties where the second is the first itself or stands below it';
+COMMENT ON COLUMN olap.party_tree.ancestor_key IS 'Party above (DIM-614)';
+COMMENT ON COLUMN olap.party_tree.descendant_key IS 'The same party, or one below it (DIM-614)';
+COMMENT ON COLUMN olap.party_tree.same_company IS 'True while the path stays inside one company. Saessak Holdings Korea is a holding and an operating company: its daily work reads only pairs marked true, its holding role reads all';

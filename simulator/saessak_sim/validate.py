@@ -1,4 +1,4 @@
-"""Validation checks V-01 to V-14 (Validation sheet of the generation rules).
+"""Validation checks V-01 to V-18 (Validation sheet of the generation rules).
 
 Each check returns (id, name, passed, detail). They run on the SQLite database,
 so the same checks can later run on real data loaded into the same tables.
@@ -138,7 +138,7 @@ def run_checks(db_path, repro=None):
     s = _q(con, """SELECT s.date_key, l.hub_id, s.product_key, SUM(s.quantity) q FROM Fact_Sales s
                    JOIN Dim_Location l ON l.location_key = s.location_key GROUP BY 1, 2, 3""")
     w = _q(con, 'SELECT warehouse_key, warehouse_id FROM Dim_Warehouse')
-    pv2 = pv.merge(w, on='warehouse_key')
+    pv2 = pv.merge(w[~w.warehouse_id.str.endswith('-SHIP')], on='warehouse_key')     # sales leave the logistics center, not the shipping warehouse
     pv2['hub2'] = pv2.warehouse_id.str[3:5]
     s['hub2'] = s.hub_id.str[:2]
     m = s.merge(pv2, on=['date_key', 'hub2', 'product_key'], how='left').dropna(subset=['open'])
@@ -165,6 +165,57 @@ def run_checks(db_path, repro=None):
                        FROM Fact_Intercompany_Transaction t JOIN Dim_Transaction_Type y ON y.transaction_type_key = t.transaction_type_key''').fetchone()
     bad += r[2] > 0 and abs(r[0] - r[1]) > r[2]   # each line is rounded to 1 KRW
     add('V-13', 'Money consistent', bad, f'amount_usd = amount_local / {fx} KRW per USD within rounding, in Sales, Cost and Intercompany; labour entries in Cost = Labor_Cost; consigned sales = amounts credited to producers, commission = its rate; {bad} off')
+
+    # V-15 one owner on every fact row, and the company a row names is its owner's or its holder's
+    bad = 0; rows = 0
+    company = """SELECT p.party_key, COALESCE(p.legal_entity_key, q.legal_entity_key) ent FROM Dim_Party p LEFT JOIN Dim_Party q ON q.party_key = p.parent_party_key"""
+    for tid in SCHEMA['fact_columns']:
+        t = names[tid]; cols = SCHEMA['fact_columns'][tid]
+        n, no = con.execute(f'SELECT COUNT(*), COALESCE(SUM(owner_party_key IS NULL), 0) FROM {t}').fetchone()
+        rows += n; bad += no
+        if 'legal_entity_key' in cols:
+            hold = 'f.holder_party_key' if 'holder_party_key' in cols else 'NULL'
+            bad += con.execute(f"""WITH c AS ({company}) SELECT COUNT(*) FROM {t} f LEFT JOIN c a ON a.party_key = f.owner_party_key LEFT JOIN c b ON b.party_key = {hold}
+                                   WHERE f.legal_entity_key IS NOT NULL AND f.legal_entity_key <> COALESCE(a.ent, -1) AND f.legal_entity_key <> COALESCE(b.ent, -1)""").fetchone()[0]
+    add('V-15', 'One owner on every row', bad, f'{rows:,} fact rows: owner filled, and a named company is the owner or the holder; {bad} wrong')
+
+    # V-16 each product LOT balances in each warehouse, handover counts agree, and every sale pays the farming corporation that made its LOT
+    lot = _q(con, 'SELECT warehouse_key, product_lot_key, date_key, movement_type, SUM(quantity_kg) q FROM Fact_Inventory WHERE product_lot_key IS NOT NULL GROUP BY 1, 2, 3, 4')
+    lp = lot.pivot_table(index=['warehouse_key', 'product_lot_key', 'date_key'], columns='movement_type', values='q', aggfunc='sum').reindex(columns=['RECEIPT', 'ISSUE', 'ADJUST', 'SNAPSHOT']).fillna(0).reset_index()
+    lp['bal'] = lp.RECEIPT - lp.ISSUE - lp.ADJUST
+    g = lp.sort_values('date_key').groupby(['warehouse_key', 'product_lot_key'])
+    first, last = int(lp.date_key.min()), int(lp.date_key.max())
+    tot = g.agg(bal=('bal', 'sum'), rec=('RECEIPT', 'sum'), d0=('date_key', 'min'), d1=('date_key', 'max'), end=('SNAPSHOT', 'last')).reset_index()
+    made = _q(con, 'SELECT product_lot_key, packed_date FROM Dim_Product_LOT'); made['made'] = made.packed_date.str.replace('-', '').astype(int)
+    inside = tot.merge(made, on='product_lot_key'); inside = inside[inside.made >= first]      # LOTs made during the run; older stock has no opening row
+    bad = int(((inside.bal - inside.end.where(inside.d1 == last, 0)).abs() > 0.15).sum())
+    nolot = con.execute("SELECT COUNT(*) FROM Fact_Inventory WHERE product_lot_key IS NULL AND quantity_kg > 0").fetchone()[0]
+    hand = con.execute("""SELECT COUNT(*) FROM Fact_Production_Supply s JOIN Dim_Product_LOT l ON l.product_lot_key = s.product_lot_key
+                          WHERE s.boxes_handed_over <> s.boxes_accepted OR s.boxes_handed_over <> l.quantity_packed""").fetchone()[0]
+    pay = con.execute("""SELECT COUNT(*) FROM Fact_Sales s LEFT JOIN Dim_Product_LOT l ON l.product_lot_key = s.product_lot_key
+                         WHERE l.product_lot_key IS NULL OR (s.sale_basis = 'CONSIGNMENT' AND s.owner_party_key <> l.producer_party_key)""").fetchone()[0]
+    add('V-16', 'Product LOT closed', bad + nolot + hand + pay, f'{len(inside):,} LOT-warehouse balances, {bad} off; {nolot} stock rows without a LOT; {hand} handovers that differ; {pay} sales whose owner is not the maker of the LOT')
+
+    # V-17 a delivery ends with a signature, and the request leads to the plan
+    sig = con.execute("""SELECT COUNT(*) FROM Fact_Logistics f LEFT JOIN Fact_Delivery_Receipt r ON r.shipment_id = f.shipment_id
+                         WHERE r.receipt_id IS NULL OR COALESCE(r.accepted_boxes, 0) + COALESCE(r.refused_boxes, 0) <> COALESCE(f.boxes, 0)""").fetchone()[0]
+    trip = con.execute("""SELECT COUNT(*) FROM Fact_Logistics f LEFT JOIN Fact_Delivery_Trip t ON t.trip_id = f.trip_id WHERE f.wave_key IS NOT NULL AND t.trip_id IS NULL""").fetchone()[0]
+    req = con.execute("""SELECT COUNT(*) FROM Fact_Production_Plan p LEFT JOIN Fact_Production_Request r ON r.request_id = p.request_id WHERE r.request_id IS NULL""").fetchone()[0]
+    add('V-17', 'Request and signature', sig + trip + req, f'{sig} shipments without a full signature; {trip} shipments of a wave without a trip; {req} plan lines without a request')
+
+    # V-18 boxes lead to their shafts
+    nb = con.execute('SELECT COUNT(DISTINCT box_id) FROM Fact_Box_Content').fetchone()[0]
+    if not nb:
+        out.append(('V-18', 'Box trace', 'SKIPPED', 'run with --boxes to write box content and scans'))
+    else:
+        w5 = con.execute('SELECT COUNT(*) FROM (SELECT box_id, SUM(weight_kg) w FROM Fact_Box_Content GROUP BY 1) WHERE ABS(w - 5) > 0.02').fetchone()[0]
+        unit = con.execute('SELECT COUNT(*) FROM Fact_Box_Content c LEFT JOIN Fact_Harvest h ON h.harvest_unit_id = c.harvest_unit_id AND h.position_key = c.position_key WHERE h.harvest_sk IS NULL').fetchone()[0]
+        twice = con.execute("SELECT COUNT(*) FROM (SELECT box_id FROM Fact_Box_Scan WHERE scan_step = 'HANDOVER' GROUP BY 1 HAVING COUNT(*) > 1)").fetchone()[0]
+        cnt = con.execute("""SELECT COUNT(*) FROM (SELECT f.shipment_id, f.boxes, COUNT(b.box_id) n FROM Fact_Logistics f LEFT JOIN Fact_Box_Scan b ON b.shipment_id = f.shipment_id AND b.scan_step = 'HANDOVER'
+                             WHERE f.order_id IS NOT NULL GROUP BY 1, 2) WHERE n <> boxes""").fetchone()[0]
+        lost = con.execute("""SELECT COUNT(*) FROM Fact_Box_Scan b JOIN Dim_Product_LOT l ON l.product_lot_key = b.product_lot_key LEFT JOIN (SELECT DISTINCT box_id FROM Fact_Box_Content) c ON c.box_id = b.box_id
+                              WHERE b.scan_step = 'HANDOVER' AND c.box_id IS NULL AND CAST(REPLACE(l.packed_date, '-', '') AS INTEGER) >= ?""", (first,)).fetchone()[0]
+        add('V-18', 'Box trace', w5 + unit + twice + cnt + lost, f'{nb:,} boxes: {w5} not 5 kg; {unit} content rows without their harvest unit; {twice} boxes delivered twice; {cnt} shipments whose scans differ from the boxes; {lost} delivered boxes without content')
 
     # V-14 reproducible
     if repro is None:

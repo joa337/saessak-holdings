@@ -16,7 +16,29 @@ from pathlib import Path
 import openpyxl
 
 # Facts with high row counts are range-partitioned by date_key (one partition per month).
-PARTITIONED_FACTS = {"FACT-004", "FACT-005"}
+PARTITIONED_FACTS = {"FACT-002", "FACT-004", "FACT-005", "FACT-009", "FACT-011", "FACT-012", "FACT-050", "FACT-051"}
+PARTITION_YEAR = 2027
+
+# One access path for each way in (docs/architecture/19, section 3). Only columns the fact has are used.
+# (columns, facts or None for every fact, extra condition or None)
+ACCESS_PATHS = [
+    (("owner_party_key", "date_key"), None, None),
+    (("holder_party_key", "date_key"), None, "holder_party_key IS NOT NULL"),
+    (("counter_party_key", "date_key"), None, "counter_party_key IS NOT NULL"),
+    (("location_key", "date_key"), None, None),
+    (("module_key", "date_key"), None, None),
+    (("lot_key",), None, None),
+    (("position_key", "date_key"), {"FACT-002", "FACT-003", "FACT-009", "FACT-050"}, None),
+    (("harvest_unit_id",), {"FACT-009"}, None),
+    (("box_id",), {"FACT-050", "FACT-051"}, None),
+    (("product_lot_key",), {"FACT-011", "FACT-012", "FACT-014", "FACT-019", "FACT-049", "FACT-050", "FACT-051", "FACT-054", "FACT-055"}, None),
+    (("output_product_lot_id",), {"FACT-010"}, None),
+    (("warehouse_key", "date_key"), {"FACT-011", "FACT-039", "FACT-051"}, None),
+    (("order_id", "order_line_no"), {"FACT-012", "FACT-014"}, None),
+    (("order_id", "line_no"), {"FACT-013"}, None),
+    (("shipment_id",), {"FACT-012", "FACT-053"}, None),
+    (("request_id",), {"FACT-001", "FACT-048", "FACT-049"}, None),
+]
 
 HEADER = """-- GENERATED FILE. Do not edit by hand.
 -- Source: {src}
@@ -77,7 +99,7 @@ def load(path):
         t["grain"] = grains.get(tid, t["grain"])
 
     # Support-structure FK targets are not in the sheet; they are fixed here.
-    sup_refs = {("SUP-006", "scenario_id"): "SUP-005"}
+    sup_refs = {("SUP-006", "scenario_id"): "SUP-005", ("SUP-007", "ancestor_key"): "DIM-614", ("SUP-007", "descendant_key"): "DIM-614"}
     for tid, t in tables.items():
         if t["kind"] == "sup":
             for f in t["fields"]:
@@ -86,6 +108,8 @@ def load(path):
 
 
 def tname(t):
+    if t["name"] == "Party_Tree":
+        return "olap.party_tree"  # read by every row rule, so it sits beside the facts
     schema = {"dim": "olap", "fact": "olap", "sup": "meta"}[t["kind"]]
     return f"{schema}.{t['name'].lower()}"
 
@@ -121,6 +145,9 @@ def build(tables, src, out):
         elif f["name"] in tcols and f["type"] == tcols[f["name"]]["type"]:
             col = f["name"]
             unique_targets.add((ref, col))
+        elif target["kind"] == "fact" and [c["type"] for c in target["fields"] if c["role"] == "NK"] == [f["type"]]:
+            col = next(c["name"] for c in target["fields"] if c["role"] == "NK")  # for example a decision number
+            unique_targets.add((ref, col))
         else:
             return None
         if ref in PARTITIONED_FACTS:
@@ -131,9 +158,9 @@ def build(tables, src, out):
         name = tname(t)
         lines = []
         for f in t["fields"]:
-            nn = " NOT NULL" if f["role"] in ("PK", "NK") else ""
+            nn = " NOT NULL" if f["role"] in ("PK", "NK") or f["name"] == "owner_party_key" else ""
             lines.append(f"    {f['name']} {f['type']}{nn}")
-            if f["role"] == "FK":
+            if f["role"] == "FK" or (tid, f["name"]) in {("SUP-007", "ancestor_key"), ("SUP-007", "descendant_key")}:
                 r = resolve_fk(tid, f)
                 if r:
                     fks.append((tid, f["name"], r[0], r[1]))
@@ -180,16 +207,20 @@ def build(tables, src, out):
             f"CREATE UNIQUE INDEX IF NOT EXISTS ux_{t['name'].lower()}_{col} ON {tname(t)} ({col});"
         )
 
-    # Fact access paths: date, hub and LOT are the common filters.
+    # Fact access paths. A month partition is already small in time, so its plain date index is a block-range one.
     for tid, t in tables.items():
         if t["kind"] != "fact":
             continue
         names = [f["name"] for f in t["fields"]]
-        for col in ("date_key", "location_key", "module_key", "lot_key"):
-            if col in names:
-                idx.append(
-                    f"CREATE INDEX IF NOT EXISTS ix_{t['name'].lower()}_{col} ON {tname(t)} ({col});"
-                )
+        base = t["name"].lower()
+        if "date_key" in names:
+            using = " USING brin" if tid in PARTITIONED_FACTS else ""
+            idx.append(f"CREATE INDEX IF NOT EXISTS ix_{base}_date_key ON {tname(t)}{using} (date_key);")
+        for cols, facts, cond in ACCESS_PATHS:
+            if (facts is None or tid in facts) and all(c in names for c in cols):
+                tag = "_".join(c.replace("_key", "") for c in cols)
+                idx.append(f"CREATE INDEX IF NOT EXISTS {f'ix_{base}_{tag}'[:63]} ON {tname(t)} ({', '.join(cols)})"
+                           + (f" WHERE {cond}" if cond else "") + ";")
 
     part = []
     for tid in sorted(PARTITIONED_FACTS):
@@ -197,7 +228,8 @@ def build(tables, src, out):
         n = tname(t)
         part.append(
             f"-- Monthly partitions for {n}. Create next month's partition ahead of time (pg_partman or a scheduled job).\n"
-            f"CREATE TABLE IF NOT EXISTS {n}_2027_01 PARTITION OF {n} FOR VALUES FROM (20270101) TO (20270201);\n"
+            + "".join(f"CREATE TABLE IF NOT EXISTS {n}_{PARTITION_YEAR}_{mo:02d} PARTITION OF {n} FOR VALUES FROM ({PARTITION_YEAR}{mo:02d}01) TO "
+                      f"({PARTITION_YEAR + mo // 12}{mo % 12 + 1:02d}01);\n" for mo in range(1, 13)) +
             f"CREATE TABLE IF NOT EXISTS {n}_default PARTITION OF {n} DEFAULT;\n"
         )
 

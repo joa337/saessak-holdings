@@ -326,7 +326,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_employee (
 -- DIM-015 Dim_Equipment: One row per equipment, device or sensor asset version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_equipment (
     equipment_key BIGINT NOT NULL,
-    equipment_id VARCHAR(20) NOT NULL,
+    equipment_id VARCHAR(50) NOT NULL,
     equipment_type VARCHAR(30),
     manufacturer VARCHAR(50),
     model VARCHAR(50),
@@ -348,7 +348,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_equipment (
 CREATE TABLE IF NOT EXISTS olap.dim_production_process (
     production_process_key BIGINT NOT NULL,
     process_code VARCHAR(10) NOT NULL,
-    process_name VARCHAR(40),
+    process_name VARCHAR(60),
     sequence_no INTEGER,
     valid_from DATE,
     valid_to DATE,
@@ -363,7 +363,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_production_process (
 -- DIM-102 Dim_Production_Recipe: One row per growth recipe version version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_production_recipe (
     production_recipe_key BIGINT NOT NULL,
-    recipe_id VARCHAR(15) NOT NULL,
+    recipe_id VARCHAR(25) NOT NULL,
     recipe_version VARCHAR(10),
     variety_key BIGINT,
     cycle_days INTEGER,
@@ -496,7 +496,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_harvest_configuration (
     harvest_configuration_code CHAR(2) NOT NULL,
     tiers_per_harvest INTEGER,
     configuration_name VARCHAR(40),
-    density_class VARCHAR(12),
+    density_class VARCHAR(20),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -532,7 +532,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_shaft_configuration (
     tier_pitch_mm NUMERIC(6,1),
     crate_type VARCHAR(10),
     dark_tiers INTEGER,
-    irrigated_blocks VARCHAR(40),
+    irrigated_blocks VARCHAR(80),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -621,7 +621,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_sanitation_method (
     rinse_required BOOLEAN,
     dry_required BOOLEAN,
     standard_soak_min NUMERIC(6,1),
-    method_basis VARCHAR(120),
+    method_basis VARCHAR(200),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -660,7 +660,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_substrate_mix (
     volume_l_per_crate NUMERIC(6,2),
     nutrient_preloaded BOOLEAN,
     sterilization_method_key BIGINT,
-    mix_basis VARCHAR(120),
+    mix_basis VARCHAR(200),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -720,7 +720,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_poultry_house (
     capacity_birds INTEGER,
     width_m NUMERIC(5,1),
     has_range BOOLEAN,
-    house_basis VARCHAR(120),
+    house_basis VARCHAR(200),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -734,7 +734,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_poultry_house (
 -- DIM-123 Dim_Flock: One row per flock of laying hens raised from chicks on the farm
 CREATE TABLE IF NOT EXISTS olap.dim_flock (
     flock_key BIGINT NOT NULL,
-    flock_id VARCHAR(20) NOT NULL,
+    flock_id VARCHAR(30) NOT NULL,
     site_key BIGINT,
     breed VARCHAR(30),
     hatch_date DATE,
@@ -747,6 +747,29 @@ CREATE TABLE IF NOT EXISTS olap.dim_flock (
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
     CONSTRAINT pk_dim_flock PRIMARY KEY (flock_key)
+);
+
+-- DIM-124 Dim_Product_LOT: One row per product LOT: what one packing run, egg day or fertilizer batch made
+CREATE TABLE IF NOT EXISTS olap.dim_product_lot (
+    product_lot_key BIGINT NOT NULL,
+    product_lot_id VARCHAR(25) NOT NULL,
+    lot_type VARCHAR(12),
+    product_key BIGINT,
+    variety_key BIGINT,
+    location_key BIGINT,
+    producer_party_key BIGINT,
+    packed_date DATE,
+    use_by_date DATE,
+    quantity_packed INTEGER,
+    net_weight_kg NUMERIC(12,3),
+    release_status VARCHAR(10),
+    release_ts TIMESTAMPTZ,
+    released_by_key BIGINT,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_product_lot PRIMARY KEY (product_lot_key)
 );
 
 -- DIM-201 Dim_Environmental_Parameter: One row per environmental parameter version (history kept)
@@ -770,7 +793,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_environmental_parameter (
 -- DIM-202 Dim_Environmental_Setpoint: One row per setpoint version (the only home of target values) version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_environmental_setpoint (
     environmental_setpoint_key BIGINT NOT NULL,
-    setpoint_id VARCHAR(20) NOT NULL,
+    setpoint_id VARCHAR(40) NOT NULL,
     recipe_key BIGINT,
     growth_stage_key BIGINT,
     parameter_key BIGINT,
@@ -805,7 +828,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_control_mode (
 -- DIM-204 Dim_Sensor: One row per sensor version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_sensor (
     sensor_key BIGINT NOT NULL,
-    sensor_id VARCHAR(20) NOT NULL,
+    sensor_id VARCHAR(50) NOT NULL,
     equipment_key BIGINT,
     parameter_key BIGINT,
     position_key BIGINT,
@@ -827,7 +850,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_sensor (
 -- DIM-205 Dim_Control_Device: One row per control device version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_control_device (
     control_device_key BIGINT NOT NULL,
-    control_device_id VARCHAR(20) NOT NULL,
+    control_device_id VARCHAR(50) NOT NULL,
     equipment_key BIGINT,
     device_type VARCHAR(20),
     segment_key BIGINT,
@@ -919,7 +942,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_defect_type (
     defect_name VARCHAR(40),
     defect_category VARCHAR(20),
     severity VARCHAR(8),
-    hazard_group VARCHAR(12),
+    hazard_group VARCHAR(24),
     action_limit NUMERIC(10,2),
     limit_unit VARCHAR(16),
     valid_from DATE,
@@ -990,7 +1013,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_energy_type (
 CREATE TABLE IF NOT EXISTS olap.dim_cost_category (
     cost_category_key BIGINT NOT NULL,
     cost_category_code VARCHAR(10) NOT NULL,
-    cost_category_name VARCHAR(40),
+    cost_category_name VARCHAR(60),
     cost_group VARCHAR(20),
     is_direct BOOLEAN,
     valid_from DATE,
@@ -1007,7 +1030,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_cost_category (
 CREATE TABLE IF NOT EXISTS olap.dim_labor_cost_group (
     labor_cost_group_key BIGINT NOT NULL,
     labor_group_code VARCHAR(10) NOT NULL,
-    labor_group_name VARCHAR(60),
+    labor_group_name VARCHAR(100),
     employer_type VARCHAR(20),
     org_level VARCHAR(12),
     business_division VARCHAR(16),
@@ -1030,7 +1053,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_labor_cost_group (
 CREATE TABLE IF NOT EXISTS olap.dim_processing_operation (
     processing_operation_key BIGINT NOT NULL,
     processing_op_code VARCHAR(10) NOT NULL,
-    processing_op_name VARCHAR(30),
+    processing_op_name VARCHAR(50),
     standard_minutes NUMERIC(6,2),
     valid_from DATE,
     valid_to DATE,
@@ -1063,7 +1086,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_packaging (
 -- DIM-403 Dim_Warehouse: One row per warehouse version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_warehouse (
     warehouse_key BIGINT NOT NULL,
-    warehouse_id VARCHAR(12) NOT NULL,
+    warehouse_id VARCHAR(20) NOT NULL,
     site_key BIGINT,
     legal_entity_key BIGINT,
     warehouse_type VARCHAR(30),
@@ -1086,7 +1109,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_warehouse (
 CREATE TABLE IF NOT EXISTS olap.dim_transportation (
     transportation_key BIGINT NOT NULL,
     vehicle_id VARCHAR(12) NOT NULL,
-    vehicle_type VARCHAR(20),
+    vehicle_type VARCHAR(40),
     is_refrigerated BOOLEAN,
     dedicated_use VARCHAR(12),
     capacity_kg NUMERIC(8,1),
@@ -1105,7 +1128,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_transportation (
 CREATE TABLE IF NOT EXISTS olap.dim_distribution_channel (
     distribution_channel_key BIGINT NOT NULL,
     distribution_channel_code VARCHAR(10) NOT NULL,
-    distribution_channel_name VARCHAR(30),
+    distribution_channel_name VARCHAR(80),
     valid_from DATE,
     valid_to DATE,
     is_current BOOLEAN,
@@ -1167,7 +1190,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_market (
 -- DIM-409 Dim_Price: One row per price list entry version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_price (
     price_key BIGINT NOT NULL,
-    price_id VARCHAR(20) NOT NULL,
+    price_id VARCHAR(40) NOT NULL,
     product_key BIGINT,
     price_type VARCHAR(20),
     unit_price_local NUMERIC(14,2),
@@ -1209,7 +1232,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_menu_item (
 CREATE TABLE IF NOT EXISTS olap.dim_recipe_bom (
     recipe_bom_key BIGINT NOT NULL,
     bom_id VARCHAR(20) NOT NULL,
-    output_type VARCHAR(12),
+    output_type VARCHAR(20),
     output_product_key BIGINT,
     producing_site_type VARCHAR(20),
     output_qty NUMERIC(10,3),
@@ -1270,7 +1293,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_supply_agreement (
 -- DIM-414 Dim_Storage_Location: One row per zone or slot inside a warehouse or logistics center version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_storage_location (
     storage_location_key BIGINT NOT NULL,
-    storage_location_id VARCHAR(24) NOT NULL,
+    storage_location_id VARCHAR(40) NOT NULL,
     warehouse_key BIGINT,
     zone_code VARCHAR(12),
     location_type VARCHAR(20),
@@ -1295,7 +1318,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_delivery_wave (
     warehouse_key BIGINT,
     service_area_key BIGINT,
     segregation_group VARCHAR(12),
-    customer_scope VARCHAR(30),
+    customer_scope VARCHAR(60),
     order_cutoff_time TIME,
     pick_start_time TIME,
     dispatch_time TIME,
@@ -1510,11 +1533,11 @@ CREATE TABLE IF NOT EXISTS olap.dim_hub_relationship (
 -- DIM-606 Dim_Legal_Entity: One row per legal entity version (history kept)
 CREATE TABLE IF NOT EXISTS olap.dim_legal_entity (
     legal_entity_key BIGINT NOT NULL,
-    entity_id VARCHAR(10) NOT NULL,
+    entity_id VARCHAR(20) NOT NULL,
     entity_name VARCHAR(80),
-    entity_type VARCHAR(30),
+    entity_type VARCHAR(60),
     country_code CHAR(3),
-    parent_entity_id VARCHAR(10),
+    parent_entity_id VARCHAR(20),
     parent_ownership_pct NUMERIC(5,2),
     functional_currency CHAR(3),
     valid_from DATE,
@@ -1534,6 +1557,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_site (
     site_type VARCHAR(30),
     legal_entity_key BIGINT,
     location_key BIGINT,
+    business_division VARCHAR(16),
     parcel_id VARCHAR(30),
     site_area_m2 NUMERIC(10,1),
     valid_from DATE,
@@ -1661,6 +1685,27 @@ CREATE TABLE IF NOT EXISTS olap.dim_account (
     source_system VARCHAR(20),
     loaded_at TIMESTAMPTZ,
     CONSTRAINT pk_dim_account PRIMARY KEY (account_key)
+);
+
+-- DIM-614 Dim_Party: One row per party: whoever owns, holds or receives a record version (history kept)
+CREATE TABLE IF NOT EXISTS olap.dim_party (
+    party_key BIGINT NOT NULL,
+    party_id VARCHAR(40) NOT NULL,
+    party_type VARCHAR(12),
+    parent_party_key BIGINT,
+    legal_entity_key BIGINT,
+    site_key BIGINT,
+    store_key BIGINT,
+    customer_key BIGINT,
+    supplier_key BIGINT,
+    valid_from DATE,
+    valid_to DATE,
+    is_current BOOLEAN,
+    data_class VARCHAR(10),
+    simulation_run_id VARCHAR(30),
+    source_system VARCHAR(20),
+    loaded_at TIMESTAMPTZ,
+    CONSTRAINT pk_dim_party PRIMARY KEY (party_key)
 );
 
 COMMENT ON TABLE olap.dim_time IS 'DIM-001. Grain: One row per calendar date';
@@ -2297,6 +2342,26 @@ COMMENT ON COLUMN olap.dim_flock.data_class IS 'REAL (pilot or operation) or SYN
 COMMENT ON COLUMN olap.dim_flock.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.dim_flock.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.dim_flock.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_product_lot IS 'DIM-124. Grain: One row per product LOT: what one packing run, egg day or fertilizer batch made';
+COMMENT ON COLUMN olap.dim_product_lot.product_lot_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_product_lot.product_lot_id IS 'Product LOT identifier; the box number is this identifier and a serial number';
+COMMENT ON COLUMN olap.dim_product_lot.lot_type IS 'PRODUCE, EGG or FERTILIZER';
+COMMENT ON COLUMN olap.dim_product_lot.product_key IS 'Product';
+COMMENT ON COLUMN olap.dim_product_lot.variety_key IS 'Variety, for produce';
+COMMENT ON COLUMN olap.dim_product_lot.location_key IS 'Hub that made it; it stays the same when boxes move to another hub';
+COMMENT ON COLUMN olap.dim_product_lot.producer_party_key IS 'Farming corporation that made it and owns it until it is sold or bought by Saessak Holdings Korea';
+COMMENT ON COLUMN olap.dim_product_lot.packed_date IS 'Date packed or graded';
+COMMENT ON COLUMN olap.dim_product_lot.use_by_date IS 'Packed date plus the shelf life of the product; empty where the product has none';
+COMMENT ON COLUMN olap.dim_product_lot.quantity_packed IS 'Units made: 5 kg boxes, eggs or 20 kg bags';
+COMMENT ON COLUMN olap.dim_product_lot.net_weight_kg IS 'Net weight made [unit: kg]';
+COMMENT ON COLUMN olap.dim_product_lot.release_status IS 'HELD until the inspection result is in, then RELEASED or REJECTED; only RELEASED may be loaded';
+COMMENT ON COLUMN olap.dim_product_lot.release_ts IS 'Time the status was set (UTC)';
+COMMENT ON COLUMN olap.dim_product_lot.released_by_key IS 'Who set the status';
+COMMENT ON COLUMN olap.dim_product_lot.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_product_lot.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_product_lot.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_product_lot.loaded_at IS 'Load time into the warehouse (UTC)';
 
 COMMENT ON TABLE olap.dim_environmental_parameter IS 'DIM-201. Grain: One row per environmental parameter version (history kept)';
 COMMENT ON COLUMN olap.dim_environmental_parameter.environmental_parameter_key IS 'Surrogate key used by every fact';
@@ -2956,6 +3021,7 @@ COMMENT ON COLUMN olap.dim_site.site_id IS 'Site identifier';
 COMMENT ON COLUMN olap.dim_site.site_type IS 'Production hub, shipping warehouse, logistics center, central kitchen, bakery, store, office';
 COMMENT ON COLUMN olap.dim_site.legal_entity_key IS 'Entity that owns the parcel';
 COMMENT ON COLUMN olap.dim_site.location_key IS 'Hub location nearby';
+COMMENT ON COLUMN olap.dim_site.business_division IS 'Division that runs the site, same names as DIM-308 and FACT-047. Farming corporation: CROPS, LIVESTOCK, FERTILIZER. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED';
 COMMENT ON COLUMN olap.dim_site.parcel_id IS 'Land parcel reference';
 COMMENT ON COLUMN olap.dim_site.site_area_m2 IS 'Site area [unit: m2]';
 COMMENT ON COLUMN olap.dim_site.valid_from IS 'Version valid from';
@@ -3064,3 +3130,21 @@ COMMENT ON COLUMN olap.dim_account.data_class IS 'REAL (pilot or operation) or S
 COMMENT ON COLUMN olap.dim_account.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
 COMMENT ON COLUMN olap.dim_account.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.dim_account.loaded_at IS 'Load time into the warehouse (UTC)';
+
+COMMENT ON TABLE olap.dim_party IS 'DIM-614. Grain: One row per party: whoever owns, holds or receives a record version (history kept)';
+COMMENT ON COLUMN olap.dim_party.party_key IS 'Surrogate key used by every fact';
+COMMENT ON COLUMN olap.dim_party.party_id IS 'Party identifier: the entity, store, site, customer or supplier identifier';
+COMMENT ON COLUMN olap.dim_party.party_type IS 'HOLDINGS, KOREA, APC (farming corporation), SITE, STORE, CUSTOMER, SUPPLIER';
+COMMENT ON COLUMN olap.dim_party.parent_party_key IS 'Company that runs the site or store, or owns the company';
+COMMENT ON COLUMN olap.dim_party.legal_entity_key IS 'Filled when the party is a company';
+COMMENT ON COLUMN olap.dim_party.site_key IS 'Filled when the party is a site or a store';
+COMMENT ON COLUMN olap.dim_party.store_key IS 'Filled when the party is a store';
+COMMENT ON COLUMN olap.dim_party.customer_key IS 'Filled when the party is a customer, also for our own stores, kitchens and bakeries';
+COMMENT ON COLUMN olap.dim_party.supplier_key IS 'Filled when the party is a supplier';
+COMMENT ON COLUMN olap.dim_party.valid_from IS 'Version valid from';
+COMMENT ON COLUMN olap.dim_party.valid_to IS 'Version valid to (9999-12-31 if current)';
+COMMENT ON COLUMN olap.dim_party.is_current IS 'Current version flag';
+COMMENT ON COLUMN olap.dim_party.data_class IS 'REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load';
+COMMENT ON COLUMN olap.dim_party.simulation_run_id IS 'Simulation run that generated the row; empty for real data';
+COMMENT ON COLUMN olap.dim_party.source_system IS 'System the row came from';
+COMMENT ON COLUMN olap.dim_party.loaded_at IS 'Load time into the warehouse (UTC)';

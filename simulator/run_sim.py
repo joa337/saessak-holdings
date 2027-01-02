@@ -8,7 +8,7 @@ Examples
   python run_sim.py --list                            list scenarios
 
 Each run writes into results/<run id>/:
-  saessak_olap.sqlite  one OLAP database: 86 dimensions + 47 fact tables (FACT-041 reservations stays empty) + support tables
+  saessak_olap.sqlite  one OLAP database: 88 dimensions + 58 fact tables (reservations, funding, cases, claims and energy stay empty) + support tables
   summary.xlsx         KPIs by hub, daily series, transfers, quality, recipes, validation
 """
 import argparse
@@ -39,7 +39,7 @@ def scenario_hubs(sc):
 def run_one(args, scn, ai=False):
     t0 = time.time()
     print(f'\n=== {scn}: {SCENARIOS[scn]["name"]} ({"AI" if ai else "rules only"}{", random events" if args.events else ""}) ===')
-    sim = Sim(os.path.join(HERE, 'master'), scenario=scn, start=args.start, days=args.days, seed=args.seed, ai=ai, events=args.events, staged=args.staged)
+    sim = Sim(os.path.join(HERE, 'master'), scenario=scn, start=args.start, days=args.days, seed=args.seed, ai=ai, events=args.events, staged=args.staged, boxes=args.boxes)
     print(f'  run id {sim.run_id}; warm-up {sim.W} days (not written), then {args.days} days')
     sim.run(log=print)
     out = os.path.join(args.out, sim.run_id)
@@ -102,6 +102,7 @@ def main():
     ap.add_argument('--no-db', dest='keep_db', action='store_false', help='delete the database after the summary is written (saves disk; a 90-day database is about 500 MB)')
     ap.add_argument('--ai', choices=['off', 'on', 'both'], default='off', help='planning with the step 6 AI models; both = run each scenario twice and compare')
     ap.add_argument('--events', action='store_true', help='random events at set probabilities (module outages, demand spikes, logistics disruptions, weak seed lots)')
+    ap.add_argument('--boxes', action='store_true', help='also write every box: what is in it (FACT-050) and its scans (FACT-051); about 80,000 rows a day, so for short runs')
     ap.add_argument('--staged', action='store_true', help='staged opening: only hubs open in the start year run, at that year ramp-up (params.OPENING_YEAR, RAMP_UP)')
     ap.add_argument('--years', help='staged multi-year run, e.g. 2028-2032: each calendar year is one staged run (sets --staged, --start, --days)')
     ap.add_argument('--list', action='store_true', help='list scenarios and exit')
