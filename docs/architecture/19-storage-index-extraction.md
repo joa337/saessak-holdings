@@ -1,6 +1,6 @@
 # 19. Storage, index and extraction by party
 
-**Status:** proposal for review, version 0.2, 2027-01-02. No hub is in operation yet. The data structure is not changed: the field dictionary and the SQL run order are as before, and the SQL of this proposal is in [`design/sql/proposed/`](../../design/sql/proposed/). Set by the founder: the warehouse is managed around the shaft, goods in and out of the logistics warehouse, and each party; servers attach where a party writes or extracts; a server carries out the permissions. The rest is proposed here.
+**Status:** proposal for review, version 0.3, 2027-01-02. No hub is in operation yet. The data structure is not changed: the field dictionary and the SQL run order are as before, and the SQL of this proposal is in [`design/sql/proposed/`](../../design/sql/proposed/). Set by the founder: the warehouse is managed around the shaft, goods in and out of the logistics warehouse, and each party; servers attach where a party writes or extracts; a server carries out the permissions; two companies operate in Korea and share one platform. The rest is proposed here.
 
 **Drawing:** [`design/diagrams/OLAP_Store_Index_Extract_20270102.html`](../../design/diagrams/OLAP_Store_Index_Extract_20270102.html) (Korean and English)
 
@@ -49,7 +49,24 @@ Table numbers are given when the open pull requests on the dictionary are merged
 
 ### One list of parties
 
-Today one store is three records: a store (DIM-608), a site (DIM-607) and a customer called "Own store" (DIM-013). In `Dim_Party` it is one. Types: HOLDINGS, KOREA, APC (agricultural production company), SITE (an operating place of a company, such as a logistics center or kitchen), STORE, CUSTOMER, SUPPLIER. Document 20 (identity and access) adds AUDITOR, SYSTEM and PUBLIC for access.
+Today one store is three records: a store (DIM-608), a site (DIM-607) and a customer called "Own store" (DIM-013). In `Dim_Party` it is one. Types: HOLDINGS, KOREA, APC (farming corporation, one per hub), SITE (an operating place of a company, such as a logistics center or kitchen), STORE, CUSTOMER, SUPPLIER. Document 20 (identity and access) adds AUDITOR, SYSTEM and PUBLIC for access.
+
+### Two companies in Korea
+
+| Company | Role (founder, 2027-01-02) | Places it runs |
+|---|---|---|
+| Saessak Holdings Korea | Holding company of Korea; distribution and logistics; sales and stores; food processing and dining | Logistics center, stores, central kitchen, bakery, office |
+| Farming corporation, one per hub | Growing; recycling of by-products; fertilizer; farm-linked energy | Production hub, shipping warehouse, fertilizer plant, poultry farm |
+
+Poultry at the farming corporation, its own sale of fertilizer and one corporation per hub are assumptions until the founder confirms them.
+
+* **The businesses of Korea are divisions, not parties.** A site of Korea carries `division`: LOGISTICS, SALES or FOOD. One company, one set of books, a result per division.
+* **Korea is a holding and an operating company at once.** `party_tree` marks with `same_company` whether a path stays inside one company. Korea's daily work reads only its own records and those in which it is the counterparty. Only its holding role reads the farming corporations' records in full. Without this mark, a sales account of Korea would read every growing record.
+* **What crosses between the two:** produce and eggs to Korea, leftover microgreens to the poultry farm. All three are invoiced in FACT-020. Spent substrate and manure stay inside the farming corporation: a record of movement, no invoice.
+
+### Energy has no place yet
+
+The model records energy used, not energy made. DIM-306 knows grid electricity and on-site solar, and in the run all 532 energy rows of FACT-006 are grid electricity. Proposed: `Fact_Energy_Production`, one row per source and hour: site, source, energy made, used on site, sent out, and by-products used as input. Owner: the farming corporation. Counterparty: the buyer, if there is one. Energy from biomass also needs a new entry in DIM-306 and a new purpose in FACT-037, and energy supplied to Korea a new type in FACT-020.
 
 ### One owner on every record
 
@@ -60,20 +77,21 @@ Today one store is three records: a store (DIM-608), a site (DIM-607) and a cust
 
 | Records | Owner | Counterparty |
 |---|---|---|
-| FACT-001 to 010, 022 to 028, 035 to 038 | Production company's site at the hub | Supplier for material receipts and resource use; receiver for residues |
+| FACT-001 to 010, 022 to 028, 035 to 038, energy production | Farming corporation's site: hub, poultry farm or fertilizer plant. Leftovers sent for feed: the logistics center | Supplier for material receipts and resource use; receiver for residues |
 | FACT-011, 012, 039, 040 | Logistics center or other warehouse site | Customer, store or site that receives |
-| FACT-013, 014, 016 | Saessak Holdings Korea | Customer |
+| FACT-013, 016 | Saessak Holdings Korea | Customer |
+| FACT-014 | The company that sells: Korea, and the farming corporation for fertilizer | Customer |
 | FACT-015, 043, 045, 046, 047 | The company that carries the amount | Charged company; supplier |
-| FACT-017 Predictions | The party that plans with it: Korea for demand, kitchen for ingredients, logistics center for its workload, the hub for the rest | |
-| FACT-018 Decisions | The party that carries it out: kitchen, logistics center or hub | |
+| FACT-017 Predictions | The party that plans with it: Korea for demand, kitchen for ingredients, logistics center for its workload, the fertilizer plant for its output, the hub for the rest | |
+| FACT-018 Decisions | The party that carries it out: kitchen, logistics center, fertilizer plant or hub | |
 | FACT-019 Hub transfers | Sending logistics center | Receiving logistics center |
 | FACT-020 Intercompany | Seller | Buyer |
 | FACT-029 to 032 | The site | Supplier for purchases |
 | FACT-033, 034, 041 | Store | |
-| Box Content; box scans, delivery cases, receipts and returns | Production company's site for what happens before handover; then the site that holds the boxes, and the logistics center for receipts and returns | The other side: customer, store or production company |
+| Box Content; box scans, delivery cases, receipts and returns | Farming corporation's site for what happens before handover; then the site that holds the boxes, and the logistics center for receipts and returns | The other side: customer, store or farming corporation |
 | FACT-042 Seed orders, FACT-044 Funding | Hub that orders; company that receives | Supplier; company that pays |
 
-All 40 facts got an owner on every row, and so did the facts of the open finance change that hold simulated rows (042, 043, 046). FACT-041, 044, 045 and 047 are empty in the simulation, so their rule is written but not proven. The permission server sets the owner from the identity of the writer; a sender cannot name another party as owner.
+On every record that names a company, the owner belongs to that company; this check found 18 fertilizer sales that the first draft had given to Korea. All 40 facts got an owner on every row, and so did the facts of the open finance change that hold simulated rows (042, 043, 046). FACT-041, 044, 045 and 047 are empty in the simulation, so their rule is written but not proven. The permission server sets the owner from the identity of the writer; a sender cannot name another party as owner.
 
 ## 3. Index: one path for each way in
 
@@ -108,9 +126,9 @@ The two tables take 2.4 GB for the year and their indexes 0.9 GB.
 
 ## 4. Permission: what this design hands over
 
-Identity, roles, the permission server and what happens when it is down belong to document 20 (identity and access). This design gives it one rule for every table: a party sees a row if it, or a party below it, is the owner or the counterparty.
+Identity, roles, the permission server and what happens when it is down belong to document 20 (identity and access). This design gives it one rule for every table: a party sees a row if it, or a party below it in the same company, is the owner or the counterparty.
 
-Tested with a draft of that rule on every fact and the two box tables, for a production company, a store, a customer, a supplier and no party: the rows seen were exactly the expected rows in every table, and with no party set there were none.
+Inside one company by default; across companies only for a holding role. Tested with a draft of that rule on every fact and the two box tables, for both companies, a logistics center, a store, a fertilizer plant, a customer, a supplier, no party, and the two holding roles: the rows seen were exactly the expected rows in every table, and with no party set there were none. Korea's own business sees 0.56 million rows, its holding role 1.42 million.
 
 Found in the present [`050_roles_and_rls.sql`](../../design/sql/050_roles_and_rls.sql) and handed to document 20: row rules cover 14 of 40 facts, so a hub manager reads 19 others for the whole country; any new role that is not a hub manager sees everything; and reading a monthly partition directly skips the rule.
 
@@ -128,9 +146,9 @@ A server never reads raw tables freely. It calls a defined extract, through the 
 
 | Party | Writes | Extracts | Server | Found by |
 |---|---|---|---|---|
-| Production company, each hub | Sowing, environment, harvest, quality, packing | Approved plan, own shafts and LOTs, own sales to Korea, outcome of its boxes | Production and shipping | Shaft, owner |
+| Farming corporation, each hub | Sowing, environment, harvest, quality, packing; by-products, fertilizer, energy | Approved plan, own shafts and LOTs, own sales to Korea, outcome of its boxes | Production and shipping | Shaft, owner |
 | Korea: logistics | Receipt, stock, picking, loading, delivery, temperature | Orders without names, boxes on the way, LOT near its use-by date | Logistics center; Delivery | Warehouse, box, shipment |
-| Korea: purchasing and kitchen | Ingredient receipts, batches | Forecast, ingredient and product stock | Purchasing and kitchen | Site, supplier |
+| Korea: food processing and dining | Ingredient receipts, batches | Forecast, ingredient and product stock | Food processing and dining | Site, supplier |
 | Korea: sales | Orders, sales, price | Stock that can be sold, delivery status, demand | Order and payment | Order, customer |
 | Store | Receipt, opening, stock count, till sales | Boxes due today, own stock and sales | Data collection; Order and payment | Store, product LOT |
 | Direct supply customer | Order | Own orders, deliveries, where each box was grown | Order and payment | Order, box |
@@ -156,7 +174,7 @@ The founder set the flow (2027-01-02): field entry, quantity at each production 
 | Field entry and quantity per step | Crates at seeding, sowing and harvest; frames at the floor-5 transfer. In the run all 2,814 harvested LOTs have as many crates harvested as sown | No count after placement, through germination and descent. Crates lost on the way show only at harvest | One count per LOT at each of the 13 steps of DIM-101: in, out, rejected with cause |
 | Packing | 980,163 kg in, 964,220 kg out, 15,943 kg waste, 192,844 boxes | Nothing in the totals | Box link of section 1 |
 | Quality | One inspection per LOT, grade and defects | No hold. A failed LOT is not stopped at packing or loading, and a stock row has no quality state | `release_status` on the product LOT: HELD, RELEASED, REJECTED. Only RELEASED can be loaded |
-| Agreement with the WMS | Packed, invoiced and received boxes agree for all 1,778 product LOTs, because the simulator writes one number three times | The production company's shipping warehouse has no stock rows. Two companies share one count, so a difference cannot appear | The production company scans out, the WMS scans in, each on its own record. A difference opens a case, and the invoice follows the accepted count |
+| Agreement with the WMS | Packed, invoiced and received boxes agree for all 1,778 product LOTs, because the simulator writes one number three times | The farming corporation's shipping warehouse has no stock rows. Two companies share one count, so a difference cannot appear | The farming corporation scans out, the WMS scans in, each on its own record. A difference opens a case, and the invoice follows the accepted count |
 | Picking | 192,233 boxes shipped, 184,079 picked | 8,154 boxes for our own kitchens and bakeries have no pick task | Give internal deliveries pick tasks as well |
 | VMS to TMS | Vehicle on every shipment; the messages are designed in 16 | No trip record that joins vehicle, driver and stops | `trip_id` on the shipment, and one trip row with departure, return and distance |
 | Signature | Handover and receipt are designed in 16 for stores; customers confirm the count on a one-time page | No signature anywhere | `Fact_Delivery_Receipt`, below |
@@ -164,7 +182,7 @@ The founder set the flow (2027-01-02): field entry, quantity at each production 
 
 ### One chain of counts
 
-Per product LOT, later per box: sown, harvested, packed, handed over by the production company, received by the WMS, loaded, signed for, returned. Each count is made by the party that holds the produce at that moment, and compared with the one before. Document 16 already does this from planned to accepted; this adds the production side before it and the returns after it. The cases of 16 (`Fact_Delivery_Case`) get three more steps: PRODUCTION, PACKING and CENTER_IN.
+Per product LOT, later per box: sown, harvested, packed, handed over by the farming corporation, received by the WMS, loaded, signed for, returned. Each count is made by the party that holds the produce at that moment, and compared with the one before. Document 16 already does this from planned to accepted; this adds the production side before it and the returns after it. The cases of 16 (`Fact_Delivery_Case`) get three more steps: PRODUCTION, PACKING and CENTER_IN.
 
 ### The signature closes the delivery
 
@@ -191,7 +209,7 @@ Per product LOT, later per box: sown, harvested, packed, handed over by the prod
 | `return_id`, `receipt_id`, `box_id`, product LOT | What came back, and from which delivery |
 | `return_reason` | REFUSED, UNDELIVERED, CUSTOMER, RECALL, LEFTOVER |
 | `result` | RESTOCK, FEED, WASTE. Produce that left a customer's hands is never restocked |
-| `sales_doc_id`, `invoice_id` | The sale it corrects, and the intercompany invoice if the production company is answerable |
+| `sales_doc_id`, `invoice_id` | The sale it corrects, and the intercompany invoice if the farming corporation is answerable |
 
 Leftovers from our stores stay a feed sale, as decided, and are not a correction of a sale. Cages and other reusable carriers are counted per trip, out and back.
 
@@ -199,7 +217,7 @@ Both tables also carry `location_key`, the owner and the counterparty, like the 
 
 ### Two companies, two sets of accounts
 
-| Moment | Production company | Saessak Holdings Korea |
+| Moment | Farming corporation | Saessak Holdings Korea |
 |---|---|---|
 | WMS accepts the boxes | Sale to Korea | Purchase and stock |
 | Customer signs | | Sale to the customer, cost of the boxes |
