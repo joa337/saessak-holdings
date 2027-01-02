@@ -61,7 +61,7 @@ Produce stays the farming corporation's until it is sold, while Korea stores, de
 | Farming corporation | Korea | Volume planned and made, with quality grade | `fact_production_supply` (new, for document 19) |
 | Korea | Farming corporation | Settlement: sold, in stock, discarded, commission | `fact_intercompany_transaction` |
 
-Orders, customers, prices, deliveries, returns, kitchens and stores are **closed to every account of the farming corporation**, whatever its role, and it has no role that deals with outside parties. Customers, suppliers of Korea and outside AI connect through Korea only. Seeing its own stock at Korea is the one addition to the three.
+Orders, customers, prices, deliveries, returns, kitchens and stores are **closed to every account of the farming corporation**, whatever its role, and it has no role that deals with outside parties. Customers, suppliers of Korea and outside AI connect through Korea only. Seeing its own stock at Korea is the one addition to the three. The decision behind a request (ALLOC) shows demand, so it stays with Korea; the farming corporation reads the request only.
 
 **Saessak Holdings Korea wears two hats, so its rights are split in two.** *Group management* reads both companies, appoints people and approves the Korean monthly close, but enters no order, price, stock or delivery. *Business operation* works only in Korea's own records and cannot open the farming corporation's servers. One person may hold a role of each kind; each right in a session carries the role that gave it.
 

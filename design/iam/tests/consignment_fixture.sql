@@ -8,8 +8,8 @@ BEGIN
                    split_part(t, '|', 1), format(farm, 's.location_key'), split_part(t, '|', 2));
   END LOOP;
   EXECUTE 'UPDATE olap.fact_sales x SET holder_party_key = k.party_key, owner_party_key = ' || format(farm, 'x.location_key') || ' FROM olap.dim_party k WHERE k.party_type = ''KOREA''';
-  -- How much each hub should grow is Korea's request to the farming corporation
-  UPDATE olap.fact_ai_decision x SET counter_party_key = x.owner_party_key, owner_party_key = k.party_key
+  -- How much each hub should grow is Korea's decision. It shows demand, so the farming corporation reads the request, not the decision
+  UPDATE olap.fact_ai_decision x SET counter_party_key = NULL, owner_party_key = k.party_key
     FROM olap.dim_party k, olap.dim_decision_type d WHERE k.party_type = 'KOREA' AND d.decision_type_key = x.decision_type_key AND d.decision_type_code = 'ALLOC';
 END $$;
 CREATE TABLE IF NOT EXISTS olap.fact_production_request (production_request_sk BIGINT PRIMARY KEY, date_key INTEGER, variety_key BIGINT, requested_kg NUMERIC, owner_party_key BIGINT, counter_party_key BIGINT);

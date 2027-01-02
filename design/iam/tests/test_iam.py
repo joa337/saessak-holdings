@@ -385,6 +385,7 @@ def test_consignment_owner_reads_holder_writes(db):
         for t in ('fact_sales', 'fact_order', 'fact_logistics', 'dim_customer', 'dim_price', 'fact_pos_sales', 'fact_kitchen_batch'):
             assert ask(db, who, 'ai', f'SELECT count(*) FROM olap.{t}') == '0', (who, t)
         assert ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_production_request') == '1'
+        assert ask(db, who, 'ai', "SELECT count(*) FROM olap.fact_ai_decision JOIN olap.dim_decision_type USING (decision_type_key) WHERE decision_type_code = 'ALLOC'") == '0'
     # Korea's AI and sales staff see orders and the volume made, not how it was grown
     for who in ('J-AI', sales):
         assert ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_production_supply') != '0' != ask(db, who, 'ai', 'SELECT count(*) FROM olap.fact_order')
