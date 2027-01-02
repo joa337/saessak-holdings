@@ -43,7 +43,7 @@ With the change, a microgreens box leads to 1 or 2 shafts (1.49 on average, 95% 
 | `Dim_Party` | One party, once | `party_id`, type, parent party, and its keys in DIM-606, 607, 608, 013 and 012 |
 | `Dim_Product_LOT` | One product LOT | Product, hub, packing date, use-by date, boxes |
 | `Fact_Box_Content` | One harvest unit in one box | `box_id`, `harvest_unit_id`, product LOT, production LOT, shaft, weight |
-| `Fact_Box_Scan` | Defined in 16; two steps are added | PACK at the hub and CENTER_IN at the logistics center |
+| `Fact_Box_Scan` | Defined in 16; two steps are added | PACK at the hub and CENTER_IN at the logistics center, also at the receiving center of a transfer between hubs |
 
 Table numbers are given when the open pull requests on the dictionary are merged.
 
@@ -70,6 +70,7 @@ Today one store is three records: a store (DIM-608), a site (DIM-607) and a cust
 | FACT-020 Intercompany | Seller | Buyer |
 | FACT-029 to 032 | The site | Supplier for purchases |
 | FACT-033, 034, 041 | Store | |
+| Box Content; box scans, delivery cases, receipts and returns | Production company's site for what happens before handover; then the site that holds the boxes, and the logistics center for receipts and returns | The other side: customer, store or production company |
 | FACT-042 Seed orders, FACT-044 Funding | Hub that orders; company that receives | Supplier; company that pays |
 
 All 40 facts got an owner on every row, and so did the facts of the open finance change that hold simulated rows (042, 043, 046). FACT-041, 044, 045 and 047 are empty in the simulation, so their rule is written but not proven. The permission server sets the owner from the identity of the writer; a sender cannot name another party as owner.
@@ -193,6 +194,8 @@ Per product LOT, later per box: sown, harvested, packed, handed over by the prod
 | `sales_doc_id`, `invoice_id` | The sale it corrects, and the intercompany invoice if the production company is answerable |
 
 Leftovers from our stores stay a feed sale, as decided, and are not a correction of a sale. Cages and other reusable carriers are counted per trip, out and back.
+
+Both tables also carry `location_key`, the owner and the counterparty, like the other tables of 16, so hub and party rules apply to them.
 
 ### Two companies, two sets of accounts
 
