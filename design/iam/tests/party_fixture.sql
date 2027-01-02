@@ -1,18 +1,22 @@
 -- Test fixture: unchanged copy of design/sql/proposed/045_party.sql (document 19). Used only while that file is not in the tree.
 -- PROPOSED, not part of the run order yet (docs/architecture/19-storage-index-extraction.md, step 2).
 -- One register of parties, and one owner and one counterparty on every fact row.
+-- Two companies operate in Korea. Saessak Holdings Korea: holding company, logistics, sales, food processing and dining.
+-- The farming corporation of each hub (type APC): crops, by-products, fertilizer, farm energy, poultry.
+-- The businesses of Korea are a division on its sites, not parties of their own.
 -- Run after 010 to 040 and after loading. Facts of open pull requests (FACT-041 to 047) are filled when present.
 -- A final version comes from the field dictionary; loaders then set the owner on insert.
 CREATE TABLE olap.dim_party (
   party_key BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   party_id VARCHAR(40) NOT NULL UNIQUE, party_type VARCHAR(12) NOT NULL,
-  parent_party_key BIGINT REFERENCES olap.dim_party,
+  parent_party_key BIGINT REFERENCES olap.dim_party, division VARCHAR(12) CHECK (division IN ('LOGISTICS','SALES','FOOD')),
   legal_entity_key BIGINT UNIQUE, site_key BIGINT UNIQUE, customer_key BIGINT UNIQUE, supplier_key BIGINT UNIQUE);
 INSERT INTO olap.dim_party(party_id,party_type,legal_entity_key) SELECT entity_id,CASE entity_type WHEN 'Holding company' THEN 'HOLDINGS' WHEN 'Agricultural production corporation' THEN 'APC' ELSE 'KOREA' END,legal_entity_key FROM olap.dim_legal_entity ORDER BY 3;
 UPDATE olap.dim_party p SET parent_party_key=q.party_key FROM olap.dim_legal_entity e JOIN olap.dim_party q ON q.party_id=e.parent_entity_id WHERE p.legal_entity_key=e.legal_entity_key;
 -- a store, its site and its "own store" customer row become one party
-INSERT INTO olap.dim_party(party_id,party_type,parent_party_key,site_key,customer_key)
-SELECT coalesce(st.store_id,s.site_id), CASE WHEN st.store_id IS NULL THEN 'SITE' ELSE 'STORE' END, e.party_key, s.site_key, c.customer_key
+INSERT INTO olap.dim_party(party_id,party_type,parent_party_key,division,site_key,customer_key)
+SELECT coalesce(st.store_id,s.site_id), CASE WHEN st.store_id IS NULL THEN 'SITE' ELSE 'STORE' END, e.party_key,
+  CASE s.site_type WHEN 'Logistics center' THEN 'LOGISTICS' WHEN 'Store' THEN 'SALES' WHEN 'Central kitchen' THEN 'FOOD' WHEN 'Bakery' THEN 'FOOD' END, s.site_key, c.customer_key
 FROM olap.dim_site s JOIN olap.dim_party e ON e.legal_entity_key=s.legal_entity_key
 LEFT JOIN olap.dim_store st ON st.site_key=s.site_key
 LEFT JOIN olap.dim_location l ON l.location_key=s.location_key
@@ -21,15 +25,18 @@ LEFT JOIN olap.dim_customer c ON c.customer_name = CASE WHEN st.store_id IS NOT 
 ORDER BY s.site_key;
 INSERT INTO olap.dim_party(party_id,party_type,customer_key) SELECT customer_id,'CUSTOMER',customer_key FROM olap.dim_customer c WHERE NOT EXISTS(SELECT 1 FROM olap.dim_party p WHERE p.customer_key=c.customer_key);
 INSERT INTO olap.dim_party(party_id,party_type,supplier_key) SELECT supplier_id,'SUPPLIER',supplier_key FROM olap.dim_supplier;
-CREATE TABLE olap.party_tree AS WITH RECURSIVE t AS (SELECT party_key a,party_key d FROM olap.dim_party UNION ALL SELECT t.a,p.party_key FROM t JOIN olap.dim_party p ON p.parent_party_key=t.d)
-  SELECT a ancestor_key,d descendant_key FROM t;
+-- same_company: false where the path crosses into a company owned by the first one. Korea is both a holding and an operating
+-- company, so its own business reads with same_company, and only its holding role reads the farming corporations below it.
+CREATE TABLE olap.party_tree AS WITH RECURSIVE t AS (SELECT party_key a,party_key d,true sc FROM olap.dim_party
+   UNION ALL SELECT t.a,p.party_key,t.sc AND p.legal_entity_key IS NULL FROM t JOIN olap.dim_party p ON p.parent_party_key=t.d)
+  SELECT a ancestor_key,d descendant_key,sc same_company FROM t;
 CREATE UNIQUE INDEX ON olap.party_tree(ancestor_key,descendant_key);
 
 DO $$
-DECLARE r RECORD; hub TEXT; lc TEXT; ck TEXT; own TEXT; cp TEXT;
+DECLARE r RECORD; hub TEXT; lc TEXT; ck TEXT; fp TEXT; own TEXT; cp TEXT;
 BEGIN
  hub := '(SELECT p.party_key FROM olap.dim_party p JOIN olap.dim_site s USING(site_key) WHERE s.site_type=''Production hub'' AND s.location_key=%s)';
- lc := replace(hub,'Production hub','Logistics center'); ck := replace(hub,'Production hub','Central kitchen');
+ lc := replace(hub,'Production hub','Logistics center'); ck := replace(hub,'Production hub','Central kitchen'); fp := replace(hub,'Production hub','Fertilizer plant');
  FOR r IN SELECT * FROM (VALUES
   ('fact_production_plan','L',NULL),('fact_environment','L',NULL),('fact_resource_consumption','L','S'),('fact_harvest','L',NULL),('fact_processing','L',NULL),
   ('fact_ai_prediction','PR',NULL),('fact_ai_decision','DE',NULL),('fact_hub_capacity','L',NULL),('fact_bundle_transfer','L',NULL),('fact_material_receipt','L','S'),
@@ -38,7 +45,7 @@ BEGIN
   ('fact_inventory','W',NULL),('fact_lc_task','W','CT'),('fact_delivery_wave_run','W',NULL),('fact_logistics','WF','CT'),
   ('fact_purchase_receipt','SI','S'),('fact_ingredient_stock','SI',NULL),('fact_kitchen_batch','SI',NULL),('fact_batch_component_use','SI',NULL),('fact_egg_lot','SI',NULL),('fact_fertilizer_batch','SI',NULL),
   ('fact_residue_transfer','SF','ST'),('fact_pos_sales','STO',NULL),('fact_store_stock','STO',NULL),
-  ('fact_order','KR','C'),('fact_sales','KR','C'),('fact_market_demand','KR','C'),('fact_cost','E',NULL),
+  ('fact_order','KR','C'),('fact_sales','E','C'),('fact_market_demand','KR','C'),('fact_cost','E',NULL),
   ('fact_intercompany_transaction','IC','IC'),('fact_inter_hub_transfer','TR','TR'),('fact_cross_axis_material_transfer','CA','CA'),
   ('fact_reservation','STO',NULL),('fact_seed_purchase_order','L','S'),('fact_labor_cost','E','CH'),('fact_funding','RE','PA'),('fact_fund_use','E','S'),('fact_asset_balance','E',NULL),('fact_management_account','E',NULL)) v(t,o,c)
  LOOP
@@ -52,8 +59,8 @@ BEGIN
    WHEN 'IC' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.legal_entity_key=f.seller_entity_key)' WHEN 'TR' THEN format(lc,'f.from_location_key') WHEN 'CA' THEN format(hub,'f.origin_location_key')
    WHEN 'RE' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.legal_entity_key=f.receiving_entity_key)'
    -- a decision belongs to the party that carries it out, a prediction to the party that plans with it
-   WHEN 'DE' THEN format('CASE (SELECT decision_type_code FROM olap.dim_decision_type d WHERE d.decision_type_key=f.decision_type_key) WHEN ''KITCH_PLAN'' THEN %1$s WHEN ''PO_REORDER'' THEN %1$s WHEN ''SHIP'' THEN %2$s WHEN ''TRANSFER'' THEN %2$s WHEN ''STORE_REPL'' THEN %2$s WHEN ''LC_WAVE'' THEN %2$s WHEN ''LC_AMR_TASK'' THEN %2$s WHEN ''ROUTE'' THEN %2$s ELSE %3$s END',format(ck,'f.location_key'),format(lc,'f.location_key'),format(hub,'f.location_key'))
-   WHEN 'PR' THEN format('CASE (SELECT prediction_type_code FROM olap.dim_prediction_type d WHERE d.prediction_type_key=f.prediction_type_key) WHEN ''DEMAND'' THEN %1$s WHEN ''POS_DEMAND'' THEN %1$s WHEN ''INGR_USE'' THEN %2$s WHEN ''LC_WORKLOAD'' THEN %3$s WHEN ''ON_TIME'' THEN %3$s ELSE %4$s END','(SELECT party_key FROM olap.dim_party WHERE party_type=''KOREA'')',format(ck,'f.location_key'),format(lc,'f.location_key'),format(hub,'f.location_key')) END;
+   WHEN 'DE' THEN format('CASE (SELECT decision_type_code FROM olap.dim_decision_type d WHERE d.decision_type_key=f.decision_type_key) WHEN ''KITCH_PLAN'' THEN %1$s WHEN ''PO_REORDER'' THEN %1$s WHEN ''SHIP'' THEN %2$s WHEN ''TRANSFER'' THEN %2$s WHEN ''STORE_REPL'' THEN %2$s WHEN ''LC_WAVE'' THEN %2$s WHEN ''LC_AMR_TASK'' THEN %2$s WHEN ''ROUTE'' THEN %2$s WHEN ''FERT_BATCH'' THEN %4$s ELSE %3$s END',format(ck,'f.location_key'),format(lc,'f.location_key'),format(hub,'f.location_key'),format(fp,'f.location_key'))
+   WHEN 'PR' THEN format('CASE (SELECT prediction_type_code FROM olap.dim_prediction_type d WHERE d.prediction_type_key=f.prediction_type_key) WHEN ''DEMAND'' THEN %1$s WHEN ''POS_DEMAND'' THEN %1$s WHEN ''INGR_USE'' THEN %2$s WHEN ''LC_WORKLOAD'' THEN %3$s WHEN ''ON_TIME'' THEN %3$s WHEN ''FERT_OUT'' THEN %5$s ELSE %4$s END','(SELECT party_key FROM olap.dim_party WHERE party_type=''KOREA'')',format(ck,'f.location_key'),format(lc,'f.location_key'),format(hub,'f.location_key'),format(fp,'f.location_key')) END;
   cp := CASE r.c WHEN 'S' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.supplier_key=f.supplier_key)' WHEN 'C' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.customer_key=f.customer_key)'
    WHEN 'CT' THEN 'coalesce((SELECT p.party_key FROM olap.dim_party p WHERE p.customer_key=f.customer_key),(SELECT p.party_key FROM olap.dim_party p WHERE p.site_key=f.to_site_key))'
    WHEN 'ST' THEN '(SELECT p.party_key FROM olap.dim_party p WHERE p.site_key=f.to_site_key)'
@@ -68,4 +75,11 @@ DO $$ DECLARE t TEXT; n BIGINT; BEGIN
  FOR t IN SELECT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='owner_party_key' WHERE c.relnamespace='olap'::regnamespace AND c.relkind IN('r','p') AND NOT c.relispartition AND c.relname LIKE 'fact%' LOOP
   EXECUTE format('SELECT count(*) FROM olap.%I WHERE owner_party_key IS NULL',t) INTO n;
   IF n>0 THEN RAISE EXCEPTION '% has % rows without an owner',t,n; END IF;
+ END LOOP; END $$;
+
+-- Stop if the owner belongs to another company than the one the record itself names.
+DO $$ DECLARE t TEXT; n BIGINT; BEGIN
+ FOR t IN SELECT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid=c.oid AND a.attname='owner_party_key' JOIN pg_attribute e ON e.attrelid=c.oid AND e.attname='legal_entity_key' WHERE c.relnamespace='olap'::regnamespace AND c.relkind IN('r','p') AND NOT c.relispartition AND c.relname LIKE 'fact%' LOOP
+  EXECUTE format('SELECT count(*) FROM olap.%I f JOIN olap.dim_party p ON p.party_key=f.owner_party_key LEFT JOIN olap.dim_party q ON q.party_key=p.parent_party_key WHERE coalesce(p.legal_entity_key,q.legal_entity_key)<>f.legal_entity_key',t) INTO n;
+  IF n>0 THEN RAISE EXCEPTION '% has % rows owned by another company than the record names',t,n; END IF;
  END LOOP; END $$;
