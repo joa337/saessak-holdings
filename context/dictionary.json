@@ -6,7 +6,7 @@
   "dimension": 86,
   "fact": 47,
   "support": 6,
-  "fields": 2323
+  "fields": 2325
  },
  "reading_rules": [
   "Value Class: what kind of value the field holds. MEASURED (sensor or scale), OBSERVED (counted or judged by a person or camera), PLANNED, SETPOINT (target, only in DIM-202), SETPOINT_REF (key to a setpoint), COMMAND, CONTROL_RESULT, TRANSACTION (business document), DERIVED (computed), PREDICTION (only in FACT-017), DECISION (only in FACT-018), ID, CONTEXT, AUDIT.",
@@ -133,7 +133,7 @@
    "id": "C-19",
    "topic": "Management accounting",
    "fields": "FACT-043, FACT-015, FACT-046, FACT-044, FACT-045, FACT-047, DIM-308, DIM-611, DIM-612, DIM-613",
-   "rule": "Headcount by labour cost group -> labour cost (FACT-043) -> cost entries by account (FACT-015); asset cost and useful life -> depreciation and book value (FACT-046); funds received by stage (FACT-044) minus funds used (FACT-045) = funds left; all of them -> monthly close by entity and account (FACT-047)."
+   "rule": "Headcount by labour cost group -> labour cost (FACT-043) -> cost entries by account (FACT-015); asset cost and useful life -> depreciation and book value (FACT-046); funds received by stage (FACT-044) minus funds used (FACT-045) = funds left; all of them -> monthly close by entity, division and account (FACT-047)."
   }
  ],
  "tables": [
@@ -7802,6 +7802,15 @@
     },
     {
      "id": "DIM-308-F06",
+     "name": "business_division",
+     "type": "VARCHAR(16)",
+     "meaning": "Division of the employer the people work for. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "FEATURE"
+    },
+    {
+     "id": "DIM-308-F07",
      "name": "cost_layer",
      "type": "VARCHAR(20)",
      "meaning": "1 HUB_CREW, 2 HUB_SHARED, 3 PRODUCTION_MGMT, 4 SALES_DELIVERY, 5 KITCHEN_STORE, 6 FARM_BYPRODUCT, 7 HOLDING",
@@ -7810,7 +7819,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "DIM-308-F07",
+     "id": "DIM-308-F08",
      "name": "cost_object",
      "type": "VARCHAR(20)",
      "meaning": "What the cost is charged to: MICROGREENS, LEAFY, ALL_CROPS, EGGS, FERTILIZER, SALES, STORE, GROUP",
@@ -7819,7 +7828,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "DIM-308-F08",
+     "id": "DIM-308-F09",
      "name": "allocation_driver",
      "type": "VARCHAR(40)",
      "meaning": "How a shared cost is split: direct, crates harvested, kg sold, hubs managed",
@@ -7828,7 +7837,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "DIM-308-F09",
+     "id": "DIM-308-F10",
      "name": "headcount_driver",
      "type": "VARCHAR(40)",
      "meaning": "What the plan headcount is counted per: SS set, CS module, hub, store type, country",
@@ -7837,7 +7846,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "DIM-308-F10",
+     "id": "DIM-308-F11",
      "name": "group_basis",
      "type": "VARCHAR(120)",
      "meaning": "Source of the grouping, or NOT SET when the headcount is not decided",
@@ -7846,7 +7855,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-308-F11",
+     "id": "DIM-308-F12",
      "name": "valid_from",
      "type": "DATE",
      "meaning": "Version valid from",
@@ -7855,7 +7864,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-308-F12",
+     "id": "DIM-308-F13",
      "name": "valid_to",
      "type": "DATE",
      "meaning": "Version valid to (9999-12-31 if current)",
@@ -7864,7 +7873,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-308-F13",
+     "id": "DIM-308-F14",
      "name": "is_current",
      "type": "BOOLEAN",
      "meaning": "Current version flag",
@@ -7873,7 +7882,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-308-F14",
+     "id": "DIM-308-F15",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -7882,7 +7891,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-308-F15",
+     "id": "DIM-308-F16",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -7894,7 +7903,7 @@
      ]
     },
     {
-     "id": "DIM-308-F16",
+     "id": "DIM-308-F17",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -7903,7 +7912,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "DIM-308-F17",
+     "id": "DIM-308-F18",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",
@@ -23844,7 +23853,7 @@
    "id": "FACT-047",
    "name": "Fact_Management_Account",
    "kind": "fact",
-   "one_row_is": "One management account of one entity (and hub) in one month, as closed on the platform",
+   "one_row_is": "One management account of one entity, division (and hub) in one month, as closed on the platform",
    "collected": "Monthly close; a new version when a closed month is corrected",
    "fields": [
     {
@@ -23906,6 +23915,15 @@
     },
     {
      "id": "FACT-047-F06",
+     "name": "business_division",
+     "type": "VARCHAR(16)",
+     "meaning": "Division within the entity: one set of books per entity, results by division. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED",
+     "key": "ATTR",
+     "value_class": "CONTEXT",
+     "ai_role": "CONTEXT"
+    },
+    {
+     "id": "FACT-047-F07",
      "name": "close_version",
      "type": "INTEGER",
      "meaning": "Version of the monthly close; earlier versions are kept",
@@ -23914,7 +23932,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-047-F07",
+     "id": "FACT-047-F08",
      "name": "close_status",
      "type": "VARCHAR(10)",
      "meaning": "OPEN, CLOSED, CORRECTED",
@@ -23923,7 +23941,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-047-F08",
+     "id": "FACT-047-F09",
      "name": "closed_ts",
      "type": "TIMESTAMP",
      "meaning": "Time the month was closed",
@@ -23932,7 +23950,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-047-F09",
+     "id": "FACT-047-F10",
      "name": "amount_local",
      "type": "DECIMAL(18,2)",
      "unit": "local currency",
@@ -23942,7 +23960,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-047-F10",
+     "id": "FACT-047-F11",
      "name": "balance_local",
      "type": "DECIMAL(18,2)",
      "unit": "local currency",
@@ -23952,7 +23970,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-047-F11",
+     "id": "FACT-047-F12",
      "name": "budget_local",
      "type": "DECIMAL(18,2)",
      "unit": "local currency",
@@ -23962,7 +23980,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-047-F12",
+     "id": "FACT-047-F13",
      "name": "currency_code",
      "type": "CHAR(3)",
      "meaning": "Currency",
@@ -23971,7 +23989,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-047-F13",
+     "id": "FACT-047-F14",
      "name": "amount_usd",
      "type": "DECIMAL(18,2)",
      "unit": "USD",
@@ -23981,7 +23999,7 @@
      "ai_role": "FEATURE"
     },
     {
-     "id": "FACT-047-F14",
+     "id": "FACT-047-F15",
      "name": "external_amount_local",
      "type": "DECIMAL(18,2)",
      "unit": "local currency",
@@ -23991,7 +24009,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-047-F15",
+     "id": "FACT-047-F16",
      "name": "external_difference_local",
      "type": "DECIMAL(18,2)",
      "unit": "local currency",
@@ -24001,7 +24019,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-047-F16",
+     "id": "FACT-047-F17",
      "name": "reconciliation_status",
      "type": "VARCHAR(15)",
      "meaning": "NOT_COMPARED, MATCHED, EXPLAINED (known difference, for example tax depreciation), OPEN",
@@ -24010,7 +24028,7 @@
      "ai_role": "CONTEXT"
     },
     {
-     "id": "FACT-047-F17",
+     "id": "FACT-047-F18",
      "name": "difference_reason",
      "type": "VARCHAR(120)",
      "meaning": "Why the two amounts differ",
@@ -24019,7 +24037,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-047-F18",
+     "id": "FACT-047-F19",
      "name": "dq_flag_code",
      "type": "VARCHAR(10)",
      "meaning": "Data quality flag (OK, MISSING, OUTLIER, SENSOR_DOUBT, ESTIMATED)",
@@ -24031,7 +24049,7 @@
      ]
     },
     {
-     "id": "FACT-047-F19",
+     "id": "FACT-047-F20",
      "name": "data_class",
      "type": "VARCHAR(10)",
      "meaning": "REAL (pilot or operation) or SYNTHETIC (simulation); never mixed in one load",
@@ -24040,7 +24058,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-047-F20",
+     "id": "FACT-047-F21",
      "name": "simulation_run_id",
      "type": "VARCHAR(30)",
      "meaning": "Simulation run that generated the row; empty for real data",
@@ -24052,7 +24070,7 @@
      ]
     },
     {
-     "id": "FACT-047-F21",
+     "id": "FACT-047-F22",
      "name": "source_system",
      "type": "VARCHAR(20)",
      "meaning": "System the row came from",
@@ -24061,7 +24079,7 @@
      "ai_role": "NONE"
     },
     {
-     "id": "FACT-047-F22",
+     "id": "FACT-047-F23",
      "name": "loaded_at",
      "type": "TIMESTAMP",
      "meaning": "Load time into the warehouse (UTC)",

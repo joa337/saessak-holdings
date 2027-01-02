@@ -1010,6 +1010,7 @@ CREATE TABLE IF NOT EXISTS olap.dim_labor_cost_group (
     labor_group_name VARCHAR(60),
     employer_type VARCHAR(20),
     org_level VARCHAR(12),
+    business_division VARCHAR(16),
     cost_layer VARCHAR(20),
     cost_object VARCHAR(20),
     allocation_driver VARCHAR(40),
@@ -2515,6 +2516,7 @@ COMMENT ON COLUMN olap.dim_labor_cost_group.labor_group_code IS 'Labour cost gro
 COMMENT ON COLUMN olap.dim_labor_cost_group.labor_group_name IS 'Labour cost group name';
 COMMENT ON COLUMN olap.dim_labor_cost_group.employer_type IS 'PRODUCTION_COMPANY, KOREA or HOLDING: the entity that pays these people';
 COMMENT ON COLUMN olap.dim_labor_cost_group.org_level IS 'HUB (one hub), MULTI_HUB (several hubs), COUNTRY, GROUP';
+COMMENT ON COLUMN olap.dim_labor_cost_group.business_division IS 'Division of the employer the people work for. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED';
 COMMENT ON COLUMN olap.dim_labor_cost_group.cost_layer IS '1 HUB_CREW, 2 HUB_SHARED, 3 PRODUCTION_MGMT, 4 SALES_DELIVERY, 5 KITCHEN_STORE, 6 FARM_BYPRODUCT, 7 HOLDING';
 COMMENT ON COLUMN olap.dim_labor_cost_group.cost_object IS 'What the cost is charged to: MICROGREENS, LEAFY, ALL_CROPS, EGGS, FERTILIZER, SALES, STORE, GROUP';
 COMMENT ON COLUMN olap.dim_labor_cost_group.allocation_driver IS 'How a shared cost is split: direct, crates harvested, kg sold, hubs managed';

@@ -465,6 +465,7 @@ dim('DIM-308','Dim_Labor_Cost_Group','labour cost group (who works, for which en
  A('labor_group_name','VARCHAR(60)','Labour cost group name','Microgreens sowing and harvest crews','','CONTEXT'),
  A('employer_type','VARCHAR(20)','PRODUCTION_COMPANY, KOREA or HOLDING: the entity that pays these people','PRODUCTION_COMPANY'),
  A('org_level','VARCHAR(12)','HUB (one hub), MULTI_HUB (several hubs), COUNTRY, GROUP','HUB'),
+ A('business_division','VARCHAR(16)','Division of the employer the people work for. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED','CROPS'),
  A('cost_layer','VARCHAR(20)','1 HUB_CREW, 2 HUB_SHARED, 3 PRODUCTION_MGMT, 4 SALES_DELIVERY, 5 KITCHEN_STORE, 6 FARM_BYPRODUCT, 7 HOLDING','1 HUB_CREW'),
  A('cost_object','VARCHAR(20)','What the cost is charged to: MICROGREENS, LEAFY, ALL_CROPS, EGGS, FERTILIZER, SALES, STORE, GROUP','MICROGREENS'),
  A('allocation_driver','VARCHAR(40)','How a shared cost is split: direct, crates harvested, kg sold, hubs managed','Direct'),
@@ -1357,9 +1358,10 @@ fact('FACT-046','Fact_Asset_Balance','One asset at one month end','Monthly close
  m('depreciation_usd','DECIMAL(18,2)','USD','DERIVED','Depreciation of the period in USD'),
  m('book_value_usd','DECIMAL(18,2)','USD','DERIVED','Book value in USD'),
 ])
-fact('FACT-047','Fact_Management_Account','One management account of one entity (and hub) in one month, as closed on the platform','Monthly close; a new version when a closed month is corrected',[
+fact('FACT-047','Fact_Management_Account','One management account of one entity, division (and hub) in one month, as closed on the platform','Monthly close; a new version when a closed month is corrected',[
  dk('Last day of the period'), fk('legal_entity_key','DIM-606','Entity'), fk('location_key','DIM-002','Hub; empty for country and group amounts'),
  fk('account_key','DIM-613','Management account'),
+ c('business_division','VARCHAR(16)','Division within the entity: one set of books per entity, results by division. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED','DISTRIBUTION'),
  c('close_version','INTEGER','Version of the monthly close; earlier versions are kept','1'),
  c('close_status','VARCHAR(10)','OPEN, CLOSED, CORRECTED','CLOSED'), ts('closed_ts','Time the month was closed'),
  m('amount_local','DECIMAL(18,2)','local currency','DERIVED','Amount of the month, added up from the source facts of the account'),

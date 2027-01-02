@@ -630,6 +630,7 @@ T['DIM-602'][k('DIM-602','SA-SJ')-1]['population']=T['DIM-408'][k('DIM-408','MKT
 for c,n,g,dct in [('LAB-SGA','Sales, logistics, kitchen and store labour','Labour',False),('MAT-SAN','Sanitation and test consumables','Materials',False),('MAT-MIX','Leafy-green materials, not split yet','Materials',True),('OVH-EQUIP','Forklift and equipment rental','Overhead',False)]:
     add('DIM-307',c,cost_category_name=n,cost_group=g,is_direct=dct)
 SP='Gongju staffing plan 2026-11-17'
+DIVISION={'POULTRY':'LIVESTOCK','FERTILIZER':'FERTILIZER','LOGISTICS':'DISTRIBUTION','KITCHEN':'FOOD_PROCESSING','BAKERY':'FOOD_PROCESSING','STOREOPS':'STORES','STOREEVDAY':'STORES','STOREPREM':'STORES'}
 for c,n,e,lv,ly,ob,al,hd,b in [
  ('SSCREW','Microgreens sowing and harvest crews','PRODUCTION_COMPANY','HUB','1 HUB_CREW','MICROGREENS','Direct','SS set',SP),
  ('CSCREW','Leafy-green crew','PRODUCTION_COMPANY','HUB','1 HUB_CREW','LEAFY','Direct','CS module',SP+' (assumption)'),
@@ -648,7 +649,7 @@ for c,n,e,lv,ly,ob,al,hd,b in [
  ('POULTRY','Poultry farm','PRODUCTION_COMPANY','HUB','6 FARM_BYPRODUCT','EGGS','Direct','SS set',SP),
  ('FERTILIZER','Fertilizer plant','PRODUCTION_COMPANY','HUB','6 FARM_BYPRODUCT','FERTILIZER','Direct','SS set',SP),
  ('HOLDING','Saessak Holdings (UK) staff and directors','HOLDING','GROUP','7 HOLDING','GROUP','Not charged on','Group','Headcount NOT SET')]:
-    add('DIM-308',c,labor_group_name=n,employer_type=e,org_level=lv,cost_layer=ly,cost_object=ob,allocation_driver=al,headcount_driver=hd,group_basis=b)
+    add('DIM-308',c,labor_group_name=n,employer_type=e,org_level=lv,business_division=DIVISION.get(c,'CROPS' if e=='PRODUCTION_COMPANY' else 'SHARED'),cost_layer=ly,cost_object=ob,allocation_driver=al,headcount_driver=hd,group_basis=b)
 for h in HUBS:
     hid=h[0]; hc=hid[:2]
     for code,nm,ent in [('CS','Leafy-green team',f'ENT-APC-{hc}'),('OFF','Hub office',f'ENT-APC-{hc}'),('FARM','Poultry farm team',f'ENT-APC-{hc}'),('FERT','Fertilizer plant team',f'ENT-APC-{hc}'),('CK','Central kitchen team','ENT-KR')]:

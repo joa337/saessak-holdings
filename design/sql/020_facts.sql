@@ -1263,13 +1263,14 @@ CREATE TABLE IF NOT EXISTS olap.fact_asset_balance (
     CONSTRAINT pk_fact_asset_balance PRIMARY KEY (asset_balance_sk)
 );
 
--- FACT-047 Fact_Management_Account: One management account of one entity (and hub) in one month, as closed on the platform
+-- FACT-047 Fact_Management_Account: One management account of one entity, division (and hub) in one month, as closed on the platform
 CREATE TABLE IF NOT EXISTS olap.fact_management_account (
     management_account_sk BIGINT NOT NULL,
     date_key INTEGER,
     legal_entity_key BIGINT,
     location_key BIGINT,
     account_key BIGINT,
+    business_division VARCHAR(16),
     close_version INTEGER,
     close_status VARCHAR(10),
     closed_ts TIMESTAMPTZ,
@@ -2420,12 +2421,13 @@ COMMENT ON COLUMN olap.fact_asset_balance.simulation_run_id IS 'Simulation run t
 COMMENT ON COLUMN olap.fact_asset_balance.source_system IS 'System the row came from';
 COMMENT ON COLUMN olap.fact_asset_balance.loaded_at IS 'Load time into the warehouse (UTC)';
 
-COMMENT ON TABLE olap.fact_management_account IS 'FACT-047. Grain: One management account of one entity (and hub) in one month, as closed on the platform';
+COMMENT ON TABLE olap.fact_management_account IS 'FACT-047. Grain: One management account of one entity, division (and hub) in one month, as closed on the platform';
 COMMENT ON COLUMN olap.fact_management_account.management_account_sk IS 'Surrogate key of the fact row';
 COMMENT ON COLUMN olap.fact_management_account.date_key IS 'Last day of the period';
 COMMENT ON COLUMN olap.fact_management_account.legal_entity_key IS 'Entity';
 COMMENT ON COLUMN olap.fact_management_account.location_key IS 'Hub; empty for country and group amounts';
 COMMENT ON COLUMN olap.fact_management_account.account_key IS 'Management account';
+COMMENT ON COLUMN olap.fact_management_account.business_division IS 'Division within the entity: one set of books per entity, results by division. Farming corporation: CROPS, LIVESTOCK, FERTILIZER, SHARED. Saessak Holdings Korea: DISTRIBUTION, STORES, FOOD_PROCESSING, SHARED';
 COMMENT ON COLUMN olap.fact_management_account.close_version IS 'Version of the monthly close; earlier versions are kept';
 COMMENT ON COLUMN olap.fact_management_account.close_status IS 'OPEN, CLOSED, CORRECTED';
 COMMENT ON COLUMN olap.fact_management_account.closed_ts IS 'Time the month was closed';

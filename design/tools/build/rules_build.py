@@ -186,7 +186,7 @@ FR=[ # fact, trigger, rows, key rule, measure rules, causal rule ref
  ('FACT-044','A funding movement','0 (not generated)','funding_id = FND-date-serial','Table kept empty: amounts are not public','C-19'),
  ('FACT-045','A budget, contract or payment','0 (not generated)','fund_use_id = FUS-date-serial','Table kept empty: amounts are not public','C-19'),
  ('FACT-046','Month end per asset','2 per hub and month (building, equipment)','-','depreciation = cost / useful life (P-45) x days / 365; book value = cost - accumulated depreciation; land has no cost in the public data','C-19'),
- ('FACT-047','Monthly close','0 (not generated)','close_version rises with each correction','amount = sum of the source facts named in DIM-613','C-19'),
+ ('FACT-047','Monthly close','0 (not generated)','close_version rises with each correction','amount = sum of the source facts named in DIM-613, per entity and business_division; divisions add up to the entity','C-19'),
 ]
 sheet('Fact Rules',['Fact','What creates a row','Rows','Key rule','Measure rules','Causal rule (dictionary Causal Model)'],FR,[10,36,36,36,80,22])
 
