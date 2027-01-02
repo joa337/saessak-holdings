@@ -28,7 +28,7 @@ With the change, a microgreens box leads to 1 or 2 shafts (1.49 on average, 95% 
 
 **Limit at the till.** The till knows the dish, not the box. The OPEN scan shows which box was open at that time, and no more.
 
-**Accounting rule.** FACT-014 also holds deliveries to our own stores, kitchens and bakeries: $1.57 million of $6.36 million in the test. On consignment these are not sales. The boxes only move, and count when they are sold or used. Adding FACT-014 and the till sales (FACT-033) in full counts the same produce twice.
+**Accounting rule.** FACT-014 also holds deliveries to our own stores, kitchens and bakeries: $1.57 million of $6.36 million in the test. Korea buys them for its own use (proposed below), so they are no customer sales: document 18 marks them `sale_basis` OWN, and customer sales CONSIGNMENT. Adding FACT-014 and the till sales (FACT-033) in full counts the same produce twice.
 
 ## 2. Store: three centres, one set of numbers
 
@@ -71,14 +71,14 @@ The farming corporation owns the goods until they are sold. Korea holds, deliver
 |---|---|---|---|---|
 | 1. What is needed | `Fact_Production_Request` | Korea | Farming corporation | Kilograms by variety and date; the answer `accepted_kg`. No customer, order, price or forecast |
 | 2. What was grown | `Fact_Production_Supply` | Farming corporation | Korea | Planned and actual kilograms, quality grade, boxes handed over and accepted, by product LOT |
-| 3. What it brought | Settlement in FACT-020, details in document 18 | Korea | Farming corporation | Sales value, commission and deductions, amount paid, by product LOT. No customer |
+| 3. What it brought | Settlement in FACT-020, details in document 18 | Korea | Farming corporation | One line per day, farming corporation, kind and product: sales value, commission, Korea's own purchases, returns. The LOTs behind it are on the sales lines. No customer |
 
 * **The farm plans from the request.** Today one AI decision (ALLOC) goes from demand and stock straight to the sowing plan, and its record shows forecast and surplus to the hub. It is split in two: Korea's forecast ends in the request, and the farming corporation turns the request into a plan with its own yield and capacity. `request_id` goes on FACT-001. In the run all 2,814 plan rows lead to one of 1,778 requests, and the plans cover 93% of the kilograms those requests need. The answer `accepted_kg` is what would show Korea that gap.
-* **Whose money is it?** Each box sold must name its farming corporation, and only the product LOT does. In the run 1,047 sales lines ($74,064 in 14 days, 1.2%) were produce moved from another hub. Without the LOT, the settlement would pay the wrong corporation. The 24,766 outgoing and daily stock rows at Korea's logistics centers, store stock and till sales have none today. The product LOT is now needed for settlement, not only for tracing.
+* **Whose money is it?** Each box sold must name its farming corporation, and only the product LOT does. In the run 1,047 sales lines ($74,064 in 14 days, 1.2%) were produce moved from another hub. Without the LOT, the settlement would pay the wrong corporation. The 24,766 outgoing and daily stock rows at Korea's logistics centers, and sales lines have none today. The product LOT is now needed for settlement, not only for tracing.
 * **Who sees what.** After the handover the owner is the farming corporation itself, not its hub site, so an account at the hub sees no sales. Document 20 closes orders, sales, deliveries and customers to the farming corporation and leaves it its stock and its settlement.
 * **Quality comes back without the customer.** `Fact_Quality_Claim`, owner Korea, counterparty the farming corporation: refused and returned boxes by product LOT, day and reason. It is made from the receipts and returns of section 6 and names no customer.
-* **Unsold produce** still belongs to the farming corporation. Leftovers that go to its poultry farm are a return, not the feed sale FACT-020 records today (186 rows). Spent substrate and manure never leave it.
-* **Assumed, not confirmed:** eggs and fertilizer follow the same rule as produce; what Korea uses for cooking and processing it buys at the moment of use; the contract says who bears waste and loss.
+* **Unsold produce** still belongs to the farming corporation. Leftovers from the logistics center that go to its poultry farm are a return, not the feed sale FACT-020 records today (186 rows). What a store leaves over is Korea's by then. Spent substrate and manure never leave it.
+* **Assumed, not confirmed:** eggs and fertilizer follow the same rule as produce; what goes to Korea's own stores, kitchens and bakeries it buys when the boxes leave the logistics center, where a scan gives the count, so that the till needs no LOT for the settlement; the contract says who bears waste and loss.
 
 ### Energy has no place yet
 
@@ -94,16 +94,16 @@ The model records energy used, not energy made. DIM-306 knows grid electricity a
 
 | Records | Owner | Counterparty |
 |---|---|---|
-| Produce, eggs and fertilizer after the handover: FACT-011, 012, 014, 019, 034, leftovers in FACT-037, box scans | The farming corporation that grew them. **Holder:** logistics center, store, or Korea for the sale | Customer, store or site that receives |
+| Produce, eggs and fertilizer after the handover: FACT-011, 012, 014, 019, leftovers in FACT-037, box scans | The farming corporation that grew them. **Holder:** logistics center, or Korea for the sale | Customer or site that receives |
 | FACT-001 to 010, 022 to 028, 035 to 038, energy production | Farming corporation's site: hub, poultry farm or fertilizer plant | Supplier for material receipts and resource use; receiver for residues |
-| FACT-011, 012 for Korea's own goods; FACT-039, 040 | Logistics center or other warehouse site | Customer, store or site that receives |
+| FACT-011, 012, 014 for Korea's own goods, also what it bought for its stores and kitchens; FACT-039, 040 | Logistics center or other warehouse site; Korea for FACT-014 | Customer, store or site that receives |
 | FACT-013, 016 | Saessak Holdings Korea | Customer |
 | FACT-015, 043, 045, 046, 047 | The company that carries the amount | Charged company; supplier |
 | FACT-017 Predictions | The party that plans with it: Korea for demand, kitchen for ingredients, logistics center for its workload, the fertilizer plant for its output, the hub for the rest | |
 | FACT-018 Decisions | Korea for ALLOC, which reads demand; otherwise the party that carries it out: kitchen, logistics center, fertilizer plant or hub | |
 | FACT-020 Intercompany | The company that issues it | The other company |
 | FACT-029 to 032 | The site | Supplier for purchases |
-| FACT-033, 041; FACT-034 for Korea's own goods | Store | |
+| FACT-033, 034, 041 | Store | |
 | Box Content; delivery cases, receipts and returns | Farming corporation's site for what is packed; Korea's logistics center for the rest | The other side: customer, store or farming corporation |
 | FACT-042 Seed orders, FACT-044 Funding | Hub that orders; company that receives | Supplier; company that pays |
 
@@ -236,8 +236,8 @@ Both tables also carry `location_key`, the owner and the counterparty, like the 
 | Moment | Farming corporation | Saessak Holdings Korea |
 |---|---|---|
 | WMS accepts the boxes | No sale. Its stock, now held by Korea | Holds the goods, no purchase |
-| Customer signs, or a store sells | Sale to the customer | Commission |
-| Korea cooks or processes (assumed) | Sale to Korea | Purchase |
+| Customer signs | Sale to the customer | Commission |
+| Boxes leave the logistics center for Korea's own stores and kitchens (assumed) | Sale to Korea | Purchase |
 | Settlement | Receives sales value less commission | Pays it out |
 | Return, waste | Less sales or stock, as the contract says | Commission corrected |
 

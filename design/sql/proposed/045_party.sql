@@ -72,26 +72,29 @@ END $$;
 
 -- Sale on consignment: after the handover the goods still belong to the farming corporation that grew them, and Korea holds,
 -- delivers and sells them. owner = the farming corporation itself (not its hub site), holder = who has the goods or acts for the owner.
+-- Deliveries to our own stores, kitchens and bakeries are bought by Korea when they leave the logistics center (proposed with document 18),
+-- so those rows, and store stock, are Korea's own.
 -- The product LOT names the farm. Rows without one take the farm of the warehouse's own hub, which is wrong for boxes moved between hubs.
 CREATE TEMP TABLE c_farm AS SELECT s.location_key,e.party_key farm,l.party_key lc FROM olap.dim_site s JOIN olap.dim_party e ON e.legal_entity_key=s.legal_entity_key
   JOIN olap.dim_site ls ON ls.location_key=s.location_key AND ls.site_type='Logistics center' JOIN olap.dim_party l ON l.site_key=ls.site_key WHERE s.site_type='Production hub';
 CREATE TEMP TABLE c_lot AS SELECT d.production_lot_key lot_key,c.farm FROM olap.dim_production_lot d JOIN olap.dim_module m USING(module_key) JOIN olap.dim_facility USING(facility_key) JOIN c_farm c USING(location_key);
 CREATE TEMP TABLE c_plot AS SELECT DISTINCT output_product_lot_id product_lot_id,c.farm FROM olap.fact_processing JOIN c_farm c USING(location_key) WHERE output_product_lot_id IS NOT NULL;
 CREATE TEMP TABLE c_prod AS SELECT product_key FROM olap.dim_product WHERE product_type IN ('Raw produce','Egg','Fertilizer');
-DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['fact_inventory','fact_logistics','fact_sales','fact_store_stock','fact_inter_hub_transfer','fact_residue_transfer'] LOOP
+DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['fact_inventory','fact_logistics','fact_sales','fact_inter_hub_transfer','fact_residue_transfer'] LOOP
   EXECUTE format('ALTER TABLE olap.%I ADD holder_party_key BIGINT',t); END LOOP; END $$;
 UPDATE olap.fact_inventory f SET holder_party_key=f.owner_party_key, owner_party_key=coalesce((SELECT farm FROM c_plot WHERE product_lot_id=f.product_lot_id),c.farm)
   FROM olap.dim_warehouse w JOIN olap.dim_site s USING(site_key) JOIN c_farm c USING(location_key) WHERE w.warehouse_key=f.warehouse_key AND s.site_type='Logistics center' AND f.product_key IN (SELECT product_key FROM c_prod);
 UPDATE olap.fact_logistics f SET holder_party_key=c.lc, owner_party_key=coalesce((SELECT farm FROM c_lot WHERE lot_key=f.lot_key),c.farm)
-  FROM olap.dim_warehouse w JOIN olap.dim_site s USING(site_key) JOIN c_farm c USING(location_key) WHERE w.warehouse_key=f.from_warehouse_key AND f.product_key IN (SELECT product_key FROM c_prod);
+  FROM olap.dim_warehouse w JOIN olap.dim_site s USING(site_key) JOIN c_farm c USING(location_key) WHERE w.warehouse_key=f.from_warehouse_key AND f.product_key IN (SELECT product_key FROM c_prod)
+  AND NOT EXISTS (SELECT 1 FROM olap.dim_party o WHERE o.party_key=f.counter_party_key AND o.party_type IN ('STORE','SITE'));
 UPDATE olap.fact_inter_hub_transfer f SET holder_party_key=f.owner_party_key, owner_party_key=coalesce((SELECT farm FROM c_lot WHERE lot_key=f.lot_key),c.farm) FROM c_farm c WHERE c.location_key=f.from_location_key;
-UPDATE olap.fact_store_stock f SET holder_party_key=f.owner_party_key, owner_party_key=c.farm FROM olap.dim_store st JOIN olap.dim_site s USING(site_key) JOIN c_farm c USING(location_key) WHERE st.store_key=f.store_key AND f.product_key IN (SELECT product_key FROM c_prod);
 UPDATE olap.fact_residue_transfer f SET holder_party_key=f.owner_party_key, owner_party_key=c.farm FROM olap.dim_site s JOIN c_farm c USING(location_key) WHERE s.site_key=f.to_site_key AND f.residue_type='LEFTOVER_SPROUT';
 -- A sales line has no LOT yet. The simulator writes one sales line per shipment line, so the two are paired here by order line and boxes.
 WITH s AS (SELECT sales_sk,order_id,order_line_no,row_number() OVER (PARTITION BY order_id,order_line_no ORDER BY quantity,sales_sk) n FROM olap.fact_sales WHERE order_id IS NOT NULL),
      l AS (SELECT owner_party_key,order_id,order_line_no,row_number() OVER (PARTITION BY order_id,order_line_no ORDER BY boxes,logistics_sk) n FROM olap.fact_logistics WHERE lot_key IS NOT NULL)
- UPDATE olap.fact_sales f SET owner_party_key=l.owner_party_key FROM s JOIN l USING(order_id,order_line_no,n) WHERE s.sales_sk=f.sales_sk;
-UPDATE olap.fact_sales SET holder_party_key=(SELECT party_key FROM olap.dim_party WHERE party_type='KOREA') WHERE product_key IN (SELECT product_key FROM c_prod);
+ UPDATE olap.fact_sales f SET owner_party_key=l.owner_party_key FROM s JOIN l USING(order_id,order_line_no,n) WHERE s.sales_sk=f.sales_sk AND l.owner_party_key IN (SELECT farm FROM c_farm);
+UPDATE olap.fact_sales f SET holder_party_key=(SELECT party_key FROM olap.dim_party WHERE party_type='KOREA') WHERE product_key IN (SELECT product_key FROM c_prod)
+  AND NOT EXISTS (SELECT 1 FROM olap.dim_party o WHERE o.party_key=f.counter_party_key AND o.party_type IN ('STORE','SITE'));
 
 -- Stop if any record has no owner: nobody would see it.
 DO $$ DECLARE t TEXT; n BIGINT; BEGIN
